@@ -1,0 +1,92 @@
+.over {
+  z-index: 5;
+  outline: none;
+}
+.narrow-only {
+  display: none;
+}
+
+.places {
+  display: flex;
+  flex-direction: column;
+  width: max(var(--anchor-width), 320px);
+  max-height: min(440px, var(--available-height));
+}
+.places-top {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--seam);
+}
+.places-search {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--cotton);
+}
+.places-search::placeholder {
+  color: var(--soft-ink);
+  opacity: 1;
+}
+.places-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+  scroll-padding-block: 8px;
+}
+.places-none {
+  padding: 12px;
+}
+
+.years {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: max(var(--anchor-width), 330px);
+  max-width: calc(100vw - 32px);
+}
+.years > div + div {
+  border-left: 1px solid var(--seam);
+}
+.years-name {
+  padding: 8px 12px 6px;
+  border-bottom: 1px solid var(--seam);
+  font-weight: 700;
+}
+.years-list {
+  position: relative;
+  max-height: min(340px, var(--available-height) - 44px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+
+@media (max-width: 699px) {
+  .narrow-only {
+    display: inline-flex;
+  }
+  /* The list of countries takes the whole screen. */
+  .over.whole {
+    position: fixed !important;
+    inset: 0 !important;
+    transform: none !important;
+  }
+  .places {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+  }
+  .places-top {
+    padding: 12px var(--edge);
+  }
+  .places-search {
+    height: 44px;
+  }
+  .places-list .choice {
+    padding-inline: var(--edge);
+    border-bottom: 1px solid var(--sacking);
+  }
+}

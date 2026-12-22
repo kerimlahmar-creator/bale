@@ -1,0 +1,165 @@
+.page {
+  display: grid;
+  /* 0, or a long name in the picker would push the page wider than the screen. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px 32px;
+}
+.controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.controls > div {
+  display: flex;
+  gap: 12px;
+}
+.controls > div > * {
+  flex: 1;
+  min-width: 0;
+}
+.numbers,
+.rest {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+.numbers .lead {
+  margin: 10px 0 18px;
+}
+.numbers .strip {
+  margin-top: 20px;
+}
+.numbers .note {
+  margin-top: 6px;
+}
+.side {
+  min-width: 0;
+}
+.side p {
+  margin-top: 8px;
+}
+.side .globe {
+  aspect-ratio: 1;
+  max-height: 588px;
+}
+.rest {
+  gap: 16px;
+  justify-items: start;
+}
+.rest h2 {
+  margin-top: 16px;
+}
+/* The old numbers stay, a little faded, if the new ones take a while. */
+.numbers,
+.side,
+.rest {
+  transition: opacity 0.15s;
+}
+[data-waiting] {
+  opacity: 0.55;
+  transition-delay: 0.25s;
+}
+
+@media (min-width: 700px) {
+  .controls > div:last-child > * {
+    flex: 0 1 200px;
+  }
+}
+@media (min-width: 900px) {
+  .page {
+    grid-template-columns: clamp(410px, 47%, 560px) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+  .controls {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    gap: inherit;
+  }
+  .side {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: start;
+    position: sticky;
+    top: 16px;
+  }
+  .side .globe {
+    max-height: clamp(380px, 100vh - 262px, 624px);
+  }
+  .numbers,
+  .rest {
+    grid-column: 1;
+  }
+}
+@media (max-width: 699px) {
+  /* Tight, so that the top of the globe shows on the first screen. */
+  .page {
+    gap: 12px;
+    padding-top: 12px;
+  }
+  .side {
+    margin-top: -12px;
+  }
+  .numbers .lead {
+    margin: 4px 0 10px;
+  }
+  .numbers .strip {
+    margin-top: 10px;
+  }
+  .controls,
+  .controls > div {
+    gap: 8px;
+  }
+  .side .globe {
+    aspect-ratio: auto;
+    height: 310px;
+  }
+  .rest {
+    margin-top: 10px;
+  }
+}
+
+/* The sheet on a phone. */
+.sheet-behind {
+  position: fixed;
+  inset: 0;
+}
+.sheet-room {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: flex-end;
+}
+.sheet {
+  width: 100%;
+  max-height: 80%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px var(--edge) calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 2px solid var(--ink);
+  background: var(--cotton);
+  outline: none;
+  transform: translateY(var(--drawer-swipe-movement-y));
+  transition: transform 0.3s cubic-bezier(0.3, 0.7, 0, 1);
+}
+.sheet[data-starting-style],
+.sheet[data-ending-style] {
+  transform: translateY(100%);
+}
+.sheet[data-swiping] {
+  user-select: none;
+  transition: none;
+}
+.sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.sheet .strip {
+  margin: 14px 0;
+}
+.sheet .main {
+  width: 100%;
+}

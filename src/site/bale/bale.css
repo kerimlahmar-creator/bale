@@ -1,0 +1,75 @@
+.bales-drawn {
+  display: grid;
+  gap: 10px;
+}
+.bale {
+  position: relative;
+}
+.bale-head {
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.bale-head b {
+  margin-right: 6px;
+  font-weight: 700;
+}
+.bale svg {
+  display: block;
+  overflow: visible;
+  forced-color-adjust: none;
+}
+.fold,
+.tag {
+  transition: opacity 0.12s;
+}
+.fold[data-faded] {
+  opacity: 0.3;
+}
+.tag[data-faded] {
+  opacity: 0.45;
+}
+.tag rect {
+  fill: var(--cotton);
+}
+.tag text,
+.gone {
+  fill: var(--ink);
+  font: 600 14px var(--body);
+}
+.tag,
+.gone {
+  pointer-events: none;
+}
+
+.bale-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  padding: 8px 0 0;
+  font-size: 14px;
+  line-height: 22px;
+  list-style: none;
+}
+.bale-key li {
+  display: flex;
+  align-items: center;
+}
+.wire {
+  flex: none;
+  width: 2.5px;
+  height: 14px;
+  margin: 0 8px 0 5px;
+  background: var(--ink);
+}
+@media (max-width: 699px) {
+  .bales-drawn {
+    gap: 4px;
+  }
+  .bale-head {
+    line-height: 22px;
+  }
+  .bale-key {
+    column-gap: 12px;
+    font-stretch: 88%;
+  }
+}

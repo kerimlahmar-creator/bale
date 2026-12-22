@@ -1,0 +1,61 @@
+.strip {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.strip-play {
+  flex: none;
+  width: 44px;
+  margin-top: 12px;
+  padding: 0;
+}
+.strip-box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.strip-control {
+  position: relative;
+  height: 64px;
+  touch-action: pan-y;
+  cursor: ew-resize;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.strip-control svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.strip-track {
+  position: relative;
+  height: 100%;
+}
+/* The handle hangs below the column, and the rest of it is see-through. */
+.strip-thumb {
+  height: 100%;
+  border-bottom: 7px solid var(--ink);
+}
+.strip-thumb:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.strip-years {
+  position: relative;
+  height: 22px;
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.strip-years > * {
+  position: absolute;
+  white-space: nowrap;
+}
+.strip-years b {
+  text-align: center;
+  font-weight: 700;
+}
+.strip-years span {
+  color: var(--soft-ink);
+}

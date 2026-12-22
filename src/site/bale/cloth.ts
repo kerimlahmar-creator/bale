@@ -1,0 +1,80 @@
+// The shape of a bale, in pixels. The first two functions are the ones tested in design-references.md, part 1.1.
+
+/** Units between wires: 1, 2 or 5 x 10^n, so the longest bale gets 3 to 7 wires (2 to 5 on a phone). */
+export function wireEvery(longest: number, phone = false): number {
+  const least = longest / (phone ? 5 : 7.5);
+  const ten = 10 ** Math.floor(Math.log10(least));
+  return [1, 2, 5, 10].map((k) => k * ten).find((step) => step >= least * 0.999999)!;
+}
+
+/** The outline of the cloth, which bulges about 5 px between wires. `gap` is the distance between wires in px. */
+export function cloth(width: number, gap: number, height: number): { d: string; wires: number[] } {
+  const spans: [number, number][] = [];
+  for (let a = 0; a < width - 1; a += gap) spans.push([a, Math.min(width, a + gap)]);
+  const bulge = (a: number, b: number) => Math.min(5, (b - a) / 14) * 1.6;
+  const n = (x: number) => x.toFixed(1);
+  let d = "M0,3";
+  for (const [a, b] of spans) d += `Q${n((a + b) / 2)},${n(-bulge(a, b))} ${n(b)},3`;
+  d += `L${n(width)},${height - 3}`;
+  for (const [a, b] of spans.reverse()) d += `Q${n((a + b) / 2)},${n(height + bulge(a, b))} ${n(a)},${height - 3}`;
+  return { d: `${d}Z`, wires: spans.map(([a]) => a).filter((a) => a > 0) };
+}
+
+/** Puts pieces end to end, starting at `from`. Pieces of nothing are left out. */
+export function endToEnd<T>(pieces: T[], widthOf: (piece: T) => number, from = 0): (T & { x: number; width: number })[] {
+  let x = from;
+  return pieces.flatMap((piece) => {
+    const width = widthOf(piece);
+    if (width <= 0) return [];
+    x += width;
+    return [{ ...piece, x: x - width, width }];
+  });
+}
+
+/** The same numbers every time, so the cloth never flickers. */
+function* dice(seed: number): Generator<number, never> {
+  for (let a = seed; ; ) {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    yield ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+  }
+}
+
+/** Layers of folded cloth: thin upright lines, 3 to 8 px apart. Four paths, light and dark, thin and thick. */
+export function threads(width: number, height: number, seed = 7): { d: string; light: boolean; thick: boolean }[] {
+  const roll = dice(seed);
+  const next = () => roll.next().value;
+  const paths = [0, 1, 2, 3].map((k) => ({ d: "", light: k % 2 === 0, thick: k > 1 }));
+  for (let x = 3; x < width; x += 3 + next() * 5) {
+    const lean = (next() - 0.5) * 3;
+    paths[Math.floor(next() * 4)]!.d += `M${x.toFixed(1)},-6Q${(x + lean).toFixed(1)},${height / 2} ${(x + lean / 3).toFixed(1)},${height + 6}`;
+  }
+  return paths;
+}
+
+export type Tag<T> = T & { x: number; width: number };
+/** Space inside a tag on each side of its name, and between a tag and the edge of its fold. */
+export const TAG_PAD = 6;
+const TAG_GAP = 4;
+
+/**
+ * Where a fold's name goes: between two wires if it fits there, otherwise across one, otherwise nowhere.
+ * Tags stay inside their own fold, so they can never touch each other. `names` runs from the best to the narrowest.
+ */
+export function placeTag<T extends { width: number }>(fold: { x: number; width: number }, wires: number[], names: T[]): Tag<T> | undefined {
+  const middle = fold.x + fold.width / 2;
+  const edges = [fold.x, ...wires.filter((w) => w > fold.x && w < fold.x + fold.width), fold.x + fold.width];
+  for (const name of names) {
+    const width = name.width + 2 * TAG_PAD;
+    if (width + 2 * TAG_GAP > fold.width) continue;
+    const spots = edges.slice(1).flatMap((right, n) => {
+      const from = edges[n]! + TAG_GAP;
+      const to = right - TAG_GAP - width;
+      return to >= from ? [Math.min(to, Math.max(from, middle - width / 2))] : [];
+    });
+    const x = spots.sort((a, b) => Math.abs(a + width / 2 - middle) - Math.abs(b + width / 2 - middle))[0] ?? middle - width / 2;
+    return { ...name, x, width };
+  }
+  return undefined;
+}

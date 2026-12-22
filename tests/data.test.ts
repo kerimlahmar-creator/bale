@@ -58,6 +58,8 @@ describe("cleaning weights", () => {
 
   it("takes the median by weight", () => {
     expect(weightedMedian([{ x: 1, w: 1 }, { x: 2, w: 1 }, { x: 9, w: 5 }])).toBe(9);
+    // Section 2 of docs/MODEL.md: reaching exactly half is enough. In order of price these add up to 1, 2 and 4.
+    expect(weightedMedian([{ x: 3, w: 2 }, { x: 1, w: 1 }, { x: 2, w: 1 }])).toBe(2);
   });
 });
 

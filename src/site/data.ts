@@ -1,0 +1,117 @@
+// Loads the files in public/data, keeps them, and answers questions about them.
+import { decodeFlows, type Country, type Flows, type Yearly } from "../data/format.ts";
+import type { Land } from "./globe/land.ts";
+import type { LandReply } from "./globe/land.worker.ts";
+import type { Side } from "./link.ts";
+import type { Unit } from "./numbers.ts";
+import { WORLD } from "./places.ts";
+
+/** Pages sit in folders of their own, so the data is found from the site's root, never from the page. */
+export const dataAddress = (file: string): string =>
+  new URL(`${document.documentElement.dataset.root ?? "./"}data/${file}`, location.href).href;
+
+export type Atlas = { countries: Country[]; byId: Map<string, Country>; yearly: Yearly };
+/** Everything known about the years on screen. `flows` has one entry for each year. */
+export type Trade = { atlas: Atlas; years: number[]; flows: Flows[] };
+
+const kept = new Map<string, Promise<unknown>>();
+/** Asks for a file once. A failure is forgotten, so trying again really tries again. */
+export function once<T>(file: string, read: (reply: Response) => Promise<T>): Promise<T> {
+  const old = kept.get(file) as Promise<T> | undefined;
+  if (old) return old;
+  const asked = fetch(dataAddress(file)).then((reply) => {
+    if (!reply.ok) throw new Error(`${file} did not load (${reply.status})`);
+    return read(reply);
+  });
+  kept.set(file, asked);
+  asked.catch(() => kept.delete(file));
+  return asked;
+}
+
+export async function loadAtlas(): Promise<Atlas> {
+  const [countries, yearly] = await Promise.all([
+    once("countries.json", (r) => r.json() as Promise<Country[]>),
+    once("yearly.json", (r) => r.json() as Promise<Yearly>),
+  ]);
+  return { countries, yearly, byId: new Map(countries.map((c) => [c.id, c])) };
+}
+export const loadFlows = (year: number): Promise<Flows> =>
+  once(`flows/${year}.bin`, (r) => r.arrayBuffer().then(decodeFlows));
+
+export async function loadTrade(years: number[]): Promise<Trade> {
+  const [atlas, ...flows] = await Promise.all([loadAtlas(), ...years.map(loadFlows)]);
+  return { atlas, years, flows };
+}
+
+let land: Promise<Land> | undefined;
+/** The map, from world.json. Read and worked out in a worker, so the page stays smooth. */
+export function loadLand(): Promise<Land> {
+  land ??= new Promise<Land>((done, fail) => {
+    const worker = new Worker(new URL("./globe/land.worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = ({ data }: MessageEvent<LandReply>) => ("land" in data ? done(data.land) : fail(new Error(data.failed)));
+    worker.onerror = () => fail(new Error("The map did not load"));
+    worker.postMessage(dataAddress("world.json"));
+  });
+  land.catch(() => (land = undefined));
+  return land;
+}
+
+// ---- Questions. These only read what they are given, so the tests run them on the real files. ----
+
+/** In the unit asked for. The files hold thousands of dollars. */
+const measured = (flows: Flows, unit: Unit) => (n: number) => (unit === "tonnes" ? flows.tonnes[n]! : flows.value[n]! * 1000);
+const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
+export const byTotal = (a: { amounts: number[] }, b: { amounts: number[] }) => total(b.amounts) - total(a.amounts);
+
+/** A trading partner, with one amount for each year asked about. */
+export type Partner = { country: Country; amounts: number[] };
+
+/** Who a place buys from (or ships to), largest first over all the years asked about. */
+export function partners({ atlas, flows }: Pick<Trade, "atlas" | "flows">, place: string, side: Side, unit: Unit): Partner[] {
+  const me = atlas.countries.findIndex((c) => c.id === place);
+  const found = new Map<number, number[]>();
+  flows.forEach((f, k) => {
+    const mine = side === "buys" ? f.to : f.from;
+    const theirs = side === "buys" ? f.from : f.to;
+    const read = measured(f, unit);
+    for (let n = 0; n < mine.length; n++) {
+      if (place !== WORLD && mine[n] !== me) continue;
+      let amounts = found.get(theirs[n]!);
+      if (!amounts) found.set(theirs[n]!, (amounts = flows.map(() => 0)));
+      amounts[k]! += read(n);
+    }
+  });
+  return [...found].map(([n, amounts]) => ({ country: atlas.countries[n]!, amounts })).sort(byTotal);
+}
+
+export type WorldRoute = { from: Country; to: Country; amounts: number[] };
+/** Every route in the world, largest first over all the years asked about. */
+export function routes({ atlas, flows }: Pick<Trade, "atlas" | "flows">, unit: Unit): WorldRoute[] {
+  const found = new Map<number, number[]>();
+  flows.forEach((f, k) => {
+    const read = measured(f, unit);
+    for (let n = 0; n < f.from.length; n++) {
+      const key = f.from[n]! * 256 + f.to[n]!;
+      let amounts = found.get(key);
+      if (!amounts) found.set(key, (amounts = flows.map(() => 0)));
+      amounts[k]! += read(n);
+    }
+  });
+  return [...found]
+    .map(([key, amounts]) => ({ from: atlas.countries[key >> 8]!, to: atlas.countries[key & 255]!, amounts }))
+    .sort(byTotal);
+}
+
+/** What a place bought or shipped in every year of the data. */
+export function history({ yearly }: Atlas, place: string, side: Side, unit: Unit): { year: number; amount: number }[] {
+  const table = side === "buys" ? (unit === "tonnes" ? yearly.usedInTonnes : yearly.usedInValue) : unit === "tonnes" ? yearly.usedOutTonnes : yearly.usedOutValue;
+  const scale = unit === "tonnes" ? 1 : 1000;
+  const rows = place === WORLD ? Object.values(table) : table[place] ? [table[place]] : [];
+  return yearly.years.map((year, n) => ({ year, amount: scale * total(rows.map((row) => row[n]!)) }));
+}
+
+/** The side a place opens on: whichever is larger in the years shown. */
+export function largerSide(atlas: Atlas, place: string, years: number[]): Side {
+  const sum = (side: Side) => total(history(atlas, place, side, "tonnes").filter((h) => years.includes(h.year)).map((h) => h.amount));
+  return sum("ships") > sum("buys") ? "ships" : "buys";
+}

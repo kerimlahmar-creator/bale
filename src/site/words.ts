@@ -1,0 +1,137 @@
+// The sentence at the top of the page. Written by rule from the data, so it can never disagree with the drawing.
+import type { Side } from "./link.ts";
+import { amount, bare, percent, type Unit } from "./numbers.ts";
+import { LAST_FINAL_YEAR, startSentence } from "./places.ts";
+
+export type Facts = {
+  /** As it reads inside a sentence: "Rwanda", "the United States". */
+  name: string;
+  side: Side;
+  unit: Unit;
+  /** One year, or the earlier and the later of two. */
+  years: number[];
+  /** Every year in the data: what the place traded on this side, and on the other. */
+  history: { year: number; amount: number; other: number }[];
+  /** The largest partner in the later year, and its share. */
+  top?: { name: string; share: number };
+  /** Years whose records look incomplete. The sentence never rests on them. */
+  doubtful?: number[];
+  /** The place was counted under another name up to this year. */
+  countedIn?: { until: number; name: string };
+};
+
+const VERBS = { buys: { past: "bought", ing: "buying" }, ships: { past: "shipped", ing: "shipping" } };
+const SMALL = ["", "", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+/** "the year before", "two years before", "in 1995". */
+function when(year: number, from: number): string {
+  const gap = from - year;
+  if (gap === 1) return "the year before";
+  return SMALL[gap] ? `${SMALL[gap]} years before` : `in ${year}`;
+}
+
+/** The change in words: "about half what it bought two years before", "38% more than in 1995". The world has no `past`. */
+function change(before: number, after: number, time: string, past?: string): string {
+  const ratio = after / before;
+  const near = (target: number, by: number) => Math.abs(ratio - target) <= by;
+  const it = past ? ` what it ${past} ${time}` : ` as much as ${time}`;
+  const of = past ? " of" : "";
+  if (near(1, 0.03)) return `about the same as ${time}`;
+  if (near(0.5, 0.04)) return `about half${it}`;
+  if (near(1 / 3, 0.025)) return `about a third${of}${it}`;
+  if (near(0.25, 0.015)) return `about a quarter${of}${it}`;
+  if (near(2, 0.1)) return `about twice${it}`;
+  if (ratio > 2) return `${ratio < 9.95 ? +ratio.toFixed(1) : Math.round(ratio).toLocaleString("en-US")} times${it}`;
+  if (ratio > 1) return `${Math.round((ratio - 1) * 100)}% more than ${time}`;
+  return `${percent(1 - ratio)} less than ${time}`.replace(/^>/, "over ");
+}
+
+/** "more than half of it", "85% of it". */
+function part(share: number): string {
+  if (share >= 0.995) return "all of it";
+  if (share >= 0.9) return "nearly all of it";
+  if (share > 0.52 && share < 0.6) return "more than half of it";
+  if (share >= 0.48 && share <= 0.52) return "about half of it";
+  if (Math.abs(share - 1 / 3) < 0.015) return "about a third of it";
+  return `${percent(share)} of it`;
+}
+
+const list = (years: number[]) => years.join(" and ");
+/** The newest year is never named without its warning. */
+const said = (year: number) => (year > LAST_FINAL_YEAR ? `${year} (not final)` : String(year));
+
+export function sentence(facts: Facts): string {
+  const { name, side, unit, history, top, doubtful = [], countedIn } = facts;
+  const years = [...new Set(facts.years)].sort((a, b) => a - b); // a year against itself is just that year
+  const last = years.at(-1)!;
+  const first = years[0]!;
+  const { past, ing } = VERBS[side];
+  const at = (year: number) => history.find((h) => h.year === year) ?? { year, amount: 0, other: 0 };
+  const now = at(last).amount;
+
+  /** The newest year that is final and complete: where things ended up. */
+  const sound = history.filter((h) => h.year <= LAST_FINAL_YEAR && !doubtful.includes(h.year)).at(-1);
+  const under = countedIn && first <= countedIn.until ? ` Until ${countedIn.until} it was counted in ${countedIn.name}.` : "";
+
+  const unsure = years.filter((y) => doubtful.includes(y));
+  if (unsure.length) {
+    const start = `Records for ${name} in ${list(unsure)} look incomplete, so nothing here should rest on them.`;
+    return sound ? `${start} In ${sound.year} it ${past} ${amount(sound.amount, unit)}.` : start;
+  }
+
+  const recorded = years.filter((y) => at(y).amount > 0);
+  if (!recorded.length) {
+    const none = `There is no record of ${name} ${ing} used clothing in ${years.join(" or ")}.`;
+    if (under) return none + under;
+    if (at(last).other > 0) return `${none} It ${VERBS[side === "buys" ? "ships" : "buys"].past} ${amount(at(last).other, unit)} that year.`;
+    const known = history.filter((h) => h.amount > 0);
+    const near = known.filter((h) => h.year < first).at(-1) ?? known[0];
+    if (!near) return `There is no record of ${name} ${ing} used clothing in any year since ${history[0]?.year}.`;
+    return `${none} The ${near.year < first ? "last" : "first"} record is from ${near.year}: ${amount(near.amount, unit)}.`;
+  }
+  if (recorded.length < years.length) {
+    if (recorded[0] === last) {
+      return `${startSentence(name)} ${past} ${amount(now, unit)} of used clothing in ${said(last)}. There is no record of any in ${first}.${under}`;
+    }
+    return `There is no record of ${name} ${ing} used clothing in ${last}. In ${first} it ${past} ${amount(at(first).amount, unit)}.`;
+  }
+
+  const opening = `${startSentence(name)} ${past} ${amount(now, unit)} of used clothing in ${said(last)}`;
+  if (years.length === 1) {
+    if (!top) return `${opening}.`;
+    if (top.share >= 0.3) return `${opening}, ${part(top.share)} ${side === "buys" ? "shipped from" : "to"} ${top.name}.`;
+    return `${opening}. The largest ${side === "buys" ? "supplier" : "buyer"} was ${top.name}, with ${percent(top.share)}.`;
+  }
+
+  const was = at(first).amount;
+  // Below about ten tonnes a percentage sounds like news when it is one crate more or less.
+  const tiny = Math.min(was, now) < (unit === "tonnes" ? 10 : 10_000);
+  const compared = tiny
+    ? `${now > was ? "up" : "down"} from ${amount(was, unit)} ${when(first, last)}`
+    : change(was, now, when(first, last), past);
+  return `${opening}, ${compared}.${since()}`;
+
+  /** Two years alone can mislead, so say where things stand now. "Again" means it came back to where it was. */
+  function since(): string {
+    if (!sound || sound.year <= last) return "";
+    const then = sound.amount;
+    if (then === 0) return ` There is no record of any in ${sound.year}.`;
+    const cameBack = now < was * 0.9 && then >= was * 0.9;
+    const wentBack = now > was * 1.1 && then <= was * 1.1;
+    if (wentBack) return ` By ${sound.year} it was back to ${bare(then, unit)}.`;
+    return ` By ${sound.year} it was ${ing} ${bare(then, unit)}${cameBack ? " again" : ""}.`;
+  }
+}
+
+/** The world has no buyers and sellers of its own, so its sentence counts what crossed a border. */
+export function worldSentence(facts: Pick<Facts, "unit" | "years" | "history" | "top">): string {
+  const { unit, history, top } = facts;
+  const years = [...new Set(facts.years)].sort((a, b) => a - b);
+  const last = years.at(-1)!;
+  const at = (year: number) => history.find((h) => h.year === year)?.amount ?? 0;
+  const opening = `${amount(at(last), unit)} of used clothing crossed a border in ${said(last)}`;
+  if (years.length === 1) return top ? `${opening}, ${part(top.share)} shipped from ${top.name}.` : `${opening}.`;
+  const compared = change(at(years[0]!), at(last), when(years[0]!, last));
+  const now = last < LAST_FINAL_YEAR ? ` By ${LAST_FINAL_YEAR} it was ${bare(at(LAST_FINAL_YEAR), unit)}.` : "";
+  return `${opening}, ${compared}.${now}`;
+}

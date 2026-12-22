@@ -1,0 +1,65 @@
+// Everything the page says about one place, or about the world, worked out from the data in one go.
+import type { Country } from "../data/format.ts";
+import { history, largerSide, partners, routes, type Partner, type Trade, type WorldRoute } from "./data.ts";
+import type { Side } from "./link.ts";
+import type { Unit } from "./numbers.ts";
+import { countedIn, doubtfulYears, nameInSentence, regionOf, WORLD } from "./places.ts";
+import { sumOf, toRegions, toRows, type Row } from "./rows.ts";
+import { sentence, worldSentence } from "./words.ts";
+
+type Common = {
+  years: number[];
+  unit: Unit;
+  /** Folds of the bale, rows of the table and colors of the arrows, in one order. */
+  rows: Row[];
+  /** One for each year. */
+  totals: number[];
+  history: { year: number; amount: number; other: number }[];
+  sentence: string;
+};
+export type PlaceFacts = Common & { country: Country; side: Side; partners: Partner[] };
+export type WorldFacts = Common & { routes: WorldRoute[] };
+
+/** The years on screen come from the flows, which are exact. The yearly file rounds to a tenth of a tonne. */
+const withExact = (list: { year: number; amount: number }[], years: number[], totals: number[]) =>
+  list.map((h) => (years.includes(h.year) ? { ...h, amount: totals[years.indexOf(h.year)]! } : h));
+
+export function placeFacts(trade: Trade, id: string, unit: Unit, asked?: Side): PlaceFacts {
+  const { atlas, years } = trade;
+  const country = atlas.byId.get(id)!;
+  const side = asked ?? largerSide(atlas, id, years);
+  const list = partners(trade, id, side, unit);
+  const totals = years.map((_, k) => sumOf(list, k));
+  const other = history(atlas, id, side === "buys" ? "ships" : "buys", unit);
+  const all = withExact(history(atlas, id, side, unit), years, totals).map((h, n) => ({ ...h, other: other[n]?.amount ?? 0 }));
+
+  const last = years.length - 1;
+  const top = list.reduce<Partner | undefined>((a, b) => (!a || b.amounts[last]! > a.amounts[last]! ? b : a), undefined);
+  const before = countedIn(id);
+  return {
+    country, side, years, unit, partners: list, totals, history: all,
+    rows: toRows(list, side, regionOf(country).color),
+    sentence: sentence({
+      name: nameInSentence(country),
+      side, unit, years, history: all,
+      top: top && totals[last]! > 0 ? { name: nameInSentence(top.country), share: top.amounts[last]! / totals[last]! } : undefined,
+      doubtful: doubtfulYears(id),
+      countedIn: before && { until: before.until, name: nameInSentence(atlas.byId.get(before.as)!) },
+    }),
+  };
+}
+
+export function worldFacts(trade: Trade, unit: Unit): WorldFacts {
+  const { atlas, years } = trade;
+  const shippers = partners(trade, WORLD, "buys", unit);
+  const rows = toRegions(shippers);
+  const totals = years.map((_, k) => sumOf(rows, k));
+  const all = withExact(history(atlas, WORLD, "buys", unit), years, totals).map((h) => ({ ...h, other: 0 }));
+  const last = years.length - 1;
+  const top = [...rows].sort((a, b) => b.amounts[last]! - a.amounts[last]!)[0];
+  return {
+    years, unit, rows, totals, history: all,
+    routes: routes(trade, unit),
+    sentence: worldSentence({ unit, years, history: all, top: top && { name: top.name, share: top.amounts[last]! / totals[last]! } }),
+  };
+}

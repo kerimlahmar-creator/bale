@@ -1,0 +1,171 @@
+// Thirty years as thirty columns, which are also the slider for the year. The picked years are in ink.
+import { Slider } from "@base-ui/react/slider";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { amount as inWords, type Unit } from "../numbers.ts";
+import { LAST_FINAL_YEAR, yearLabel } from "../places.ts";
+import { Play, Stop } from "./icons.tsx";
+import { useSize } from "./measure.ts";
+import "./strip.css";
+
+type Props = {
+  history: { year: number; amount: number }[];
+  /** One year, or the earlier and the later of two. */
+  years: number[];
+  unit: Unit;
+  /** What the columns are: "Used clothing Rwanda bought". */
+  label: string;
+  place?: string;
+  /** Leave it out and the strip is only a picture. */
+  onPick?: (years: number[]) => void;
+  /** The data for the years picked is on the page. Playing waits for it. */
+  ready?: boolean;
+};
+
+const HEIGHT = 56;
+/** How long a dragged year has to stay put before its data is asked for. */
+const PAUSE = 120;
+const BEAT = 700;
+
+export function YearStrip({ history, years, unit, label, place, onPick, ready = true }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  const { width } = useSize(box);
+  const first = history[0]?.year ?? 0;
+  const last = history.at(-1)?.year ?? 0;
+  const most = Math.max(...history.map((h) => h.amount));
+  const step = width / history.length;
+
+  // The columns follow the finger at once, and the page follows when it rests.
+  const [draft, setDraft] = useState<number[]>();
+  const shown = draft ?? years;
+  useEffect(() => {
+    if (!draft) return;
+    const wait = setTimeout(() => {
+      onPick?.(draft);
+      setDraft(undefined);
+    }, PAUSE);
+    return () => clearTimeout(wait);
+  }, [draft, onPick]);
+
+  const [playing, setPlaying] = useState(false);
+  const now = years.at(-1)!;
+  useEffect(() => {
+    if (!playing || !ready) return;
+    const wait = setTimeout(() => {
+      if (now >= last) setPlaying(false);
+      else onPick?.([...years.slice(0, -1), now + 1]);
+    }, BEAT);
+    return () => clearTimeout(wait);
+  }, [playing, ready, now, last, years, onPick]);
+  function play() {
+    // From the end it starts over: at the first year, or right after the year it is compared with.
+    if (!playing && now >= last) onPick?.(years.length > 1 ? [years[0]!, years[0]! + 1] : [first]);
+    setPlaying(!playing);
+  }
+
+  const [over, setOver] = useState<number>();
+  const point = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
+    setOver(Math.min(history.length - 1, Math.max(0, Math.floor(x / step))));
+  };
+  const at = (year: number) => (year - first) * step;
+  const say = (year: number) => `${yearLabel(year, place)}: ${inWords(history.find((h) => h.year === year)?.amount ?? 0, unit)}`;
+  /** The handle someone has reached with the Tab key. Its tooltip shows without a mouse. */
+  const [focused, setFocused] = useState<number>();
+  const n = focused === undefined ? over : (shown[focused] ?? now) - first;
+  const tip = n === undefined ? undefined : history[n];
+
+  const columns = (
+    <>
+      {width > 0 && (
+        <svg width={width} height={HEIGHT} aria-hidden="true">
+          {history.map((h) => {
+            const tall = most ? Math.max(h.amount > 0 ? 1.5 : 0, (h.amount / most) * (HEIGHT - 2)) : 0;
+            const picked = shown.includes(h.year);
+            return <rect key={h.year} x={at(h.year) + 1} y={HEIGHT - tall} width={step - 2} height={tall} fill={picked ? "var(--ink)" : "var(--offcut)"} />;
+          })}
+          <path d={`M0,${HEIGHT - 0.5}H${width}`} stroke="var(--ink)" />
+        </svg>
+      )}
+      {tip && width > 0 && (
+        <div className="tip" style={{ bottom: "calc(100% + 2px)", ...(n! < 15 ? { left: at(tip.year) } : { right: width - at(tip.year) - step }) }}>
+          <b>{yearLabel(tip.year, place)}</b>
+          {tip.amount > 0 ? inWords(tip.amount, unit) : "no record"}
+        </div>
+      )}
+    </>
+  );
+  return (
+    <div className="strip">
+      {onPick && (
+        <button type="button" className="button strip-play" onClick={play} aria-label={playing ? "Stop" : "Play the years"}>
+          {playing ? <Stop /> : <Play />}
+        </button>
+      )}
+      <div ref={box} className="strip-box">
+        {onPick ? (
+          <Slider.Root
+            value={shown}
+            min={first}
+            max={last}
+            largeStep={5}
+            minStepsBetweenValues={1}
+            thumbCollisionBehavior="none"
+            onValueChange={(value) => {
+              setPlaying(false);
+              setDraft([...(value as number[])]);
+            }}
+          >
+            <Slider.Control className="strip-control" style={{ paddingInline: step / 2 }} onPointerMove={point} onPointerLeave={() => setOver(undefined)}>
+              {columns}
+              <Slider.Track className="strip-track">
+                {shown.map((_, n) => (
+                  <Slider.Thumb
+                    key={n}
+                    index={n}
+                    className="strip-thumb"
+                    style={{ width: Math.max(12, step - 2) }}
+                    aria-label={`${shown.length < 2 ? "Year" : n ? "Later year" : "Earlier year"}. ${label}`}
+                    getAriaValueText={(_, value) => say(value)}
+                    onFocus={(e) => e.target.matches(":focus-visible") && setFocused(n)}
+                    onBlur={() => setFocused(undefined)}
+                  />
+                ))}
+              </Slider.Track>
+            </Slider.Control>
+          </Slider.Root>
+        ) : (
+          <div className="strip-control">{columns}</div>
+        )}
+        {width > 0 && <Labels {...{ shown, first, last, step, width }} />}
+      </div>
+    </div>
+  );
+}
+
+/** The picked years under their columns, and the two ends wherever they don't touch those. */
+function Labels({ shown, first, last, step, width }: { shown: number[]; first: number; last: number; step: number; width: number }) {
+  const WORD = 36;
+  const middle = (year: number) => (year - first + 0.5) * step;
+  // Two years close together lean away from each other.
+  const close = shown.length > 1 && middle(shown[1]!) - middle(shown[0]!) < WORD + 4;
+  const left = (year: number, n: number) => {
+    const x = middle(year) - WORD / 2 + (close ? (n ? 1 : -1) * ((WORD + 4 - (middle(shown[1]!) - middle(shown[0]!))) / 2) : 0);
+    return Math.max(0, Math.min(width - WORD, x));
+  };
+  const taken = shown.map(left);
+  const free = (from: number, to: number) => taken.every((x) => x > to + 8 || x + WORD < from - 8);
+  const end = last > LAST_FINAL_YEAR ? `${last}, not final` : String(last);
+  const wide = last > LAST_FINAL_YEAR ? 96 : WORD;
+  return (
+    <p className="strip-years" aria-hidden="true">
+      {free(0, WORD) && <span style={{ left: 0 }}>{first}</span>}
+      {shown.map((year, n) => (
+        <b key={n} style={{ left: taken[n], width: WORD }}>
+          {year}
+        </b>
+      ))}
+      {free(width - wide, width) && <span style={{ right: 0 }}>{end}</span>}
+    </p>
+  );
+}
