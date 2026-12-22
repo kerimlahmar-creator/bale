@@ -7,6 +7,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { decodeFlows } from "../src/data/format.ts";
 import { members } from "../src/model/eu.ts";
+import { candidates } from "./special-candidates.mjs";
 
 const iso = createRequire(import.meta.url)("i18n-iso-countries");
 const LOWER = 5;
@@ -36,6 +37,8 @@ const GROUPS = {
   N28: COMESA,
   M05: COMESA,
   M12: COMESA,
+  N23: COMESA,
+  A07: COMESA,
   M06: list("COM MDG MUS SYC"),
   P21: list("BDI KEN RWA TZA UGA"),
   N33: list("BOL COL ECU PER VEN"),
@@ -47,7 +50,6 @@ const GROUPS = {
   N59: list("CAF CMR COG GAB GNQ TCD"),
   N80: list("ARM AZE BLR GEO KAZ KGZ MDA RUS TJK TKM UKR UZB"),
 };
-const events = JSON.parse(readFileSync("src/model/events/found.json", "utf8"));
 const ids = JSON.parse(readFileSync("public/data/countries.json", "utf8")).map((c) => c.id);
 
 /** Tonnes from each supplier over the three base years. */
@@ -64,7 +66,7 @@ function suppliers(country, year) {
 
 const strange = new Set();
 const rows = [];
-for (const { country, year } of events) {
+for (const { country, year } of candidates) {
   const lower = new Set();
   let asked = 0;
   for (const y of [year - 1, year, year + 1, year + 2]) {
@@ -82,7 +84,7 @@ for (const { country, year } of events) {
     const general = rates.find((r) => r.code === "000")?.rate;
     if (general === undefined) continue;
     for (const { code, rate } of rates) {
-      if (code === "000" || rate > general - LOWER) continue;
+      if (code === "000" || rate === null || rate > general - LOWER) continue;
       if (GROUPS[code]) for (const id of GROUPS[code](y)) lower.add(id);
       else if (iso.numericToAlpha3(code)) lower.add(iso.numericToAlpha3(code));
       else strange.add(`${code} ${partners.find((p) => p.id === code).name}`);

@@ -61,6 +61,9 @@ const known: Known[] = existsSync("src/model/events/known.json")
 const isKnown = (country: string, year: number) =>
   known.some((e) => e.countries.includes(country) && Math.abs(Number(e.effective.slice(0, 4)) - year) <= 3);
 
+/** Rule 9: changes another source contradicts, and countries where a ban or a licence decides, not the price. */
+const overruled = new Map(lines("data/changes-overruled.csv").map(([country, year, why]) => [`${country} ${year}`, why!]));
+
 const found: Found[] = [];
 const left: string[] = [];
 for (const [country, byYear] of [...rates].sort(([a], [b]) => (a < b ? -1 : 1))) {
@@ -86,6 +89,7 @@ for (const [country, byYear] of [...rates].sort(([a], [b]) => (a < b ? -1 : 1)))
       : inBase(yearly.usedOutTonnes[country], year) >= tonnes / 2 ? "a hub"
       : JOINED[country] && JOINED[country] >= year - 3 && JOINED[country] <= year + 2 ? "joined the European Union"
       : isKnown(country, year) ? "a known event covers it"
+      : overruled.has(`${country} ${year}`) ? overruled.get(`${country} ${year}`)!
       : year - last < 3 ? "part of an earlier change"
       : share >= 0.5 ? "main suppliers have a special rate"
       : "";

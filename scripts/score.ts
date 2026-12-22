@@ -27,8 +27,14 @@ export type KnownEvent = {
   /** False when the test cannot be read, for the reason in `why`. It is listed, not scored. */
   clean: boolean;
   why: string;
-  /** True when its trade figures had been seen before the model's numbers were set. */
+  /** What else could explain the result. Shown beside it, and never used to adjust it. */
+  caution: string;
+  /** True when its trade figures had been seen before the model's numbers were set. It is left out of the scores. */
   seen?: boolean;
+  /** The last full year the policy was in force, when that is less than three years. */
+  until?: number;
+  /** A file with the country's own records of imports and exports, for a second row on what stayed in the country. */
+  ownRecords?: string;
   sources: { title: string; url: string }[];
 };
 
@@ -40,7 +46,11 @@ type Test = {
   year: number;
   /** The first full year with the policy. */
   first: number;
+  until?: number;
+  caution: string;
   seen: boolean;
+  /** True for a row that counts imports minus exports from the country's own records. */
+  kept: boolean;
   /** A ban is shown but not scored: the model says all trade stops, which only tests how well it is enforced. */
   ban: boolean;
 };
@@ -134,10 +144,12 @@ const quiet = (country: string, year: number) =>
   members(year - 3).has(country) === members(year + 2).has(country);
 
 /** What happened to a country's imports, compared with similar countries over the same years. */
-function measure(country: string, year: number, first: number) {
+function measure(country: string, year: number, first: number, until = LAST_YEAR, own?: Map<number, number>) {
   const baseYears = span(year - 3, year - 1);
-  const windowYears = span(first, Math.min(first + 2, LAST_YEAR));
-  const change = (c: string, years: number[]) => logRatio(average(c, years), average(c, baseYears));
+  const windowYears = span(first, Math.min(first + 2, until, LAST_YEAR));
+  const amount = (c: string, years: number[]) =>
+    own && c === country ? mean(years.map((y) => own.get(y)!)) : average(c, years);
+  const change = (c: string, years: number[]) => logRatio(amount(c, years), amount(c, baseYears));
   const fits = ids.filter(
     (c) =>
       c !== country &&
@@ -163,7 +175,7 @@ function measure(country: string, year: number, first: number) {
       clear: Math.abs(happened) > normal,
       controls,
       wholeWorld,
-      baseTonnes: average(country, baseYears),
+      baseTonnes: amount(country, baseYears),
       baseYears,
       windowYears,
     },
@@ -224,7 +236,7 @@ function slopeOf(points: { x: number; y: number }[]) {
 }
 
 function fit(tests: { row: Row; placebos: number[] }[]): Fit | null {
-  const scored = tests.filter((t) => !t.row.ban);
+  const scored = tests.filter((t) => !t.row.ban && !t.row.seen);
   if (scored.length < 3) return null;
   const model = mean(scored.map((t) => Math.abs(t.row.happened - t.row.model)));
   const nothing = mean(scored.map((t) => Math.abs(t.row.happened)));
@@ -245,14 +257,22 @@ function fit(tests: { row: Row; placebos: number[] }[]): Fit | null {
   };
 }
 
-function runTest(test: Test, before: Record<string, Duty>, changes: Change[]) {
-  const { row, placebos } = measure(test.country, test.year, test.first);
+function runTest(test: Test, before: Record<string, Duty>, changes: Change[], own?: Map<number, number>) {
+  const { row, placebos } = measure(test.country, test.year, test.first, test.until, own);
   const { model, low, high, suppliers } = predict(test.country, test.year, before, changes);
-  const shares = test.set === "known" ? shareFit(test.country, row.windowYears, suppliers) : null;
+  const shares = test.set === "known" && !test.kept ? shareFit(test.country, row.windowYears, suppliers) : null;
   const inRange = row.happened >= low && row.happened <= high;
   return { row: { ...test, model, low, high, inRange, shares, ...row } satisfies Row, placebos };
 }
 
+/** Imports minus exports, by year. */
+const kept = (file: string) =>
+  new Map(
+    readFileSync(file, "utf8").trim().split("\n").slice(1).map((l) => {
+      const [year, imports, exports] = l.split(",").map(Number) as [number, number, number];
+      return [year, imports - exports] as const;
+    }),
+  );
 const percent = (share: number): Duty => ({ percent: share, perKg: 0, rule: "sum" });
 const tests: ReturnType<typeof runTest>[] = [];
 const notScored: Scorecard["notScored"] = [];
@@ -266,16 +286,26 @@ for (const e of known) {
   const first = e.effective.slice(5, 7) === "01" ? year : year + 1;
   const ban = e.changes.some((c) => c.kind === "ban");
   for (const country of e.score) {
-    const test = { id: `${e.id}-${country}`, set: "known", title: e.title, country, year, first, seen: !!e.seen, ban } as const;
+    const { title, until, caution } = e;
+    const id = e.score.length > 1 ? `${e.id}-${country}` : e.id;
+    const test = { id, set: "known", title, country, year, first, until, caution, seen: !!e.seen, kept: false, ban } as const;
     tests.push(runTest(test, e.before, e.changes));
+    if (e.ownRecords) tests.push(runTest({ ...test, id: `${id}-kept`, kept: true }, e.before, e.changes, kept(e.ownRecords)));
   }
 }
 
+/** What else happened, for the changes found by rule. */
+const notes = new Map(
+  readFileSync("data/changes-notes.csv", "utf8").trim().split("\n").slice(1).map((l) => {
+    const [country, year, ...note] = l.split(",");
+    return [`${country}-${year}`, note.join(",")] as const;
+  }),
+);
 const recorded: Found[] = pretend ? madeUp() : JSON.parse(readFileSync("src/model/events/found.json", "utf8"));
 for (const e of recorded) {
   const rate = (x: number) => `${+(x * 100).toFixed(1)}%`;
   const title = `Tariff ${e.after > e.before ? "raised" : "cut"}, ${rate(e.before)} to ${rate(e.after)}`;
-  const test = { id: e.id, set: "record", title, country: e.country, year: e.year, first: e.year, seen: false, ban: false } as const;
+  const test = { id: e.id, set: "record", title, country: e.country, year: e.year, first: e.year, caution: notes.get(e.id) ?? "", seen: false, kept: false, ban: false } as const;
   const change: Change = { kind: "duty", importers: [e.country], exporters: "all", duty: percent(e.after) };
   tests.push(runTest(test, { [e.country]: percent(e.before) }, [change]));
 }
@@ -322,7 +352,7 @@ if (!pretend) {
   const quote = (s: string) => (/[",]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s);
   const columns = [
     "id", "set", "country", "title", "year", "first", "model", "low", "high", "happened", "firstYear", "raw", "normal",
-    "clear", "inRange", "ban", "seen", "wholeWorld", "baseTonnes", "shares",
+    "clear", "inRange", "ban", "seen", "kept", "wholeWorld", "baseTonnes", "shares", "caution",
   ] as const;
   const rows = card.rows.map((r) =>
     columns.map((c) => (typeof r[c] === "number" ? +r[c].toPrecision(6) : quote(String(r[c] ?? "")))).join(","),

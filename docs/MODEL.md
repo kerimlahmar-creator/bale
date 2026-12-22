@@ -172,7 +172,7 @@ The range covers doubt about these six numbers. It does not cover wars, currency
 
 ### 10.1 Two sets of tests
 
-**A. Known events.** Policy changes found in gazettes, trade reviews and news, listed in `src/model/events/known.json` with sources. Rwanda 2016 is one. Every event on the list is shown, including the ones that turn out badly and the ones too messy to score.
+**A. Known events.** Policy changes found in gazettes, trade reviews and news, listed in `src/model/events/known.json` with sources. Rwanda 2016 is one. An event is scored when the tariff-paid price moved by about 10% or more, the change lasted at least one full year, and the country imported 500 tonnes a year before it. If something else happened at the same time (a recession, a currency crash), it is still scored and the scorecard says so beside it. Events that fail are listed with the reason.
 
 **B. Every big tariff change on record.** Nobody picks these. `scripts/find-changes.ts` reads every country's general duty on HS 630900 since 1995 from the World Bank's WITS / UNCTAD TRAINS database (`data/duties.csv`) and keeps a change when all of this holds. `Y` is the first year at the new rate.
 
@@ -183,7 +183,10 @@ The range covers doubt about these six numbers. It does not cover wars, currency
 5. It is not a hub: in the base years it exported less than half as much as it imported. Clothes brought in to be sorted and sold on usually do not pay the tariff.
 6. It did not join the European Union between `Y-3` and `Y+2`. Joining changes border checks and how trade is counted, not only the tariff.
 7. Its main suppliers pay the tariff: suppliers with a special rate at least 5 points lower on record in `Y-1` to `Y+2` (`data/special-rates.csv`) made up less than half of its base imports.
-8. No known event (set A) covers that country within three years. A second change within three years of the first is part of the first.
+8. No known event (set A) covers that country within three years.
+9. No better source contradicts the database, and no ban or licence decides how much comes in. A country that hands out no licences does not react to its tariff. These are listed in `data/changes-overruled.csv` with the source.
+
+A second change within three years of the first is part of the first.
 
 The old rate is the average of the rates on record in the base years, and the new rate the average in `Y` to `Y+2`. Every change that fails a rule is listed in `data/changes-left-out.csv` with the rule it failed.
 
@@ -195,7 +198,7 @@ The old rate is the average of the rates on record in the base years, and the ne
     after  = the average of first, first+1, first+2       this is the main result
     early  = the year `first` alone                       shown as well
 
-For set B the database gives only a year, so `first = Y`. The year 2024 is not used in any window.
+A policy that was undone sooner is measured over its own full years only (Tanzania 2016: 2017 alone). For set B the database gives only a year, so `first = Y`. The year 2024 is not used in any window.
 
 ### 10.3 What happened, fairly measured
 
@@ -208,6 +211,8 @@ Trade moves for many reasons. So each country is compared with similar countries
     effect_j  = change_j - median change of the controls
 
 If a region has fewer than five controls, use every country in the world that passes the other tests.
+
+**What stayed in the country.** After its 2016 tariff Rwanda became a road to DR Congo: by its own records it sent 17,400 tonnes abroad in 2017, against 1,600 in 2015. World trade records (BACI) miss most of that. A tariff on clothes sold in Rwanda should be judged on clothes that stayed in Rwanda, so Rwanda gets two rows: imports minus exports from its own customs records (`data/rwanda-own-records.csv`), which is the main one, and imports alone from BACI.
 
 **Placebo.** Do the same sum for each control country against the other controls. That shows how far a country wanders when nothing happened. An effect counts as **clear** when it is bigger than 90% of the placebos in size.
 
@@ -222,7 +227,7 @@ The model's prediction is `ln( new tonnes / base tonnes )` for that country. A *
 5. **Could chance do that?** Give each event's prediction to one of its own control countries, picked at random, find the slope again, and repeat 2,000 times. The slopes that come out are what luck alone gives. The scorecard shows the real slope against them.
 6. For each known event that hits suppliers differently, how their shares moved: the correlation between predicted and actual changes in share, weighted by base share.
 
-Scores are given for all events, for set A and for set B.
+Scores are given for all events, for set A and for set B. **Rwanda and the bans are shown but are in none of them.**
 
 **Misses are not squared, on purpose.** In years when no tariff changed, half of all countries move by less than 28% against similar countries, but one in ten moves by a factor of almost three. Squaring would let one odd country decide the score. (Those figures come from 2,801 quiet country-years, before any event was scored.)
 
@@ -235,7 +240,7 @@ Trade below 1% of the base counts as 1%, because zero has no logarithm.
 1. No number in section 9 changes after a score is seen.
 2. A bug fix reruns everything, and the old and new scores are both kept in `docs/SCORECARD.md`.
 3. Nothing else that happened (a recession, a war) is added to help the model. It is mentioned in words.
-4. **Rwanda is not a blind test.** Its import figures were seen before the ranges in section 9 were set. The ranges come from other evidence, but the scorecard says so.
+4. **Rwanda is not a blind test, so it is left out of the scores.** Its import figures were seen before the ranges in section 9 were set, and both of its measures were seen before the main one was chosen. The ranges come from other evidence, but the scorecard says so.
 5. A bag of a few dozen events is not proof of anything. The scorecard says that too.
 
 ### 10.6 What the data say about `epsilon`
@@ -301,4 +306,5 @@ This is a check on the guess in section 9, not a replacement. Countries do not c
 | Dec 22, 2026 | Sections 10.3, 10.4 and 10.6: cleaner control countries, the luck test, bans shown apart, and how `epsilon` is estimated | Written out before use | No |
 | Dec 22, 2026 | Sections 2, 4, 6, 8, 9 and 12: gaps filled in and unclear wording fixed. The range of `f` is written as its formula really gives it (0.035 to 0.29, not 0.03 to 0.25) | Found by the person writing the Python version from this file alone | No |
 | Dec 22, 2026 | Section 7: the choke price allows for a duty per kilo that is already there, and an export ban holds whatever the importer does | Same. Without it, a country that already taxes used clothes heavily could almost never be priced out | No |
+| Dec 22, 2026 | Section 10: how known events are chosen, rule 9, short-lived policies, Rwanda's second measure, and Rwanda left out of the scores | The research on laws was finished. Rwanda's two results (-27% for imports, -99% for what stayed) were seen while it was written. No other result was looked at to decide | No |
 | Dec 22, 2026 | Section 10.4: misses are no longer squared, and the line goes through zero | A trial on 20 made-up tariffs in quiet years showed that one odd country could decide the score | No |

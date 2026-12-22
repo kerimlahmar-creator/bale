@@ -2,15 +2,15 @@
 //
 //   node scripts/fetch-special-rates.mjs    asks WITS and keeps the answers in data-raw/wits-special/
 //
-// It reads src/model/events/found.json, so run scripts/find-changes.ts first and again afterwards.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// Order: find-changes, this, build-special-rates, find-changes again.
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { candidates } from "./special-candidates.mjs";
 
 const iso = createRequire(import.meta.url)("i18n-iso-countries");
 const dir = "data-raw/wits-special";
 mkdirSync(dir, { recursive: true });
-const events = JSON.parse(readFileSync("src/model/events/found.json", "utf8"));
-const jobs = [...new Set(events.flatMap((e) => [-1, 0, 1, 2].map((k) => `${e.country} ${e.year + k}`)))]
+const jobs = [...new Set(candidates.flatMap((e) => [-1, 0, 1, 2].map((k) => `${e.country} ${e.year + k}`)))]
   .map((job) => job.split(" "))
   .filter(([country, year]) => !existsSync(`${dir}/${country}-${year}.json`));
 console.log(`${jobs.length} questions to ask`);
@@ -24,7 +24,8 @@ async function ask([country, year]) {
       const reply = await fetch(url, { signal: AbortSignal.timeout(150_000) });
       const text = await reply.text();
       if (reply.status === 404 && text.includes("NoRecordsFound")) return "null";
-      if (reply.ok) return JSON.stringify(JSON.parse(text));
+      // A rate the service cannot value comes back as an empty slot, which is not valid JSON.
+      if (reply.ok) return JSON.stringify(JSON.parse(text.replaceAll("[,", "[null,")));
     } catch {}
     await wait(3000 * attempt);
   }

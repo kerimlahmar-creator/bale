@@ -1,0 +1,1193 @@
+{
+ "about": "Policy changes found in laws, trade reviews and news. Sources and reasons are in docs/research/policy-events.md. Frozen before the model was scored on any of them; see docs/MODEL.md section 10.",
+ "events": [
+  {
+   "caution": "Its trade figures were known before the model's numbers were set. World trade records miss most of what Rwanda sent on to DR Congo afterwards, so clothes kept in the country are counted from Rwanda's own records as well.",
+   "id": "eac-2016-rwanda",
+   "title": "35% or $0.20 a kilo, then $2.50 a kilo",
+   "countries": [
+    "RWA",
+    "KEN",
+    "UGA",
+    "TZA",
+    "BDI"
+   ],
+   "score": [
+    "RWA"
+   ],
+   "effective": "2016-07-01",
+   "before": {
+    "RWA": {
+     "percent": 0.35,
+     "perKg": 0.2,
+     "rule": "max"
+    },
+    "KEN": {
+     "percent": 0.35,
+     "perKg": 0.2,
+     "rule": "max"
+    },
+    "UGA": {
+     "percent": 0.35,
+     "perKg": 0.2,
+     "rule": "max"
+    },
+    "TZA": {
+     "percent": 0.35,
+     "perKg": 0.2,
+     "rule": "max"
+    },
+    "BDI": {
+     "percent": 0.35,
+     "perKg": 0.2,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "duty",
+     "importers": [
+      "RWA"
+     ],
+     "exporters": "all",
+     "duty": {
+      "percent": 0,
+      "perKg": 2.5,
+      "rule": "max"
+     }
+    },
+    {
+     "kind": "duty",
+     "importers": [
+      "KEN",
+      "UGA",
+      "TZA",
+      "BDI"
+     ],
+     "exporters": "all",
+     "duty": {
+      "percent": 0.35,
+      "perKg": 0.4,
+      "rule": "max"
+     }
+    }
+   ],
+   "clean": true,
+   "seen": true,
+   "ownRecords": "data/rwanda-own-records.csv",
+   "why": "",
+   "sources": [
+    {
+     "title": "https://www.africanewlife.org/wp-content/uploads/2017/02/GazetteTariffReport.pdf",
+     "url": "https://www.africanewlife.org/wp-content/uploads/2017/02/GazetteTariffReport.pdf"
+    },
+    {
+     "title": "https://www.rra.gov.rw/fileadmin/user_upload/eac_gazette_30th_june_2017.pdf",
+     "url": "https://www.rra.gov.rw/fileadmin/user_upload/eac_gazette_30th_june_2017.pdf"
+    },
+    {
+     "title": "https://www.rra.gov.rw/fileadmin/user_upload/eac_vol._at_1_no._10_june_2019-1.pdf",
+     "url": "https://www.rra.gov.rw/fileadmin/user_upload/eac_vol._at_1_no._10_june_2019-1.pdf"
+    },
+    {
+     "title": "https://assets.kpmg.com/content/dam/kpmgsites/ke/pdf/thought_leaderships/tax/2026/EAC%20Vol.%20AT%201%20NO.%2016%20JUNE%202026.pdf",
+     "url": "https://assets.kpmg.com/content/dam/kpmgsites/ke/pdf/thought_leaderships/tax/2026/EAC%20Vol.%20AT%201%20NO.%2016%20JUNE%202026.pdf"
+    },
+    {
+     "title": "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf",
+     "url": "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf"
+    }
+   ]
+  },
+  {
+   "caution": "Undone in February 2018, so 2017 is its only full year. Tanzania's imports of all goods were 28% lower in 2017 than in 2013 to 2015.",
+   "id": "eac-2016-tanzania",
+   "title": "35% or $0.20 a kilo, then 35% or $0.40 a kilo",
+   "countries": [
+    "RWA",
+    "KEN",
+    "UGA",
+    "TZA",
+    "BDI"
+   ],
+   "score": [
+    "TZA"
+   ],
+   "effective": "2016-07-01",
+   "until": 2017,
+   "before": {
+    "RWA": {
+     "percent": 0.35,
+     "perKg": 0.2,
+     "rule": "max"
+    },
+    "KEN": {
+     "percent": 0.35,
+     "perKg": 0.2,
+     "rule": "max"
+    },
+    "UGA": {
+     "percent": 0.35,
+     "perKg": 0.2,
+     "rule": "max"
+    },
+    "TZA": {
+     "percent": 0.35,
+     "perKg": 0.2,
+     "rule": "max"
+    },
+    "BDI": {
+     "percent": 0.35,
+     "perKg": 0.2,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "duty",
+     "importers": [
+      "RWA"
+     ],
+     "exporters": "all",
+     "duty": {
+      "percent": 0,
+      "perKg": 2.5,
+      "rule": "max"
+     }
+    },
+    {
+     "kind": "duty",
+     "importers": [
+      "KEN",
+      "UGA",
+      "TZA",
+      "BDI"
+     ],
+     "exporters": "all",
+     "duty": {
+      "percent": 0.35,
+      "perKg": 0.4,
+      "rule": "max"
+     }
+    }
+   ],
+   "clean": true,
+   "why": "",
+   "sources": [
+    {
+     "title": "https://www.africanewlife.org/wp-content/uploads/2017/02/GazetteTariffReport.pdf",
+     "url": "https://www.africanewlife.org/wp-content/uploads/2017/02/GazetteTariffReport.pdf"
+    },
+    {
+     "title": "https://www.kra.go.ke/images/publications/EAC%20Vol.%20AT%201-2018-004-26th%20February.pdf",
+     "url": "https://www.kra.go.ke/images/publications/EAC%20Vol.%20AT%201-2018-004-26th%20February.pdf"
+    },
+    {
+     "title": "https://mpra.ub.uni-muenchen.de/82175/1/MPRA_paper_82175.pdf",
+     "url": "https://mpra.ub.uni-muenchen.de/82175/1/MPRA_paper_82175.pdf"
+    }
+   ]
+  },
+  {
+   "caution": "A whole customs union started on January 1, 2005, with 50% or $0.75 a kilo for the first six months.",
+   "id": "eac-2005",
+   "title": "A shared East African tariff: 45% or $0.30 a kilo",
+   "countries": [
+    "KEN",
+    "UGA",
+    "TZA"
+   ],
+   "score": [
+    "TZA",
+    "UGA"
+   ],
+   "effective": "2005-07-01",
+   "before": {
+    "KEN": {
+     "percent": 0.35,
+     "perKg": 0,
+     "rule": "max"
+    },
+    "UGA": {
+     "percent": 0.15,
+     "perKg": 0,
+     "rule": "max"
+    },
+    "TZA": {
+     "percent": 0.25,
+     "perKg": 0,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "duty",
+     "importers": [
+      "KEN",
+      "UGA",
+      "TZA"
+     ],
+     "exporters": "all",
+     "duty": {
+      "percent": 0.45,
+      "perKg": 0.3,
+      "rule": "max"
+     }
+    }
+   ],
+   "clean": true,
+   "why": "Kenya is not scored: its tariff-paid price rose only about 7%.",
+   "sources": [
+    {
+     "title": "https://www.eala.org/uploads/9March2005.pdf",
+     "url": "https://www.eala.org/uploads/9March2005.pdf"
+    },
+    {
+     "title": "https://www.wto.org/english/tratop_e/tpr_e/s171-00_e.doc",
+     "url": "https://www.wto.org/english/tratop_e/tpr_e/s171-00_e.doc"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2004/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2004/datatype/reported"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported"
+    },
+    {
+     "title": "https://m.scoop.co.nz/stories/WL0506/S00377/cablegate-eac-customs-union-update-on-tariffs.htm",
+     "url": "https://m.scoop.co.nz/stories/WL0506/S00377/cablegate-eac-customs-union-update-on-tariffs.htm"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2006/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2006/datatype/reported"
+    }
+   ]
+  },
+  {
+   "caution": "",
+   "id": "cafta-guatemala",
+   "title": "US used clothes made duty-free, from 15%",
+   "countries": [
+    "GTM"
+   ],
+   "score": [
+    "GTM"
+   ],
+   "effective": "2006-07-01",
+   "before": {
+    "GTM": {
+     "percent": 0.15,
+     "perKg": 0,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "duty",
+     "importers": [
+      "GTM"
+     ],
+     "exporters": [
+      "USA"
+     ],
+     "duty": {
+      "percent": 0,
+      "perKg": 0,
+      "rule": "max"
+     }
+    }
+   ],
+   "clean": true,
+   "why": "",
+   "sources": [
+    {
+     "title": "https://www.trade.gov/sites/default/files/2023-10/caftat8.pdf",
+     "url": "https://www.trade.gov/sites/default/files/2023-10/caftat8.pdf"
+    },
+    {
+     "title": "https://www.trade.gov/sites/default/files/2023-10/cafta3.pdf",
+     "url": "https://www.trade.gov/sites/default/files/2023-10/cafta3.pdf"
+    },
+    {
+     "title": "https://www.trade.gov/summary-cafta-fta-textiles",
+     "url": "https://www.trade.gov/summary-cafta-fta-textiles"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported"
+    },
+    {
+     "title": "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm",
+     "url": "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm"
+    }
+   ]
+  },
+  {
+   "caution": "The economy shrank 2.4% in 2009, the last year counted.",
+   "id": "cafta-honduras",
+   "title": "US used clothes made duty-free, from 15%",
+   "countries": [
+    "HND"
+   ],
+   "score": [
+    "HND"
+   ],
+   "effective": "2006-04-01",
+   "before": {
+    "HND": {
+     "percent": 0.15,
+     "perKg": 0,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "duty",
+     "importers": [
+      "HND"
+     ],
+     "exporters": [
+      "USA"
+     ],
+     "duty": {
+      "percent": 0,
+      "perKg": 0,
+      "rule": "max"
+     }
+    }
+   ],
+   "clean": true,
+   "why": "",
+   "sources": [
+    {
+     "title": "https://www.trade.gov/sites/default/files/2023-10/caftat10.pdf",
+     "url": "https://www.trade.gov/sites/default/files/2023-10/caftat10.pdf"
+    },
+    {
+     "title": "https://www.trade.gov/sites/default/files/2023-10/cafta3.pdf",
+     "url": "https://www.trade.gov/sites/default/files/2023-10/cafta3.pdf"
+    },
+    {
+     "title": "https://www.trade.gov/summary-cafta-fta-textiles",
+     "url": "https://www.trade.gov/summary-cafta-fta-textiles"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported"
+    },
+    {
+     "title": "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm",
+     "url": "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm"
+    }
+   ]
+  },
+  {
+   "caution": "The economy shrank 3.3% in 2009, the last year counted. The treaty let Nicaragua keep older limits on used clothing for ten years.",
+   "id": "cafta-nicaragua",
+   "title": "US used clothes made duty-free, from 15%",
+   "countries": [
+    "NIC"
+   ],
+   "score": [
+    "NIC"
+   ],
+   "effective": "2006-04-01",
+   "before": {
+    "NIC": {
+     "percent": 0.15,
+     "perKg": 0,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "duty",
+     "importers": [
+      "NIC"
+     ],
+     "exporters": [
+      "USA"
+     ],
+     "duty": {
+      "percent": 0,
+      "perKg": 0,
+      "rule": "max"
+     }
+    }
+   ],
+   "clean": true,
+   "why": "",
+   "sources": [
+    {
+     "title": "https://www.trade.gov/sites/default/files/2023-10/caftat12.pdf",
+     "url": "https://www.trade.gov/sites/default/files/2023-10/caftat12.pdf"
+    },
+    {
+     "title": "https://www.trade.gov/sites/default/files/2023-10/cafta3.pdf",
+     "url": "https://www.trade.gov/sites/default/files/2023-10/cafta3.pdf"
+    },
+    {
+     "title": "https://www.trade.gov/summary-cafta-fta-textiles",
+     "url": "https://www.trade.gov/summary-cafta-fta-textiles"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported"
+    },
+    {
+     "title": "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm",
+     "url": "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm"
+    }
+   ]
+  },
+  {
+   "caution": "The old rate may have been 25%. The economy shrank 2.1% in 2009, the last year counted.",
+   "id": "cafta-el-salvador",
+   "title": "US used clothes made duty-free, from 15%",
+   "countries": [
+    "SLV"
+   ],
+   "score": [
+    "SLV"
+   ],
+   "effective": "2006-03-01",
+   "before": {
+    "SLV": {
+     "percent": 0.15,
+     "perKg": 0,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "duty",
+     "importers": [
+      "SLV"
+     ],
+     "exporters": [
+      "USA"
+     ],
+     "duty": {
+      "percent": 0,
+      "perKg": 0,
+      "rule": "max"
+     }
+    }
+   ],
+   "clean": true,
+   "why": "",
+   "sources": [
+    {
+     "title": "https://www.trade.gov/sites/default/files/2023-10/caftat6.pdf",
+     "url": "https://www.trade.gov/sites/default/files/2023-10/caftat6.pdf"
+    },
+    {
+     "title": "https://www.trade.gov/sites/default/files/2023-10/cafta3.pdf",
+     "url": "https://www.trade.gov/sites/default/files/2023-10/cafta3.pdf"
+    },
+    {
+     "title": "https://www.trade.gov/summary-cafta-fta-textiles",
+     "url": "https://www.trade.gov/summary-cafta-fta-textiles"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2006/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2006/datatype/reported"
+    },
+    {
+     "title": "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm",
+     "url": "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm"
+    }
+   ]
+  },
+  {
+   "caution": "The kwanza lost much of its value from 2018 to 2020, the economy shrank, and then came the pandemic.",
+   "id": "angola-2020",
+   "title": "10% to 20%",
+   "countries": [
+    "AGO"
+   ],
+   "score": [
+    "AGO"
+   ],
+   "effective": "2020-08-11",
+   "before": {
+    "AGO": {
+     "percent": 0.1,
+     "perKg": 0,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "duty",
+     "importers": [
+      "AGO"
+     ],
+     "exporters": "all",
+     "duty": {
+      "percent": 0.2,
+      "perKg": 0,
+      "rule": "max"
+     }
+    }
+   ],
+   "clean": true,
+   "why": "",
+   "sources": [
+    {
+     "title": "http://www.ucm.minfin.gov.ao/cs/groups/public/documents/document/aw4x/mji4/~edisp/minfin1228818.pdf",
+     "url": "http://www.ucm.minfin.gov.ao/cs/groups/public/documents/document/aw4x/mji4/~edisp/minfin1228818.pdf"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2020/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2020/datatype/reported"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2021/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2021/datatype/reported"
+    },
+    {
+     "title": "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm",
+     "url": "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm"
+    }
+   ]
+  },
+  {
+   "caution": "The years before include the pandemic. Only 2022 and 2023 can be counted.",
+   "id": "jordan-2022",
+   "title": "20% to 5%",
+   "countries": [
+    "JOR"
+   ],
+   "score": [
+    "JOR"
+   ],
+   "effective": "2022-01-12",
+   "before": {
+    "JOR": {
+     "percent": 0.2,
+     "perKg": 0,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "duty",
+     "importers": [
+      "JOR"
+     ],
+     "exporters": "all",
+     "duty": {
+      "percent": 0.05,
+      "perKg": 0,
+      "rule": "max"
+     }
+    }
+   ],
+   "clean": true,
+   "why": "",
+   "sources": [
+    {
+     "title": "https://www.wto.org/english/tratop_e/tpr_e/s446_e.pdf",
+     "url": "https://www.wto.org/english/tratop_e/tpr_e/s446_e.pdf"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2020/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2020/datatype/reported"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2022/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2022/datatype/reported"
+    }
+   ]
+  },
+  {
+   "caution": "Vietnam was a doorway to other countries, not the final buyer.",
+   "id": "vietnam-2014",
+   "title": "Goods passing through banned",
+   "countries": [
+    "VNM"
+   ],
+   "score": [
+    "VNM"
+   ],
+   "effective": "2014-02-20",
+   "before": {
+    "VNM": {
+     "percent": 0,
+     "perKg": 0,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "ban",
+     "importers": [
+      "VNM"
+     ],
+     "exporters": "all"
+    }
+   ],
+   "clean": true,
+   "why": "",
+   "sources": [
+    {
+     "title": "https://vanban.vcci.com.vn/thong-tu-052014tt-bct-cua-bo-cong-thuong-quy-dinh-ve-hoat-dong-tam-nhap-tai-xuat-tam-xuat-tai-nhap-chuyen-khau-hang-hoa",
+     "url": "https://vanban.vcci.com.vn/thong-tu-052014tt-bct-cua-bo-cong-thuong-quy-dinh-ve-hoat-dong-tam-nhap-tai-xuat-tam-xuat-tai-nhap-chuyen-khau-hang-hoa"
+    },
+    {
+     "title": "https://english.luatvietnam.vn/circular-no-05-2014-tt-bct-dated-january-27-2014-of-the-ministry-of-industry-and-trade-providing-for-temporary-import-and-re-export-temporary-expor-84753-doc1.html",
+     "url": "https://english.luatvietnam.vn/circular-no-05-2014-tt-bct-dated-january-27-2014-of-the-ministry-of-industry-and-trade-providing-for-temporary-import-and-re-export-temporary-expor-84753-doc1.html"
+    }
+   ]
+  },
+  {
+   "caution": "No law named used clothing. The rules changed again in 2011 and 2012.",
+   "id": "algeria-2009",
+   "title": "Imports stopped by the banks",
+   "countries": [
+    "DZA"
+   ],
+   "score": [
+    "DZA"
+   ],
+   "effective": "2009-10-01",
+   "until": 2010,
+   "before": {
+    "DZA": {
+     "percent": 0.3,
+     "perKg": 0,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "ban",
+     "importers": [
+      "DZA"
+     ],
+     "exporters": "all"
+    }
+   ],
+   "clean": true,
+   "why": "",
+   "sources": [
+    {
+     "title": "https://www.joradp.dz/FTP/jo-francais/2009/F2009044.pdf",
+     "url": "https://www.joradp.dz/FTP/jo-francais/2009/F2009044.pdf"
+    },
+    {
+     "title": "https://www.algerie360.com/commerce-exterieur-la-friperie-dans-de-beaux-draps/",
+     "url": "https://www.algerie360.com/commerce-exterieur-la-friperie-dans-de-beaux-draps/"
+    }
+   ]
+  },
+  {
+   "caution": "The decree itself says over 90% came in as contraband before the ban.",
+   "id": "bolivia-2007",
+   "title": "Import ban",
+   "countries": [
+    "BOL"
+   ],
+   "score": [
+    "BOL"
+   ],
+   "effective": "2007-04-21",
+   "before": {
+    "BOL": {
+     "percent": 0.1,
+     "perKg": 0,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "ban",
+     "importers": [
+      "BOL"
+     ],
+     "exporters": "all"
+    }
+   ],
+   "clean": true,
+   "why": "",
+   "sources": [
+    {
+     "title": "https://www.lexivox.org/norms/BO-DS-28761.html",
+     "url": "https://www.lexivox.org/norms/BO-DS-28761.html"
+    },
+    {
+     "title": "https://www.lexivox.org/norms/BO-DS-29521.html",
+     "url": "https://www.lexivox.org/norms/BO-DS-29521.html"
+    },
+    {
+     "title": "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf",
+     "url": "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf"
+    }
+   ]
+  },
+  {
+   "caution": "Special trade zones could still import, and the tariff was cut to 15% at the same time.",
+   "id": "india-2004",
+   "title": "Import licence needed",
+   "countries": [
+    "IND"
+   ],
+   "score": [
+    "IND"
+   ],
+   "effective": "2004-10-27",
+   "before": {
+    "IND": {
+     "percent": 0.3,
+     "perKg": 0,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "ban",
+     "importers": [
+      "IND"
+     ],
+     "exporters": "all"
+    }
+   ],
+   "clean": true,
+   "why": "",
+   "sources": [
+    {
+     "title": "https://taxguru.in/dgft/restriction-import-worn-clothing-worn-articles.html",
+     "url": "https://taxguru.in/dgft/restriction-import-worn-clothing-worn-articles.html"
+    },
+    {
+     "title": "https://www.eximguru.com/Notifications/Restriction-on-import-of-worn-16999.aspx",
+     "url": "https://www.eximguru.com/Notifications/Restriction-on-import-of-worn-16999.aspx"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2004/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2004/datatype/reported"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported"
+    }
+   ]
+  },
+  {
+   "caution": "The month is not certain.",
+   "id": "indonesia-2015",
+   "title": "Import ban",
+   "countries": [
+    "IDN"
+   ],
+   "score": [
+    "IDN"
+   ],
+   "effective": "2015-09-01",
+   "before": {
+    "IDN": {
+     "percent": 0.25,
+     "perKg": 0,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "ban",
+     "importers": [
+      "IDN"
+     ],
+     "exporters": "all"
+    }
+   ],
+   "clean": true,
+   "why": "",
+   "sources": [
+    {
+     "title": "https://peraturan.bpk.go.id/Download/264804/Permendag%20No.%2051%20Tahun%202015.pdf",
+     "url": "https://peraturan.bpk.go.id/Download/264804/Permendag%20No.%2051%20Tahun%202015.pdf"
+    },
+    {
+     "title": "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf",
+     "url": "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf"
+    }
+   ]
+  },
+  {
+   "caution": "",
+   "id": "peru-2005",
+   "title": "Import ban, donations allowed",
+   "countries": [
+    "PER"
+   ],
+   "score": [
+    "PER"
+   ],
+   "effective": "2005-05-01",
+   "before": {
+    "PER": {
+     "percent": 0.2,
+     "perKg": 0,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "ban",
+     "importers": [
+      "PER"
+     ],
+     "exporters": "all"
+    }
+   ],
+   "clean": true,
+   "why": "",
+   "sources": [
+    {
+     "title": "https://peru.justia.com/federales/leyes/28514-may-20-2005/gdoc",
+     "url": "https://peru.justia.com/federales/leyes/28514-may-20-2005/gdoc"
+    },
+    {
+     "title": "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf",
+     "url": "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf"
+    }
+   ]
+  },
+  {
+   "caution": "",
+   "id": "eac-2009",
+   "title": "45% or $0.30 a kilo cut to 35% or $0.20 across East Africa",
+   "countries": [
+    "KEN",
+    "UGA",
+    "TZA",
+    "RWA",
+    "BDI"
+   ],
+   "score": [],
+   "effective": "2009-07-01",
+   "before": {},
+   "changes": [],
+   "clean": false,
+   "why": "Too small: the tariff-paid price moved 4% to 7%, in the middle of a world recession.",
+   "sources": [
+    {
+     "title": "https://lists.kictanet.or.ke/pipermail/kictanet/attachments/20090620/cb23c010/attachment.pdf",
+     "url": "https://lists.kictanet.or.ke/pipermail/kictanet/attachments/20090620/cb23c010/attachment.pdf"
+    },
+    {
+     "title": "https://www.rra.gov.rw/fileadmin/user_upload/amendments.pdf",
+     "url": "https://www.rra.gov.rw/fileadmin/user_upload/amendments.pdf"
+    },
+    {
+     "title": "https://www.wto.org/english/tratop_e/tpr_e/s271-00_e.doc",
+     "url": "https://www.wto.org/english/tratop_e/tpr_e/s271-00_e.doc"
+    },
+    {
+     "title": "https://www.wto.org/english/tratop_e/tpr_e/s271-03_e.doc",
+     "url": "https://www.wto.org/english/tratop_e/tpr_e/s271-03_e.doc"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2008/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2008/datatype/reported"
+    }
+   ]
+  },
+  {
+   "caution": "",
+   "id": "eac-2018",
+   "title": "East Africa's $0.40 a kilo dropped, back to 35%",
+   "countries": [
+    "UGA",
+    "TZA",
+    "BDI"
+   ],
+   "score": [],
+   "effective": "2018-02-26",
+   "before": {},
+   "changes": [],
+   "clean": false,
+   "why": "The years before it mix two tariffs, and the years after run into the pandemic.",
+   "sources": [
+    {
+     "title": "https://www.kra.go.ke/images/publications/EAC%20Vol.%20AT%201-2018-004-26th%20February.pdf",
+     "url": "https://www.kra.go.ke/images/publications/EAC%20Vol.%20AT%201-2018-004-26th%20February.pdf"
+    },
+    {
+     "title": "https://www.rra.gov.rw/fileadmin/user_upload/eac_vol._at_1_008_june_2018-2.pdf",
+     "url": "https://www.rra.gov.rw/fileadmin/user_upload/eac_vol._at_1_008_june_2018-2.pdf"
+    },
+    {
+     "title": "https://assets.kpmg.com/content/dam/kpmgsites/ke/pdf/thought_leaderships/tax/2026/EAC%20Vol.%20AT%201%20NO.%2016%20JUNE%202026.pdf",
+     "url": "https://assets.kpmg.com/content/dam/kpmgsites/ke/pdf/thought_leaderships/tax/2026/EAC%20Vol.%20AT%201%20NO.%2016%20JUNE%202026.pdf"
+    }
+   ]
+  },
+  {
+   "caution": "",
+   "id": "kenya-2020",
+   "title": "Pandemic ban, March to August 2020",
+   "countries": [
+    "KEN"
+   ],
+   "score": [],
+   "effective": "2020-03-31",
+   "before": {},
+   "changes": [],
+   "clean": false,
+   "why": "It lasted under five months.",
+   "sources": [
+    {
+     "title": "https://www.the-star.co.ke/news/2020-03-31-kebs-bans-mitumba-imports-in-fight-against-coronavirus",
+     "url": "https://www.the-star.co.ke/news/2020-03-31-kebs-bans-mitumba-imports-in-fight-against-coronavirus"
+    },
+    {
+     "title": "https://www.globaltradealert.org/intervention/79374/import-ban/kenya-kebs-bans-importation-of-used-clothes-and-shoes",
+     "url": "https://www.globaltradealert.org/intervention/79374/import-ban/kenya-kebs-bans-importation-of-used-clothes-and-shoes"
+    },
+    {
+     "title": "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf",
+     "url": "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf"
+    },
+    {
+     "title": "https://www.standardmedia.co.ke/business/amp/news/article/2001382736/kebs-lifts-ban-on-mitumba-importation",
+     "url": "https://www.standardmedia.co.ke/business/amp/news/article/2001382736/kebs-lifts-ban-on-mitumba-importation"
+    }
+   ]
+  },
+  {
+   "caution": "",
+   "id": "uganda-levy-2014",
+   "title": "Environmental levy raised from 10% to 15%",
+   "countries": [
+    "UGA"
+   ],
+   "score": [],
+   "effective": "2014-07-01",
+   "before": {},
+   "changes": [],
+   "clean": false,
+   "why": "Too small: the price moved about 3%.",
+   "sources": [
+    {
+     "title": "https://www.bills.parliament.ug/attachments/Laws%20of%20Uganda%20%28Acts%29%20-%20THE%20FINANCE%20ACT,%202014.pdf",
+     "url": "https://www.bills.parliament.ug/attachments/Laws%20of%20Uganda%20%28Acts%29%20-%20THE%20FINANCE%20ACT,%202014.pdf"
+    },
+    {
+     "title": "https://www.wto.org/english/tratop_e/tpr_e/s384-05_e.pdf",
+     "url": "https://www.wto.org/english/tratop_e/tpr_e/s384-05_e.pdf"
+    }
+   ]
+  },
+  {
+   "caution": "",
+   "id": "cafta-costa-rica",
+   "title": "US used clothes made duty-free, from 15%",
+   "countries": [
+    "CRI"
+   ],
+   "score": [],
+   "effective": "2009-01-01",
+   "before": {},
+   "changes": [],
+   "clean": false,
+   "why": "It began in the 2009 recession.",
+   "sources": [
+    {
+     "title": "https://www.trade.gov/sites/default/files/2023-10/caftat2.pdf",
+     "url": "https://www.trade.gov/sites/default/files/2023-10/caftat2.pdf"
+    },
+    {
+     "title": "https://www.trade.gov/sites/default/files/2023-10/cafta3.pdf",
+     "url": "https://www.trade.gov/sites/default/files/2023-10/cafta3.pdf"
+    },
+    {
+     "title": "https://www.trade.gov/summary-cafta-fta-textiles",
+     "url": "https://www.trade.gov/summary-cafta-fta-textiles"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2008/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2008/datatype/reported"
+    },
+    {
+     "title": "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm",
+     "url": "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm"
+    }
+   ]
+  },
+  {
+   "caution": "",
+   "id": "ghana-2000",
+   "title": "A 20% special tax, on for one year",
+   "countries": [
+    "GHA"
+   ],
+   "score": [],
+   "effective": "2000-03-01",
+   "before": {},
+   "changes": [],
+   "clean": false,
+   "why": "It never covered a full calendar year, and the cedi lost more than half its value in 2000.",
+   "sources": [
+    {
+     "title": "https://ustr.gov/archive/assets/Document_Library/Reports_Publications/2001/2001_NTE_Report/asset_upload_file735_6569.pdf",
+     "url": "https://ustr.gov/archive/assets/Document_Library/Reports_Publications/2001/2001_NTE_Report/asset_upload_file735_6569.pdf"
+    },
+    {
+     "title": "https://www.wto.org/english/tratop_e/tpr_e/tp157_e.htm",
+     "url": "https://www.wto.org/english/tratop_e/tpr_e/tp157_e.htm"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2000/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2000/datatype/reported"
+    },
+    {
+     "title": "https://ustr.gov/archive/assets/Document_Library/Reports_Publications/2002/2002_NTE_Report/asset_upload_file683_6403.pdf",
+     "url": "https://ustr.gov/archive/assets/Document_Library/Reports_Publications/2002/2002_NTE_Report/asset_upload_file683_6403.pdf"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2001/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2001/datatype/reported"
+    }
+   ]
+  },
+  {
+   "caution": "",
+   "id": "ghana-2001",
+   "title": "The 20% special tax taken off",
+   "countries": [
+    "GHA"
+   ],
+   "score": [],
+   "effective": "2001-03-01",
+   "before": {},
+   "changes": [],
+   "clean": false,
+   "why": "Only ten of the 36 months before it were at the higher rate.",
+   "sources": [
+    {
+     "title": "https://ustr.gov/archive/assets/Document_Library/Reports_Publications/2002/2002_NTE_Report/asset_upload_file683_6403.pdf",
+     "url": "https://ustr.gov/archive/assets/Document_Library/Reports_Publications/2002/2002_NTE_Report/asset_upload_file683_6403.pdf"
+    },
+    {
+     "title": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2001/datatype/reported",
+     "url": "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2001/datatype/reported"
+    }
+   ]
+  },
+  {
+   "caution": "",
+   "id": "algeria-2012",
+   "title": "Imports allowed again in 2011, then banned in 2012",
+   "countries": [
+    "DZA"
+   ],
+   "score": [],
+   "effective": "2012-01-01",
+   "before": {},
+   "changes": [],
+   "clean": false,
+   "why": "The years before it mix a ban and no ban.",
+   "sources": [
+    {
+     "title": "https://www.joradp.dz/FTP/jo-francais/2011/F2011040.pdf",
+     "url": "https://www.joradp.dz/FTP/jo-francais/2011/F2011040.pdf"
+    },
+    {
+     "title": "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf",
+     "url": "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf"
+    },
+    {
+     "title": "https://www.joradp.dz/FTP/jo-francais/2011/F2011072.pdf",
+     "url": "https://www.joradp.dz/FTP/jo-francais/2011/F2011072.pdf"
+    },
+    {
+     "title": "https://www.algerie360.com/limportation-de-friperie-interdite-en-algerie/",
+     "url": "https://www.algerie360.com/limportation-de-friperie-interdite-en-algerie/"
+    }
+   ]
+  },
+  {
+   "caution": "",
+   "id": "zimbabwe-2015",
+   "title": "Import licence needed, on top of $5 a kilo",
+   "countries": [
+    "ZWE"
+   ],
+   "score": [],
+   "effective": "2015-09-01",
+   "before": {},
+   "changes": [],
+   "clean": false,
+   "why": "Under 500 tonnes a year before it.",
+   "sources": [
+    {
+     "title": "https://nehandaradio.com/2015/07/31/zimbabwe-bans-import-of-second-hand-clothes-and-shoes/",
+     "url": "https://nehandaradio.com/2015/07/31/zimbabwe-bans-import-of-second-hand-clothes-and-shoes/"
+    },
+    {
+     "title": "https://tradezimbabwe.com/wp-content/uploads/2023/06/SI-2017-122-Control-of-Goods-Open-General-Import-Licence-Amendment-Notice-No.5.pdf",
+     "url": "https://tradezimbabwe.com/wp-content/uploads/2023/06/SI-2017-122-Control-of-Goods-Open-General-Import-Licence-Amendment-Notice-No.5.pdf"
+    },
+    {
+     "title": "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm",
+     "url": "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm"
+    }
+   ]
+  },
+  {
+   "caution": "",
+   "id": "sudan-2022",
+   "title": "Import ban",
+   "countries": [
+    "SDN"
+   ],
+   "score": [],
+   "effective": "2022-04-01",
+   "before": {},
+   "changes": [],
+   "clean": false,
+   "why": "A single source, and a war began in 2023.",
+   "sources": [
+    {
+     "title": "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf",
+     "url": "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf"
+    }
+   ]
+  },
+  {
+   "caution": "",
+   "id": "argentina-2022",
+   "title": "Import ban ran out",
+   "countries": [
+    "ARG"
+   ],
+   "score": [],
+   "effective": "2022-05-01",
+   "before": {},
+   "changes": [],
+   "clean": false,
+   "why": "Imports only began in 2024, after the data end.",
+   "sources": [
+    {
+     "title": "https://www.boletinoficial.gob.ar/pdf/aviso/primera/163547/20170515",
+     "url": "https://www.boletinoficial.gob.ar/pdf/aviso/primera/163547/20170515"
+    },
+    {
+     "title": "https://chequeado.com/el-explicador/ropa-usada-frontera-y-crisis-textil-que-hay-detras-del-fenomeno-que-tiene-a-jujuy-como-principal-puerta-de-entrada/",
+     "url": "https://chequeado.com/el-explicador/ropa-usada-frontera-y-crisis-textil-que-hay-detras-del-fenomeno-que-tiene-a-jujuy-como-principal-puerta-de-entrada/"
+    },
+    {
+     "title": "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf",
+     "url": "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf"
+    }
+   ]
+  }
+ ]
+}
