@@ -54,7 +54,7 @@ export type Base = {
 
 /** What the solver finds. Arrays line up with `Base`. */
 export type Solution = {
-  /** p_hat_i, by country. 1 for a country that exports nothing. */
+  /** p_hat_i, by country. 1 for a country that exported nothing in the base, 0 for one that has lost every buyer. */
   exportPrice: Float64Array;
   /** P_hat_j, by country. 1 for a country that imports nothing. */
   importPrice: Float64Array;

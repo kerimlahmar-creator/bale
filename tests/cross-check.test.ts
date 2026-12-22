@@ -1,8 +1,9 @@
-// The model exists twice, written separately from docs/MODEL.md: in src/model/ and in python/.
+// docs/MODEL.md was turned into code twice, separately: in src/model/ for the website, and in python/ to check it.
 // python/make_cross_check.py wrote down what the Python version says about 50 made-up scenarios. The website's
 // version has to say the same.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { MIDDLE } from "../src/model/draws.ts";
 import { members } from "../src/model/eu.ts";
 import { loadBase } from "../src/model/node.ts";
 import { outcomeOf } from "../src/model/outcome.ts";
@@ -23,7 +24,7 @@ type Case = {
   expected: Record<Column, Table> & { worldTonnes: number[]; pricedOut: string[] };
 };
 
-const { union, scenarios }: { union: Record<string, string[]>; scenarios: Case[] } = JSON.parse(
+const { union, middle, scenarios }: { union: Record<string, string[]>; middle: Params; scenarios: Case[] } = JSON.parse(
   readFileSync(new URL("fixtures/cross-check.json", import.meta.url), "utf8"),
 );
 
@@ -39,15 +40,21 @@ it("covers the 50 scenarios that section 12 asks for", () => {
   expect(scenarios).toHaveLength(50);
 });
 
-it.each(Object.entries(union))("the two lists of the European Union's members are the same in %s", (year, ids) => {
+// Two tables that were typed in twice.
+it.each(Object.entries(union))("both versions have the same members of the European Union in %s", (year, ids) => {
   expect([...members(Number(year))].sort()).toEqual(ids);
+});
+
+it("both versions have the same middle values for the six numbers of section 9", () => {
+  expect(MIDDLE).toEqual(middle);
 });
 
 describe("the Python version says the same about", () => {
   it.each(scenarios)("$name", ({ years, params, duties, changes, expected }) => {
     const base = loadBase(years, duties);
     const policy = policyFor(base, { changes });
-    const { importers, exporters, worldTonnes, pricedOut } = outcomeOf(base, policy, solve(base, policy, params), params);
+    const solution = solve(base, policy, params);
+    const { importers, exporters, worldTonnes, pricedOut } = outcomeOf(base, policy, solution, params);
 
     const near = (what: string, got: number, python: number, size = Math.max(Math.abs(python), FLOOR)) =>
       expect(Math.abs(got - python) / size, `${what} is ${got} here and ${python} in Python`).toBeLessThan(LIMIT);

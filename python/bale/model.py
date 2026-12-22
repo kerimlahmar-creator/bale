@@ -29,7 +29,7 @@ class Params:
     sigma: float = 1.7  # how easily buyers swap one origin for another
     epsilon: float = 1.0  # how much imports fall when their price rises
     eta: float = 0.4  # how much more exporters send when the price rises
-    choke: float = 6.5  # C: at this many times the old price, buyers switch to new clothes
+    choke: float = 6.5  # C: new clothes cost this many times as much as used ones, before duty
     freight: float = 0.10  # f: freight and insurance, as a share of the value at the port
     new_per_used: float = 0.45  # D: how many new garments one used garment stands in for
 

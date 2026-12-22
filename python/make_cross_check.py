@@ -4,12 +4,14 @@ The website's version runs the same scenarios, and the two must agree. None of t
 policy: every rate is random or invented. The case the model will be tested on later is kept out
 too: 2013 to 2015 is never the base, and Rwanda is never picked for a random change.
 
-The file also holds this version's list of who was in the European Union in each year.
+The file also holds two tables that each version has typed in for itself: who was in the European Union in
+each year, and the middle values of the model's six numbers.
 
 Run it with `uv run make_cross_check.py`. The seed is fixed, so it always writes the same file.
 """
 
 import json
+from dataclasses import astuple
 from pathlib import Path
 
 import numpy as np
@@ -21,6 +23,9 @@ from bale.model import Params, eu_members, run
 FIXTURE = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "cross-check.json"
 SCENARIOS = 50
 SEED = 6309
+
+# The website's names for the six numbers, in the order of `Params`.
+NUMBERS = ["sigma", "epsilon", "eta", "choke", "freight", "newPerUsed"]
 
 # The first year of each base, used in turn. The European Union has 15 members in the earliest,
 # 28 at its largest, and 27 after the United Kingdom left.
@@ -164,8 +169,7 @@ def expected(outcome):
 
 def answer(scenario):
     """Run one scenario of the file."""
-    p = scenario["params"]
-    params = Params(p["sigma"], p["epsilon"], p["eta"], p["choke"], p["freight"], p["newPerUsed"])
+    params = Params(*(scenario["params"][name] for name in NUMBERS))
     return expected(run(load_base(scenario["years"]), params, scenario["duties"], scenario["changes"]))
 
 
@@ -188,12 +192,18 @@ def make_scenario(rng, position):
 def main():
     rng = np.random.default_rng(SEED)
     scenarios = [make_scenario(rng, position) for position in range(SCENARIOS)]
-    # One scenario a line, and an error rather than a NaN, which JavaScript could not read.
-    lines = [json.dumps(scenario, separators=(",", ":"), allow_nan=False) for scenario in scenarios]
-    union = json.dumps({year: sorted(eu_members(year)) for year in range(1995, 2025)}, separators=(",", ":"))
+    union = {year: sorted(eu_members(year)) for year in range(1995, 2025)}
+    middle = dict(zip(NUMBERS, astuple(Params()), strict=True))
+
+    def compact(x):
+        # An error rather than a NaN, which JavaScript could not read.
+        return json.dumps(x, separators=(",", ":"), allow_nan=False)
+
+    # One scenario a line.
+    lines = ",\n".join(map(compact, scenarios))
     FIXTURE.parent.mkdir(parents=True, exist_ok=True)
-    FIXTURE.write_text(f'{{"union":{union},\n"scenarios":[\n' + ",\n".join(lines) + "\n]}\n")
-    print(f"Wrote {len(lines)} scenarios, {FIXTURE.stat().st_size / 1e6:.1f} MB, to {FIXTURE}")
+    FIXTURE.write_text(f'{{"union":{compact(union)},\n"middle":{compact(middle)},\n"scenarios":[\n{lines}\n]}}\n')
+    print(f"Wrote {len(scenarios)} scenarios, {FIXTURE.stat().st_size / 1e6:.1f} MB, to {FIXTURE}")
 
 
 if __name__ == "__main__":
