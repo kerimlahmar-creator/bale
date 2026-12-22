@@ -52,7 +52,7 @@ How it runs: small workflows, under 10 agents each, then check, commit, next. Us
 **State at 14:48, Dec 22** (5-hour limit at 98%, resets 16:10)
 1. Research is finished and fact-checked: 17 claims corrected in the research files, nothing in the frozen test list has to change.
 2. Model: both versions agree (commit `6d177ed`). The economist's review (run wf_965c9e99-8b8) was stopped on purpose until the rule below is fixed.
-3. Site base: run wf_16e1feb5-025. If the limit cut the builder off, its files are in `src/site`. Edit the script to say so before resuming, then the designer reviews.
+3. Site base: finished and committed. The designer's review was stopped as it started: resume run wf_16e1feb5-025 with its script (the builder's result is kept) once the limit has reset.
 
 **Before scoring, fix these in MODEL.md, then in both versions**
 - Section 7: with a heavy per-kilo duty already there, `C_ij` falls to 1 and a one-cent rise closes the route. It needs a floor above 1 that comes from evidence, not from a score.
