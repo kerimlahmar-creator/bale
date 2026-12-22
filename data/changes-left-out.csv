@@ -11,6 +11,7 @@ BDI,2009,30,0,3177,a duty per kilo
 BDI,2010,0,45,3353,a duty per kilo
 BDI,2011,45,35,4012,a duty per kilo
 BDI,2014,35,0,7778,a duty per kilo
+BGR,1999,40,30,4787,main suppliers have a special rate
 BGR,2000,30,20,5716,not steady before
 BLR,2002,0,20,5695,a duty per kilo
 BLR,2014,20,0,16100,a duty per kilo
@@ -42,6 +43,7 @@ HND,1999,25,10.5,3602,did not last
 HND,2000,10.5,25,4459,not steady before
 HND,2002,25,15,4728,not steady before
 IDN,1998,60,20,10309,not steady before
+IDN,2015,15,25,24440,main suppliers have a special rate
 IDN,2016,25,35,25146,not steady before
 ISL,2016,10,0,469,under 500 tonnes
 KAZ,2014,20,0,2169,a duty per kilo
@@ -68,10 +70,12 @@ LSO,2014,46.667,20,222,a duty per kilo
 LSO,2018,20,46.667,554,a duty per kilo
 LSO,2021,46.667,20,1272,a duty per kilo
 MAR,1998,35,50,1135,not steady before
+MAR,2021,25,40,21830,main suppliers have a special rate
 MDA,2013,12.5,125,6616,did not last
 MDA,2014,125,12.5,6475,not steady before
 MDV,2012,25,0,40,under 500 tonnes
 MDV,2015,0,15,30,under 500 tonnes
+MMR,2017,5,20,7429,main suppliers have a special rate
 MSR,2013,20,30,2,under 500 tonnes
 MUS,1998,80,5,204,did not last
 MUS,1999,5,80,300,not steady before

@@ -17,7 +17,7 @@ export type Change =
   /** Section 6: `factor` 1.2 means the country gives away 20% more used clothes. */
   | { kind: "supply"; exporters: string[]; factor: number };
 
-/** When two changes touch the same route, the later one wins. */
+/** On each route the importer's latest duty or ban counts. An exporter's own ban holds whatever the importer does. */
 export type Scenario = { changes: Change[] };
 
 /** Section 9. */
