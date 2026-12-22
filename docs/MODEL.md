@@ -17,8 +17,20 @@ The model is a nonlinear version of GSIM, the Global Simulation Model of Francoi
 | Input | Source | Used for |
 |---|---|---|
 | Value and weight of every flow, by year | CEPII BACI, release 202601, HS92 | Starting trade |
-| Weights, repaired | `src/data/clean.ts` | Price per kilo |
+| The same weights, repaired by the rule below | `data/used-clothing-flows.csv` holds BACI's originals | Price per kilo |
 | Duty rates | Section 10 and `src/model/events/` | Before and after |
+
+**One row per pair.** BACI's country codes are turned into ISO three-letter codes with `data/baci-countries.csv`. Two BACI codes can share one ISO code (Sudan before and after 2011), so rows with the same year, exporter and importer are added together, dollars and tonnes both.
+
+**Repairing weights.** Some weights are impossible: BACI has Switzerland sending Mozambique 2.4 million tonnes in 2016 for $2.6 million. Dollar values are more reliable, so the weight is replaced and the dollars are kept. For each year:
+
+    normal  = median price per kg over all flows with a weight, weighted by value
+    a flow is believable when its weight is above zero and normal / 8 <= price <= normal * 8
+    an exporter's own price = median price of its believable flows, weighted by value,
+                              or `normal` when it has fewer than 5 of them
+    new weight of an unbelievable flow = value / exporter's own price
+
+A weighted median here always means: sort by price, add up the weights in that order, and take the first price where the running sum reaches half the total.
 
 **The base** is the average of three years. A flow missing in a year counts as zero that year. For exporter `i` and importer `j`:
 
@@ -30,7 +42,6 @@ Three years because single years are noisy. The policy lab uses 2021 to 2023. Th
 **Price per kilo.** `u_ij = X_ij / Q_ij`, which is US$ per kg. Customs weights are rough, so each is kept within a factor of 4 of the importer's normal price:
 
     m_j  = median of u_ij over exporters i, weighted by X_ij
-           (sort by u; take the first u where the running sum of X reaches half the total)
     u*_ij = min( max(u_ij, m_j / 4), 4 * m_j )
 
 This price is used for one thing only: turning a duty in dollars per kilo into a percentage.

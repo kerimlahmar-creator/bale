@@ -41,14 +41,23 @@ A 3D globe and trade model of the world's used-clothing trade. Spin the globe to
 ## Log
 - **Dec 22:** folder and git made; BACI 202601 (HS92, 1995–2024) downloading; four research agents and a fact-checker running.
 
+- **Dec 22:** model rules, numbers and test rules committed before any run.
 - **Dec 22:** data built: 231 places, 186,599 flows. Weights that imply impossible prices are replaced (rule in `src/data/clean.ts`, counts in `data/cleaning-report.csv`).
 
 ## Loop state
-How it runs: one well-scoped workflow at a time, under 10 agents each, then check, commit, next. Usage is checked each round; stop new work at 85% of the weekly limit so Quad has room.
-1. Research (4 agents + fact-checker), writes `docs/research/*.md`. **Running.**
-2. Orchestrator writes `docs/MODEL.md` and freezes the test events in `src/model/events/events.json` BEFORE any model run.
-3. Build: TypeScript model, Python copy (from MODEL.md only), site. Separate folders, one writer each.
-4. Backtest and scorecard, then review rounds: economist, designer, code reviewer, first-time visitor.
+How it runs: one well-scoped workflow at a time, under 10 agents each, then check, commit, next. Usage is checked each round; stop starting new work at 85% of the weekly limit so Quad has room.
+
+1. **Research** (run wf_7b1fe330-6fc): `trade-facts.md` and `model-choice.md` done. `policy-events.md` and `design-references.md` still being written at 12:45, then a fact-checker runs.
+2. **Rules:** `docs/MODEL.md` written and committed (4804c5e, then the weight rule added) before any run. Shared types in `src/model/types.ts`.
+3. **Model** (run wf_965c9e99-8b8): TypeScript builder, separate Python builder, cross-checker, economist reviewer. They may not run real events.
+4. **Duties:** `scripts/fetch-tariffs.mjs` is saving every country's duty on 630900 since 1995 to `data-raw/wits/` (slow service, about 50 minutes; safe to restart, it skips what it has). In each observation the 11 numbers after the value are attributes; NBR_NA_LINES above 0 means a per-kilo duty the service could not value, so its 0 is not a real 0.
+
+Next, in this order:
+5. Turn the duties into `data/duties.csv` (all years) and `public/data/duties.json` (today's rate for the lab: {ISO3: {percent, perKg, rule, year, source}}), with the East African per-kilo rates from `policy-events.md`.
+6. Write `src/model/events/known.json` from `policy-events.md`, and the script that finds set B (MODEL.md 10.1). **Commit both before scoring anything.**
+7. Score (MODEL.md 10.2 to 10.4), write `docs/SCORECARD.md` and `public/data/scorecard.json`. Estimate epsilon from the panel (10.6) in Python.
+8. Site, from `design-references.md` and the `ui-polish`, `frontend-design` and `dataviz` skills. One agent owns the whole site. Pages: globe and country view, policy lab, Rwanda story, scorecard, method.
+9. Review rounds: economist, designer, code reviewer, first-time visitor. Then README, license, citation, Pages workflow.
 
 ## For the owner
 - Nothing yet.
