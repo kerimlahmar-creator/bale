@@ -1,0 +1,65 @@
+// The small files the site loads. `scripts/build-data.ts` writes them and `load.ts` reads them.
+
+export type Country = {
+  /** ISO 3166 three-letter code, or BACI's own for a place without one. */
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  /** World Bank region name, or "Other". */
+  region: string;
+  /** ISO numeric code: the id of the country's outline on the map, when it has one. */
+  shape: string | null;
+};
+
+/** One year of used-clothing trade. Column arrays, one entry per exporter-importer pair. */
+export type Flows = {
+  year: number;
+  from: Uint8Array;
+  to: Uint8Array;
+  /** Thousand US dollars at the exporter's port (FOB). */
+  value: Float32Array;
+  /** Tonnes, after `clean.ts`. */
+  tonnes: Float32Array;
+};
+
+/** Yearly numbers for each country, used for the line charts and the model. */
+export type Yearly = {
+  years: number[];
+  /** By country id, one number per year; null when the source has none. */
+  population: Record<string, (number | null)[]>;
+  incomePerPerson: Record<string, (number | null)[]>;
+  /** Imports of new clothing (HS 61 and 62), thousand US dollars. */
+  newClothing: Record<string, (number | null)[]>;
+  newClothingTonnes: Record<string, (number | null)[]>;
+  usedInValue: Record<string, number[]>;
+  usedInTonnes: Record<string, number[]>;
+  usedOutValue: Record<string, number[]>;
+  usedOutTonnes: Record<string, number[]>;
+};
+
+const HEADER = 8;
+
+/** Bytes: year (u32), pair count (u32), values (f32 each), tonnes (f32 each), from (u8 each), to (u8 each). */
+export function encodeFlows(f: Flows): ArrayBuffer {
+  const n = f.from.length;
+  const buffer = new ArrayBuffer(HEADER + n * 10);
+  new Uint32Array(buffer, 0, 2).set([f.year, n]);
+  new Float32Array(buffer, HEADER, n).set(f.value);
+  new Float32Array(buffer, HEADER + n * 4, n).set(f.tonnes);
+  new Uint8Array(buffer, HEADER + n * 8, n).set(f.from);
+  new Uint8Array(buffer, HEADER + n * 9, n).set(f.to);
+  return buffer;
+}
+
+export function decodeFlows(buffer: ArrayBuffer): Flows {
+  const [year = 0, n = 0] = new Uint32Array(buffer, 0, 2);
+  if (buffer.byteLength !== HEADER + n * 10) throw new Error("This year's trade file is damaged.");
+  return {
+    year,
+    value: new Float32Array(buffer, HEADER, n),
+    tonnes: new Float32Array(buffer, HEADER + n * 4, n),
+    from: new Uint8Array(buffer, HEADER + n * 8, n),
+    to: new Uint8Array(buffer, HEADER + n * 9, n),
+  };
+}
