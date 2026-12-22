@@ -41,5 +41,14 @@ A 3D globe and trade model of the world's used-clothing trade. Spin the globe to
 ## Log
 - **Dec 22:** folder and git made; BACI 202601 (HS92, 1995–2024) downloading; four research agents and a fact-checker running.
 
+- **Dec 22:** data built: 231 places, 186,599 flows. Weights that imply impossible prices are replaced (rule in `src/data/clean.ts`, counts in `data/cleaning-report.csv`).
+
+## Loop state
+How it runs: one well-scoped workflow at a time, under 10 agents each, then check, commit, next. Usage is checked each round; stop new work at 85% of the weekly limit so Quad has room.
+1. Research (4 agents + fact-checker), writes `docs/research/*.md`. **Running.**
+2. Orchestrator writes `docs/MODEL.md` and freezes the test events in `src/model/events/events.json` BEFORE any model run.
+3. Build: TypeScript model, Python copy (from MODEL.md only), site. Separate folders, one writer each.
+4. Backtest and scorecard, then review rounds: economist, designer, code reviewer, first-time visitor.
+
 ## For the owner
 - Nothing yet.
