@@ -6,8 +6,6 @@ import {
   Color,
   DoubleSide,
   DynamicDrawUsage,
-  InstancedBufferAttribute,
-  InstancedBufferGeometry,
   LinearSRGBColorSpace,
   Matrix3,
   Mesh,
@@ -45,16 +43,16 @@ const LAND = `
     gl_Position = projectionMatrix * vec4(at.xy * radius, 0.0, 1.0);
   }`;
 
-/** One short piece of coast or border, made as wide as asked in pixels. */
+/** One corner of a short piece of coast or border from a to b, made as wide as asked in pixels. See `ribbons`. */
 const BORDER = `
-  uniform mat3 turn; uniform float radius; uniform float wide; attribute vec3 a; attribute vec3 b; varying float near;
+  uniform mat3 turn; uniform float radius; uniform float wide; attribute vec4 a; attribute vec4 b; varying float near;
   void main() {
-    vec3 from = turn * a, to = turn * b, at = mix(from, to, position.x);
+    vec3 from = turn * a.xyz, to = turn * b.xyz, at = mix(from, to, a.w);
     vec2 along = to.xy - from.xy;
     along /= max(length(along), 1e-6);
     near = at.z;
-    vec2 off = vec2(-along.y, along.x) * position.y + along * (position.x - 0.5) * 0.5;
-    gl_Position = projectionMatrix * vec4(at.xy * radius + off * wide, 0.0, 1.0);
+    vec2 off = vec2(-along.y, along.x) * b.w + along * (a.w - 0.5);
+    gl_Position = projectionMatrix * vec4(at.xy * radius + off * 0.5 * wide, 0.0, 1.0);
   }`;
 
 /** A disc or a ring with soft edges: everything between \`inner\` and \`outer\` pixels from the middle. */
@@ -185,13 +183,7 @@ export function startLive(holder: HTMLElement, land: Land, lost: () => void): Li
   const ground = new BufferGeometry().setAttribute("position", new BufferAttribute(land.points, 3)).setIndex(new BufferAttribute(land.faces, 1));
   // The picked country is the same shape again, with only its own triangles.
   const own = new BufferGeometry().setAttribute("position", ground.getAttribute("position")).setIndex(ground.getIndex());
-  const borders = new InstancedBufferGeometry();
-  borders.setAttribute("position", new BufferAttribute(new Float32Array([0, -0.5, 0, 1, -0.5, 0, 0, 0.5, 0, 1, 0.5, 0]), 3));
-  borders.setIndex([0, 1, 2, 2, 1, 3]);
-  const pieces = land.borders.length / 6;
-  borders.setAttribute("a", new InstancedBufferAttribute(everyOther(land.borders, 0, pieces), 3));
-  borders.setAttribute("b", new InstancedBufferAttribute(everyOther(land.borders, 3, pieces), 3));
-  borders.instanceCount = pieces;
+  const borders = ribbons(land.borders);
   const sheet = new Sheet();
   const square = new PlaneGeometry(2, 2);
 
@@ -229,11 +221,13 @@ export function startLive(holder: HTMLElement, land: Land, lost: () => void): Li
   return {
     draw(picture, { width, height }, { focus, moving }) {
       if (moving) {
-        times.push(performance.now());
-        if (times.length > FRAMES) {
-          const rate = (FRAMES * 1000) / (times.at(-1)! - times.at(-1 - FRAMES)!);
-          if (rate < SLOW && step < STEPS.length - 1) step++;
-          times = rate < SLOW ? [] : times.slice(-FRAMES);
+        times = [...times.slice(-FRAMES), performance.now()];
+        const frames = times.length - 1;
+        const rate = (frames * 1000) / (times[frames]! - times[0]!);
+        // A machine that is much too slow doesn't have to sit through all 50.
+        if (rate < SLOW && (frames === FRAMES || (frames > 5 && rate < SLOW / 2))) {
+          step = Math.min(step + 1, STEPS.length - 1);
+          times = [];
         }
       } else times = [];
       const sharp = Math.min(devicePixelRatio, moving ? STEPS[step]! : STEPS[0]!);
@@ -290,9 +284,29 @@ function turnsBack(line: Line): number {
   return 0;
 }
 
-/** Three numbers out of every six. */
-function everyOther(all: Float32Array, from: number, pieces: number): Float32Array {
-  const out = new Float32Array(pieces * 3);
-  for (let n = 0; n < pieces; n++) out.set(all.subarray(n * 6 + from, n * 6 + from + 3), n * 3);
-  return out;
+/**
+ * Two triangles for every piece of border. three.js could draw one ribbon 24,000 times instead, which needs less memory,
+ * but slow graphics chips take 40 times as long over that. Each corner knows both ends of its piece, which end it is at
+ * (a.w, 0 or 1) and on which side (b.w, -1 or 1). Whole numbers up to 32767 stand for 0 to 1, in half the memory.
+ */
+function ribbons(borders: Float32Array): BufferGeometry {
+  const pieces = borders.length / 6;
+  const a = new Int16Array(pieces * 16);
+  const b = new Int16Array(pieces * 16);
+  const faces = new Uint32Array(pieces * 6);
+  for (let n = 0; n < pieces; n++) {
+    for (let corner = 0; corner < 4; corner++) {
+      const at = (n * 4 + corner) * 4;
+      for (let k = 0; k < 3; k++) {
+        a[at + k] = Math.round(borders[n * 6 + k]! * 32767);
+        b[at + k] = Math.round(borders[n * 6 + 3 + k]! * 32767);
+      }
+      a[at + 3] = corner % 2 ? 32767 : 0;
+      b[at + 3] = corner < 2 ? -32767 : 32767;
+    }
+    const first = n * 4;
+    faces.set([first, first + 1, first + 2, first + 2, first + 1, first + 3], n * 6);
+  }
+  const shape = new BufferGeometry().setIndex(new BufferAttribute(faces, 1));
+  return shape.setAttribute("a", new BufferAttribute(a, 4, true)).setAttribute("b", new BufferAttribute(b, 4, true));
 }

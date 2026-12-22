@@ -1,12 +1,12 @@
 # Model choice: the economics
 
-Written Dec 22, 2026. "My calculation" marks numbers worked out from downloaded data. "Prototype" marks numbers from a small test solver written to check these equations; it is not in the repo. Page numbers are PDF pages unless a table or section is named.
+Written Dec 22, 2026. "My calculation" marks numbers worked out from downloaded data. "Prototype" marks numbers from a small test solver written to check these equations; it is not in the repo. Page numbers are PDF pages unless a table or section is named. For MPRA 82175, Ghodsi and others, and Norup they are the printed ones.
 
 ## 1. The short version
 
 - **Model:** a nonlinear version of GSIM. One product, many countries, supply equals demand for every exporter. It needs only base-year trade, tariffs and three elasticities.
-- **Sigma** (swapping one origin for another): **1.7, range 1.1 to 2.6.** This rests on three published estimates.
-- **Epsilon** (total used-clothing imports responding to their own price): **1.0, range 0.5 to 2.0. A guess.** I found no published estimate for used clothing.
+- **Sigma** (swapping one origin for another): **1.7, range 1.1 to 2.6.** This rests on three published estimates. A fourth source, found after the range was set, runs higher (section 3.2).
+- **Epsilon** (total used-clothing imports responding to their own price): **1.0, range 0.5 to 2.0. Still a guess.** Two published datasets do have figures for used clothing, and both sit close to 1 (section 4.1). Their method leans towards 1, so they back the middle, not the range.
 - **Eta** (exporters responding to price): **0.4, range 0.1 to 1.5. A guess**, tied to UK price and collection figures.
 - **Epsilon drives the results.** When a small country raises one tariff on all origins, its import volume changes by (tariff factor)^(-epsilon), whatever sigma is. In the prototype, a made-up 50% tariff in Pakistan cuts its imports by 31.3% to 31.6% across the whole sigma range, 31.0% to 32.3% across the eta range, and 17.5% to 46.2% for epsilon from 0.5 to 1.65. The weakest-sourced number matters most, and the site should say so.
 - **Trap:** the CEPII file column named `sigma` is not sigma. It is the trade elasticity, 1 - sigma. For 630900 it reads -0.44, which means sigma = 1.44.
@@ -53,7 +53,7 @@ After the shock, replace c_ij with c_ij * phat_i and use the new duty. The duty-
 
 Two things follow. A specific duty bites harder when the world price falls. It also hits cheap bales much harder than dear ones, so it shifts trade between origins even when it is the same for everyone.
 
-All four forms are needed. The [2019 EAC gazette][gaz19] (p. 5) sets the common rate for worn clothing at "35% or USD0.40/Kg whichever is higher", and gives Rwanda a flat USD 2.5/kg (USD 5/kg for worn footwear) in its place. The [2025 gazette][gaz25] (p. 6) says the same. Clothing and footwear are both inside 6309 and BACI cannot separate them, so use the clothing rate and say so.
+All four forms are needed. The [2019 EAC gazette][gaz19] (p. 5) sets the common rate for worn clothing at "35% or USD0.40/Kg whichever is higher", and gives Rwanda a flat USD 2.5/kg (USD 5/kg for worn footwear) in its place. The original [2016 gazette][gaz16] (item 1) and the [2025 gazette][gaz25] (p. 6) say the same. Clothing and footwear are both inside 6309 and BACI cannot separate them, so use the clothing rate and say so.
 
 This treats freight as moving in proportion to the world price. That is a simplification.
 
@@ -107,7 +107,7 @@ At sigma = 1 or below, any ban would make the index infinite.
 
 Two independent clues put C near 6.5:
 - New clothing cost 6.87 times as much as used per kg at the Tanzanian border on average, range 4.42 to 9.84 ([MPRA 82175][mpra], Table 5, p. 18).
-- Landed cost is about $0.93/kg and shop price about $3.21/kg in Ghana, Kenya and Mozambique ([Oxford Economics][oe], report pp. 28 and 32; paid for by the used-clothing industry). In Maputo used clothes sold for 37.7% of the new price ([Brooks and Simon][bs]). If the shop markup stays fixed in dollars, the landed price could rise about 6.7 times before used cost the same as new (my calculation).
+- Landed cost is about $0.93/kg and shop price about $3.21/kg in Ghana, Kenya and Mozambique ([Oxford Economics][oe], report pp. 28 and 32; paid for by the used-clothing industry). In Maputo used clothes sold for 37.7% of the new price ([Brooks and Simon][bs]). That is the average of four garments, from 24.6% for tops to 47.8% for men's shirts ([Brooks's thesis][brooks12], Table 9.3, p. 276). If the shop markup stays fixed in dollars, the landed price could rise about 6.7 times before used cost the same as new (my calculation).
 
 Limits to state: the jump from CES demand at C (about 4% of base at sigma = 1.7) to zero is an approximation. If a tariff pushes Phat_ij above C, label the result "beyond the range the model can judge" or treat it as a ban.
 
@@ -183,9 +183,9 @@ The [definition is in their paper][fgo] (pp. 11-15): the tariff coefficient is -
 | 640399 | Leather footwear, other | -11.666 (0.870) | 11.67 |
 | 631090 | Rags, unsorted | -6.102 (1.286) | 6.10 |
 
-- **How 630900 is flagged:** in ProTEE 0.1, `zero` = 0 and `positive` = 0. It is their own significant estimate, not a replacement. The file value is -0.44171, so sigma = 1.44. In the November 2021 table all flags are 0 too.
+- **How 630900 is flagged:** in ProTEE 0.1, `zero` = 0 and `positive` = 0. It is their own significant estimate, not a replacement. The file value is -0.44171, so sigma = 1.44. The authors' own HS6 file of September 2021 has it at -0.377, with all flags 0 too. Their November 2021 table has no flags.
 - **Precision:** the 95% interval for sigma is about 0.59 to 2.16. Sigma is clearly above 0 but **cannot be told apart from 1**.
-- **It is an outlier.** Only 7 of 5,050 products in ProTEE 0.1 have a smaller elasticity. The median size is 7.2 (my calculation).
+- **It is an outlier.** ProTEE 0.1 lists 5,050 products and leaves 484 blank. Only 7 of the other 4,566 have a smaller elasticity. The median size is 7.9 (my calculation).
 - Do not borrow a sigma from new clothing. It would be 3 to 8 times too large.
 - **Weak points:** six tariff years between 2001 and 2016, full pass-through assumed, no country-pair fixed effects, and a sample year (2016) that overlaps the East African tariff rise. Bans that apply to every origin are absorbed by the fixed effects, so they do not inform sigma.
 
@@ -193,7 +193,8 @@ The [definition is in their paper][fgo] (pp. 11-15): the tariff coefficient is -
 
 - **Broda and Weinstein**, US imports 1990-2001: 6309.00.0010 sigma **2.0**, 6309.00.0020 sigma **1.7**, SITC 26901 sigma **1.7** ([data page][bw], ten-digit and five-digit files). No standard errors in the file, and it covers US imports only.
 - **UNCTAD-WTO guide** (p. 165): SMART's default substitution elasticity is 1.5 for any product, and its default supply elasticity is 99, meaning perfectly elastic ([guide][guide]). These are defaults, not evidence.
-- **Kee, Nicita and Olarreaga** estimate import demand, not sigma (section 4.1). A value for 630900: **not confirmed**.
+- **UN ESCAP 2020** ([data page][escap]) gives a sigma for each importer. For 630900 the median over 119 importers is 2.19, and the middle half runs from 1.56 to 4.68. Rwanda is 1.53, Uganda 1.32, Kenya 1.91, Burundi 1.97, Ghana 2.81 and Tanzania 19.15 (raw HS 2002 file, my calculation). 52 of the 119 are above 2.6, so the top of the range below may be too low. It was found after the range was set, so the range was not changed.
+- **Kee, Nicita and Olarreaga** estimate import demand, not sigma. Their value for 630900 is in section 4.1.
 
 ### 3.3 Choice
 
@@ -201,20 +202,24 @@ The [definition is in their paper][fgo] (pp. 11-15): the tariff coefficient is -
 
 ## 4. Epsilon and the used/new margin
 
-### 4.1 Evidence (none of it is a direct estimate)
+### 4.1 Evidence
 
 | Evidence | Value | Points to |
 |---|---|---|
+| **Used clothing itself**, HS 630900, 111 countries ([Kee, Nicita and Olarreaga, 2008 data file][knodata]) | median -0.98, none beyond -1.02. Rwanda, Kenya, Uganda, Tanzania and Burundi -1.00, Guatemala -0.99, India -0.34 | About 1, with the warning below |
+| **Used clothing itself**, HS 630900, 75 countries ([Ghodsi, Gruebler and Stehrer, data file][wiiwdata]) | median -0.86, none beyond -1.00. Rwanda -0.98, Kenya -0.93, Guatemala -0.88, Pakistan -0.78 | About 0.9, with the warning below |
 | Clothing and footwear as a whole, own-price, 2005, 144 countries ([USDA ERS][usda]) | Rwanda -0.727, Kenya -0.726, Ghana -0.726, Pakistan -0.725 | A floor at the shop: buyers can also switch to new clothes |
-| Import demand, all HS6 products, 117 countries ([Kee, Nicita and Olarreaga][kno], pp. 4 and 16) | mean -1.67, median -1.08 | About 1 to 1.7 |
+| Import demand, all HS6 products, 117 countries ([Kee, Nicita and Olarreaga][kno], 2004 working paper, pp. 5 and 16) | mean -1.67, median -1.08. The 2008 data file gives -3.12 and -1.02 (my calculation) | About 1 to 1.7 |
 | Import demand, textiles ([Ghodsi, Gruebler and Stehrer][wiiw], Table 4, p. 19) | simple average -1.41, import-weighted about -1.0 | About 1 to 1.4 |
 | Landed cost is 26% to 35% of the shop price ([Oxford Economics][oe], my calculation) | | Pulls epsilon **down**: a 10% border price rise is roughly a 3% shop price rise |
+
+**Read the first two with care.** Each fits one price effect per product, shared by all countries. A country's figure then depends only on how big used clothing is next to its GDP ([Kee, Nicita and Olarreaga][kno], p. 13). Where it is big, the answer comes out near -1 almost by itself. So these are not 111 separate answers.
 
 Rough check (my calculation, illustrative): a shop-level elasticity of 1.7 to 2.6 times a 0.3 border share gives 0.5 to 0.9.
 
 ### 4.2 What the used-clothing papers do and do not give
 
-- **Frazer 2008** ([abstract][frazer]): used imports explain about 40% of the fall in African apparel production and 50% of the fall in employment, 1981-2000. I read only the abstract. The often-repeated "1% more used imports, 0.61% less production" is **not confirmed**. Either way it is an effect on local producers, not epsilon.
+- **Frazer 2008** ([abstract][frazer]): used imports explain about 40% of the fall in African apparel production and 50% of the fall in employment, 1981-2000. I read only the abstract, and a [2004 draft][frazer04] of the paper. The draft has 1% more used imports cutting apparel production by 0.28% (p. 15), or by up to 0.64% measured other ways (p. 22). The often-repeated 0.61% is **not confirmed**. Either way it is an effect on local producers, not epsilon.
 - **Brooks and Simon 2012** ([paper][bs]) argue that official data cannot prove causation, and that Frazer's data omit many countries and unrecorded smuggling. Do not present Frazer's 40% as settled.
 - **Frazer and Steenbergen 2017** ([IGC brief][igc], p. 7) give no elasticity. They report more smuggling after Rwanda's tariff, with 80 tonnes seized in March-May 2017.
 - **Wetengere 2018** ([paper][wet]): no elasticity in the text.
@@ -224,7 +229,7 @@ Rough check (my calculation, illustrative): a shop-level elasticity of 1.7 to 2.
 
 ### 4.3 Choice
 
-**Epsilon 1.0, 0.5 to 2.0, guess.** 1.0 sits at the median import-demand estimate, between the border-share argument (lower) and the textile average (higher).
+**Epsilon 1.0, 0.5 to 2.0, guess.** 1.0 sits at the median import-demand estimate, between the border-share argument (lower) and the textile average (higher). The two figures for used clothing itself agree with it. Neither has a country beyond 1.02, so the upper half of the range is my judgment.
 
 **Require epsilon <= sigma in each draw.** Another country's used clothes are a closer substitute than new clothes. About 16% of draws break this and are redrawn, which moves the ranges actually used to: epsilon 0.49 / 0.94 / 1.61 and sigma 1.21 / 1.77 / 2.66 (5th, middle, 95th). **Quote these on the site**, and run epsilon = sigma = 2 as a separate stress case, because the redraw trims the high end.
 
@@ -260,7 +265,7 @@ Rough check (my calculation, illustrative): a shop-level elasticity of 1.7 to 2.
 
 - [Kehoe][kehoe] compared models of NAFTA and Spain's EC entry with what happened. One model of North American trade had a correlation of 0.64 with the data but explained only 8% of the variation, because its changes were far too small (Table 5). **Correlation alone flatters a model.**
 - Spain's price predictions had a correlation of -0.08 with policy alone and 0.94 after known outside shocks were added (Table 1). So other events matter, and choosing which to add is a temptation. Kehoe says model builders have an incentive to look good, asks them to publish data and code, and suggests models do better over one or two years than over ten.
-- [Kehoe, Pujolas and Rossbach][kpr] found a standard model's predictions had almost no correlation with later trade changes, and a simple "least-traded goods grow most" rule did better. Their draft is inconsistent: Table 1 says 0.00 against 0.49, the text says 0.05 against 0.41. A simple rule is a fair opponent.
+- [Kehoe, Pujolas and Rossbach][kpr] found a standard model's predictions had almost no correlation with later trade changes, and a simple "least-traded goods grow most" rule did better. Their 2016 draft is inconsistent: Table 1 says 0.00 against 0.49, the text says 0.05 against 0.41. The [revised version of May 2017][kpr17] has 0.00 against 0.49 in both (Table 1 and p. 24), so quote that one. A simple rule is a fair opponent.
 
 ### 7.2 What to report for each event
 
@@ -293,12 +298,11 @@ For scale: at Rwanda's 2013-2015 value of $0.87/kg, going from 35% to $2.50/kg m
 
 ## 8. Not confirmed
 
-- Any direct estimate of epsilon for used clothing.
-- A 6309 value from Kee, Nicita and Olarreaga, from Broda, Limao and Weinstein, or from the World Bank's 2026 bilateral elasticities.
+- An estimate of epsilon for used clothing whose method does not lean towards 1.
+- A 6309 value from Broda, Limao and Weinstein, or from the World Bank's 2026 bilateral elasticities.
 - The full text of Frazer 2008, and anything by Abimbola.
 - Freight cost for used clothing. The 10% below is a guess.
 - The share of trade that is smuggled.
-- The original 2016 gazette text (blocked). The 2016 rates come from MPRA 82175, p. 16; the wording from the 2019 and 2025 gazettes.
 
 ## 9. Parameters
 
@@ -321,7 +325,7 @@ For scale: at Rwanda's 2013-2015 value of $0.87/kg, going from 35% to $2.50/kg m
     "low": 0.5,
     "high": 2.0,
     "distribution": "lognormal, redraw if above sigma",
-    "source": "No direct estimate. Placed using all-product import demand (Kee, Nicita and Olarreaga: median 1.08), textiles (Ghodsi, Gruebler and Stehrer: 1.0 to 1.4) and landed cost at 26% to 35% of shop price (Oxford Economics)",
+    "source": "Placed using all-product import demand (Kee, Nicita and Olarreaga: median 1.08), textiles (Ghodsi, Gruebler and Stehrer: 1.0 to 1.4) and landed cost at 26% to 35% of shop price (Oxford Economics). Found later: figures for HS 630900 itself in the same two datasets, medians 0.98 and 0.86, from a method that leans towards 1",
     "guess": true
   },
   {
@@ -411,3 +415,27 @@ For scale: at Rwanda's 2013-2015 value of $0.87/kg, going from 35% to $2.50/kg m
 [wrappr]: https://www.wrap.ngo/media-centre/press-releases/price-our-addiction-cheap-fast-fashion-pressure-builds-uk-second-hand
 [wrap]: https://www.wrap.ngo/sites/default/files/2024-04/WRAP-Textiles-Market-Situation-Report-2024.pdf
 [kehoe]: https://www.minneapolisfed.org/research/sr/sr320.pdf
+[gaz16]: https://www.africanewlife.org/wp-content/uploads/2017/02/GazetteTariffReport.pdf
+[escap]: https://www.unescap.org/resources/new-global-estimates-import-demand-elasticities-technical-note
+[knodata]: https://datacatalogfiles.worldbank.org/ddh-published/0039585/1/DR0049179/elasticities.zip
+[wiiwdata]: https://wiiw.ac.at/wiiw-import-demand-elasticities-ds-3.html
+[frazer04]: http://web.archive.org/web/20250423043311/https://conference.nber.org/confer/2004/si2004/iti/frazer.pdf
+[kpr17]: https://www.minneapolisfed.org/research/sr/sr537.pdf
+[brooks12]: https://repository.royalholloway.ac.uk/items/97d78c80-d474-743a-05c2-03d4d8bc0f3b/9/2012BrooksAphd.pdf
+
+## Checked
+
+December 22, 2026, by a second reader who opened the sources again and tried to prove the notes wrong. **No parameter was changed.**
+
+**Changed:**
+
+- "No published estimate" of epsilon for used clothing was wrong. Two datasets have one, close to 1. `docs/MODEL.md` still says none was found (sections 9 and 10.6) and needs the same fix. The number stays 1.0.
+- Added UN ESCAP's sigmas, which run higher than the range used here.
+- The median size in ProTEE is 7.9, not 7.2. The 484 blank rows had been counted as zeros.
+- The September 2021 file has the flags, not the November 2021 table.
+- The 2016 gazette is no longer listed as blocked. It was read, and it agrees.
+- Page numbers for Kee, Nicita and Olarreaga, what an early draft of Frazer's paper says, and a newer version of Kehoe, Pujolas and Rossbach.
+
+**Held up:** sigma of 1.38 with a standard error of 0.40, the Broda and Weinstein values, the general supply elasticity, the UK price and collection figures, the replacement rates, landed cost at 26% to 35% of the shop price, the 37.7% behind the price cap, and the lessons from both Kehoe papers.
+
+**Still not confirmed:** Frazer's 0.61%, and a 6309 value from Broda, Limao and Weinstein.

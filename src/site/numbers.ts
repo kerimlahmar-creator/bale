@@ -31,8 +31,11 @@ export function bare(x: number, unit: Unit): string {
 export function brief(x: number, unit: Unit): string {
   if (x === 0) return "none";
   if (unit === "dollars") return x < 5000 ? "under $0.01m" : `$${(x / 1e6).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}m`;
-  return x < 1 ? bare(x, unit) : `${x < 10 ? trim(x, 1) : whole(x)} t`;
+  return x < 1 ? bare(x, unit) : `${x < 9.95 ? x.toFixed(1) : whole(x)} t`;
 }
+
+/** For scales and keys, where every amount is a round one: "5,000 t", "2 t", "$500,000". */
+export const onScale = (x: number, unit: Unit): string => (unit === "tonnes" && x >= 1 ? `${bare(x, unit)} t` : bare(x, unit));
 
 /** "26%". Small shares never round to nothing, and only the whole is 100%. */
 export function percent(share: number): string {

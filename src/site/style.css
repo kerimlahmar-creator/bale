@@ -330,6 +330,20 @@ main:has(.waiting) {
   background: var(--ink);
   color: var(--cotton);
 }
+/* Buttons that belong together. On a phone, "Show all 101 suppliers" and "Download CSV" just fit in one row. */
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+@media (max-width: 699px) {
+  .buttons {
+    gap: 8px;
+  }
+  .buttons .button {
+    padding-inline: 12px;
+  }
+}
 @media (hover: hover) {
   .button:hover:not(.main, :active),
   .pick:hover:not(:active),

@@ -1,10 +1,10 @@
 // The globe: docs/research/design-references.md, part 1.7. It takes plain data and draws it, first as a flat drawing and
 // then, if the browser can, with WebGL. Everything on it is also in the page's menus and table.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import type { Country } from "../../data/format.ts";
 import { loadLand } from "../data.ts";
-import { brief, type Unit } from "../numbers.ts";
-import { textWidth, useFontsReady, useSize } from "../parts/measure.ts";
+import { onScale, type Unit } from "../numbers.ts";
+import { textWidth, useFont, useSize } from "../parts/measure.ts";
 import { settle, useCalm, useSliding } from "../parts/motion.ts";
 import { Flat } from "./Flat.tsx";
 import "./globe.css";
@@ -53,7 +53,7 @@ export function Globe(props: Props) {
   const { width, height } = useSize(box);
   const phone = width < PHONE;
   const radius = radiusOf(width, height, phone);
-  const fonts = useFontsReady();
+  const fonts = useFont(NAME_FONT);
 
   // ---- The map, then the live globe ----
   const [land, setLand] = useState<Land>();
@@ -199,11 +199,16 @@ export function Globe(props: Props) {
       {part > 0.5 &&
         picture.names.map((n) => {
           const { text, note } = names.find((m) => m.id === n.id) ?? { text: "" };
+          const faded = (marked && marked !== n.id) || undefined;
+          const { lead } = n;
           return (
-            <span key={n.id} className="globe-name" style={{ left: n.x + width / 2, top: n.y + height / 2, width: n.width }} data-faded={(marked && marked !== n.id) || undefined}>
-              <b>{text}</b>
-              {note && !n.hidden && <span>{note}</span>}
-            </span>
+            <Fragment key={n.id}>
+              {lead && <i className="globe-lead" style={{ left: lead.x + width / 2, top: lead.y + height / 2, width: lead.length, rotate: `${lead.angle}rad` }} data-faded={faded} />}
+              <span className="globe-name" style={{ left: n.x + width / 2, top: n.y + height / 2, width: n.width }} data-faded={faded}>
+                <b>{text}</b>
+                {note && !n.hidden && <span>{note}</span>}
+              </span>
+            </Fragment>
           );
         })}
       {samples.length > 0 && (
@@ -211,7 +216,7 @@ export function Globe(props: Props) {
           {samples.map((s) => (
             <li key={s.amount}>
               <i style={{ height: s.width }} />
-              {brief(s.amount, unit)}
+              {onScale(s.amount, unit)}
             </li>
           ))}
         </ul>

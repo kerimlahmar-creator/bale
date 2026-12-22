@@ -16,7 +16,7 @@ export function cloth(width: number, gap: number, height: number): { d: string; 
   let d = "M0,3";
   for (const [a, b] of spans) d += `Q${n((a + b) / 2)},${n(-bulge(a, b))} ${n(b)},3`;
   d += `L${n(width)},${height - 3}`;
-  for (const [a, b] of spans.reverse()) d += `Q${n((a + b) / 2)},${n(height + bulge(a, b))} ${n(a)},${height - 3}`;
+  for (const [a, b] of spans.toReversed()) d += `Q${n((a + b) / 2)},${n(height + bulge(a, b))} ${n(a)},${height - 3}`;
   return { d: `${d}Z`, wires: spans.map(([a]) => a).filter((a) => a > 0) };
 }
 
@@ -51,6 +51,18 @@ export function threads(width: number, height: number, seed = 7): { d: string; l
     paths[Math.floor(next() * 4)]!.d += `M${x.toFixed(1)},-6Q${(x + lean).toFixed(1)},${height / 2} ${(x + lean / 3).toFixed(1)},${height + 6}`;
   }
   return paths;
+}
+
+/** Breaks a text into lines no wider than `room`. Nothing if one of its words is too long. */
+export function wrap(text: string, room: number, widthOf: (text: string) => number): string[] | undefined {
+  const lines: string[] = [];
+  for (const word of text.split(" ")) {
+    const longer = lines.length ? `${lines.at(-1)} ${word}` : word;
+    if (lines.length && widthOf(longer) <= room) lines[lines.length - 1] = longer;
+    else if (widthOf(word) <= room) lines.push(word);
+    else return undefined;
+  }
+  return lines;
 }
 
 export type Tag<T> = T & { x: number; width: number };

@@ -1,7 +1,7 @@
 // Small parts that every page can use.
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toCsv } from "../rows.ts";
-import { textWidth, useFontsReady } from "./measure.ts";
+import { textWidth, useFont } from "./measure.ts";
 
 /** What went wrong and what to do about it. */
 export function Failed({ what, onRetry }: { what: string; onRetry: () => void }) {
@@ -18,11 +18,15 @@ export function Failed({ what, onRetry }: { what: string; onRetry: () => void })
 /** Shows only if the wait is long enough to notice. */
 export const Waiting = ({ children }: { children: ReactNode }) => <p className="notice waiting">{children}</p>;
 
-/** Read out by screen readers when it changes and then stays the same for a moment, so a moving slider is not read out. */
+/**
+ * Read out by screen readers when it changes and then stays the same for a moment, so a moving slider is not read out.
+ * What it says at first is on the page anyway, so that is not read out either.
+ */
 export function Said({ children }: { children: string }) {
+  const first = useRef(children);
   const [said, setSaid] = useState("");
   useEffect(() => {
-    const wait = setTimeout(() => setSaid(children), 900);
+    const wait = setTimeout(() => setSaid((old) => (old || children !== first.current ? children : "")), 900);
     return () => clearTimeout(wait);
   }, [children]);
   return (
@@ -47,11 +51,12 @@ export function Download({ file, lines, children = "Download CSV" }: { file: str
   );
 }
 
+const STENCIL = '800 100px "Stick No Bills"';
 /** The big stencil name. It takes the largest of `sizes` that fits on one line, or wraps at the smallest. */
 export function PlaceName({ children, width, sizes }: { children: string; width: number; sizes: number[] }) {
-  const fonts = useFontsReady();
+  const fonts = useFont(STENCIL);
   const size = useMemo(() => {
-    const at100 = fonts ? textWidth(children.toUpperCase(), '800 100px "Stick No Bills"') : 0;
+    const at100 = fonts ? textWidth(children.toUpperCase(), STENCIL) : 0;
     return sizes.find((s) => (at100 * s) / 100 <= width) ?? sizes.at(-1);
   }, [children, fonts, sizes, width]);
   return (

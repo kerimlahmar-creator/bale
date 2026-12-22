@@ -63,4 +63,6 @@ export default defineConfig({
   base: "./",
   plugins: [react(), pages()],
   worker: { format: "es" },
+  // three.js is one piece of 530 kB. It has a chunk to itself, which only loads once the page can be read.
+  build: { chunkSizeWarningLimit: 600 },
 });

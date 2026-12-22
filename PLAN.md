@@ -49,10 +49,17 @@ How it runs: small workflows, under 10 agents each, then check, commit, next. Us
 
 **Done:** research (four files), the frozen test list (commit `9a320f9`: `src/model/events/known.json` and `found.json`), `scripts/score.ts` (tried only with --pretend).
 
-**Running** (Dec 22, 13:50)
-1. Research, run wf_7b1fe330-6fc: the last step, a fact-checker.
-2. Model, run wf_965c9e99-8b8: TypeScript, then a cross-checker, then an economist. Sections 4 and 7 of MODEL.md changed while they worked (choke price with a per-kilo duty already there, export bans, range of `f`): check that both versions follow them and that `src/model/draws.ts` has `f` at 0.035 to 0.29.
-3. Site base, run wf_16e1feb5-025: builder, then a designer.
+**State at 14:48, Dec 22** (5-hour limit at 98%, resets 16:10)
+1. Research is finished and fact-checked: 17 claims corrected in the research files, nothing in the frozen test list has to change.
+2. Model: both versions agree (commit `6d177ed`). The economist's review (run wf_965c9e99-8b8) was stopped on purpose until the rule below is fixed.
+3. Site base: run wf_16e1feb5-025. If the limit cut the builder off, its files are in `src/site`. Edit the script to say so before resuming, then the designer reviews.
+
+**Before scoring, fix these in MODEL.md, then in both versions**
+- Section 7: with a heavy per-kilo duty already there, `C_ij` falls to 1 and a one-cent rise closes the route. It needs a floor above 1 that comes from evidence, not from a score.
+- Section 9 and 10.6 say no published estimate of epsilon exists. Wrong: Kee, Nicita and Olarreaga 2008 has 630900 for 111 countries (median 0.98) and wiiw for 75 (median 0.86). Say so. The number does not change.
+- Section 9: a fourth source for sigma, UN ESCAP 2020, has a median of 2.19. Say so. The range does not change.
+- Section 2: the repair rule misses US to Pakistan 2017 to 2023 ($187 million a year at $4.52 a kilo, usually $0.45). Compare a route with its own other years.
+- Sections 3, 7, 11, 12 and the opening: the wording fixes listed in the cross-checker's result (journal of wf_965c9e99-8b8, agent a3e3).
 
 **Next, in this order**
 4. **Score**, only after the two versions agree: `node scripts/score.ts`. Write `docs/SCORECARD.md` with whatever it says.

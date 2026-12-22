@@ -73,7 +73,7 @@ The SMEP/UNCTAD study puts trash at 1–12% of unsorted donations worldwide and 
 | Fact | Source | Interest |
 |---|---|---|
 | Typical bale to Ghana: 55 kg. A 40-ft container holds about 426 of them, 23,430 kg | [Or Foundation][orwaste], p. 22 | Yes |
-| Most common in Uganda and Tanzania: 40 kg and 45 kg, with 200–250 pieces as an example | [SMEP/UNCTAD][smep], p. 47 | Partly |
+| Most common in Uganda and Tanzania: 40 kg and 45 kg, with 200–250 pieces as an example | [SMEP/UNCTAD][smep], pp. 36 and 47 | Partly |
 | Typical bale to Tanzania: 45–55 kg, one type of item each | [Calabrese and others 2017][mpra], p. 4 | None seen |
 | Mozambique: arrive at 400–450 kg and are repacked to 15 or 45 kg. Malawi: 50–400 kg | [ODI report for Humana][odi], pp. 17–18 | Yes |
 | About 240 pieces in a bale of ladies' cotton blouses | [Or Foundation][orwaste], p. 30 | Yes |
@@ -157,7 +157,8 @@ Together these eight took 33% of the world's used-clothing imports by weight and
 **Data warnings for the globe**
 - **Pakistan's imports differ by a factor of two between sources.** Suedwind, using Pakistan's own UN Comtrade reports, says over 1 million tonnes in 2024 with 51% from the US (pp. 3–4). BACI, which reconciles both sides' reports, gives 511,000 tonnes with 10% from the US.
 - **China's exports differ too.** A campaign group's Basel filing says over 1.14 million tonnes in 2024 ([EIA][eia], Nov 14, 2026; interest: yes; it may count more than HS 6309). BACI gives 848,000.
-- **UNCTAD's 2024 total is $4.22 billion, ours is $4.73 billion.** UNCTAD adjusts outliers and leaves out unspecified areas ([method notes][unctadmap]). Say this on the method page.
+- **UNCTAD's 2024 total is $4.22 billion, ours is $4.73 billion.** UNCTAD adjusts outliers and leaves out unspecified areas ([method notes][unctadmap]). The unspecified areas explain only $0.02 billion of the gap (my comparison with [its data][unctaddata]). The rest is spread over many flows. Whether it comes from the adjusting or from another BACI release: **not confirmed**. Say this on the method page.
+- **Single countries can differ a lot from UNCTAD's map.** Imports in 2024: Kenya 318,000 tonnes there and 231,000 here, Pakistan 633,000 and 511,000, Uganda 38,000 and 77,000. The top of the ranking is the same in both: China first by weight, the US first by value (same comparison).
 - Germany, the UK and the US export 10 to 42 times what they import, so their exports are mostly their own used clothes.
 - HS 6309 covers clothes, shoes, blankets and household linen together, so shoes cannot be separated in BACI.
 
@@ -183,7 +184,7 @@ Together these eight took 33% of the world's used-clothing imports by weight and
 
 | Claim | Who | Interest | How solid |
 |---|---|---|---|
-| 2 million Kenyans | Mitumba Consortium Association of Kenya, at UN talks in June 2026 ([ENB][enb], p. 8) | Yes, traders | The survey behind it could not be obtained by the ODI author ([ODI][odi], p. 21) |
+| 2 million Kenyans | Mitumba Consortium Association of Kenya, at UN talks in June 2026 ([ENB][enb], p. 8) | Yes, traders | The survey behind it could not be obtained by the ODI author ([ODI][odi], pp. 13 and 22) |
 | 148,000 in Kenya | USAID 2017, quoted in [ODI][odi], p. 14 | None seen | About 13 times lower than the claim above. Original not opened |
 | 2.5 million in Ghana | Ghana Used Clothing Dealers Association ([2024 report][gucda]) | Yes, traders | The report uses it both for the association's members and for everyone in the trade |
 | 30,000 in Kantamanto | Both the dealers ([report][gucda]) **and** their critics ([Or Foundation, May 2026][orinfo]) | Yes, both sides | The two sides agree, which makes it the safest Ghana number |
@@ -213,7 +214,7 @@ A fire on Jan 1, 2025 burned 60% of the market and affected 10,000 people ([Or F
 ## 8. Does it hurt local clothes makers?
 
 **Evidence that it does**
-- **Frazer 2008**, *Economic Journal* 118(532): used-clothing imports explain roughly 40% of the fall in African clothing output and 50% of the fall in jobs, 1981–2000 ([abstract][frazer]; interest: none seen). Only the abstract was read. It is a cross-country estimate, not an experiment.
+- **Frazer 2008**, *Economic Journal* 118(532): used-clothing imports explain roughly 40% of the fall in African clothing output and 50% of the fall in jobs, 1981–2000 ([abstract][frazer]; interest: none seen). Only the abstract was read. A [2004 draft][frazer04] is free to read. It is a cross-country estimate, not an experiment.
 
 **Evidence that it is unclear**
 - **Brooks and Simon 2012**, *Development and Change* 43(6): clothes makers and used imports moved in opposite directions, but the data cannot prove one caused the other. They point to 1980s market opening, falling incomes, cheap new Asian imports and failed factories ([author's copy][brooks]; interest: none seen).
@@ -251,7 +252,7 @@ For the policy lab:
 - A per-kilo duty falls hardest on cheap goods. The $0.40 floor only matters below $1.14 a kilo, and Kenya's $0.20 below $0.57 (my arithmetic).
 - Duty is not the whole tax. In 2023 all taxes together came to 61% of CIF in Tanzania and 77% in Uganda ([SMEP/UNCTAD][smep], pp. 33–34).
 
-**Uganda.** A 30% environmental levy on used clothes, worked out on CIF, took effect July 1, 2026. The president signed it on May 18 ([EY][eyug]). It comes on top of customs duty, VAT and two smaller charges ([committee report][ugrep], pp. 4–5). It replaced a 15% surcharge, and the *Daily Monitor* put the total tax burden at up to 93% of customs value, from 58% (both as quoted by [Avoda Group][avoda]; newspaper not opened). The 58% does not match the study's 77% for 2023, so do not mix them.
+**Uganda.** A 30% environmental levy on used clothes, worked out on CIF, took effect July 1, 2026 ([Uganda Revenue Authority][ura26], pp. 6 and 33). The president signed it on May 18 ([EY][eyug]). It comes on top of customs duty, VAT and two smaller charges ([committee report][ugrep], pp. 4–5). It replaced a 15% surcharge, and the *Daily Monitor* put the total tax burden at up to 93% of customs value, from 58% (both as quoted by [Avoda Group][avoda]; newspaper not opened). The 58% does not match the study's 77% for 2023, so do not mix them.
 
 **Kenya.** The 2026 Finance Bill first proposed a tax treating 5% of the value of used-clothing imports as profit. It was dropped in May 2026 ([Nairobi Leo][leo], May 23, 2026). A search of EY's summary of the final law found nothing on used clothing ([EY][eyke]).
 
@@ -365,3 +366,23 @@ GitHub searches for "secondhand clothing trade simulation" and "used clothing ex
 [wb]: https://documents1.worldbank.org/curated/en/099455303302627347/pdf/IDU-89d9b7f3-8392-43df-8aaf-9aa352301347.pdf
 [accra]: https://github.com/tmak-tubby/Second-Hand-Clothing-and-Textile-Waste-in-Accra
 [hsgit]: https://github.com/SeitaroTaketani/HS6309-10-Ver2
+[unctaddata]: https://unctad-ted.github.io/SHC-trade-visualization/data/bilateral_history.json
+[frazer04]: http://web.archive.org/web/20250423043311/https://conference.nber.org/confer/2004/si2004/iti/frazer.pdf
+[ura26]: https://ura.go.ug/en/download/tax-amendments-fy-2026-2027/
+
+## Checked
+
+December 22, 2026, by a second reader who opened the sources again and tried to prove the notes wrong.
+
+**Changed:**
+
+- Why our 2024 total is higher than UNCTAD's. Leaving out unspecified areas explains almost none of it. Added how far single countries differ.
+- Page numbers for the 40 and 45 kg bales and for the Kenya jobs survey.
+- Uganda's 30% levy now has the tax authority as its source, not only EY.
+
+**Held up:**
+
+- World totals, China and the US in 2024, the hub table and every other sum from project data, worked out again from the data file. UNCTAD's own data give the same top two.
+- Container costs and taxes, bale grades, the 40%, 4%, 5% and 1% waste figures, the jobs claims, the TOMS results, UK prices, East African rates, AGOA, and the EU and UN items.
+
+**Still not confirmed:** the list in section 12, and the reason for the rest of the gap with UNCTAD. Not opened again: Goodwill, the Nordic GPS study, Fashion for Good, the local names in section 5, and the other tools in section 11 apart from UNCTAD's.

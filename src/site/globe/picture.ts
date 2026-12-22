@@ -3,7 +3,7 @@
 import type { Country } from "../../data/format.ts";
 import type { Color } from "../places.ts";
 import type { Shape } from "./land.ts";
-import { placeNames, type Box, type Name, type Placed } from "./names.ts";
+import { placeNames, type Name, type Placed } from "./names.ts";
 import { arc, back, finish, seen, spread, widthInWorld, widthOfShare, type Drawn, type Line } from "./routes.ts";
 import { apply, onBall, turnTo, type Middle, type Turn, type Vec } from "./sphere.ts";
 
@@ -14,7 +14,7 @@ export type Widths = Record<string, number>;
 export type Label = { id: string; text: string; note?: string; width: number; bare: number; ring?: boolean };
 
 export type Dot = { x: number; y: number; r: number; fill: Color | "cotton"; edge: "ink" | "cotton" | "seam" | "none" };
-export type Arrow = Drawn & { id: string; color: Color; faded: boolean };
+export type Arrow = Drawn & { id: string; from: string; to: string; color: Color; faded: boolean };
 export type Picture = { turn: Turn; radius: number; arrows: Arrow[]; dots: Dot[]; names: Placed[] };
 
 /** Everything that does not change while the globe turns, worked out once. */
@@ -104,6 +104,8 @@ export function draw(ready: Ready, view: View, keep: Map<string, number>): Pictu
     (p): Arrow => ({
       ...finish(p, { width: p.width, short, dashed: p.dashed, part }),
       id: p.id,
+      from: p.from,
+      to: p.to,
       color: p.color,
       faded: marked !== undefined && marked !== p.id && marked !== p.from && marked !== p.to,
     }),
@@ -123,7 +125,7 @@ export function draw(ready: Ready, view: View, keep: Map<string, number>): Pictu
       if (l.ring) dots.push({ x: at[0], y: at[1], r: phone ? 5.5 : 7, fill: "cotton", edge: "ink" });
       const out = paths.find((p) => p.from === l.id)?.runs[0];
       const line = out ?? back(paths.find((p) => p.to === l.id)?.runs.at(-1) ?? []);
-      return [{ id: l.id, x: at[0], y: at[1], width: l.width, height: NAME_HEIGHT + (l.note ? NOTE_HEIGHT : 0), arrow: wayFrom(line) }];
+      return [{ id: l.id, x: at[0], y: at[1], width: l.width, height: NAME_HEIGHT + (l.note ? NOTE_HEIGHT : 0), arrow: wayFrom(line), ring: l.ring }];
     }
     // It is behind the globe, so its name goes at the top of its highest arc.
     const mine = paths.flatMap((p) => (p.from === l.id ? p.runs.slice(0, 1) : p.to === l.id ? p.runs.slice(-1) : [])).flat();
@@ -135,7 +137,15 @@ export function draw(ready: Ready, view: View, keep: Map<string, number>): Pictu
     // No note either: it would explain a ring that can't be seen.
     return far > 1 ? [{ id: l.id, x, y, width: l.bare, height: NAME_HEIGHT, arrow: [-x / far, -y / far], hidden: true }] : [];
   });
-  const blocked: Box[] = middle ? [{ x: middle[0] - 14, y: middle[1] - 14, width: 28, height: 28 }] : [];
-  const names = placeNames(near, { arrows, blocked, frame: { x: -width / 2, y: -height / 2, width, height }, radius }, keep);
+  const around = (id: string, x: number, y: number, r: number) => ({ id, x: x - r, y: y - r, width: 2 * r, height: 2 * r });
+  const blocked = near.flatMap((n) => (n.ring ? [around(n.id, n.x, n.y, phone ? 5.5 : 7)] : []));
+  if (middle) blocked.push(around("", ...middle, 14));
+  // An arrow from behind the globe starts at the globe's edge, and one that goes there ends at it.
+  const ends = paths.flatMap(({ from, to, runs }) =>
+    runs.length ? [[from, runs[0]!.slice(0, 2)] as const, [to, runs.at(-1)!.slice(-2)] as const].map(([id, [x, y]]) => ({ id, x: x!, y: y! })) : [],
+  );
+  // The whole world has so many arrows that every name covers some.
+  const most = ready.focus ? 5 : Infinity;
+  const names = placeNames(near, { arrows, ends, blocked, frame: { x: -width / 2, y: -height / 2, width, height }, radius, most }, keep);
   return { turn, radius, arrows, dots, names };
 }

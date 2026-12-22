@@ -20,17 +20,20 @@ export function YearPicker({ years, onPick, place }: Props) {
   const against = years.length > 1 ? years[0] : undefined;
   return (
     <Popover.Root>
-      <Popover.Trigger className="pick" aria-label={`Years: ${against ? `${year} against ${against}` : yearLabel(year, place)}`}>
-        {against ? (
-          <span>
-            {year}
-            <span className="wide"> against </span>
-            <span className="narrow">, </span>
-            {against}
-          </span>
-        ) : (
-          <span>{yearLabel(year, place)}</span>
-        )}
+      <Popover.Trigger className="pick">
+        <span>
+          <span className="unseen">Years: </span>
+          {against ? (
+            <>
+              {year}
+              <span className="wide"> against </span>
+              <span className="narrow">, </span>
+              {against}
+            </>
+          ) : (
+            yearLabel(year, place)
+          )}
+        </span>
         <Down />
       </Popover.Trigger>
       <Popover.Portal>

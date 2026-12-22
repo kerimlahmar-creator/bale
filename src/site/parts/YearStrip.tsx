@@ -105,6 +105,7 @@ export function YearStrip({ history, years, unit, label, place, onPick, ready = 
       <div ref={box} className="strip-box">
         {onPick ? (
           <Slider.Root
+            aria-label="Years"
             value={shown}
             min={first}
             max={last}

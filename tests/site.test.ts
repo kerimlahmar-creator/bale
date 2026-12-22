@@ -1,0 +1,529 @@
+// The site's rules, checked on small made-up cases and on the real data files.
+import { readFileSync } from "node:fs";
+import type { Topology } from "topojson-specification";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { decodeFlows, type Country, type Yearly } from "../src/data/format.ts";
+import { cloth, endToEnd, placeTag, wireEvery, wrap } from "../src/site/bale/cloth.ts";
+import { dataAddress, once, partners, routes, type Atlas, type Trade } from "../src/site/data.ts";
+import { placeFacts, worldFacts } from "../src/site/facts.ts";
+import { shapeAt, toLand } from "../src/site/globe/land.ts";
+import { placeNames, type Name } from "../src/site/globe/names.ts";
+import { pick, REACH } from "../src/site/globe/pick.ts";
+import { draw, makeReady, radiusOf, widthsOf, type Picture, type Route } from "../src/site/globe/picture.ts";
+import { arc, dashes, finish, grow, lift, seen, spread, widthInWorld, widthOfShare, type Line } from "../src/site/globe/routes.ts";
+import { angle, apply, bestMiddle, between, inReach, onBall, turnTo, undo, whereIs } from "../src/site/globe/sphere.ts";
+import { goTo, readLink, start, tidyYears, writeLink, type View } from "../src/site/link.ts";
+import { amount, bare, brief, onScale, percent, share } from "../src/site/numbers.ts";
+import { placeOnGlobe, worldOnGlobe } from "../src/site/pages/globe/onGlobe.ts";
+import { everyone, placeCsv, rowsOf } from "../src/site/pages/globe/tables.ts";
+import { search } from "../src/site/parts/search.ts";
+import { alsoResells, LAST_YEAR, nameInSentence, regionOf, REGIONS, yearLabel } from "../src/site/places.ts";
+import { toCsv, toRows } from "../src/site/rows.ts";
+import { sentence, worldSentence, type Facts } from "../src/site/words.ts";
+
+const read = <T>(file: string) => JSON.parse(readFileSync(`public/data/${file}`, "utf8")) as T;
+const countries = read<Country[]>("countries.json");
+const atlas: Atlas = { countries, byId: new Map(countries.map((c) => [c.id, c])), yearly: read<Yearly>("yearly.json") };
+const flows = (year: number) => {
+  const file = readFileSync(`public/data/flows/${year}.bin`);
+  return decodeFlows(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
+};
+const trade = (...years: number[]): Trade => ({ atlas, years, flows: years.map(flows) });
+const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+/** The same numbers every time, from 0 to 1. */
+const dice = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+describe("numbers", () => {
+  it.each([
+    [17579.4, "17,579 tonnes"], [5_467_004, "5.47 million tonnes"], [8.14, "8.1 tonnes"], [1.02, "1 tonne"], [0.4, "400 kg"], [0.0002, "under 1 kg"], [0, "0 tonnes"],
+  ])("%f tonnes is written %s", (x, words) => expect(amount(x, "tonnes")).toBe(words));
+  it.each([[15_062_311, "$15.1 million"], [6_120_000_000, "$6.12 billion"], [452_310, "$452,000"], [812, "$812"]])("%f dollars is written %s", (x, words) => {
+    expect(amount(x, "dollars")).toBe(words);
+    expect(bare(x, "dollars")).toBe(words);
+  });
+  it("lines up in tables", () => {
+    expect([0, 0.452, 3.04, 8.1, 9.97, 4592.4].map((x) => brief(x, "tonnes"))).toEqual(["none", "452 kg", "3.0 t", "8.1 t", "10 t", "4,592 t"]);
+    expect([0, 3000, 4_587_000].map((x) => brief(x, "dollars"))).toEqual(["none", "under $0.01m", "$4.59m"]);
+    expect([5000, 2, 0.2].map((x) => onScale(x, "tonnes"))).toEqual(["5,000 t", "2 t", "200 kg"]);
+  });
+  it("never rounds a small share to nothing or a large one to everything", () => {
+    expect([0, 0.0004, 0.262, 0.9996, 1].map(percent)).toEqual(["0%", "<1%", "26%", ">99%", "100%"]);
+    expect([0.0004, 0.262, 0.9996].map(share)).toEqual(["less than 1%", "26%", "more than 99%"]);
+  });
+});
+
+describe("the link", () => {
+  it("opens on Rwanda, 2017 against 2015", () => {
+    expect(readLink("")).toEqual({ place: "RWA", years: [2015, 2017], unit: "tonnes" });
+    expect(writeLink(start("RWA"))).toBe("");
+  });
+  it("gives back every view it writes", () => {
+    for (const place of ["RWA", "KEN", "ZA1", "world"])
+      for (const years of [[2015, 2017], [2023], [1995], [1995, 2024]])
+        for (const side of ["buys", "ships", undefined] as const)
+          for (const unit of ["tonnes", "dollars"] as const) {
+            const view: View = { place, years, unit, ...(side && { side }) };
+            expect(readLink(writeLink(view))).toEqual(view);
+          }
+  });
+  it("ignores what it does not know", () => {
+    expect(readLink("?place=nowhere&years=1800-abc&side=up&unit=gold")).toEqual(start("RWA"));
+    expect(readLink("?place=XYZ", (id) => atlas.byId.has(id)).place).toBe("RWA");
+  });
+  it("puts two years in order, and a year against itself is one year", () => {
+    expect(tidyYears([2017, 2015])).toEqual([2015, 2017]);
+    expect(tidyYears([2015, 2015])).toEqual([2015]);
+    expect(tidyYears([1994, 2025, 2001.5, NaN, 2001])).toEqual([2001]);
+  });
+  it("keeps the years when the place changes, but the world has its own first year", () => {
+    expect(goTo(start("RWA"), "UGA").years).toEqual([2015, 2017]);
+    expect(goTo(start("RWA"), "world").years).toEqual([2023]);
+    expect(goTo({ ...start("RWA"), years: [2000] }, "world").years).toEqual([2000]);
+  });
+});
+
+describe("the sentence", () => {
+  const history = (amounts: Record<number, number>, other: Record<number, number> = {}) =>
+    Array.from({ length: 30 }, (_, n) => 1995 + n).map((year) => ({ year, amount: amounts[year] ?? 0, other: other[year] ?? 0 }));
+  const say = (facts: Partial<Facts>) => sentence({ name: "Kenya", side: "buys", unit: "tonnes", years: [2015, 2017], history: history({}), ...facts });
+
+  it.each([
+    ["rising", { 2015: 1000, 2017: 1380 }, "Kenya bought 1,380 tonnes of used clothing in 2017, 38% more than two years before."],
+    ["falling", { 2015: 1000, 2017: 720 }, "Kenya bought 720 tonnes of used clothing in 2017, 28% less than two years before."],
+    ["flat", { 2015: 1000, 2017: 1020 }, "Kenya bought 1,020 tonnes of used clothing in 2017, about the same as two years before."],
+    ["halved", { 2015: 1000, 2017: 490 }, "Kenya bought 490 tonnes of used clothing in 2017, about half what it bought two years before."],
+    ["doubled", { 2015: 1000, 2017: 2050 }, "Kenya bought 2,050 tonnes of used clothing in 2017, about twice what it bought two years before."],
+    ["grew many times", { 2015: 100, 2017: 1210 }, "Kenya bought 1,210 tonnes of used clothing in 2017, 12 times what it bought two years before."],
+    ["nearly gone", { 2015: 90_000, 2017: 30 }, "Kenya bought 30 tonnes of used clothing in 2017, over 99% less than two years before."],
+    ["tiny", { 2015: 2, 2017: 7.5 }, "Kenya bought 7.5 tonnes of used clothing in 2017, up from 2 tonnes two years before."],
+    ["only the later year", { 2017: 300 }, "Kenya bought 300 tonnes of used clothing in 2017. There is no record of any in 2015."],
+    ["only the earlier year", { 2015: 300 }, "There is no record of Kenya buying used clothing in 2017. In 2015 it bought 300 tonnes."],
+    ["neither year", { 1999: 300 }, "There is no record of Kenya buying used clothing in 2015 or 2017. The last record is from 1999: 300 tonnes."],
+    ["no year at all", {}, "There is no record of Kenya buying used clothing in any year since 1995."],
+  ])("%s", (_, amounts, words) => expect(say({ history: history(amounts), doubtful: [2018, 2019, 2020, 2021, 2022, 2023] })).toBe(words));
+
+  it("says where things stand now", () => {
+    const last = (now: number) => say({ history: history({ 2015: 1000, 2017: 500, 2023: now }) }).split(". ")[1];
+    expect(last(980)).toBe("By 2023 it was buying 980 again.");
+    expect(last(700)).toBe("By 2023 it was buying 700.");
+    expect(last(0)).toBe("There is no record of any in 2023.");
+    expect(say({ history: history({ 2015: 500, 2017: 1000, 2023: 510 }) })).toMatch(/ By 2023 it was back to 510\.$/);
+  });
+  it("names the largest partner when there is one year", () => {
+    const one = (part: number, side: "buys" | "ships" = "buys") => say({ years: [2023], side, history: history({ 2023: 100 }), top: { name: "China", share: part } });
+    expect(one(0.54)).toBe("Kenya bought 100 tonnes of used clothing in 2023, more than half of it shipped from China.");
+    expect(one(1)).toMatch(/, all of it shipped from China\.$/);
+    expect(one(0.17)).toMatch(/\. The largest supplier was China, with 17%\.$/);
+    expect(one(0.6, "ships")).toBe("Kenya shipped 100 tonnes of used clothing in 2023, 60% of it to China.");
+  });
+  it("treats a year against itself as one year", () => {
+    const facts = { history: history({ 2017: 100 }), top: { name: "China", share: 0.5 } };
+    expect(say({ ...facts, years: [2017, 2017] })).toBe(say({ ...facts, years: [2017] }));
+  });
+  it("says so when a place only ships", () => {
+    expect(say({ years: [2023], history: history({}, { 2023: 12 }) })).toBe("There is no record of Kenya buying used clothing in 2023. It shipped 12 tonnes that year.");
+  });
+  it("warns about the newest year, and rests nothing on doubtful ones", () => {
+    expect(say({ years: [2024], history: history({ 2024: 100 }) })).toContain("in 2024 (not final)");
+    const doubt = say({ years: [2015, 2023], doubtful: [2023, 2024], history: history({ 2015: 1000, 2022: 900, 2023: 300 }) });
+    expect(doubt).toBe("Records for Kenya in 2023 look incomplete, so nothing here should rest on them. In 2022 it bought 900 tonnes.");
+  });
+  it("explains places that were counted under another name", () => {
+    expect(say({ name: "South Sudan", years: [2005], countedIn: { until: 2011, name: "Sudan" } })).toMatch(/ Until 2011 it was counted in Sudan\.$/);
+  });
+  it("counts the world by what crossed a border", () => {
+    const facts = { unit: "tonnes" as const, history: history({ 2015: 4e6, 2022: 5e6, 2023: 5.5e6 }) };
+    expect(worldSentence({ ...facts, years: [2023], top: { name: "Europe and Central Asia", share: 0.43 } })).toBe(
+      "5.5 million tonnes of used clothing crossed a border in 2023, 43% of it shipped from Europe and Central Asia.",
+    );
+    expect(worldSentence({ ...facts, years: [2015, 2022] })).toBe(
+      "5 million tonnes of used clothing crossed a border in 2022, 25% more than seven years before. By 2023 it was 5.5 million.",
+    );
+  });
+});
+
+describe("answers from the real files", () => {
+  const both = trade(2015, 2017);
+  it("knows the largest suppliers of Rwanda over 2015 and 2017", () => {
+    const list = partners(both, "RWA", "buys", "tonnes");
+    const me = countries.findIndex((c) => c.id === "RWA");
+    // Counted again in the plainest way there is.
+    const byHand = new Map<string, number>();
+    for (const f of both.flows) f.to.forEach((to, n) => to === me && byHand.set(countries[f.from[n]!]!.id, (byHand.get(countries[f.from[n]!]!.id) ?? 0) + f.tonnes[n]!));
+    expect(list.map((p) => p.country.id)).toEqual([...byHand].sort((a, b) => b[1] - a[1]).map(([id]) => id));
+    expect(list[0]!.country.id).toBe("CHN");
+    expect(sum(list.flatMap((p) => p.amounts))).toBeCloseTo(sum([...byHand.values()]), 3);
+  });
+  it("agrees with the yearly file, in tonnes and in dollars", () => {
+    for (const id of ["RWA", "KEN", "USA", "PAK", "NRU"])
+      for (const side of ["buys", "ships"] as const) {
+        const { totals } = placeFacts(both, id, "tonnes", side);
+        const table = side === "buys" ? atlas.yearly.usedInTonnes : atlas.yearly.usedOutTonnes;
+        [2015, 2017].forEach((year, k) => expect(Math.abs(totals[k]! - (table[id]?.[year - 1995] ?? 0)), `${id} ${side} ${year}`).toBeLessThan(0.1));
+      }
+    const dollars = placeFacts(both, "RWA", "dollars").totals[0]!;
+    expect(dollars / (atlas.yearly.usedInValue.RWA![2015 - 1995]! * 1000)).toBeCloseTo(1, 3);
+  });
+  it("counts each route in the world once", () => {
+    const all = routes(both, "tonnes");
+    expect(new Set(all.map((r) => r.from.id + r.to.id)).size).toBe(all.length);
+    expect(sum(all.map((r) => r.amounts[1]!))).toBeCloseTo(sum([...both.flows[1]!.tonnes]), 0);
+  });
+  it("opens each place on its larger side", () => {
+    expect(placeFacts(trade(2023), "USA", "tonnes").side).toBe("ships");
+    expect(placeFacts(trade(2023), "KEN", "tonnes").side).toBe("buys");
+  });
+  it("tells Rwanda's story without the years that look incomplete", () => {
+    const words = placeFacts(both, "RWA", "tonnes").sentence;
+    expect(words).toMatch(/^Rwanda bought 1\d,\d{3} tonnes of used clothing in 2017, about half what it bought two years before\. By 2022 it was buying 3\d,\d{3} again\.$/);
+  });
+
+  it("writes a whole sentence for every place, side, unit and choice of years", () => {
+    for (const years of [[2023], [2024], [2015, 2017], [1995, 2011]]) {
+      const t = trade(...years);
+      for (const c of countries)
+        for (const side of ["buys", "ships"] as const)
+          for (const unit of ["tonnes", "dollars"] as const) {
+            const words = placeFacts(t, c.id, unit, side).sentence;
+            expect(words, `${c.id} ${side} ${years}`).toMatch(/^[A-ZÅ$\d].*\.$/);
+            expect(words, `${c.id} ${side} ${years}`).not.toMatch(/undefined|NaN|Infinity| {2}|\.\.|[—–·]|donat|-\d/);
+          }
+      expect(worldFacts(t, "tonnes").sentence).toMatch(/crossed a border/);
+    }
+  });
+  it("shows the same total in the bale, the table and the arrows' caption", () => {
+    for (const id of ["RWA", "KEN", "USA", "COD", "VCT", "PLW", "PRK"]) {
+      const facts = placeFacts(both, id, "tonnes");
+      expect(sum(facts.rows.map((r) => r.count)), id).toBe(facts.partners.length);
+      facts.totals.forEach((t, k) => expect(sum(facts.rows.map((r) => r.amounts[k]!)), id).toBeCloseTo(t, 6));
+      expect(rowsOf(facts)).toHaveLength(facts.rows.length);
+    }
+  });
+  it("puts folds in the order of the regions, and keeps it over both years", () => {
+    const { rows } = placeFacts(both, "RWA", "tonnes");
+    const order = rows.map((r) => REGIONS.findIndex((g) => g.color === r.color));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(rows.filter((r) => r.count === 1 && !r.id.startsWith("rest")).length).toBe(8);
+    expect(rows.at(-1)!.name).toBe("Elsewhere");
+  });
+  it("says how much the drawn arrows carry", () => {
+    const facts = placeFacts(both, "RWA", "tonnes");
+    const { routes: drawn, caption, names } = placeOnGlobe(atlas, facts, false);
+    const carried = Math.round((100 * sum(drawn.map((r) => r.amount))) / facts.totals[1]!);
+    expect(caption).toBe(`Arrows point to the buyer. The 8 largest suppliers over both years, ${carried}% of 2017.`);
+    expect(drawn.every((r) => r.to === "RWA")).toBe(true);
+    expect(names[0]!.id).toBe("CHN");
+    const world = worldOnGlobe(atlas, worldFacts(trade(2023), "tonnes"), true);
+    expect(world.routes).toHaveLength(40);
+    expect(world.caption).toMatch(/^Arrows point to the buyer\. These 40 routes carry \d\d% of the tonnes\.$/);
+  });
+  it("applies one rule for places that also resell", () => {
+    expect(alsoResells(50, 60, 1000)).toBe(true);
+    expect(alsoResells(9, 60, 1000)).toBe(false); // buys less than 1% of the world's
+    expect(alsoResells(50, 160, 1000)).toBe(false); // buys less than a third of what it ships
+  });
+  it("lists every partner once in the table and in the CSV file", () => {
+    const facts = placeFacts(both, "RWA", "tonnes");
+    expect(new Set(everyone(facts).map((r) => r.id)).size).toBe(facts.partners.length);
+    const lines = placeCsv(facts);
+    expect(lines[0]).toEqual(["shipped from", "bought by", "region of the shipper", "tonnes in 2015", "tonnes in 2017"]);
+    expect(lines).toHaveLength(facts.partners.length + 1);
+    expect(sum(lines.slice(1).map((l) => Number(l[4])))).toBeCloseTo(facts.totals[1]!, 1);
+  });
+});
+
+describe("rows and files", () => {
+  const partner = (id: string, ...amounts: number[]) => ({ country: atlas.byId.get(id)!, amounts });
+  it("folds small suppliers into the rest of their region", () => {
+    const rows = toRows([partner("CHN", 9), partner("DEU", 5), partner("KOR", 2), partner("KEN", 1)], "buys", "denim", 2);
+    expect(rows.map((r) => [r.name, r.amounts[0], r.count])).toEqual([
+      ["Germany", 5, 1], ["China", 9, 1], ["Rest of East Asia and Pacific", 2, 1], ["Elsewhere", 1, 1],
+    ]);
+  });
+  it("gives every buyer the color of the seller", () => {
+    const rows = toRows([partner("KEN", 9), partner("PAK", 5), partner("CHL", 2)], "ships", "denim", 1);
+    expect(rows.map((r) => [r.name, r.color])).toEqual([["Kenya", "denim"], ["2 other buyers", "denim"]]);
+  });
+  it("quotes only what a CSV file needs quoted", () => {
+    expect(toCsv([["a", 1.5], ['say "hi"', "b, c"]])).toBe('a,1.5\n"say ""hi""","b, c"\n');
+  });
+  it("finds a country by any name people use", () => {
+    const first = (typed: string) => search(countries, typed)[0]?.id;
+    expect(["india", "uk", "US", "uae", "ivory", "holland", "cote d", "drc", "turkey", "RWA"].map(first)).toEqual(["IND", "GBR", "USA", "ARE", "CIV", "NLD", "CIV", "COD", "TUR", "RWA"]);
+    expect(search(countries, "congo").map((c) => c.id).sort()).toEqual(["COD", "COG"]);
+    expect(search(countries, "atlantis")).toEqual([]);
+    expect(search(countries, " ")).toHaveLength(countries.length);
+  });
+  it("writes names the way a sentence needs them", () => {
+    const say = (id: string) => nameInSentence(atlas.byId.get(id)!);
+    expect([say("USA"), say("RWA"), say("NLD"), say("CAF")]).toEqual(["the United States", "Rwanda", "the Netherlands", "the Central African Republic"]);
+    expect(say("SCG")).not.toMatch(/\(/);
+    expect([yearLabel(2023), yearLabel(2024), yearLabel(2023, "RWA")]).toEqual(["2023", "2024, not final", "2023, looks incomplete"]);
+  });
+  it("has a color for every country", () => {
+    for (const c of countries) expect(regionOf(c).color, c.id).toBeTruthy();
+    expect(new Set(countries.map((c) => regionOf(c).name)).size).toBe(REGIONS.length);
+  });
+});
+
+describe("files over the network", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("finds the data from any page of a site in a subfolder", () => {
+    const from = (href: string, root: string) => {
+      vi.stubGlobal("document", { documentElement: { dataset: { root } } });
+      vi.stubGlobal("location", { href });
+      return dataAddress("flows/2015.bin");
+    };
+    expect(from("https://a.github.io/bale/?place=KEN", "./")).toBe("https://a.github.io/bale/data/flows/2015.bin");
+    expect(from("https://a.github.io/bale/lab/", "../")).toBe("https://a.github.io/bale/data/flows/2015.bin");
+  });
+  it("asks once, and again only after a failure", async () => {
+    vi.stubGlobal("document", { documentElement: { dataset: {} } });
+    vi.stubGlobal("location", { href: "https://a.b/" });
+    const ask = vi.fn().mockResolvedValueOnce(new Response("", { status: 500 })).mockResolvedValue(new Response("7"));
+    vi.stubGlobal("fetch", ask);
+    await expect(once("x.json", (r) => r.json())).rejects.toThrow("500");
+    expect(await Promise.all([once("x.json", (r) => r.json()), once("x.json", (r) => r.json())])).toEqual([7, 7]);
+    expect(ask).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the bale's shape", () => {
+  it("puts 3 to 7 wires on the longest bale, and 2 to 5 on a phone", () => {
+    for (let longest = 0.02; longest < 1e7; longest *= 1.07) {
+      const wires = (phone: boolean) => Math.ceil(longest / wireEvery(longest, phone) - 1e-6) - 1;
+      expect(wires(false), `${longest}`).toBeGreaterThanOrEqual(2); // a wire at the very end is not drawn
+      expect(wires(false), `${longest}`).toBeLessThanOrEqual(7);
+      expect(wires(true), `${longest}`).toBeGreaterThanOrEqual(1);
+      expect(wires(true), `${longest}`).toBeLessThanOrEqual(5);
+      expect(Number(wireEvery(longest).toExponential().split("e")[0])).toBeCloseTo([1, 2, 5].find((k) => Math.abs(Number(wireEvery(longest).toExponential().split("e")[0]) - k) < 0.01)!, 6);
+    }
+  });
+  it("draws a closed outline with wires inside it", () => {
+    const { d, wires } = cloth(300, 80, 66);
+    expect(d).toMatch(/^M0,3Q.*Z$/);
+    expect(wires).toEqual([80, 160, 240]);
+    expect(cloth(0.5, 80, 66).wires).toEqual([]);
+  });
+  it("lays folds end to end and skips empty ones", () => {
+    const folds = endToEnd([{ a: 3 }, { a: 0 }, { a: 5 }], (f) => f.a, 10);
+    expect(folds.map((f) => [f.x, f.width])).toEqual([[10, 3], [13, 5]]);
+  });
+  it("keeps every tag inside its own fold, and off the wires when it can", () => {
+    const roll = dice(7);
+    for (let n = 0; n < 2000; n++) {
+      const fold = { x: roll() * 200, width: roll() * 220 };
+      const wires = Array.from({ length: 5 }, (_, k) => 60 + k * 90);
+      const names = [{ width: 20 + roll() * 120 }, { width: 20 }];
+      const tag = placeTag(fold, wires, names);
+      if (!tag) {
+        expect(fold.width).toBeLessThan(20 + 12 + 8);
+        continue;
+      }
+      expect(tag.x).toBeGreaterThanOrEqual(fold.x + 3.99);
+      expect(tag.x + tag.width).toBeLessThanOrEqual(fold.x + fold.width - 3.99);
+      const edges = [fold.x, ...wires.filter((w) => w > fold.x && w < fold.x + fold.width), fold.x + fold.width];
+      const roomy = edges.slice(1).some((e, k) => e - edges[k]! >= tag.width + 8);
+      if (roomy) for (const w of wires) expect(w < tag.x || w > tag.x + tag.width).toBe(true);
+    }
+  });
+  it("wraps words into a box, or says that they do not fit", () => {
+    const widthOf = (t: string) => t.length * 10;
+    expect(wrap("Goes to other countries", 130, widthOf)).toEqual(["Goes to other", "countries"]);
+    expect(wrap("Not shipped", 200, widthOf)).toEqual(["Not shipped"]);
+    expect(wrap("Not shipped", 60, widthOf)).toBeUndefined();
+  });
+});
+
+describe("the ball", () => {
+  const kigali = { lat: -1.95, lon: 30.06 };
+  it("turns any place to the front and back again", () => {
+    const m = turnTo(kigali);
+    apply(m, onBall(kigali)).forEach((v, k) => expect(v).toBeCloseTo([0, 0, 1][k]!, 9));
+    const p = onBall({ lat: 40, lon: -100 });
+    undo(m, apply(m, p)).forEach((v, k) => expect(v).toBeCloseTo(p[k]!, 9));
+    expect(whereIs(onBall(kigali)).lon).toBeCloseTo(30.06, 6);
+  });
+  it("takes the short way round", () => {
+    expect(between({ lat: 0, lon: 170 }, { lat: 10, lon: -170 }, 0.5)).toEqual({ lat: 5, lon: 180 });
+    expect(inReach({ lat: 80, lon: 190 })).toEqual({ lat: 55, lon: -170 });
+  });
+  it("keeps the picked place well inside the globe", () => {
+    for (const c of countries) {
+      const at = onBall(c);
+      const middle = bestMiddle(at, [{ at: onBall({ lat: 35, lon: 105 }), weight: 1 }]);
+      expect(angle(onBall(middle), at), c.id).toBeLessThan(0.8);
+    }
+  });
+});
+
+describe("routes", () => {
+  const [a, b] = [onBall({ lat: 0, lon: -40 }), onBall({ lat: 0, lon: 40 })];
+  const front = turnTo({ lat: 0, lon: 0 });
+
+  it("rises by its length, up to 0.30 of the radius", () => {
+    expect([lift(0.5), lift(3)]).toEqual([0.11, 0.3]);
+    const points = arc(a, b);
+    const high = Math.max(...Array.from({ length: points.length / 3 }, (_, n) => Math.hypot(points[n * 3]!, points[n * 3 + 1]!, points[n * 3 + 2]!)));
+    expect(high).toBeCloseTo(1 + lift(angle(a, b)), 4);
+    expect(arc(a, a)).toHaveLength(0);
+  });
+  it("is as wide as the square root of its share", () => {
+    expect(widthOfShare(0.6, false)).toBeCloseTo(12);
+    expect(widthOfShare(0.15, false)).toBeCloseTo(6);
+    expect([widthOfShare(1, false), widthOfShare(0.0001, false), widthOfShare(0.6, true)]).toEqual([14, 1.5, 6]);
+    expect([widthInWorld(100, 100, false), widthInWorld(100, 100, true), widthInWorld(0.1, 100, false)]).toEqual([5.6, 3, 1]);
+  });
+  it("knows which ends can be seen", () => {
+    expect(seen(arc(a, b), front, 200)).toMatchObject({ leaves: true, arrives: true, runs: [expect.anything()] });
+    const far = seen(arc(onBall({ lat: 0, lon: 170 }), b), front, 200);
+    expect([far.leaves, far.arrives, far.runs.length]).toEqual([false, true, 1]);
+    // Its first point is on the globe's edge or beyond it, where it comes into view.
+    expect(Math.hypot(far.runs[0]![0]!, far.runs[0]![1]!)).toBeGreaterThan(199);
+    expect(seen(arc(onBall({ lat: 0, lon: 178 }), onBall({ lat: 5, lon: 181 })), front, 200).runs).toEqual([]);
+  });
+  it("stops short of the buyer, with a head and no line in front of it", () => {
+    const line: Line = [0, 0, 50, 0, 100, 0];
+    const { head, lines, width } = finish({ runs: [line], arrives: true }, { width: 6, short: 15 });
+    expect(head!.slice(0, 2)).toEqual([85, 0]);
+    expect(width).toBe(6);
+    expect(Math.max(...lines[0]!.filter((_, n) => n % 2 === 0))).toBeLessThan(85);
+    expect(finish({ runs: [line], arrives: false }, { width: 6, short: 15 }).head).toBeUndefined();
+    expect(finish({ runs: [line], arrives: true }, { width: 6, short: 15, dashed: true }).lines.length).toBeGreaterThan(3);
+  });
+  it("cuts dashes of one length, with the last one cut off at the end", () => {
+    const cut = dashes([0, 0, 40, 0], 9, 6);
+    expect(cut.map((l) => [Math.min(l[0]!, l.at(-2)!), Math.max(l[0]!, l.at(-2)!)].map(Math.round))).toEqual([[0, 9], [15, 24], [30, 39]]);
+  });
+  it("moves arrows apart around a shared buyer, and leaves lonely ones alone", () => {
+    const from = (degrees: number): Line => Array.from({ length: 21 }, (_, n) => 1 - n / 20).flatMap((t) => [200 * t * Math.cos((degrees * Math.PI) / 180), 200 * t * Math.sin((degrees * Math.PI) / 180)]);
+    const apart = spread([{ line: from(10), width: 6 }, { line: from(12), width: 6 }, { line: from(180), width: 6 }], 15);
+    const way = (l: Line) => {
+      let n = l.length - 4;
+      while (Math.hypot(l[n]!, l[n + 1]!) < 30) n -= 2;
+      return (Math.atan2(l[n + 1]!, l[n]!) * 180) / Math.PI;
+    };
+    expect(way(apart[1]!) - way(apart[0]!)).toBeGreaterThan(20);
+    expect(apart[2]).toEqual(from(180));
+    for (const [n, l] of apart.entries()) {
+      l.slice(-2).forEach((v) => expect(v).toBeCloseTo(0, 9)); // still at the buyer
+      expect(l[0]).toBeCloseTo(from([10, 12, 180][n]!)[0]!, 6); // and still from the seller
+    }
+  });
+  it("grows an arrowhead by the same on every side", () => {
+    const big = grow([10, 0, 0, 6, 0, -6]);
+    expect(big[2]).toBeCloseTo(-1, 6); // the flat back moves by exactly 1 px
+    expect(big[0]).toBeGreaterThan(11);
+  });
+});
+
+describe("names on the globe", () => {
+  const name = (id: string, x: number, y: number, more: Partial<Name> = {}): Name => ({ id, x, y, width: 60, height: 22, arrow: [0, 1], ...more });
+  const around = { arrows: [], ends: [], blocked: [], frame: { x: -300, y: -300, width: 600, height: 600 }, radius: 230, most: 5 };
+  const touching = (a: { x: number; y: number; width: number; height: number }, b: typeof a) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+  it("never lets two touch, or leave the drawing", () => {
+    const roll = dice(11);
+    for (let round = 0; round < 200; round++) {
+      const names = Array.from({ length: 12 }, (_, n) => name(String(n), roll() * 500 - 250, roll() * 500 - 250));
+      const placed = placeNames(names, around);
+      expect(placed[0]!.id).toBe("0"); // the largest always shows
+      placed.forEach((a, n) => {
+        placed.slice(n + 1).forEach((b) => expect(touching(a, b)).toBe(false));
+        expect(a.x >= -300 && a.x + a.width <= 300 && a.y >= -300 && a.y + a.height <= 300).toBe(true);
+      });
+    }
+  });
+  it("makes way for a neighbor when that leaves room for both", () => {
+    expect(placeNames([name("a", 0, 0), name("b", 0, 26), name("c", 0, -26)], around)).toHaveLength(3);
+  });
+  it("drops the smaller one when there is no room", () => {
+    const tight = { ...around, frame: { x: -35, y: -40, width: 70, height: 42 } };
+    expect(placeNames([name("large", 0, 0), name("small", 2, 0)], tight).map((p) => p.id)).toEqual(["large"]);
+  });
+  it("stays off arrows and off the rings of other places", () => {
+    const arrow = { lines: [[0, 0, 0, 200]], width: 6, from: "a", to: "z" };
+    const [a] = placeNames([name("a", 0, 0)], { ...around, arrows: [arrow], ends: [{ id: "a", x: 0, y: 0 }] });
+    expect(a!.y).toBeLessThan(0);
+    const ring = { id: "b", x: -40, y: -30, width: 80, height: 24 };
+    expect(touching(placeNames([name("a", 0, 0)], { ...around, arrows: [arrow], blocked: [ring] })[0]!, ring)).toBe(false);
+  });
+  it("draws a line to a name when another arrow comes nearer to it", () => {
+    const crowd = [-14, 14].flatMap((x) => [{ id: "z", x, y: -6 }, { id: "z", x, y: 8 }]);
+    expect(placeNames([name("a", 0, 0)], { ...around, ends: crowd })[0]!.lead).toBeDefined();
+    expect(placeNames([name("a", 0, 0)], around)[0]!.lead).toBeUndefined();
+  });
+});
+
+const land = toLand(read<Topology>("world.json"));
+
+describe("the picture", () => {
+  const route = (from: string, to: string, amount: number): Route => ({ id: from, from, to, amount, color: "tarp" });
+  const list = [route("CHN", "RWA", 60), route("BEL", "RWA", 25), route("USA", "RWA", 15)];
+  const look = (width: number, height: number, phone: boolean) => {
+    const labels = list.map((r) => ({ id: r.id, text: r.id, width: 50, bare: 50 }));
+    const ready = makeReady({ countries: atlas.byId, routes: list, widths: widthsOf(list, 100, phone), focus: "RWA", labels, shapes: land.shapes, radius: radiusOf(width, height, phone) });
+    return draw(ready, { middle: { lat: 5, lon: 40 }, width, height, phone, part: 1 }, new Map());
+  };
+  it.each([[624, 538, false], [343, 310, true], [410, 410, false]])("fits its box at %i x %i", (width, height, phone) => {
+    const { arrows, names, dots } = look(width, height, phone);
+    expect(arrows).toHaveLength(3);
+    for (const { lines, head } of arrows)
+      for (const line of [...lines, head ?? []])
+        line.forEach((v, n) => expect(Math.abs(v)).toBeLessThanOrEqual((n % 2 ? height : width) / 2));
+    expect(names.map((n) => n.id)).toContain("CHN");
+    expect(dots.filter((d) => d.fill === "ink")).toHaveLength(1); // Rwanda is too small to show by itself
+  });
+  it("finds the nearest trading country within 24 px of a finger", () => {
+    const { turn, radius } = look(624, 538, false);
+    const picture: Picture = { turn, radius, arrows: [], dots: [], names: [] };
+    const places = ["CHN", "BEL"].map((id) => ({ id, shape: atlas.byId.get(id)!.shape, at: onBall(atlas.byId.get(id)!) }));
+    const [x, y] = apply(turn, places[1]!.at).map((v, k) => (k === 1 ? -v : v) * radius) as [number, number];
+    expect(pick(x + REACH - 1, y, "touch", picture, places)).toBe("BEL");
+    expect(pick(x - REACH - 2, y, "touch", picture, places)).toBeUndefined();
+    const names = [{ id: "CHN", x: x - 5, y: y - 5, width: 50, height: 22, spot: 0 }];
+    expect(pick(x, y, "mouse", { ...picture, names }, places)).toBe("CHN"); // a name on top is what was meant
+  });
+});
+
+describe("the map", () => {
+  it("knows which country a spot is in", () => {
+    const at = (lat: number, lon: number) => shapeAt(land.shapes, { lat, lon });
+    const own = (id: string) => atlas.byId.get(id)!.shape;
+    expect(at(-1.95, 30.06)).toBe(own("RWA"));
+    expect(at(-23.7, 133.9)).toBe(own("AUS"));
+    expect(at(-29.6, 28.2)).toBe(own("LSO")); // a hole in South Africa
+    expect(at(66, 180)).toBe(own("RUS")); // across the 180th meridian
+    expect(at(-80, 0)).toBe("010"); // Antarctica, which goes all the way round
+    expect(at(0, -30)).toBeUndefined(); // the Atlantic
+  });
+  it("has each country once, on a ball of radius 1", () => {
+    const ids = land.shapes.map((s) => s.id).filter(Boolean);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (let n = 0; n < land.points.length; n += 3) {
+      if (Math.abs(Math.hypot(land.points[n]!, land.points[n + 1]!, land.points[n + 2]!) - 1) > 1e-4) throw new Error(`Point ${n / 3} is off the ball`);
+    }
+    expect(sum(land.shapes.map((s) => s.count))).toBe(land.faces.length);
+  });
+  it("covers as much of the ball as the world has land", () => {
+    const corner = (n: number) => land.points.subarray(land.faces[n]! * 3, land.faces[n]! * 3 + 3);
+    let area = 0;
+    for (let n = 0; n < land.faces.length; n += 3) {
+      const [p, q, r] = [corner(n), corner(n + 1), corner(n + 2)];
+      const [ux, uy, uz] = [q[0]! - p[0]!, q[1]! - p[1]!, q[2]! - p[2]!];
+      const [vx, vy, vz] = [r[0]! - p[0]!, r[1]! - p[1]!, r[2]! - p[2]!];
+      area += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+    }
+    expect(area / (4 * Math.PI)).toBeCloseTo(0.29, 1); // the oceans are the other 71%
+  });
+  it("has an outline for nearly every place that trades", () => {
+    const drawn = new Set(land.shapes.map((s) => s.id));
+    const without = countries.filter((c) => !c.shape || !drawn.has(c.shape)).map((c) => c.id);
+    expect(without.length, without.join()).toBeLessThan(15);
+    expect(without).not.toContain("RWA");
+  });
+});
+
+it("ends its years where the data does", () => {
+  expect([atlas.yearly.years[0], atlas.yearly.years.at(-1)]).toEqual([1995, LAST_YEAR]);
+});

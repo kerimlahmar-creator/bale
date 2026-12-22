@@ -50,8 +50,8 @@ const ALSO: Record<string, string[]> = {
   ZA1: ["", "SACU"],
 };
 export const shortName = (country: Country): string => ALSO[country.id]?.[0] || country.name;
-/** Everything the search box should match. The name comes first, so that typing its first letters finds it. */
-export const searchText = (country: Country): string => [country.name, country.id, ...(ALSO[country.id] ?? [])].join(" ");
+/** Other names that people type into the search box: "UK", "Ivory Coast". */
+export const otherNames = (id: string): string[] => ALSO[id]?.filter(Boolean) ?? [];
 
 /** "Serbia and Montenegro (to 2005)" without the years, for the big name on the page. */
 export const plainName = (country: Country): string => country.name.replace(/ \(to \d+\)$/, "");

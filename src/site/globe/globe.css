@@ -40,7 +40,18 @@
   line-height: 20px;
   font-weight: 600;
 }
-.globe-name[data-faded] {
+.globe-lead {
+  position: absolute;
+  z-index: 1;
+  height: 1.5px;
+  margin-top: -0.75px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--cotton);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+.globe-name[data-faded],
+.globe-lead[data-faded] {
   opacity: 0.45;
 }
 /* Two sample arrows: how wide is how much. */

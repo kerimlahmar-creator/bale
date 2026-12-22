@@ -13,8 +13,16 @@ export type Name = {
   arrow: [number, number];
   /** Its place is behind the globe, so it has no dot and its name stays off the globe. */
   hidden?: boolean;
+  /** It has a ring around its dot, which is easy enough to find. */
+  ring?: boolean;
 };
-export type Placed = Box & { id: string; spot: number; hidden?: boolean };
+export type Placed = Box & {
+  id: string;
+  spot: number;
+  hidden?: boolean;
+  /** A short line from its dot to it, when another arrow comes nearer to it than its own. */
+  lead?: { x: number; y: number; length: number; angle: number };
+};
 
 /** Right, below right, below, and so on around the dot. */
 const SIDES = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]] as const;
@@ -26,9 +34,8 @@ const start = (side: number, size: number, gap: number) => (side > 0 ? gap : sid
 const touch = (a: Box, b: Box, room: number) =>
   a.x < b.x + b.width + room && b.x < a.x + a.width + room && a.y < b.y + b.height + room && b.y < a.y + a.height + room;
 
-/** How many px of an arrow a name would cover. */
-function covers({ x, y, width, height }: Box, { lines, width: wide, head }: Drawn): number {
-  const room = wide / 2 + 2;
+/** How many px of an arrow lie under a box, or within `room` px of it. */
+function covers({ x, y, width, height }: Box, { lines, width: wide, head }: Drawn, room = wide / 2 + 2): number {
   let sum = 0;
   for (const line of head ? [...lines, head] : lines) {
     for (let n = 2; n < line.length; n += 2) {
@@ -47,46 +54,83 @@ function reach({ x, y, width, height }: Box): [number, number] {
 }
 
 type Around = {
-  arrows: Drawn[];
-  /** Where no name may go. */
-  blocked: Box[];
+  /** With the places they join. */
+  arrows: (Drawn & { from: string; to: string })[];
+  /** Both ends of every arrow, with the place that each belongs to. */
+  ends: { id: string; x: number; y: number }[];
+  /** Where no name may go, except the name of the place that it belongs to. */
+  blocked: (Box & { id: string })[];
   frame: Box;
   /** The globe's, in px. */
   radius: number;
+  /** A name that costs more than this is left out, unless it is the first: 5 is about 40 px of arrows covered. */
+  most: number;
 };
 
+/** The spots that a name could take, the best first. */
+function spotsFor(name: Name, { arrows, ends, blocked, frame, radius }: Around, kept?: number) {
+  return SPOTS.flatMap(({ side: [sx, sy], gap }, spot) => {
+    const corner = sx && sy ? Math.SQRT1_2 : 1;
+    const box = {
+      x: name.x + start(sx, name.width, gap * corner),
+      y: name.y + start(sy, name.height, gap * corner),
+      width: name.width,
+      height: name.height,
+    };
+    const inside =
+      box.x >= frame.x && box.y >= frame.y && box.x + box.width <= frame.x + frame.width && box.y + box.height <= frame.y + frame.height;
+    const [near, far] = reach(box);
+    if (!inside || blocked.some((other) => other.id !== name.id && touch(box, other, 3)) || (name.hidden && near < radius - 6)) return [];
+    const covered = arrows.reduce((sum, a) => sum + covers(box, a), 0);
+    // Another place's arrow that ends nearer than its own would look like the one it names.
+    const wrong = new Set(ends.filter((e) => e.id !== name.id && touch(box, { x: e.x, y: e.y, width: 0, height: 0 }, gap - 1)).map((e) => e.id)).size;
+    // 0 when it is right across from its arrow, 2 when it lies on top of it.
+    const across = 1 + sx * corner * name.arrow[0] + sy * corner * name.arrow[1];
+    const edge = near < radius && far > radius ? 0.4 : 0;
+    const cost = across + (covered ? 0.6 + covered * 0.1 : 0) + wrong * 1.5 + edge + (gap > 10 ? 0.3 : 0) - (kept === spot ? 0.8 : 0);
+    return [{ ...box, spot, cost }];
+  }).sort((a, b) => a.cost - b.cost);
+}
+
+/** From a dot to the nearest point of its name. A ring is easy to find, so a name beside one needs no line. */
+function leadTo({ id, x, y, ring, hidden }: Name, box: Box, { arrows, ends }: Around): Placed["lead"] {
+  const dx = Math.max(box.x, Math.min(x, box.x + box.width)) - x;
+  const dy = Math.max(box.y, Math.min(y, box.y + box.height)) - y;
+  const length = Math.hypot(dx, dy);
+  const nearer = (e: { id: string; x: number; y: number }) => e.id !== id && touch(box, { x: e.x, y: e.y, width: 0, height: 0 }, length - 1);
+  const unclear = ends.some(nearer) || arrows.some((a) => a.from !== id && a.to !== id && covers(box, a, length - 1) > 0);
+  return unclear && !ring && !hidden ? { x, y, length, angle: Math.atan2(dy, dx) } : undefined;
+}
+
 /**
- * `names` comes most important first. A name covers an arrow, the globe's edge or another place's dot only when there
+ * `names` comes most important first. A name covers an arrow, the globe's edge or another place's end only when there
  * is no better spot. `keep` holds the spots chosen last time, so that names don't hop around while the globe turns.
  */
-export function placeNames(names: Name[], { arrows, blocked, frame, radius }: Around, keep = new Map<string, number>()): Placed[] {
-  const placed: Placed[] = [];
-  for (const name of names) {
-    let best: Placed | undefined;
-    let least = Infinity;
-    SPOTS.forEach(({ side: [sx, sy], gap }, spot) => {
-      const corner = sx && sy ? Math.SQRT1_2 : 1;
-      const [ux, uy] = [sx * corner, sy * corner];
-      const box = {
-        x: name.x + start(sx, name.width, gap * corner),
-        y: name.y + start(sy, name.height, gap * corner),
-        width: name.width,
-        height: name.height,
-      };
-      const inside =
-        box.x >= frame.x && box.y >= frame.y && box.x + box.width <= frame.x + frame.width && box.y + box.height <= frame.y + frame.height;
-      if (!inside || [...placed, ...blocked].some((other) => touch(box, other, 3))) return;
-      const [near, far] = reach(box);
-      if (name.hidden && near < radius - 6) return;
-      const covered = arrows.reduce((sum, a) => sum + covers(box, a), 0);
-      const dots = names.filter((n) => n !== name && !n.hidden && touch(box, { x: n.x, y: n.y, width: 0, height: 0 }, 9)).length;
-      // 0 when it is right across from its arrow, 2 when it lies on top of it.
-      const across = 1 + ux * name.arrow[0] + uy * name.arrow[1];
-      const edge = near < radius && far > radius ? 0.4 : 0;
-      const cost = across + (covered ? 0.6 + covered * 0.1 : 0) + dots * 1.5 + edge + (gap > 10 ? 0.3 : 0) - (keep.get(name.id) === spot ? 0.8 : 0);
-      if (cost < least) [least, best] = [cost, { ...box, id: name.id, spot, hidden: name.hidden }];
+export function placeNames(names: Name[], around: Around, keep = new Map<string, number>()): Placed[] {
+  const spots = names.map((name, n) => spotsFor(name, around, keep.get(name.id)).filter((s) => !n || s.cost < around.most));
+  let at: ((typeof spots)[number][number] | undefined)[] = names.map(() => undefined);
+  const inTheWay = (box: Box, of: typeof at, me: number) => of.flatMap((other, n) => (other && n !== me && touch(box, other, 3) ? [n] : []));
+  const settle = (of: typeof at, n: number) => (of[n] = spots[n]!.find((s) => !inTheWay(s, of, n).length));
+  names.forEach((_, n) => settle(at, n));
+
+  // Once more around: a name takes a better spot if the ones in the way can make room for less than it gains.
+  const cost = (of: typeof at, all: number[]) => all.reduce((sum, n) => sum + (of[n]?.cost ?? 99), 0);
+  for (let round = 0; round < 2; round++) {
+    names.forEach((_, n) => {
+      for (const spot of spots[n]!) {
+        if (at[n] && spot.cost > at[n].cost - 0.2) break;
+        const others = inTheWay(spot, at, n);
+        const next = at.map((s, k) => (k === n ? spot : others.includes(k) ? undefined : s));
+        others.forEach((k) => settle(next, k));
+        if (others.every((k) => next[k]) && cost(next, [n, ...others]) < cost(at, [n, ...others]) - 0.2) {
+          at = next;
+          break;
+        }
+      }
     });
-    if (best) placed.push(best);
   }
-  return placed;
+  return names.flatMap((name, n) => {
+    const s = at[n];
+    return s ? [{ x: s.x, y: s.y, width: s.width, height: s.height, spot: s.spot, id: name.id, hidden: name.hidden, lead: leadTo(name, s, around) }] : [];
+  });
 }

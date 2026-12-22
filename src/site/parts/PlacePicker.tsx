@@ -36,7 +36,7 @@ export function PlacePicker({ label, places, value, onPick }: Props) {
         </Select.Trigger>
         <Select.Portal>
           <Select.Positioner className="over whole" align="start" sideOffset={-2}>
-            <Select.Popup className="popup places">
+            <Select.Popup className="popup places" aria-label={label}>
               <div className="places-top">
                 <Select.Input className="places-search" aria-label="Search countries" placeholder="Search" />
                 <button type="button" className="button narrow-only" onClick={() => setOpen(false)}>
@@ -46,7 +46,7 @@ export function PlacePicker({ label, places, value, onPick }: Props) {
               <Select.Empty>
                 <p className="places-none">No country matches that.</p>
               </Select.Empty>
-              <Select.List className="places-list">
+              <Select.List className="places-list" aria-label={label}>
                 {found.map((p) => (
                   <Select.Item key={p.id} value={p.id} className="choice">
                     <Select.ItemText>{p.name}</Select.ItemText>

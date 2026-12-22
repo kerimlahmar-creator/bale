@@ -1,14 +1,17 @@
 // The bale: a country's trade drawn as pressed cloth. Length is the amount, folds are the partners, wires are the scale.
 // docs/research/design-references.md, parts 1.1 and 1.2.
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { amount as inWords, bare, percent, type Unit } from "../numbers.ts";
-import { textWidth, useFontsReady, useSize } from "../parts/measure.ts";
+import { amount as inWords, onScale, percent, type Unit } from "../numbers.ts";
+import { textWidth, useFont, useSize } from "../parts/measure.ts";
 import { useSliding } from "../parts/motion.ts";
 import { paint, type Color } from "../places.ts";
-import { cloth, endToEnd, placeTag, TAG_PAD, threads, wireEvery } from "./cloth.ts";
+import { cloth, endToEnd, placeTag, TAG_PAD, threads, wireEvery, wrap } from "./cloth.ts";
 import "./bale.css";
 
 export type Fold = { id: string; name: string; short?: string; amount: number; color: Color; faded?: boolean };
+
+/** `short` is used when the box is too small for the name. */
+export type Gone = { name: string; short?: string; amount: number };
 
 export type Bale = {
   id: string;
@@ -18,7 +21,7 @@ export type Bale = {
   /** Hatched, with a dashed outline: what the model says, not what happened. */
   model?: boolean;
   /** Dashed empty boxes after the cloth: trade that is gone. Policy lab only. */
-  gone?: { name: string; amount: number }[];
+  gone?: Gone[];
   /** Goes under the bale and is drawn to its scale, like the line for a range. */
   below?: (scale: Scale) => ReactNode;
 };
@@ -53,6 +56,19 @@ const tagsFor = (name: string, short: string) =>
     const stretch = STRETCH[[0, 1, 0, 2, 1, 2][n]!]!;
     return { text, stretch, width: textWidth(text, `600 ${stretch} 14px Archivo`) };
   });
+
+/** What to write in a dashed box: the name and the amount if there is room, or else less. */
+function writeIn({ name, short = name, amount }: Gone, room: number, most: number, unit: Unit) {
+  const much = inWords(amount, unit);
+  for (const [text, last] of [[name, much], [short, much], [name], [short]] as [string, string?][]) {
+    for (const stretch of STRETCH) {
+      const widthOf = (t: string) => textWidth(t, `600 ${stretch} 14px Archivo`);
+      const lines = wrap(text, room, widthOf);
+      if (lines && lines.length + (last ? 1 : 0) <= most && (!last || widthOf(last) <= room)) return { lines, last, stretch };
+    }
+  }
+  return undefined;
+}
 
 const lengthOf = (b: Bale) => [...b.folds, ...(b.gone ?? [])].reduce((sum, f) => sum + f.amount, 0);
 
@@ -95,7 +111,7 @@ export function Bales({ bales, unit, label, longest, colors, marked, onMark }: P
           ))}
           <li>
             <i className="wire" />
-            One wire every {phone && unit === "tonnes" && every >= 1 ? `${bare(every, unit)} t` : inWords(every, unit)}
+            One wire every {phone ? onScale(every, unit) : inWords(every, unit)}
           </li>
         </ul>
       )}
@@ -119,7 +135,7 @@ type OneProps = {
 
 function OneBale({ bale, amounts, total, unit, width, height, px, every, marked, onMark }: OneProps) {
   const id = useId();
-  const fonts = useFontsReady();
+  const fonts = useFont(TAG_FONT);
   const layers = useMemo(() => threads(width, height), [width, height]);
   /** The fold under the pointer or finger in this bale, which gets the tooltip. */
   const [at, setAt] = useState<string>();
@@ -179,19 +195,20 @@ function OneBale({ bale, amounts, total, unit, width, height, px, every, marked,
             ))}
           </>
         )}
-        {gone.map((g) => (
-          <g key={g.name}>
-            <rect x={g.x + 3} y="3" width={Math.max(0, g.width - 4)} height={height - 6} fill="none" stroke="var(--ink)" strokeWidth="1.5" strokeDasharray="5 4" />
-            {fonts && textWidth(g.name, TAG_FONT) + 16 < g.width && (
-              <text className="gone" x={g.x + 11} y={height / 2 - 4}>
-                {g.name}
-                <tspan x={g.x + 11} dy="18">
-                  {inWords(g.amount, unit)}
-                </tspan>
-              </text>
-            )}
-          </g>
-        ))}
+        {gone.map((g) => {
+          const text = fonts ? writeIn(g, g.width - 18, height > 60 ? 3 : 2, unit) : undefined;
+          const lines = [...(text?.lines ?? []), ...(text?.last ? [text.last] : [])];
+          return (
+            <g key={g.name}>
+              <rect x={g.x + 3} y="3" width={Math.max(0, g.width - 4)} height={height - 6} fill="none" stroke="var(--ink)" strokeWidth="1.5" strokeDasharray="5 4" />
+              {lines.map((line, n) => (
+                <text key={n} className="gone" x={g.x + 11} y={height / 2 + 5 + (n - (lines.length - 1) / 2) * 17} style={{ fontStretch: text!.stretch, fontWeight: line === text!.last ? 400 : 600 }}>
+                  {line}
+                </text>
+              ))}
+            </g>
+          );
+        })}
         {tags.map(
           (tag, n) =>
             tag && (

@@ -109,12 +109,14 @@ function unpack({ arcs, transform }: Topology): Line[] {
 /** The outlines of every country, made from simplified lines so that neighbors still fit together. */
 function outlines(map: Topology, arcs: Line[]) {
   const plain: Topology = { type: "Topology", objects: map.objects, arcs };
-  return feature(plain, map.objects.countries as GeometryCollection).features.map(({ id, geometry: g }) => {
+  const all = feature(plain, map.objects.countries as GeometryCollection).features.map(({ id, geometry: g }) => {
     const pieces = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
     // The file has a line along the South Pole as a ring of its own. `closed` does that job here.
     const real = (ring: Line) => ring.some(([, lat]) => lat > -89.9);
     return { id: String(id ?? ""), pieces: pieces.map((rings) => (rings as Line[]).filter(real).map((ring) => closed(unwrap(ring)))) };
   });
+  // The file has Australia and Ashmore Reef apart, with the same number. Here a number is one country.
+  return [...Map.groupBy(all, (s) => s.id)].map(([id, same]) => ({ id, pieces: same.flatMap((s) => s.pieces) }));
 }
 
 /** Drops the repeated last point. Antarctica goes all the way round, so it is closed through the pole. */

@@ -1,0 +1,60 @@
+// The site as files in a subfolder: five addresses, and what happens when data is missing.
+import { accessible, expect, globe, noSideways, open, test } from "./test.ts";
+
+for (const [folder, link] of [["", "Globe"], ["lab/", "Policy lab"], ["rwanda/", "Rwanda"], ["scorecard/", "Scorecard"], ["method/", "Method"]] as const) {
+  test(`/bale/${folder} opens directly`, async ({ page }) => {
+    const reply = await page.goto(`./${folder}`);
+    expect(reply!.status()).toBe(200);
+    await expect(page.locator("main")).not.toBeEmpty();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const here = page.getByRole("navigation", { name: "Pages" }).locator("[aria-current=page]");
+    await expect(here).toHaveAttribute("href", folder ? `../${folder}` : "./");
+    await expect(here).toContainText(link.split(" ").at(-1)!, { ignoreCase: true });
+    await noSideways(page);
+    await accessible(page);
+  });
+}
+
+test("the links lead from page to page, and Skip leads past them", async ({ page }) => {
+  await page.goto("./method/");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to the page" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Globe" }).click();
+  await expect(page.locator(".lead")).toContainText("Rwanda bought");
+  expect(new URL(page.url()).pathname).toBe("/bale/");
+});
+
+test("says so when the data does not load, and tries again", async ({ page, quiet }) => {
+  let broken = true;
+  await page.route("**/data/**", (route) => (broken ? route.abort() : route.continue()));
+  await page.goto("./");
+  await expect(page.getByRole("alert")).toContainText("The trade data did not load. Check your connection and try again.");
+  await accessible(page);
+  broken = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator(".lead")).toContainText("Rwanda bought");
+  expect(quiet.length).toBeGreaterThan(0); // the failures were real
+  quiet.length = 0;
+});
+
+test("keeps the old numbers when one year does not load", async ({ page, quiet }) => {
+  await open(page, "?place=KEN&years=2023");
+  await page.route("**/data/flows/**", (route) => route.abort());
+  await page.getByRole("slider").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("alert")).toContainText("The data for 2022 did not load.");
+  await expect(page.locator(".lead")).toContainText("in 2023");
+  await page.unroute("**/data/flows/**");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator(".lead")).toContainText("in 2022");
+  quiet.length = 0;
+});
+
+test("moves nothing by itself when someone asks for less motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await expect(globe(page)).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});

@@ -14,7 +14,7 @@ Checked December 22, 2026. Every link was opened. "Not confirmed" means I looked
 
 1. **Rwanda, July 1, 2016.** Used clothes went from 35% or $0.20/kg to a flat **$2.50/kg**. Used shoes went to **$5.00/kg**. Both rates are still in force, through June 2027. No gazette I read has $4.
 2. **The old duty was really 35%, not 20 cents.** At 2013–15 prices, 20 cents was worth about 21%, so the 35% applied. The new duty is worth about 260%.
-3. **BACI misses what Rwanda sends on to DR Congo.** Counting imports alone, Rwanda fell 27% (2017–19 against 2013–15). Counting imports minus exports, it fell 99%. Decide how to show this before scoring (section 3).
+3. **BACI misses what Rwanda sends on to DR Congo.** Counting imports alone, Rwanda fell 27% (2017–19 against 2013–15). Counting imports minus exports, it fell 99%. Rwanda's customs count agrees with the second: down 98%. Decide how to show this before scoring (section 3).
 4. **Only two changes pass every rule: Rwanda 2016 and Guatemala 2006.** Eight more tariff changes are worth scoring with a caution beside them (section 2).
 5. **The automatic list has errors.** Of its 27 changes, seven did not happen the way the database says, and eight sit on top of a ban, a licence or a quota (section 9).
 6. **Some scoring windows do not fit.** East Africa's 2016 rise was undone in February 2018, so 2017 is its only full year (section 8).
@@ -33,7 +33,7 @@ Checked December 22, 2026. Every link was opened. "Not confirmed" means I looked
 
 "Quiet" uses World Bank figures for [GDP growth][wbgdp], the [exchange rate][wbfx] and [total goods imports][wbimp].
 
-- **Clean (2):** passes every rule. Rwanda 2016 and Guatemala 2006.
+- **Clean (2):** passes every rule. Rwanda 2016 and Guatemala 2006. One blemish: Guatemala's duty had already come down from 18% to 15% inside its base years (section 5).
 - **Caution (8):** fails a rule but can still teach something. Score it and print the reason. Honduras, Nicaragua and El Salvador 2006, Tanzania and Uganda 2005, Tanzania 2016, Angola 2020 and Jordan 2022.
 - **Re-routing only (2):** bans that show where goods go when a door closes. Vietnam 2014 and Algeria 2009.
 - **Show only:** all the rest.
@@ -52,7 +52,7 @@ Checked December 22, 2026. Every link was opened. "Not confirmed" means I looked
 | Jul 1, 2018 | $2.50/kg | $5.00/kg | [No. 8][gaz18], EAC/57/2018, item 36, p. 6 |
 | Jul 1, 2019 | $2.50/kg | $5.00/kg | [No. 10][gaz19], EAC/76/2019, item 16, p. 5 |
 | Jul 1, 2020 | $2.50/kg | $5.00/kg | [No. 10][gaz20], Legal Notice 69, item 25, p. 5 |
-| Jul 1, 2021 | not read | not read | The 2021 gazette would not open |
+| Jul 1, 2021 | not confirmed | not confirmed | The gazette, No. 14 of June 30, 2021 ([EY, August 9, 2021][ey21]), would not open. The years on both sides have $2.50 and $5.00 |
 | Jul 1, 2022 | $2.50/kg | $5.00/kg | [No. 14][gaz22], EAC/118/2022, items 14–17 |
 | Jul 1, 2023 | $2.50/kg | $5.00/kg | [No. 11][gaz23], EAC/129/2023, items 20–23, p. 6 |
 | Jul 1, 2024 | $2.50/kg | $5.00/kg | [No. 18][gaz24], EAC/147/2024, items 22–25, p. 5 |
@@ -61,14 +61,16 @@ Checked December 22, 2026. Every link was opened. "Not confirmed" means I looked
 
 - The 2016 notice did two things at once. It raised the common East African rate to 35% or $0.40/kg, and it let Rwanda charge its own rates instead. That entry has no end date. From 2017 Rwanda's exception is renewed one year at a time.
 - The copy of the 2016 gazette is on a charity's website, because I could not open an official one. The [Library of Congress][loc] (October 2024, pp. 21–22) cites the same gazette and gives the same date and rates.
-- Before 2009 Rwanda charged 25% in 2000, 2001 and 2003, and 30% in 2002 and from 2004 to 2008 ([TRAINS][trains]). TRAINS shows 45% for 2009 and 2010. That is the common East African rate, which Rwanda did not charge.
+- Before 2009 Rwanda charged 25% in 2000, 2001 and 2003, and 30% in 2002 and from 2004 to 2008 ([TRAINS][trains]). TRAINS shows 45% for 2009 and 2010. That is the common East African rate, which Rwanda did not charge ([WTO 2012][wto12rw], Table III.2, lists both).
+- The 2009 rate was granted for one year. I could not open the gazettes that renewed it up to 2015, but the 2016 gazette names $0.20/kg as the per-kilo rate it replaced.
 
 ### Where the other numbers come from
 
-- **$5** is the shoe rate.
-- **$4** is a forecast. An [article of June 17, 2019][dte] said clothes would go to $4 the next year. The gazette for that year, dated June 30, 2019, has $2.50.
+- **$5** is the shoe rate. Clothes were meant to reach $5 too, by December 2018 ([trade ministry, December 2022][strat22], PDF p. 20).
+- **$4** was planned and announced, but I found no law that has it. The plan was $4 by December 2017 (same paper and page). The finance minister gave $4 in the budget of June 14, 2018 ([KT Press][kt18]; [The New Times, June 15, 2018][nt18]). The gazette of June 30, 2018 kept $2.50, and so does every later one I read. Some articles give $4 as if it had happened ([Al Jazeera, October 5, 2018][aj18]; [Down To Earth, June 17, 2019][dte]).
 - **$0.50 for shoes before 2016** is in [The EastAfrican, September 24, 2016][ea16]. The WTO shows shoes at 35% or $0.20/kg in 2011, like clothes ([2019 review][wto19], Table A3.2, p. 51).
 - **"$2.50 or 35%, whichever is higher"** is in [The EastAfrican, February 29, 2020][ea20]. The gazettes give the per-kilo rate alone. At these prices it makes no difference.
+- **"Banned in June 2025"** is in a [seller's paper][hissen] (p. 1) and in one news report whose page no longer opens. I found no law or gazette with a ban. The gazettes of June 2025 and June 2026 set $2.50 and $5.00, and so does [The New Times, July 12, 2025][nt25].
 
 ### Other taxes on top
 
@@ -86,6 +88,8 @@ Used clothing is not on the VAT-exempt list in the WTO review. For the model, VA
 ### What the duty is worth
 
 At BACI's 2013–15 price of $0.87/kg, plus 10% freight, the duty went from 35% to about **260%** of the landed value, and the duty-paid price became **2.7 times** as high. Shoes at $5.00 would be about 520%. (My arithmetic, using MODEL.md sections 2 and 4 with one price for the whole country.) On Rwanda's own 2015 figures, $0.81/kg landed, the new duty is 309%.
+
+The trade ministry expected far less: a price rise of 16% to 30% ([December 2022 paper][strat22], PDF p. 20). It does not say which price. A shop price is several times the port price, so the two may not conflict (my reading).
 
 ### What trade did
 
@@ -108,21 +112,25 @@ Source: World Bank WITS, Rwanda as reporter, one page a year for [imports][witsm
 
 **Why this matters for the score.** After July 2016 Rwanda became a route to DR Congo. It reported 15,427 tonnes going there in 2017, against 1,391 in 2015. BACI has 1,561 tonnes for 2017, about a tenth. `model-choice.md` works out that the model says roughly -65% at its middle setting. That sits between -27% and -99%, so the choice of measure decides whether the model looks much too strong or much too weak.
 
-**Suggestion, to be fixed before scoring:** show both. Make imports minus exports from Rwanda's own reports the main one, because the duty is on goods sold in Rwanda. That rests on goods bound for DR Congo not paying the duty, which I believe but did not find in a source. The choice is not blind either: I had seen both results, so the scorecard should say so. `score.ts` reads BACI imports only, so the second measure needs its own line.
+**Rwanda's customs count backs the second.** A [trade ministry paper of December 2022][strat22] prints the revenue authority's own count of used clothes imported (PDF p. 51), in kt: 28.9 in 2015, 15.1 in 2016, 0.7 in 2017, 0.4 in 2018, 1.0 in 2019, 3.4 in 2020 and 3.6 in 2021. That is down 98% (2017–19 against 2015). The count leaves out what Rwanda sends on: for 2021 the same paper has 21.6 kt of used clothes re-exported (PDF p. 20). Of all the cloth and clothing Rwanda re-exported from 2015 to 2021, 97% went to DR Congo (PDF p. 53). This is not fully independent: the revenue authority is also where Rwanda's trade reports come from (my reading).
+
+**Suggestion, to be fixed before scoring:** show both. Make imports minus exports from Rwanda's own reports the main one, because the duty is on goods sold in Rwanda. Goods sent on to DR Congo need not pay it. East African law lets customs pass goods in transit without import duty ([customs act][eaccma], section 85, p. 61). Bales reaching Rwanda are logged as in transit, and importers pay when they clear them from a warehouse in Kigali ([Rwanda Dispatch, April 14, 2025][rd25]). The choice is not blind either: I had seen both results, so the scorecard should say so. `score.ts` reads BACI imports only, so the second measure needs its own line.
 
 What could be wrong with it:
 - Before 2016 some bales may have gone to DR Congo without being recorded. Then less was worn in Rwanda than the 2013–15 figures say, and the true fall is smaller. Not confirmed.
 - Imports rose 66% in 2015, before the change. Why: not confirmed. The three-year base softens this.
-- Imports minus exports climbed back to 12–14 kt in 2022 and 2023 with the duty unchanged. Not explained.
+- Imports minus exports climbed back to 12–14 kt in 2022 and 2023 with the duty unchanged. Not explained. Customs' count was rising too, to 3.6 kt in 2021.
+- Customs count 28.9 kt for 2015, not the 35.8 in the table. Not explained. From 2017 to 2021 the two stay within 3.5 kt of each other.
+- UNCTAD's adjusted copy of BACI has only 17.7 kt going into Rwanda in 2015, half of BACI's 35.9 ([its data][unctadw]).
 - BACI and Rwanda agree on imports up to 2022, then split. Do not use BACI for Rwanda in 2023 or 2024.
-- Why BACI lacks the flow to DR Congo: not confirmed. CEPII's notes do not mention re-exports.
+- Why BACI lacks the flow to DR Congo: not confirmed. CEPII's web notes do not mention re-exports. Its [2010 paper][baciwp] (p. 11) says they are dropped for Hong Kong and the US, and names no other country.
 
 ### How well it was enforced
 
-- Clothes cleared fell from a monthly average of 2.5 million kg to 28,000 kg ([The EastAfrican, September 24, 2016][ea16]).
+- Clothes cleared fell from a monthly average of 2.5 million kg to 28,000 kg ([The EastAfrican, September 24, 2016][ea16]). Customs' yearly totals fit: 2.4 million kg a month in 2015 and 59,000 in 2017 (my arithmetic).
 - 80 tonnes of smuggled clothes were found between March and May 2017 ([Frazer and Steenbergen, IGC, October 2017][igc], p. 7). Another 230 tonnes of clothes and 27 of shoes and leather were seized from July to December 2017, coming from DR Congo and Uganda ([The EastAfrican, February 3, 2018][ea18]).
 - My reading: strongly enforced at the border. Smuggling was real, and nobody has measured it.
-- The IGC brief gives no per-kilo rates, so it cannot be the source for them.
+- The IGC brief has one per-kilo figure, "0.25c/kg" for the old duty (p. 5), and none for the new one. It cannot be the source for either.
 
 ### The US answer (AGOA)
 
@@ -149,12 +157,12 @@ This is not a test. It changed the US duty on new clothes from Rwanda, not anyon
 | Now, to Jun 30, 2027 | 35% or $0.20/kg | 35%, plus the levy below | 35% | 35% |
 
 - **2000–2004:** a minister told the East African assembly the rates before 2005 were 25% in Tanzania, 35% in Kenya and 15% in Uganda ([Hansard, March 9, 2005][eala], p. 2). TRAINS has the same.
-- **January 2005:** the same speech confirms the 50% and the start date. Its per-kilo rate is garbled in print. [WTO 2006][wto06], Table III.4, gives $0.75/kg.
-- **July 2005:** WTO 2006, Table III.2, gives 45% or $0.30/kg, and TRAINS shows 50% in 2005 and 45% in 2006. The month comes only from a [US embassy cable][cable] that says July 1 if ministers agreed. I could not find that gazette.
-- **July 2009:** [Kenya's budget speech, June 11, 2009][ke09] and Rwanda's list of tariff changes (p. 3) both have it. The [WTO's 2012 review][wto12], Table III.4, shows it for all five countries in 2011. For Burundi's first day the same review says January 2009 in one place and July 2009 in another.
+- **January 2005:** the same speech confirms the 50% and the start date. Its per-kilo rate is garbled in print. [WTO 2006][wto06], Table III.4, gives $0.75/kg. The [US trade report for 2005][nte05], p. 349, has the same rate and day for Kenya.
+- **July 2005:** WTO 2006, Table III.2, gives 45% or $0.30/kg, and TRAINS shows 50% in 2005 and 45% in 2006. The month comes only from a [US embassy cable][cable] that says July 1 if ministers agreed. The cable gives a different old rate, 75% or $0.60/kg. I could not find that gazette. The [US trade report for 2007][nte07] has the new rate.
+- **July 2009:** an accountancy firm's [brief on Kenya's budget speech of June 11, 2009][ke09] (p. 13) and Rwanda's list of tariff changes (p. 3) both have it, the second for one year. The [WTO's 2012 review][wto12], Table III.4, shows it for all five countries in 2011. Its Table III.2 lists 45% or $0.30/kg, still the common rate on paper. For Burundi's first day the same review says January 2009 in one place and July 2009 in another.
 - **July 2016:** [2016 gazette][gaz16], item 1.
 - **July 2017:** [2017 gazette][gaz17], item 1(a), p. 3. For Kenya's clothing line only.
-- **February 2018:** [gazette of February 26, 2018][gaz18feb], EAC/29/2018, p. 3, renewed every year since.
+- **February 2018:** [gazette of February 26, 2018][gaz18feb], EAC/29/2018, p. 3, renewed every year since. The notice names no start day, so February 26 is the gazette's own date.
 - From 2017 on, these are yearly exceptions. The common East African rate itself is still 35% or $0.40/kg.
 - One oddity: the 2019 gazette names Kenya's shoe line where other years name clothing. It may be a misprint.
 
@@ -178,6 +186,8 @@ My arithmetic, on the same basis as Rwanda's.
 
 **Kenya's 2016 rise did almost nothing at average prices.** 35% of a Kenyan bale was already worth more than 40 cents a kilo. It only touched the cheapest bales.
 
+**Tanzania's customs did not go by the invoice price.** In 2005 it valued used clothes at a flat $0.55/kg (US embassy cables of [February][cable05] and [June 2005][cable]). On that value the duty went from about 14 cents a kilo to 75, then to 30. The step from the old rate to July's then raises the duty-paid price by 19%, not 16% (my arithmetic).
+
 ### Which to score
 
 - **Tanzania 2005 and Uganda 2005: caution.** Two countries, two starting points, one new rate. The 50% rate lasted six months, so score one step: old rate to 45% or $0.30/kg. A whole customs union started the same day. About 250 containers were stuck at port when it began ([US embassy cable, February 15, 2005][cable05]).
@@ -190,14 +200,14 @@ My arithmetic, on the same basis as Rwanda's.
 
 ### Uganda's levy
 
-Uganda also charges an environmental levy on used clothing, on top of the 35%. Add it when setting Uganda's duty. The total is 50%, or 65% if the 2026 bill was signed.
+Uganda also charges an environmental levy on used clothing, on top of the 35%. Add it when setting Uganda's duty. The total is 65% since July 1, 2026. It was 50% before. The 30% takes the place of the old 15%: the [committee report][ug26r], p. 5, adds up the charges with the 30% alone.
 
 | From | Levy, % of CIF | Source |
 |---|---|---|
 | 2008/09 | 5% | [Finance Act 2008][ug08] |
 | Jul 1, 2009 | 10% | [Finance Act 2009][ug09], p. 9 |
 | Jul 1, 2014 | 15% | [Finance Act 2014][ug14], s. 5, p. 8. Still 15% in [WTO 2019, Uganda][wto19ug], para. 3.31 |
-| Jul 1, 2026 | 30% | In a [bill][ug26] and its [committee report][ug26r], p. 5. Whether it was signed: not confirmed |
+| Jul 1, 2026 | 30% | External Trade (Amendment) Act 2026. The [tax authority's list for 2026/27][ura26] has it as signed and in force (p. 6) at 30% of CIF (p. 33). Signed May 18, 2026 ([EY, June 11, 2026][eyug]). The [bill][ug26] has the same rate |
 
 ### Bans
 
@@ -211,13 +221,13 @@ The trade agreement CAFTA-DR took the duty on US used clothes to zero on its fir
 
 | Country | First day | Before | After | Base, kt | Sort |
 |---|---|---|---|---|---|
-| Guatemala | Jul 1, 2006 | 15% | 0 | 23.9 | **Clean** |
+| Guatemala | Jul 1, 2006 | 15% (18% in 2003) | 0 | 23.9 | **Clean** |
 | Honduras | Apr 1, 2006 | 15% | 0 | 9.8 | Caution: GDP fell 2.4% in 2009, the last year of the window |
 | Nicaragua | Apr 1, 2006 | 15% | 0 | 6.6 | Caution: GDP fell 3.3% in 2009. The treaty let it keep older limits on used clothing for ten years |
 | El Salvador | Mar 1, 2006 | 15% or 25% | 0 | 4.1 | Caution: TRAINS has 25% to 2004, 15% in 2005, 25% in 2006. GDP fell 2.1% in 2009 |
 | Costa Rica | Jan 1, 2009 | 15% | 0 | 8.1 | Show only: recession |
 
-- **Rates:** every 6309 line is in category A, duty-free on day one ([Annex 3.3][cafta3], para. 1(a), p. 31; schedules for [Guatemala][cgt], p. 107, [Honduras][chn], p. 121, [Nicaragua][cni], p. 101, [El Salvador][csv], p. 108, and [Costa Rica][ccr], p. 107). The treaty's own starting rates date from 2003 and 2004. The 15% is what TRAINS says was charged in 2005.
+- **Rates:** every 6309 line is in category A, duty-free on day one ([Annex 3.3][cafta3], para. 1(a), p. 31; schedules for [Guatemala][cgt], p. 107, [Honduras][chn], p. 121, [Nicaragua][cni], p. 101, [El Salvador][csv], p. 108, and [Costa Rica][ccr], p. 107). The treaty's own starting rates are higher for two of them, 18% for Guatemala and 25% for El Salvador. The 15% is what TRAINS says was charged in 2005. TRAINS has Guatemala at 18% in 2003 and 15% from 2004, so its base years mix two rates.
 - **Dates:** [US Commerce][cdates]. A 2017 US table still lists all five as duty-free ([OTEXA][otexa]).
 - **Do clothes made in Asia and worn in the US count?** It looks that way: the rule only asks that goods become used clothing there ([Annex 4.1][crule], p. 66). My reading.
 - **Doubts:** how many importers claimed the zero rate is not confirmed. The treaty also allowed refunds back to 2004, so some of the effect may have come early.
@@ -272,7 +282,7 @@ A large buyer: 122 kt a year in 2017–19, about tenth in the world (my count fr
 |---|---|---|---|---|
 | Bolivia, Apr 21, 2007 ([decree 28761][bo], art. 3; [amended][bo2]) | 10% | Ban | Badly. The decree itself says over 90% came in as contraband | A ban, on trade that was mostly not recorded (3.1 kt) |
 | India, Oct 27, 2004 ([notification 07][in1]) | 30% | Licence needed | Partly. BACI goes from 105 kt in 2004 to 43 in 2005, then climbs again. [Special zones][in2] could still import | Not a duty and not a full ban. The duty was cut to 15% at the same time |
-| Indonesia, about Sep 2015 ([regulation 51/2015][id]) | 25% | Ban | Not confirmed | Imports of 41.1 kt in 2014, nearly all from Malaysia, were down to 5.7 in 2015, a year the rule covered only from September |
+| Indonesia, about Sep 2015 ([regulation 51/2015][id]) | 25% (15% to 2014) | Ban | Not confirmed | Imports of 41.1 kt in 2014, nearly all from Malaysia, were down to 5.7 in 2015, a year the rule covered only from September |
 | Zimbabwe, Sep 1, 2015 ([July 31, 2015][zw1]) | $5/kg | Licence needed | Badly. A minister said in [January 2017][zw2] it could not be enforced | 0.4 kt a year in the base. The [September 2017 rules][zw3] kept the licence, so there was no lift |
 | Peru, May 2005 ([law 28514][pe]) | 20% | Ban, donations allowed | Not confirmed | A ban, on 1.1 kt a year |
 | Sudan, Apr 2022 (Library of Congress, p. 17) | 40% | Ban | Not confirmed | 0.8 kt a year in the base |
@@ -378,23 +388,23 @@ That table was already out of date for Kenya, which had gone back to $0.20 in Ju
 
 Two countries charge more than the duty on record:
 
-- **Uganda:** 35% plus a 15% levy, or 30% if the 2026 bill was signed.
+- **Uganda:** 35% plus a 30% levy since July 1, 2026. The levy was 15% before.
 - **Sri Lanka:** 15% plus a 30% cess and a 10% port levy ([2025 tariff book][lk25], p. 8).
 
 ## 12. Not confirmed
 
-1. Whether goods bound for DR Congo escape Rwanda's duty, and why BACI leaves that flow out.
-2. Rwanda's 2021 gazette, and the East African gazette of July 2005.
+1. Why BACI leaves out most of what Rwanda sends to DR Congo.
+2. Rwanda's 2021 gazette, the East African gazette of July 2005, and the ones that renewed the 2009 rates up to 2015.
 3. Whether Vietnam stopped used clothes in April 2013 or February 2014.
 4. How many importers used the CAFTA-DR zero rate, and what El Salvador charged just before it.
 5. India's rules before October 2004.
-6. Whether Uganda's 30% levy became law in 2026.
+6. Whether the ban reported for Rwanda in June 2025 was ever more than words.
 7. When Sri Lanka's 30% cess began.
 8. Dates for Lebanon, Mozambique and Pakistan.
 
-Two sources are leaked US embassy cables. No rate or year rests on them alone, only the month of the July 2005 cut and the containers stuck at port. Leave the links out if you would rather not cite them.
+Two sources are leaked US embassy cables. No rate or year rests on them alone, only the month of the July 2005 cut, the containers stuck at port and Tanzania's flat customs value. Leave the links out if you would rather not cite them.
 
-Six links refuse automated requests, so I read them through a page reader: the 2016 gazette, the three EastAfrican articles, Dawn and Africanews.
+Eight links refuse automated requests, so I read them through a page reader: the 2016 gazette, the three EastAfrican articles, the two New Times articles, Dawn and Africanews.
 
 ## 13. Every event, with the reason for its sort
 
@@ -427,7 +437,7 @@ The reasons can go straight into `why` in `known.json`.
 | `uga-2014-07-levy` | Jul 1, 2014 | 10% levy | 15% levy | high | Show only | Too small: the duty-paid price rose 3% |
 | `ken-2020-03` | Mar 31, 2020 | 35% or $0.20/kg | Ban | high | Show only | A ban of under five months, in the pandemic |
 | `ken-2020-08` | Aug 14, 2020 | Ban | 35% or $0.20/kg | high | Show only | The end of the pandemic ban |
-| `gtm-2006-07` | Jul 1, 2006 | 15% | 0, US goods only | high | **Clean** | Passes every rule. US goods only |
+| `gtm-2006-07` | Jul 1, 2006 | 15% | 0, US goods only | high | **Clean** | Passes every rule. US goods only. The duty was 18% in 2003 |
 | `hnd-2006-04` | Apr 1, 2006 | 15% | 0, US goods only | high | Caution | GDP fell 2.4% in 2009, the last year of the window |
 | `nic-2006-04` | Apr 1, 2006 | 15% | 0, US goods only | high | Caution | GDP fell 3.3% in 2009, the last year of the window. Older limits could stay |
 | `slv-2006-03` | Mar 1, 2006 | 15% or 25% | 0, US goods only | medium | Caution | The old duty was 15% or 25%. GDP fell 2.1% in 2009 |
@@ -442,7 +452,7 @@ The reasons can go straight into `why` in `known.json`.
 | `gha-2001-03` | Mar 2001 | 40% | 20% | high | Show only | Only ten of the 36 base months were at the old rate. Currency fall |
 | `bol-2007-04` | Apr 21, 2007 | 10% | Ban | high | Show only | A ban, and most of the trade was smuggled and never recorded |
 | `ind-2004-10` | Oct 27, 2004 | 30% | Licence | medium | Show only | A licence, and the duty was cut at the same time |
-| `idn-2015-09` | About Sep 2015 | 25% | Ban | medium | Show only | A ban, after a short spike of goods from Malaysia |
+| `idn-2015-09` | About Sep 2015 | 25% (15% to 2014) | Ban | medium | Show only | A ban, after a short spike of goods from Malaysia |
 | `zwe-2015-09` | Sep 1, 2015 | $5.00/kg | Licence | medium | Show only | A licence, on under 500 tonnes a year |
 | `per-2005-05` | May 2005 | 20% | Ban, gifts allowed | medium | Show only | A ban, on 1.1 kt a year |
 | `sdn-2022-04` | Apr 2022 | 40% | Ban | low | Show only | A ban, then war from 2023 |
@@ -553,6 +563,21 @@ The reasons can go straight into `why` in `known.json`.
 [pk2]: https://pkrevenue.com/regulatory-duty-on-second-hand-clothing-abolished-in-finance-bill-2023/
 [lb]: https://www.businessnews.com.lb/cms/Story/StoryDetails/3914/
 [py]: https://www.pj.gov.py/notas/2886-suspenden-efectos-de-decretos-que-afectan-importacion-de-ropas-usadas
+[strat22]: https://www.minicom.gov.rw/fileadmin/user_upload/Minicom/Publications/Policies/Rwanda_Strategy_for_Textile_Apparel_and_Leather_Strategy__December_2022.pdf
+[eaccma]: https://www.rra.gov.rw/fileadmin/user_upload/eac_customs_management_act___2011.pdf
+[rd25]: https://rwandadispatch.com/smuggled-to-sell-the-hidden-trade-behind-rwandas-used-clothes-market/
+[kt18]: https://www.ktpress.rw/2018/06/budget2018-rwanda-increases-tax-on-second-hand-clothes/
+[nt18]: https://www.newtimes.co.rw/article/154107/News/winners-and-losers-in-the-20182019-budget
+[nt25]: https://www.newtimes.co.rw/article/28022/news/economy/rwandas-202526-tax-shifts-what-divergence-from-eac-tariffs-means
+[aj18]: https://www.aljazeera.com/features/2018/10/5/the-politics-of-second-hand-clothes-a-debate-over-dignity
+[hissen]: https://hissenglobal.com/wp-content/uploads/2026/02/2026-rwanda-whitepaper.pdf
+[ey21]: https://globaltaxnews.ey.com/news/2021-5849-east-african-community-implements-tariff-changes
+[eyug]: https://globaltaxnews.ey.com/news/2026-1253-uganda-issues-tax-amendment-acts-for-2026
+[ura26]: https://ura.go.ug/en/download/tax-amendments-fy-2026-2027/
+[nte05]: https://ustr.gov/archive/assets/Document_Library/Reports_Publications/2005/2005_NTE_Report/asset_upload_file747_7480.pdf
+[nte07]: https://www.ustr.gov/sites/default/files/uploads/reports/2007/NTE/asset_upload_file169_10958.pdf
+[unctadw]: https://unctad-ted.github.io/SHC-trade-visualization/data/weight/bilateral_history.json
+[baciwp]: https://www.cepii.fr/PDF_PUB/wp/2010/wp2010-23.pdf
 
 ```json
 [
@@ -581,7 +606,7 @@ The reasons can go straight into `why` in `known.json`.
   {"id": "uga-2014-07-levy", "country": "Uganda", "iso3": "UGA", "effective": "2014-07", "kind": "advalorem", "before": {"percent": 0.1, "perKg": 0, "rule": "max"}, "after": {"percent": 0.15, "perKg": 0, "rule": "max"}, "unit": "percent = share of CIF value, environmental levy added on top of the import duty", "confidence": "high", "clean": false, "sources": ["https://www.bills.parliament.ug/attachments/Laws%20of%20Uganda%20%28Acts%29%20-%20THE%20FINANCE%20ACT,%202014.pdf", "https://www.wto.org/english/tratop_e/tpr_e/s384-05_e.pdf"]},
   {"id": "ken-2020-03", "country": "Kenya", "iso3": "KEN", "effective": "2020-03", "kind": "ban", "before": {"percent": 0.35, "perKg": 0.2, "rule": "max"}, "after": {"ban": true}, "unit": "import ban, pandemic measure, from 31 Mar 2020", "confidence": "high", "clean": false, "sources": ["https://www.the-star.co.ke/news/2020-03-31-kebs-bans-mitumba-imports-in-fight-against-coronavirus", "https://www.globaltradealert.org/intervention/79374/import-ban/kenya-kebs-bans-importation-of-used-clothes-and-shoes", "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf"]},
   {"id": "ken-2020-08", "country": "Kenya", "iso3": "KEN", "effective": "2020-08", "kind": "lift", "before": {"ban": true}, "after": {"percent": 0.35, "perKg": 0.2, "rule": "max"}, "unit": "percent = share of CIF value, perKg = US$ per kg; lifting announced 14 Aug 2020", "confidence": "high", "clean": false, "sources": ["https://www.standardmedia.co.ke/business/amp/news/article/2001382736/kebs-lifts-ban-on-mitumba-importation", "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf"]},
-  {"id": "gtm-2006-07", "country": "Guatemala", "iso3": "GTM", "effective": "2006-07", "kind": "advalorem", "before": {"percent": 0.15, "perKg": 0, "rule": "max"}, "after": {"percent": 0, "perKg": 0, "rule": "max"}, "unit": "percent = share of CIF value, on goods from the United States only; other origins keep the old duty", "confidence": "high", "clean": true, "sources": ["https://www.trade.gov/sites/default/files/2023-10/caftat8.pdf", "https://www.trade.gov/sites/default/files/2023-10/cafta3.pdf", "https://www.trade.gov/summary-cafta-fta-textiles", "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported", "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm"]},
+  {"id": "gtm-2006-07", "country": "Guatemala", "iso3": "GTM", "effective": "2006-07", "kind": "advalorem", "before": {"percent": 0.15, "perKg": 0, "rule": "max"}, "after": {"percent": 0, "perKg": 0, "rule": "max"}, "unit": "percent = share of CIF value, on goods from the United States only; other origins keep the old duty; the duty was 18% in 2003", "confidence": "high", "clean": true, "sources": ["https://www.trade.gov/sites/default/files/2023-10/caftat8.pdf", "https://www.trade.gov/sites/default/files/2023-10/cafta3.pdf", "https://www.trade.gov/summary-cafta-fta-textiles", "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported", "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm"]},
   {"id": "hnd-2006-04", "country": "Honduras", "iso3": "HND", "effective": "2006-04", "kind": "advalorem", "before": {"percent": 0.15, "perKg": 0, "rule": "max"}, "after": {"percent": 0, "perKg": 0, "rule": "max"}, "unit": "percent = share of CIF value, on goods from the United States only; other origins keep the old duty", "confidence": "high", "clean": false, "sources": ["https://www.trade.gov/sites/default/files/2023-10/caftat10.pdf", "https://www.trade.gov/sites/default/files/2023-10/cafta3.pdf", "https://www.trade.gov/summary-cafta-fta-textiles", "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported", "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm"]},
   {"id": "nic-2006-04", "country": "Nicaragua", "iso3": "NIC", "effective": "2006-04", "kind": "advalorem", "before": {"percent": 0.15, "perKg": 0, "rule": "max"}, "after": {"percent": 0, "perKg": 0, "rule": "max"}, "unit": "percent = share of CIF value, on goods from the United States only; other origins keep the old duty", "confidence": "high", "clean": false, "sources": ["https://www.trade.gov/sites/default/files/2023-10/caftat12.pdf", "https://www.trade.gov/sites/default/files/2023-10/cafta3.pdf", "https://www.trade.gov/summary-cafta-fta-textiles", "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported", "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm"]},
   {"id": "slv-2006-03", "country": "El Salvador", "iso3": "SLV", "effective": "2006-03", "kind": "advalorem", "before": {"percent": 0.15, "perKg": 0, "rule": "max"}, "after": {"percent": 0, "perKg": 0, "rule": "max"}, "unit": "percent = share of CIF value, on goods from the United States only; other origins keep the old duty; the old duty may have been 25%", "confidence": "medium", "clean": false, "sources": ["https://www.trade.gov/sites/default/files/2023-10/caftat6.pdf", "https://www.trade.gov/sites/default/files/2023-10/cafta3.pdf", "https://www.trade.gov/summary-cafta-fta-textiles", "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported", "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2006/datatype/reported", "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm"]},
@@ -596,10 +621,29 @@ The reasons can go straight into `why` in `known.json`.
   {"id": "gha-2001-03", "country": "Ghana", "iso3": "GHA", "effective": "2001-03", "kind": "advalorem", "before": {"percent": 0.4, "perKg": 0, "rule": "max"}, "after": {"percent": 0.2, "perKg": 0, "rule": "max"}, "unit": "percent = share of CIF value, perKg = US$ per kg", "confidence": "high", "clean": false, "sources": ["https://ustr.gov/archive/assets/Document_Library/Reports_Publications/2002/2002_NTE_Report/asset_upload_file683_6403.pdf", "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2001/datatype/reported"]},
   {"id": "bol-2007-04", "country": "Bolivia", "iso3": "BOL", "effective": "2007-04", "kind": "ban", "before": {"percent": 0.1, "perKg": 0, "rule": "max"}, "after": {"ban": true}, "unit": "import ban from 21 Apr 2007", "confidence": "high", "clean": false, "sources": ["https://www.lexivox.org/norms/BO-DS-28761.html", "https://www.lexivox.org/norms/BO-DS-29521.html", "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf"]},
   {"id": "ind-2004-10", "country": "India", "iso3": "IND", "effective": "2004-10", "kind": "ban", "before": {"percent": 0.3, "perKg": 0, "rule": "max"}, "after": {"ban": true}, "unit": "import licence needed, not a full ban; the duty was cut to 15% by 2005", "confidence": "medium", "clean": false, "sources": ["https://taxguru.in/dgft/restriction-import-worn-clothing-worn-articles.html", "https://www.eximguru.com/Notifications/Restriction-on-import-of-worn-16999.aspx", "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2004/datatype/reported", "https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/all/partner/000/product/630900/year/2005/datatype/reported"]},
-  {"id": "idn-2015-09", "country": "Indonesia", "iso3": "IDN", "effective": "2015-09", "kind": "ban", "before": {"percent": 0.25, "perKg": 0, "rule": "max"}, "after": {"ban": true}, "unit": "import ban", "confidence": "medium", "clean": false, "sources": ["https://peraturan.bpk.go.id/Download/264804/Permendag%20No.%2051%20Tahun%202015.pdf", "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf"]},
+  {"id": "idn-2015-09", "country": "Indonesia", "iso3": "IDN", "effective": "2015-09", "kind": "ban", "before": {"percent": 0.25, "perKg": 0, "rule": "max"}, "after": {"ban": true}, "unit": "import ban; the duty was 15% up to 2014 and 25% in 2015", "confidence": "medium", "clean": false, "sources": ["https://peraturan.bpk.go.id/Download/264804/Permendag%20No.%2051%20Tahun%202015.pdf", "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf"]},
   {"id": "zwe-2015-09", "country": "Zimbabwe", "iso3": "ZWE", "effective": "2015-09", "kind": "ban", "before": {"percent": 0, "perKg": 5, "rule": "max"}, "after": {"ban": true}, "unit": "import licence needed, not given in practice; the $5 per kg duty stayed on the books", "confidence": "medium", "clean": false, "sources": ["https://nehandaradio.com/2015/07/31/zimbabwe-bans-import-of-second-hand-clothes-and-shoes/", "https://tradezimbabwe.com/wp-content/uploads/2023/06/SI-2017-122-Control-of-Goods-Open-General-Import-Licence-Amendment-Notice-No.5.pdf", "https://web.archive.org/web/20171025131636/http://otexa.trade.gov/worn_clothing.htm"]},
   {"id": "per-2005-05", "country": "Peru", "iso3": "PER", "effective": "2005-05", "kind": "ban", "before": {"percent": 0.2, "perKg": 0, "rule": "max"}, "after": {"ban": true}, "unit": "ban on commercial imports; donations allowed", "confidence": "medium", "clean": false, "sources": ["https://peru.justia.com/federales/leyes/28514-may-20-2005/gdoc", "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf"]},
   {"id": "sdn-2022-04", "country": "Sudan", "iso3": "SDN", "effective": "2022-04", "kind": "ban", "before": {"percent": 0.4, "perKg": 0, "rule": "max"}, "after": {"ban": true}, "unit": "import ban", "confidence": "low", "clean": false, "sources": ["https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf"]},
   {"id": "arg-2022-05", "country": "Argentina", "iso3": "ARG", "effective": "2022-05", "kind": "lift", "before": {"ban": true}, "after": {"percent": 0.35, "perKg": 0, "rule": "max"}, "unit": "percent = share of CIF value, perKg = US$ per kg", "confidence": "high", "clean": false, "sources": ["https://www.boletinoficial.gob.ar/pdf/aviso/primera/163547/20170515", "https://chequeado.com/el-explicador/ropa-usada-frontera-y-crisis-textil-que-hay-detras-del-fenomeno-que-tiene-a-jujuy-como-principal-puerta-de-entrada/", "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf"]}
 ]
 ```
+
+## Checked
+
+December 22, 2026, by a second reader who opened the sources again and tried to prove the notes wrong.
+
+**Changed:**
+
+- Rwanda's $4 was planned and announced in 2018, not just forecast. No law has it.
+- Goods sent on to DR Congo need not pay Rwanda's duty. It was marked as a belief, and now has two sources.
+- Added Rwanda's own customs count of used clothes, down 98%. It backs the measure that fell 99%, not the one that fell 27%.
+- Uganda's 30% levy is law since July 1, 2026, by the tax authority's own list. It was marked as not confirmed.
+- Guatemala's duty was 18% in 2003, inside its base years. The event stays clean, because no rule covers this and a cut of 3 points moves the price by under 3%.
+- Tanzania's customs used a flat $0.55/kg in 2005, so its 2005 change was a little bigger than shown.
+- Indonesia's 25% was the rate for 2015 only.
+- Smaller fixes: what the IGC brief says per kilo, who wrote the Kenya 2009 brief, that the 2009 rates were granted a year at a time, and what CEPII says about re-exports.
+
+**Held up:** every other rate and date for Rwanda, Kenya, Uganda, Tanzania and Burundi, checked against each gazette that opens, and the other events marked high.
+
+**Still not confirmed:** Rwanda's rate from July 2021 to June 2022, the month of the July 2005 cut, the renewals from 2010 to 2015, and the ban reported in June 2025.

@@ -1,5 +1,5 @@
 // Sizes of things on the page: how wide a box is, and how wide a word will be.
-import { useLayoutEffect, useState, useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type RefObject } from "react";
 
 /** The size of an element, kept up to date. 0 until it is on the page. */
 export function useSize(ref: RefObject<HTMLElement | null>): { width: number; height: number } {
@@ -28,15 +28,25 @@ export function textWidth(text: string, font: string): number {
   return pen.measureText(text).width;
 }
 
-/** False until the site's own typefaces are ready, because widths measured before that are wrong. */
-export function useFontsReady(): boolean {
-  return useSyncExternalStore(
-    (tell) => {
-      document.fonts.addEventListener("loadingdone", tell);
-      return () => document.fonts.removeEventListener("loadingdone", tell);
-    },
-    () => document.fonts.check("600 14px Archivo") && document.fonts.check('800 68px "Stick No Bills"'),
-  );
+/**
+ * 0 until a typeface can be measured, because widths measured before that are wrong. After two seconds, or if it can't
+ * be had, words are measured in the typeface that shows instead, and again if it still arrives.
+ */
+export function useFont(font: string): 0 | 1 | 2 {
+  const [state, setState] = useState<0 | 1 | 2>(() => (document.fonts.check(font) ? 2 : 0));
+  const here = state === 2;
+  useEffect(() => {
+    if (here) return;
+    let left = false;
+    const without = () => left || setState((old) => old || 1);
+    const late = setTimeout(without, 2000);
+    document.fonts.load(font).then(() => left || setState(2), without);
+    return () => {
+      left = true;
+      clearTimeout(late);
+    };
+  }, [font, here]);
+  return state;
 }
 
 const narrow = typeof matchMedia === "undefined" ? undefined : matchMedia("(max-width: 699px)");

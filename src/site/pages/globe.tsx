@@ -1,11 +1,11 @@
 // The first page: one country's trade in used clothes, or the whole world's. docs/research/design-references.md, part 1.6.
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bales, type Bale } from "../bale/Bales.tsx";
 import { largerSide } from "../data.ts";
-import { placeFacts, worldFacts } from "../facts.ts";
+import { placeFacts, worldFacts, type PlaceFacts } from "../facts.ts";
 import { Globe } from "../globe/Globe.tsx";
 import { goTo, HOME, writeLink, type Side } from "../link.ts";
-import { amount, brief, percent, type Unit } from "../numbers.ts";
+import { amount, percent, type Unit } from "../numbers.ts";
 import { Either } from "../parts/Either.tsx";
 import { useTrade, useView } from "../parts/hooks.ts";
 import { useNarrow, useSize } from "../parts/measure.ts";
@@ -15,9 +15,10 @@ import { Table } from "../parts/Table.tsx";
 import { YearPicker } from "../parts/YearPicker.tsx";
 import { YearStrip } from "../parts/YearStrip.tsx";
 import { countedIn, doubtfulYears, nameInSentence, plainName, regionOf, REGIONS, startSentence, WORLD, yearLabel } from "../places.ts";
+import { NAMED } from "../rows.ts";
 import "./globe/page.css";
 import { placeOnGlobe, worldOnGlobe } from "./globe/onGlobe.ts";
-import { everyone, headings, placeCsv, rowsOf, worldCsv } from "./globe/tables.ts";
+import { cells, everyone, headings, placeCsv, rowsOf, worldCsv } from "./globe/tables.ts";
 
 const Sheet = lazy(() => import("./globe/Sheet.tsx"));
 
@@ -69,7 +70,12 @@ export default function GlobePage() {
   const setYears = useCallback((years: number[]) => change({ years }), [change]);
 
   if (!trade || !facts || !onGlobe || !atlas) {
-    return <div className="frame">{failed ? <Failed what="The trade data" onRetry={retry} /> : <Waiting>Loading the trade data.</Waiting>}</div>;
+    return (
+      <div className="frame">
+        <h1 className="unseen">The world's used-clothing trade</h1>
+        {failed ? <Failed what="The trade data" onRetry={retry} /> : <Waiting>Loading the trade data.</Waiting>}
+      </div>
+    );
   }
 
   const { years, totals, unit } = facts;
@@ -103,6 +109,7 @@ export default function GlobePage() {
   const doubtful = doubtfulYears(place);
   const before = countedIn(place);
   const rings = onGlobe.names.some((g) => g.ring);
+  const download = <Download file={`used-clothing-${place}-${years.join("-")}.csv`} lines={() => (at ? placeCsv(at) : worldCsv(world!))} />;
   return (
     <div className="frame page">
       <div className="controls">
@@ -148,7 +155,7 @@ export default function GlobePage() {
           focus={country?.id}
           total={at && totals[last]}
           unit={unit}
-          label={`A globe. ${facts.sentence} ${onGlobe.caption} The same numbers are in the table.`}
+          label={`A globe. ${facts.sentence} ${onGlobe.caption && `${onGlobe.caption} The same numbers are in the table.`}`}
           marked={marked}
           onMark={setMarked}
           about={about}
@@ -179,12 +186,11 @@ export default function GlobePage() {
             caption={`${startSentence(doing)}, by ${side === "buys" ? "where it was shipped from" : "buyer"}`}
             head={headings(side === "buys" ? "Shipped from" : "Bought by", years)}
             rows={rowsOf(facts)}
-            foot={["Total", ...totals.map((t) => brief(t, unit)), "100%"]}
+            foot={["Total", ...cells({ amounts: totals }, totals, unit)]}
             marked={marked}
             onMark={setMarked}
           />
         )}
-        {at && <All key={`${place}${side}`} facts={at} />}
         {world && (
           <>
             <h2>The largest routes</h2>
@@ -195,15 +201,20 @@ export default function GlobePage() {
                 id: `${r.from.id}-${r.to.id}`,
                 name: `${r.from.name} to ${r.to.name}`,
                 color: regionOf(r.from).color,
-                cells: [...r.amounts.map((a) => brief(a, unit)), percent(r.amounts[last]! / totals[last]!)],
+                cells: cells(r, totals, unit),
               }))}
               first={10}
+              beside={download}
               marked={marked}
               onMark={setMarked}
             />
           </>
         )}
-        {totals.some((t) => t > 0) && <Download file={`used-clothing-${place === WORLD ? "world" : place}-${years.join("-")}.csv`} lines={() => (at ? placeCsv(at) : worldCsv(world!))} />}
+        {at && totals.some((t) => t > 0) && (
+          <More key={`${place}${side}`} at={at}>
+            {download}
+          </More>
+        )}
       </div>
 
       {tapped && (
@@ -217,18 +228,21 @@ export default function GlobePage() {
 
 const goToWorld = (view: Parameters<typeof goTo>[0]) => ({ ...view, ...goTo(view, WORLD) });
 
-/** Every supplier or buyer by itself, for those who want more than the folds of the bale. */
-function All({ facts }: { facts: NonNullable<ReturnType<typeof placeFacts>> }) {
+/** For those who want more than the folds of the bale: every supplier or buyer by itself, and the file. */
+function More({ at, children }: { at: PlaceFacts; children: ReactNode }) {
   const [shown, setShown] = useState(false);
-  const { partners, side, years } = facts;
-  const who = side === "buys" ? "suppliers" : "buyers";
-  if (partners.length <= 8) return null;
+  const who = at.side === "ships" ? "buyers" : "suppliers";
   return (
     <>
-      <button type="button" className="button" aria-expanded={shown} onClick={() => setShown(!shown)}>
-        {shown ? `Hide the list of all ${who}` : `Show all ${partners.length} ${who}`}
-      </button>
-      {shown && <Table caption={`All ${who}`} head={headings(side === "buys" ? "Shipped from" : "Bought by", years)} rows={everyone(facts)} />}
+      <div className="buttons">
+        {at.partners.length > NAMED && (
+          <button type="button" className="button" aria-expanded={shown} onClick={() => setShown(!shown)}>
+            {shown ? `Hide the list of all ${who}` : `Show all ${at.partners.length} ${who}`}
+          </button>
+        )}
+        {children}
+      </div>
+      {shown && <Table caption={`All ${who}`} head={headings(at.side === "buys" ? "Shipped from" : "Bought by", at.years)} rows={everyone(at)} />}
     </>
   );
 }

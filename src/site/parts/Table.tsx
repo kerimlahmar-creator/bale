@@ -1,5 +1,5 @@
 // A real table with an optional square of color beside each name. Every drawing on the site has one next to it.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { paint, type Color } from "../places.ts";
 
 export type TableRow = {
@@ -20,12 +20,14 @@ type Props = {
   foot?: string[];
   /** Show this many at first, with a button for the rest. */
   first?: number;
+  /** More buttons, in one row with that one. */
+  beside?: ReactNode;
   /** The row being pointed at, here or in a drawing. */
   marked?: string;
   onMark?: (id: string | undefined) => void;
 };
 
-export function Table({ caption, head, rows, foot, first = Infinity, marked, onMark }: Props) {
+export function Table({ caption, head, rows, foot, first = Infinity, beside, marked, onMark }: Props) {
   const [all, setAll] = useState(false);
   const shown = all ? rows : rows.slice(0, first);
   return (
@@ -81,10 +83,15 @@ export function Table({ caption, head, rows, foot, first = Infinity, marked, onM
           </tfoot>
         )}
       </table>
-      {rows.length > first && (
-        <button type="button" className="button" aria-expanded={all} onClick={() => setAll(!all)}>
-          {all ? `Show the first ${first}` : `Show all ${rows.length}`}
-        </button>
+      {(rows.length > first || beside) && (
+        <div className="buttons">
+          {rows.length > first && (
+            <button type="button" className="button" aria-expanded={all} onClick={() => setAll(!all)}>
+              {all ? `Show the first ${first}` : `Show all ${rows.length}`}
+            </button>
+          )}
+          {beside}
+        </div>
       )}
     </>
   );
