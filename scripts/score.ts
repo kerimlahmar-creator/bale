@@ -101,6 +101,8 @@ export type Scorecard = {
   fits: Record<"all" | "known" | "record", Fit | null>;
 };
 
+/** The commit that fixed the tests and the model's numbers, before any score was seen. */
+const FROZEN = "9a320f9";
 const LAST_YEAR = 2023; // 2024 is not final
 const TONNES = 500;
 const DRAWS = 400;
@@ -326,7 +328,7 @@ function madeUp(): Found[] {
 }
 
 const card: Scorecard = {
-  rules: "docs/MODEL.md, section 10",
+  rules: FROZEN,
   rows: tests.map((t) => t.row),
   notScored,
   fits: {

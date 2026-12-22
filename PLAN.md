@@ -47,19 +47,20 @@ A 3D globe and trade model of the world's used-clothing trade. Spin the globe to
 ## Loop state
 How it runs: small workflows, under 10 agents each, then check, commit, next. Usage is checked each round. Stop starting new work at 85% of the weekly limit so Quad has room, and start no new agents above about 75% of the 5-hour limit, so none die halfway.
 
-**Running** (Dec 22, 13:20)
-1. Research, run wf_7b1fe330-6fc: three files done, `policy-events.md` nearly, then a fact-checker.
-2. Model, run wf_965c9e99-8b8: TypeScript and Python builders, then a cross-checker, then an economist. They may not run real events.
-3. Site base: look, bale, globe, country page, then a designer checks it.
-4. `scripts/fetch-special-rates.mjs`, saving to `data-raw/wits-special/` (safe to restart).
+**Done:** research (four files), the frozen test list (commit `9a320f9`: `src/model/events/known.json` and `found.json`), `scripts/score.ts` (tried only with --pretend).
+
+**Running** (Dec 22, 13:50)
+1. Research, run wf_7b1fe330-6fc: the last step, a fact-checker.
+2. Model, run wf_965c9e99-8b8: TypeScript, then a cross-checker, then an economist. Sections 4 and 7 of MODEL.md changed while they worked (choke price with a per-kilo duty already there, export bans, range of `f`): check that both versions follow them and that `src/model/draws.ts` has `f` at 0.035 to 0.29.
+3. Site base, run wf_16e1feb5-025: builder, then a designer.
 
 **Next, in this order**
-5. `scripts/build-special-rates.mjs`: turn the answers into `data/special-rates.csv` (iso3,year,asked,share,suppliers), then rerun `scripts/find-changes.ts`.
-6. Write `src/model/events/known.json` from `policy-events.md` in the shape of `KnownEvent` in `scripts/score.ts`. Rerun find-changes. **Commit both, and put that hash on the scorecard, before running `scripts/score.ts` without --pretend.**
-7. Today's duties for the lab: `public/data/duties.json` from `data/duties.csv` plus the per-kilo rates in `policy-events.md` (it found a US Commerce table of them).
-8. Score. Write `docs/SCORECARD.md`. An independent Python copy of the scoring and the epsilon estimate (MODEL.md 10.6).
-9. Site, second half: lab, Rwanda story, scorecard, method, on the shared parts in `src/site/README.md`.
-10. Review rounds: economist, designer, code reviewer, first-time visitor. Then README, license, citation, Pages workflow.
+4. **Score**, only after the two versions agree: `node scripts/score.ts`. Write `docs/SCORECARD.md` with whatever it says.
+5. An independent Python copy of the scoring, and the epsilon estimate (MODEL.md 10.6).
+6. Today's duties for the lab: `public/data/duties.json` from `data/duties.csv` plus the per-kilo rates in `policy-events.md` sections 4 and 11.
+7. Rwanda story: rewrite the steps in `design-references.md` 1.10. The real story is that Rwanda became a road to DR Congo (`data/rwanda-own-records.csv`: 1,391 tonnes sent there in 2015, 15,427 in 2017). "Imports recovered by 2022" is true only for goods passing through.
+8. Site, second half: lab, Rwanda story, scorecard, method, on the shared parts in `src/site/README.md`.
+9. Review rounds: economist, designer, code reviewer, first-time visitor. Then README, license, citation, Pages workflow.
 
 ## For the owner
 - Nothing yet.
