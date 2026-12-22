@@ -1,0 +1,144 @@
+// The model's words, shared by the solver, the command line, the web worker and the site.
+// `docs/MODEL.md` defines every one of them; section numbers below point there.
+
+/** Section 4. `percent` is a share, so 0.35 is 35%. `perKg` is US$ per kilo. */
+export type Duty = {
+  percent: number;
+  perKg: number;
+  /** "sum" adds the two parts, "max" takes whichever is higher. */
+  rule: "sum" | "max";
+};
+
+/** One thing a scenario changes. Countries are ids from countries.json. */
+export type Change =
+  | { kind: "duty"; importers: string[]; exporters: string[] | "all"; duty: Duty }
+  | { kind: "ban"; importers: string[]; exporters: string[] | "all" }
+  | { kind: "exportBan"; exporters: string[]; importers: string[] | "all" }
+  /** Section 6: `factor` 1.2 means the country gives away 20% more used clothes. */
+  | { kind: "supply"; exporters: string[]; factor: number };
+
+/** When two changes touch the same route, the later one wins. */
+export type Scenario = { changes: Change[] };
+
+/** Section 9. */
+export type Params = {
+  sigma: number;
+  epsilon: number;
+  /** One number for all exporters, unless `etaFor` names an exception. */
+  eta: number;
+  etaFor?: Record<string, number>;
+  choke: number;
+  freight: number;
+  newPerUsed: number;
+};
+
+/** Section 2: the starting point. Routes are columns; `from` and `to` index into `ids`. */
+export type Base = {
+  years: number[];
+  ids: string[];
+  from: Uint16Array;
+  to: Uint16Array;
+  /** Thousand US$ a year, FOB. */
+  value: Float64Array;
+  /** Tonnes a year. */
+  tonnes: Float64Array;
+  /** US$ per kg, kept within a factor of 4 of the importer's normal price (u* in section 2). */
+  price: Float64Array;
+  /** Each country's duty today, by index into `ids`. */
+  duties: Duty[];
+  /** False where the duty is not known and was set to zero. */
+  dutyKnown: boolean[];
+  /** True on routes between two EU members, where no duty or ban applies. */
+  free: boolean[];
+};
+
+/** What the solver finds. Arrays line up with `Base`. */
+export type Solution = {
+  /** p_hat_i, by country. 1 for a country that exports nothing. */
+  exportPrice: Float64Array;
+  /** P_hat_j, by country. 1 for a country that imports nothing. */
+  importPrice: Float64Array;
+  /** M_hat_ij, by route. */
+  quantity: Float64Array;
+  /** Tbase_ij and Tnew_ij, by route. */
+  dutyBefore: Float64Array;
+  dutyAfter: Float64Array;
+  /** Routes closed by a ban, or by a duty as good as one (section 7). */
+  closed: boolean[];
+  /** Countries whose new duty worked like a ban on at least one route. */
+  pricedOut: string[];
+  steps: number;
+  /** The largest gap left between supply and demand, in logs. */
+  gap: number;
+};
+
+/** Before and after, in the units named. */
+export type Pair = { before: number; after: number };
+
+export type ImporterOutcome = {
+  id: string;
+  tonnes: Pair;
+  /** Thousand US$, FOB. */
+  value: Pair;
+  /** Thousand US$ of duty collected. */
+  revenue: Pair;
+  /** Duty-paid price at the border, 1 = no change. */
+  borderPrice: number;
+  /** Estimated shop price, 1 = no change (section 8, side sum). */
+  shopPrice: number;
+  /** Buyers' gain, thousand US$ a year. Negative is a loss. */
+  buyers: number;
+  /** Tonnes of new clothes bought instead (section 8, side sum). Negative when used imports grow. */
+  newClothes: number;
+};
+
+export type ExporterOutcome = {
+  id: string;
+  tonnes: Pair;
+  value: Pair;
+  /** Price per kilo at the exporter's port, 1 = no change. */
+  price: number;
+  /** Sellers' gain, thousand US$ a year. */
+  sellers: number;
+};
+
+export type RouteOutcome = { from: string; to: string; tonnes: Pair };
+
+export type Outcome = {
+  importers: ImporterOutcome[];
+  exporters: ExporterOutcome[];
+  routes: RouteOutcome[];
+  worldTonnes: Pair;
+  worldValue: Pair;
+  pricedOut: string[];
+};
+
+/** The 5th and 95th percentile over the random draws. */
+export type Range = { low: number; high: number };
+
+export type ImporterRange = {
+  id: string;
+  tonnes: Range;
+  value: Range;
+  revenue: Range;
+  borderPrice: Range;
+  shopPrice: Range;
+  buyers: Range;
+  newClothes: Range;
+};
+export type ExporterRange = { id: string; tonnes: Range; value: Range; price: Range; sellers: Range };
+
+export type Ranges = {
+  draws: number;
+  importers: ImporterRange[];
+  exporters: ExporterRange[];
+  worldTonnes: Range;
+};
+
+/** Messages between the site and the worker. `id` lets the site ignore answers to old questions. */
+export type WorkerRequest = { id: number; scenario: Scenario; draws: number };
+export type WorkerReply =
+  | { id: number; kind: "outcome"; outcome: Outcome }
+  | { id: number; kind: "progress"; done: number; of: number }
+  | { id: number; kind: "ranges"; ranges: Ranges }
+  | { id: number; kind: "error"; message: string };

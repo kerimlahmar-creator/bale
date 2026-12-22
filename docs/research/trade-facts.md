@@ -6,6 +6,7 @@ Research notes for the site's explanations. Written December 22, 2026.
 - Every source with a link was opened. "Not confirmed" means it was not.
 - PDF pages are pages of the file, not the printed numbers.
 - A few sites (UNCTAD, Nation, Academia, Taylor & Francis) refuse automated link checkers. Open them in a browser.
+- The Ghana dealers' report did not load on a recheck. There is an [archived copy](http://web.archive.org/web/20250331062848/https://humanaitalia.org/wp-content/uploads/2024/10/240514-Ghana-Evaluation-of-the-Socio-Economic-and-Environmental-Impact-of-the-Second-Hand-Clothes-Trade.pdf).
 - **Interest** says whether the source gains from the number:
   - **Yes**: trades used clothes, or campaigns against the trade.
   - **Partly**: funded by, or working with, one side.
@@ -287,9 +288,9 @@ Also watch for:
 | [OEC Tariff Simulator][oec] | Pick an importer, an exporter and a tariff, and see who gains | One exporter at a time. Estimates by broad product section. Was due to move to a paid plan. Whether it can isolate used clothing: not confirmed |
 | [World Bank trade policy simulator][wb] (paper, March 2026) | Open code in four languages and a web tool for tariff scenarios | 21 broad sectors, so used clothing is not separate. The web tool itself was not opened |
 | [Tanzania phase-out study][mpra], 2017 | Works out what a phase-out might do | A paper, not a tool, for one country |
-| [Accra waste research code][accra] on GitHub | Data and code for a satellite and trade study | Not interactive |
+| [Accra waste research code][accra] on GitHub | Data and notebooks for a satellite and trade study | No simulator described. No license |
 
-GitHub searches for "secondhand clothing trade simulation" and "used clothing export map" returned nothing. "HS 6309" returned [one untitled project][hsgit] with an "unctad_styled" folder. I did not open its contents.
+GitHub searches for "secondhand clothing trade simulation" and "used clothing export map" returned nothing. "HS 6309" returned [one project][hsgit] with no README and folders named v2, v5 and v8_unctad_styled. I did not open the code. It has no license either.
 
 **What would be new here:** 1995–2024 instead of 2015–2024, a policy lab for this one product, and a scorecard that shows where the model was wrong. **Credit UNCTAD on the site.** An economics professor may know its map.
 

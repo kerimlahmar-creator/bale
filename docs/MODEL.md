@@ -1,0 +1,253 @@
+# The model
+
+Everything the model does is written here. The code follows this file, and the Python version was written from this file alone, so the two check each other.
+
+Where a number comes from is in [research/model-choice.md](research/model-choice.md). This file says what was chosen.
+
+## 1. What it answers
+
+> A country taxes or bans imported used clothes. After a few years, how much does it import, what does it pay, where do the clothes go instead, and how sure can we be?
+
+It does not say whether a tax is a good idea. It knows nothing about factories, market traders, jobs or waste.
+
+The model is a nonlinear version of GSIM, the Global Simulation Model of Francois and Hall, which trade economists use for one product at a time. It has one product (HS 6309, worn clothing and other worn articles, shoes included), about 230 places, and one rule: **every exporter's supply must equal what the world wants to buy from it.**
+
+## 2. Data
+
+| Input | Source | Used for |
+|---|---|---|
+| Value and weight of every flow, by year | CEPII BACI, release 202601, HS92 | Starting trade |
+| Weights, repaired | `src/data/clean.ts` | Price per kilo |
+| Duty rates | Section 10 and `src/model/events/` | Before and after |
+
+**The base** is the average of three years. A flow missing in a year counts as zero that year. For exporter `i` and importer `j`:
+
+    X_ij = average yearly value, thousand US$, at the exporter's port (FOB)
+    Q_ij = average yearly weight, tonnes, after cleaning
+
+Three years because single years are noisy. The policy lab uses 2021 to 2023. The newest year, 2024, is left out because CEPII says the latest year is often incomplete.
+
+**Price per kilo.** `u_ij = X_ij / Q_ij`, which is US$ per kg. Customs weights are rough, so each is kept within a factor of 4 of the importer's normal price:
+
+    m_j  = median of u_ij over exporters i, weighted by X_ij
+           (sort by u; take the first u where the running sum of X reaches half the total)
+    u*_ij = min( max(u_ij, m_j / 4), 4 * m_j )
+
+This price is used for one thing only: turning a duty in dollars per kilo into a percentage.
+
+## 3. Symbols
+
+    i, j        exporter, importer
+    hat         new value divided by base value, so 1 means no change
+    f           freight and insurance as a share of the FOB value, the same on every route
+    c_ij        landed cost per kg = u*_ij * (1 + f)
+    a, s        duty: share of value (0.35 is 35%), and US$ per kg
+    sigma       how easily buyers swap one origin for another
+    epsilon     how much total used-clothing imports fall when their price rises
+    eta         how much exporters send when the price rises
+    C           choke price: at C times the old price, buyers switch to new clothes
+    p_hat_i     change in exporter i's price. These are the unknowns
+
+## 4. Duties
+
+A duty has a percentage part `a`, a per-kilo part `s`, and a rule for combining them.
+
+    T(p) = 1 + a + s / (c * p)            rule "sum"
+    T(p) = 1 + max( a, s / (c * p) )      rule "max": "35% or $0.40 per kg, whichever is higher"
+
+`T` is the duty-paid price divided by the landed price, and `p` is `p_hat_i`. A per-kilo duty bites harder when clothes get cheaper, and it hits cheap bales harder than good ones.
+
+    Tbase_ij = T(1) under the old duty
+    Tnew_ij  = T(p_hat_i) under the new duty
+
+**Between members of the European Union there is never a duty**, because goods move freely inside it. A duty set by an EU member applies to imports from outside the EU. Membership is taken at the last base year, so the United Kingdom counts as a member up to 2020. Other customs unions are treated as separate countries.
+
+**When a country's present duty is not known** it is set to zero and the site says so.
+
+## 5. Demand
+
+    P_hat_ij = p_hat_i * Tnew_ij / Tbase_ij                                duty-paid price on a route
+    E_j      = sum_i X_ij * (1 + f) * Tbase_ij                             base spending
+    w_ij     = X_ij * (1 + f) * Tbase_ij / E_j                             base shares
+
+    P_hat_j  = [ sum_i w_ij * P_hat_ij^(1 - sigma) ]^(1 / (1 - sigma))     price index
+             = exp( sum_i w_ij * ln P_hat_ij )                             if |sigma - 1| < 1e-9
+
+    M_hat_ij = P_hat_ij^(-sigma) * P_hat_j^(sigma - epsilon)               quantity on a route
+
+## 6. Supply, and the market clearing
+
+    demand_hat_i = sum_j X_ij * M_hat_ij / sum_j X_ij
+    supply_hat_i = z_i * p_hat_i^eta
+    demand_hat_i = supply_hat_i      for every exporter i
+
+`z_i` is 1 unless a scenario changes how much a country gives away (`z_i = 1.2` is 20% more).
+
+Solve for all `p_hat_i` until the largest `|ln demand_hat_i - ln supply_hat_i|` is below 1e-10. This simple step always worked:
+
+    ln p_hat_i  <-  ln p_hat_i + (ln demand_hat_i - ln supply_hat_i) / (eta + max(sigma, epsilon))
+
+An exporter with no base exports is left out. An exporter whose every buyer is closed exports zero, and its equation is dropped.
+
+## 7. Bans
+
+A banned route carries nothing: `M_hat_ij = 0`. The price index still needs a price for it, and "infinite" gives nonsense when `sigma` is near 1. So the index uses the choke price: `P_hat_ij = C`. If every origin is banned, imports are zero and `P_hat_j = C`.
+
+**A duty can be as good as a ban.** After solving, any route whose duty was changed and whose `P_hat_ij` is above `C` is treated as banned, and the model is solved again. Repeat until no new route is closed. A closed route stays closed.
+
+An export ban is the same rule, applied to the exporter's routes. Bans, like duties, do not apply between EU members.
+
+## 8. What comes out
+
+For each importer, base and new:
+
+    tonnes        sum_i Q_ij                       sum_i Q_ij * M_hat_ij
+    value, FOB    sum_i X_ij                       sum_i X_ij * p_hat_i * M_hat_ij
+    duty revenue  sum_i (Tbase_ij - 1) * X_ij * (1 + f)
+                                                   sum_i (Tnew_ij - 1) * X_ij * (1 + f) * p_hat_i * M_hat_ij
+    border price  1                                P_hat_j
+    buyers' loss or gain (consumer surplus)        E_j * (1 - P_hat_j^(1 - epsilon)) / (1 - epsilon)
+                                                   -E_j * ln P_hat_j      if |epsilon - 1| < 1e-9
+
+For each exporter: tonnes and value the same way, summed over `j`, its price `p_hat_i`, and
+
+    sellers' loss or gain (producer surplus)       R_i * (p_hat_i^(1 + eta) - 1) / (1 + eta)
+                                                   R_i = sum_j X_ij
+
+(With a supply change `z_i`, multiply the bracket by `z_i`. The gain from the extra supply itself is not counted.)
+
+**Two side sums, kept apart from the model:**
+
+- **New clothes bought instead** = `D` times the used clothes lost, by weight. `D` is how many new garments one used garment stands in for, from shopper surveys in Angola, Malawi and Mozambique.
+- **Shop price** = `1 + 0.30 * (P_hat_j - 1)`. Border cost is 26% to 35% of the shop price in an industry-funded study of Ghana, Kenya and Mozambique. This assumes the rest of the shop price stays the same in dollars.
+
+## 9. Numbers
+
+"Low" and "high" are the 5th and 95th percentiles.
+
+| Name | Middle | Low | High | Shape | Basis |
+|---|---|---|---|---|---|
+| `sigma` | 1.7 | 1.1 | 2.6 | lognormal | Three published estimates for this product: 1.38, 1.7, 2.0 |
+| `epsilon` | 1.0 | 0.5 | 2.0 | lognormal | **A guess.** No published estimate found |
+| `eta` | 0.4 | 0.1 | 1.5 | lognormal | **A guess**, from UK prices and collections |
+| `C` | 6.5 | 4.4 | 9.8 | lognormal | New against used import prices, Tanzania |
+| `f` | 0.10 | 0.03 | 0.25 | lognormal | **A guess** |
+| `D` | 0.45 | 0.35 | 0.63 | triangular | Shopper surveys in three countries |
+
+**The headline number** uses the middle values. **The range** comes from 400 random draws of all six at once; it is the 5th to 95th percentile of the results.
+
+    lognormal draw = middle * exp( z * ln(high / low) / 3.29 ),  z standard normal
+
+Draw `sigma` and `epsilon` together, and draw both again if `sigma < 1.05` or `epsilon > sigma`. (Another country's used clothes are a closer swap than new clothes.) That trims the ranges really used to about 1.2 to 2.7 for `sigma` and 0.5 to 1.6 for `epsilon`.
+
+**`epsilon` matters most and is known least.** When one small country taxes every origin alike, its imports change by about (duty-paid price change)^(-epsilon), whatever the other numbers are.
+
+The range covers doubt about these six numbers. It does not cover wars, currency crises or anything else that moves trade.
+
+## 10. Testing it on real policy changes
+
+**This section, the event list and the numbers in section 9 were committed before the model was run on any event.** The commit is named on the scorecard.
+
+### 10.1 Two sets of tests
+
+**A. Known events.** Policy changes found in gazettes, trade reviews and news, listed in `src/model/events/known.json` with sources. Rwanda 2016 is one. Every event on the list is shown, including the ones that turn out badly and the ones too messy to score.
+
+**B. Every big tariff change on record.** Nobody picks these. A script reads every country's general (MFN) duty on HS 630900 in the World Bank's WITS / UNCTAD TRAINS database and keeps a change when all of this holds:
+
+1. The rate is a pure percentage before and after (no per-kilo lines).
+2. Going from the old rate to the new one changes `1 + a` by 10% or more, up or down.
+3. The old rate was the only one recorded in the three years before the change, and the new rate the only one in the first three years after it. A year without a record is allowed, but at least one record is needed on each side.
+4. The first year at the new rate is 1998 or later, and 2021 or earlier.
+5. The country imported at least 500 tonnes a year on average in the three base years.
+6. It is not already covered by a known event for that country within three years.
+
+### 10.2 Windows
+
+    Y      = the year the policy took effect
+    base   = the average of Y-3, Y-2, Y-1
+    first  = the first full calendar year with the policy (Y if it began in January, otherwise Y+1)
+    after  = the average of first, first+1, first+2       this is the main result
+    early  = the year `first` alone                       shown as well
+
+For set B the database gives only a year, so `first = Y`. The year 2024 is not used in any window.
+
+### 10.3 What happened, fairly measured
+
+Trade moves for many reasons. So each country is compared with similar countries over the same years.
+
+    change_j  = ln( tonnes_j in window ) - ln( tonnes_j in base )
+    controls  = countries in the same World Bank region that imported at least 500 tonnes a year in the base,
+                imported something in every year of the window, and had no event of their own (A or B)
+                between three years before and three years after Y
+    effect_j  = change_j - median change of the controls
+
+If a region has fewer than five controls, use every country in the world that passes the other tests.
+
+**Placebo.** Do the same sum for each control country against the other controls. That shows how far a country wanders when nothing happened. An effect counts as **clear** when it is bigger than 90% of the placebos in size.
+
+### 10.4 Scores
+
+The model's prediction is `ln( new tonnes / base tonnes )` for that country.
+
+1. Is the measured effect inside the model's 5% to 95% range?
+2. Error in log points, for the model and for the guess that the policy did nothing.
+3. **Skill** = 1 - (sum of the model's squared errors) / (sum of the do-nothing guess's squared errors). Above 0 beats doing nothing, 1 is perfect, below 0 is worse than useless.
+4. The straight line `effect = a + b * prediction` over all scored events. Perfect is `a = 0`, `b = 1`.
+5. For each known event, how suppliers' shares moved: the correlation between predicted and actual changes in share, weighted by base share.
+
+### 10.5 Rules
+
+1. No number in section 9 changes after a score is seen.
+2. A bug fix reruns everything, and the old and new scores are both kept in `docs/SCORECARD.md`.
+3. Nothing else that happened (a recession, a war) is added to help the model. It is mentioned in words.
+4. **Rwanda is not a blind test.** Its import figures were seen before the ranges in section 9 were set. The ranges come from other evidence, but the scorecard says so.
+5. A bag of a few dozen events is not proof of anything. The scorecard says that too.
+
+### 10.6 What the data say about `epsilon`
+
+Because no estimate of `epsilon` could be found, the data are also asked directly:
+
+    ln tonnes_jt = - epsilon * ln(1 + a_jt) + country effect_j + region-by-year effect_rt + error_jt
+
+using every country and year with a pure percentage rate, at least 500 tonnes on average, and standard errors clustered by country. This is a check on the guess in section 9, not a replacement: countries do not change tariffs at random. It is reported whatever it says.
+
+## 11. Limits
+
+| Limit | What it means |
+|---|---|
+| `epsilon` is a guess | The size of every answer is uncertain by about a factor of two. The range shows it |
+| Hubs | The UAE, Pakistan, Poland and others buy, sort and resell. Trade data say where a shipment left, not who wore the clothes. The model does not pass a tax on a hub back to the countries that supplied it |
+| Smuggling | A high duty rewards hiding bales or sending them through a neighbor. The model predicts trade, and customs records only what is declared |
+| No new routes | A route with no base trade stays at zero. In 2017 to 2019, routes new since 2013 to 2015 carried 0.7% of the value |
+| Clothes and shoes together | Trade codes do not separate them. Where they have different duties, the clothing rate is used |
+| Price per kilo is not a price | It mixes quality, sorting and shoes. It is used only to convert per-kilo duties |
+| Timing | Results are for a few years after a change, not next month |
+| Local effects | Factories, traders, jobs, waste and retaliation are outside the model |
+
+## 12. Checks any version must pass
+
+**No change** gives 1 for every hat.
+
+**One small country, supply almost perfectly elastic.** With `eta = 1e7` and the same percentage duty on every origin, imports change by `(Tnew / Tbase)^(-epsilon)` for any `sigma`.
+
+**GSIM's own example.** Countries USA, Japan, EU, rest of world. `sigma 5, epsilon 1.25, eta 1.5, f 0`. Rows export, columns import, home sales included, and the EU rule in section 4 switched off:
+
+    X  = [[0,50,200,300],[500,0,150,200],[300,100,200,200],[50,100,110,20]]
+    T0 = [[1,1.21,1.41,1.22],[1.37,1,1.31,1.23],[1.32,1.36,1,1.18],[1.57,1.41,1.25,1.15]]
+    T1 = T0, except USA to EU = 1 and EU to USA = 1
+    p_hat_i = 1.12646   0.96771   1.079329  0.982674
+    P_hat_j = 0.90206   1.039549  0.90599   1.053765
+
+**A ban.** Same `X`, no duties, `f 0, sigma 1.7, epsilon 1, eta 0.4, C 6.5`. USA bans EU goods:
+
+    p_hat_i = 0.979643  1.105068  0.781802  1.015057
+    P_hat_j = 1.658018  0.903097  0.939966  0.946519
+    M_hat into USA: Japan 1.202129, EU 0, rest of world 1.388926
+
+**A per-kilo duty.** `X = [[60,40],[30,120],[10,40]]`, landed cost `c = [[0.8,0.9],[1.2,1.1],[2.5,2.0]]`, both importers at 35%. Importer 1 moves to "35% or $2.50 per kg, whichever is higher". Same numbers as the ban test:
+
+    p_hat_i = 0.691742  0.898990  0.951758
+    P_hat_j = 2.415519  0.858910
+    M_hat into importer 1 = 0.316809  0.481872  0.990719
+
+**The two versions** must agree to a relative difference below 1e-6 on 50 random scenarios.
