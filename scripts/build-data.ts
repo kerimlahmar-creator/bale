@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { feature } from "topojson-client";
 import { repairWeights, type RawFlow } from "../src/data/clean.ts";
-import { encodeFlows, type Country, type Yearly } from "../src/data/format.ts";
+import { encodeFlows, type Country, type RwandaRecords, type Yearly } from "../src/data/format.ts";
 
 const require = createRequire(import.meta.url);
 const iso = require("i18n-iso-countries") as { alpha3ToNumeric(code: string): string | undefined };
@@ -86,12 +86,13 @@ function middle(outline: Ring) {
   }
   return { area: Math.abs(area / 2), lon: ((x / (3 * area) + 540) % 360) - 180, lat: y / (3 * area) };
 }
-const centre = new Map<string, { lat: number; lon: number }>();
+const centre = new Map<string, { area: number; lat: number; lon: number }>();
 for (const s of shapes.features) {
   if (!s.id) continue;
   const parts = (s.geometry.type === "Polygon" ? [s.geometry.coordinates] : s.geometry.coordinates) as Ring[][];
   const biggest = parts.map((p) => middle(p[0]!)).sort((a, b) => b.area - a.area)[0]!;
-  centre.set(s.id, biggest);
+  // The map gives Australia's number to a reef in the Timor Sea as well, so the larger shape keeps it.
+  if (biggest.area > (centre.get(s.id)?.area ?? 0)) centre.set(s.id, biggest);
 }
 
 const ids = [...new Set([...merged.values()].flatMap((f) => [f.from, f.to]))].sort();
@@ -167,6 +168,20 @@ for (const table of Object.values(yearly)) {
   for (const list of Object.values(table)) list.forEach((x, n) => (list[n] = x === null ? null : (Math.round(x * 10) / 10) as never));
 }
 
+// Rwanda's own reports of what came in and what went on to its neighbors, and its customs' count of clothes cleared
+// into the country (trade ministry paper of December 2022, page 51 of the PDF; it stops in 2021).
+const cleared = new Map(read("rwanda-customs-count.csv").map((line) => line.split(",").map(Number) as [number, number]));
+const rwanda: RwandaRecords = { years: [], imports: [], exports: [], toCongo: [], cleared: [] };
+for (const line of read("rwanda-own-records.csv")) {
+  const [year = 0, imports = 0, exports = 0, toCongo = 0] = line.split(",").map(Number);
+  rwanda.years.push(year);
+  rwanda.imports.push(imports);
+  rwanda.exports.push(exports);
+  rwanda.toCongo.push(toCongo);
+  rwanda.cleared.push(cleared.get(year) ?? null);
+}
+
+writeFileSync("public/data/rwanda.json", JSON.stringify(rwanda));
 writeFileSync("public/data/countries.json", JSON.stringify(countries));
 writeFileSync("public/data/yearly.json", JSON.stringify(yearly));
 writeFileSync("data/cleaning-report.csv", report.join("\n") + "\n");

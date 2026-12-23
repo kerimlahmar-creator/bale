@@ -38,6 +38,17 @@ export type Yearly = {
   usedOutTonnes: Record<string, number[]>;
 };
 
+/** What Rwanda itself reported, in tonnes, for the story. The columns line up with `years`. */
+export type RwandaRecords = {
+  years: number[];
+  imports: number[];
+  exports: number[];
+  /** The part of its exports that went to DR Congo. */
+  toCongo: number[];
+  /** Customs' count of used clothes cleared into the country. Null where the source stops. */
+  cleared: (number | null)[];
+};
+
 const HEADER = 8;
 
 /** Bytes: year (u32), pair count (u32), values (f32 each), tonnes (f32 each), from (u8 each), to (u8 each). */

@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: If you use Bale, please cite it, and cite BACI for the trade data.
+title: "Bale: a trade model of the world's used clothing"
+type: software
+authors:
+  - family-names: Lahmar
+    given-names: Kerim
+version: 1.0.0
+license: MIT
+references:
+  - type: article
+    title: "BACI: International Trade Database at the Product-Level. The 1994-2007 Version"
+    authors:
+      - family-names: Gaulier
+        given-names: Guillaume
+      - family-names: Zignago
+        given-names: Soledad
+    journal: CEPII Working Paper
+    number: 2010-23
+    year: 2010

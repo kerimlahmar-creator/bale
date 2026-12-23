@@ -11,7 +11,7 @@ Research notes for the site's explanations. Written December 22, 2026.
   - **Yes**: trades used clothes, or campaigns against the trade.
   - **Partly**: funded by, or working with, one side.
   - **None seen**: government, UN, journal paper or trade news with no obvious stake.
-- **Project data** means our own sums from `data/used-clothing-flows.csv` (CEPII BACI release 202601, HS 630900). 2024 is provisional.
+- **Project data** means our own sums from `data/used-clothing-flows.csv` (CEPII BACI release 202601, HS 630900). 2024 is provisional. The sums here use BACI's weights as they come. The site replaces impossible weights first, which raises the 2024 total from 5.4 to 5.5 million tonnes.
 - "My arithmetic" marks anything worked out here and not stated by the source.
 
 ## The short version
@@ -20,7 +20,7 @@ Research notes for the site's explanations. Written December 22, 2026.
 2. A donation is split by grade. The best sells near home, the middle is exported, and the worst becomes rags, stuffing or trash.
 3. Countries such as Pakistan, the UAE, Poland, the Netherlands and Canada buy other countries' used clothes, sort them and sell them on. Their exports overstate what their own people gave away.
 4. World trade in 2024 was about $4.7 billion and 5.4 million tonnes, or $0.87 a kilo. In 1995 it was $1.1 billion and 1.25 million tonnes (project data).
-5. By weight China became the largest exporter in 2024: 848,000 tonnes against 736,000 for the US. By value the US still leads, $847 million to $630 million (project data).
+5. The US is the largest exporter by value, $847 million in 2024 against $630 million for China. By weight BACI puts China first in 2024, 848,000 tonnes to 736,000, but **do not repeat that**: for that year BACI has only the US side of its biggest route, to Pakistan. Pakistan's own reports show many times more ([section 4](#4-the-hubs)). In 2023 the US led by weight too, 1.1 million tonnes to 0.8 (site data).
 6. The fight over waste is partly about definitions. "4–5% of a bale is trash" and "40% leaves the market as waste" answer different questions.
 7. UNCTAD already has a free interactive map of this trade. I found no tool that simulates a tariff or ban on used clothing.
 
