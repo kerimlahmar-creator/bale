@@ -1,7 +1,7 @@
 // Writes docs/SCORECARD.md from the scores, so that no number in it is typed by hand.
 //   node scripts/write-scorecard.ts [scores.json docs/SCORECARD.md]
 import { readFileSync, writeFileSync } from "node:fs";
-import { verdict, type Fit, type Row, type Scorecard } from "../src/data/scorecard.ts";
+import { verdict, type Fit, type Row, type Scorecard, type Verdict } from "../src/data/scorecard.ts";
 
 const [from = "public/data/scorecard.json", to = "docs/SCORECARD.md"] = process.argv.slice(2);
 const card: Scorecard = JSON.parse(readFileSync(from, "utf8"));
@@ -32,35 +32,62 @@ const line = (r: Row) => [
 const HEAD = ["Country", "Year", "Policy", "Model said (range)", "What happened", "Normal ups and downs", "Verdict", "What else was going on"];
 const show = (rows: Row[]) => table(HEAD, rows.map(line));
 
-const fitLine = (name: string, fit: Fit | null) =>
-  fit
-    ? [name, String(fit.tests), `${fit.inRange} of ${fit.tests}`, `${fit.closer} of ${fit.tests}`, fit.skill.toFixed(2), fit.slope.toFixed(2),
-       `${fit.luck.low.toFixed(2)} to ${fit.luck.high.toFixed(2)}`, `${Math.round(fit.luck.share * 100)}%`]
-    : [name, "too few", "", "", "", "", "", ""];
-
 const scored = card.rows.filter((r) => !r.ban && !r.seen);
+const inSet = (set: Row["set"]) => scored.filter((r) => r.set === set);
+const GROUPS = ["all", "known", "record"] as const;
+const two = (x: number) => x.toFixed(2);
+const between = ({ low, high }: { low: number; high: number }, show = two) => `${show(low)} to ${show(high)}`;
+/** One line of the table of scores: a label, and something about each group of tests that is large enough. */
+const score = (label: string, show: (fit: Fit) => string) => [
+  label,
+  ...GROUPS.map((group) => (card.fits[group] ? show(card.fits[group]) : "too few")),
+];
+const words = Map.groupBy(scored, verdict);
+const count = (word: Verdict) => words.get(word)?.length ?? 0;
+const judged = scored.length - count("Can't tell");
+
 const text = `# Scorecard
 
 Written by \`scripts/write-scorecard.ts\` from \`${from}\`. The rules are in section 10 of [MODEL.md](MODEL.md). They, the list of tests and the model's numbers were fixed in commit \`${card.rules}\`, before the model was run on any of these changes.
 
-## All tests together
+## What the tests show
+
+${count("Can't tell")} of the ${scored.length} changes were no bigger than normal ups and downs, so they can't be judged. Of the other ${judged}, the model was in range for ${count("In range")}, too weak for ${count("Too weak")}, too strong for ${count("Too strong")} and wrong about the direction for ${count("Wrong way")}.
 
 ${table(
-  ["Tests", "How many", "In the model's range", "Closer than guessing no change", "Skill", "Slope", "Slopes that luck gives", "Luck does as well"],
-  [fitLine("All", card.fits.all), fitLine("Found in laws and news", card.fits.known), fitLine("Every big change on record", card.fits.record)],
+  ["", "All", "Found in laws and news", "Found by a program"],
+  [
+    score("Tests", (f) => String(f.tests)),
+    score("Inside the model's range", (f) => String(f.inRange)),
+    score("A perfect model would get", (f) => between(f.perfect.inRange, (x) => String(Math.round(x)))),
+    score("**Skill**", (f) => `**${two(f.skill)}**`),
+    score("A perfect model would get", (f) => between(f.perfect.skill)),
+    score("**Slope**", (f) => `**${two(f.slope)}**`),
+    score("A perfect model would get", (f) => between(f.perfect.slope)),
+    score("Luck alone gives", (f) => between(f.luck)),
+    score("Luck does as well", (f) => `${Math.round(f.luck.share * 100)}% of the time`),
+    score("Closer than guessing no change", (f) => String(f.closer)),
+  ],
 )}
 
-- **Skill:** 0 is no better than guessing that nothing happens, 1 is perfect, below 0 is worse than that guess.
+- **Skill:** 0 is no better than guessing that nothing happens. 1 would be perfect if nothing but tariffs moved trade.
 - **Slope:** 1 means trade moved as much as the model said, 0 means the model's numbers say nothing, 2 means trade moved twice as much.
-- **What happened** is the change in tonnes compared with similar countries over the same years. **Normal ups and downs** is how far nine in ten of those countries moved when no tariff changed.
+- **A perfect model** still misses, because trade moves for many other reasons. The lines above show where 90% of models that were exactly right would land. A score inside those lines can't be told apart from a perfect one.
+- **These tests are weak**, and that was known before they were run ([MODEL.md](MODEL.md), section 10.5). They can show that the model is badly wrong. They cannot show that it is right.
+
+In the tables below, **what happened** is the change in tonnes compared with similar countries over the same years. **Normal ups and downs** is how far nine in ten of those countries moved when no tariff changed.
 
 ## Policy changes found in laws and news
 
-${show(scored.filter((r) => r.set === "known"))}
+The person who sorted these had already seen how imports moved, so they count for less.
+
+${show(inSet("known"))}
 
 ## Every big tariff change on record
 
-${show(scored.filter((r) => r.set === "record"))}
+A program picked these from tariffs and earlier trade alone.
+
+${show(inSet("record"))}
 
 ## Rwanda, already seen
 
@@ -76,7 +103,10 @@ ${show(card.rows.filter((r) => r.ban))}
 
 ## Not tested
 
-${table(["Policy", "Date", "Why not"], card.notScored.map((e) => [e.title, e.effective, e.why]))}
+${table(
+  ["Countries", "Policy", "Date", "Why not"],
+  card.notScored.map((e) => [e.countries.map((c) => names.get(c) ?? c).join(", "), e.title, e.effective, e.why]),
+)}
 `;
 writeFileSync(to, text);
 console.log(`${card.rows.length} rows written to ${to}`);

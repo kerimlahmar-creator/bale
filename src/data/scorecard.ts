@@ -37,9 +37,9 @@ export type Row = {
   baseTonnes: number;
   baseYears: number[];
   windowYears: number[];
-  /** How well the model guessed which suppliers would gain and lose share, -1 to 1. */
-  shares: number | null;
 };
+
+type Between = { low: number; high: number };
 
 export type Fit = {
   tests: number;
@@ -52,13 +52,16 @@ export type Fit = {
   skill: number;
   slope: number;
   /** The middle 90% of slopes that luck alone gives, and the share of them at least as large as the real one. */
-  luck: { low: number; high: number; share: number };
+  luck: Between & { share: number };
+  /** The middle 90% of what a model that is exactly right would score, given how trade moves for other reasons. */
+  perfect: Record<"skill" | "slope" | "inRange", Between>;
 };
 
 export type Scorecard = {
   /** The commit that fixed the tests and the model's numbers. */
   rules: string;
   rows: Row[];
+  /** Events without a row, and events that have one for only some of their countries, with the reason. */
   notScored: { id: string; title: string; countries: string[]; effective: string; why: string }[];
   fits: Record<"all" | "known" | "record", Fit | null>;
 };

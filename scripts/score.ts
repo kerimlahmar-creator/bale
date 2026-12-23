@@ -7,9 +7,10 @@
 //                                    Python version (python/bale/score.py) can be compared with this one
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Yearly } from "../src/data/format.ts";
+import type { Fit, Row, Scorecard } from "../src/data/scorecard.ts";
 import { drawParams, generator, MIDDLE, rangeOf } from "../src/model/draws.ts";
 import { members } from "../src/model/eu.ts";
-import { countries, loadBase, readFlows } from "../src/model/node.ts";
+import { countries, loadBase } from "../src/model/node.ts";
 import { policyFor, solve } from "../src/model/solve.ts";
 import type { Change, Duty, Params } from "../src/model/types.ts";
 import type { Found } from "./find-changes.ts";
@@ -27,8 +28,9 @@ export type KnownEvent = {
   /** The duty in the base years, for each country whose rules changed. */
   before: Record<string, Duty>;
   changes: Change[];
-  /** False when the test cannot be read, for the reason in `why`. It is listed, not scored. */
+  /** False when no country of the event can be scored. */
   clean: boolean;
+  /** Why it, or some of its countries, cannot be scored. */
   why: string;
   /** What else could explain the result. Shown beside it, and never used to adjust it. */
   caution: string;
@@ -41,75 +43,17 @@ export type KnownEvent = {
   sources: { title: string; url: string }[];
 };
 
-type Test = {
-  id: string;
-  set: "known" | "record";
-  title: string;
-  country: string;
-  year: number;
-  /** The first full year with the policy. */
-  first: number;
-  until?: number;
-  caution: string;
-  seen: boolean;
-  /** True for a row that counts imports minus exports from the country's own records. */
-  kept: boolean;
-  /** A ban is shown but not scored: the model says all trade stops, which only tests how well it is enforced. */
-  ban: boolean;
-};
-
-/** Every change here is ln(new tonnes / base tonnes), so 0 is no change and -0.69 is half. */
-export type Row = Test & {
-  model: number;
-  low: number;
-  high: number;
-  /** Compared with similar countries over the same years. */
-  happened: number;
-  /** The same for the first full year alone. */
-  firstYear: number;
-  /** The country's own change, before similar countries are taken off. */
-  raw: number;
-  /** Nine in ten similar countries moved less than this. */
-  normal: number;
-  clear: boolean;
-  inRange: boolean;
-  controls: string[];
-  /** True when the region had fewer than five similar countries, so the whole world was used. */
-  wholeWorld: boolean;
-  baseTonnes: number;
-  baseYears: number[];
-  windowYears: number[];
-  /** How well the model guessed which suppliers would gain and lose share, -1 to 1. */
-  shares: number | null;
-};
-
-export type Fit = {
-  tests: number;
-  inRange: number;
-  /** Tests where the model was closer than guessing that nothing would happen. */
-  closer: number;
-  /** Average misses, in logs. */
-  modelMiss: number;
-  nothingMiss: number;
-  skill: number;
-  slope: number;
-  /** The middle 90% of slopes that luck alone gives, and the share of them at least as large as the real one. */
-  luck: { low: number; high: number; share: number };
-};
-
-export type Scorecard = {
-  rules: string;
-  rows: Row[];
-  notScored: { id: string; title: string; countries: string[]; effective: string; why: string }[];
-  fits: Record<"all" | "known" | "record", Fit | null>;
-};
+type Test = Pick<
+  Row,
+  "id" | "set" | "title" | "country" | "year" | "first" | "until" | "caution" | "seen" | "kept" | "ban"
+>;
 
 /** The commit that fixed the tests and the model's numbers, before any score was seen. */
 const FROZEN = "9a320f9";
 const LAST_YEAR = 2023; // 2024 is not final
 const TONNES = 500;
 const DRAWS = 400;
-const LUCK = 2000;
+const REPEATS = 2000;
 /** Less than this share of the base counts as this share, because zero has no logarithm. */
 const FLOOR = 0.01;
 
@@ -150,9 +94,14 @@ for (const line of readFileSync("data/duties.csv", "utf8").trim().split("\n").sl
 const known: KnownEvent[] = real ? JSON.parse(readFileSync("src/model/events/known.json", "utf8")).events : trial.known;
 for (const e of known) for (const c of e.countries) mark(c, Number(e.effective.slice(0, 4)));
 
-const quiet = (country: string, year: number) =>
-  !(busy.get(country) ?? []).some((y) => y >= year - 3 && y <= year + 2) &&
-  members(year - 3).has(country) === members(year + 2).has(country);
+/** No change of its own from three years before `year` to two years after it, or to the end of the window if later. */
+const quiet = (country: string, year: number, end = year) => {
+  const [first, last] = [year - 3, Math.max(year + 2, end)];
+  return (
+    !(busy.get(country) ?? []).some((y) => y >= first && y <= last) &&
+    members(first).has(country) === members(last).has(country)
+  );
+};
 
 /** What happened to a country's imports, compared with similar countries over the same years. */
 function measure(country: string, year: number, first: number, until = LAST_YEAR, own?: Map<number, number>) {
@@ -166,7 +115,7 @@ function measure(country: string, year: number, first: number, until = LAST_YEAR
       c !== country &&
       average(c, baseYears) >= TONNES &&
       windowYears.every((y) => tonnesIn(c, y) > 0) &&
-      quiet(c, year),
+      quiet(c, year, windowYears.at(-1)),
   );
   const near = fits.filter((c) => region.get(c) === region.get(country));
   const wholeWorld = near.length < 5;
@@ -201,37 +150,12 @@ function predict(country: string, year: number, before: Record<string, Duty>, ch
   const routes = [...base.to.keys()].filter((r) => base.to[r] === j);
   const run = (params: Params) => {
     const { quantity } = solve(base, policy, params);
-    return routes.map((r) => base.tonnes[r]! * quantity[r]!);
+    return routes.reduce((sum, r) => sum + base.tonnes[r]! * quantity[r]!, 0);
   };
-  const sum = (list: number[]) => list.reduce((s, x) => s + x, 0);
-  const total = sum(routes.map((r) => base.tonnes[r]!));
-  const after = run(MIDDLE);
+  const total = routes.reduce((sum, r) => sum + base.tonnes[r]!, 0);
   const random = generator(1);
-  const draws = Array.from({ length: DRAWS }, () => logRatio(sum(run(drawParams(random))), total));
-  const suppliers = routes.map((r, k) => ({
-    id: base.ids[base.from[r]!]!,
-    was: base.tonnes[r]! / total,
-    will: after[k]! / sum(after),
-  }));
-  return { model: logRatio(sum(after), total), ...rangeOf(draws), suppliers };
-}
-
-/** Section 10.4, point 6. Null when the model expects no supplier to gain or lose, as with one rate for all. */
-function shareFit(country: string, windowYears: number[], suppliers: { id: string; was: number; will: number }[]) {
-  const got = new Map<string, number>();
-  for (const year of windowYears) {
-    const f = readFlows(year);
-    f.to.forEach((to, k) => {
-      if (ids[to] === country) got.set(ids[f.from[k]!]!, (got.get(ids[f.from[k]!]!) ?? 0) + f.tonnes[k]!);
-    });
-  }
-  const all = [...got.values()].reduce((s, x) => s + x, 0);
-  const points = suppliers.map((s) => ({ w: s.was, x: s.will - s.was, y: (got.get(s.id) ?? 0) / all - s.was }));
-  const avg = (pick: (p: (typeof points)[0]) => number) => points.reduce((s, p) => s + p.w * pick(p), 0);
-  const [mx, my] = [avg((p) => p.x), avg((p) => p.y)];
-  const sx = Math.sqrt(avg((p) => (p.x - mx) ** 2));
-  const sy = Math.sqrt(avg((p) => (p.y - my) ** 2));
-  return sx < 1e-3 || sy === 0 ? null : avg((p) => (p.x - mx) * (p.y - my)) / (sx * sy);
+  const draws = Array.from({ length: DRAWS }, () => logRatio(run(drawParams(random)), total));
+  return { model: logRatio(run(MIDDLE), total), ...rangeOf(draws) };
 }
 
 /**
@@ -246,34 +170,48 @@ function slopeOf(points: { x: number; y: number }[]) {
   return NaN;
 }
 
-function fit(tests: { row: Row; placebos: number[] }[]): Fit | null {
-  const scored = tests.filter((t) => !t.row.ban && !t.row.seen);
-  if (scored.length < 3) return null;
-  const model = mean(scored.map((t) => Math.abs(t.row.happened - t.row.model)));
-  const nothing = mean(scored.map((t) => Math.abs(t.row.happened)));
-  const slope = slopeOf(scored.map((t) => ({ x: t.row.model, y: t.row.happened })));
-  const random = generator(2);
-  const slopes = Array.from({ length: LUCK }, () =>
-    slopeOf(scored.map((t) => ({ x: t.row.model, y: t.placebos[Math.floor(random() * t.placebos.length)]! }))),
-  );
+/** Points 1 to 4 of section 10.4: how close the model came to what happened. */
+function judge(tests: Pick<Row, "model" | "low" | "high" | "happened">[]) {
+  const modelMiss = mean(tests.map((t) => Math.abs(t.happened - t.model)));
+  const nothingMiss = mean(tests.map((t) => Math.abs(t.happened)));
   return {
-    tests: scored.length,
-    inRange: scored.filter((t) => t.row.inRange).length,
-    closer: scored.filter((t) => Math.abs(t.row.happened - t.row.model) < Math.abs(t.row.happened)).length,
-    modelMiss: model,
-    nothingMiss: nothing,
-    skill: 1 - model / nothing,
-    slope,
-    luck: { ...rangeOf(slopes), share: slopes.filter((s) => s >= slope).length / LUCK },
+    inRange: tests.filter((t) => t.happened >= t.low && t.happened <= t.high).length,
+    closer: tests.filter((t) => Math.abs(t.happened - t.model) < Math.abs(t.happened)).length,
+    modelMiss,
+    nothingMiss,
+    skill: 1 - modelMiss / nothingMiss,
+    slope: slopeOf(tests.map((t) => ({ x: t.model, y: t.happened }))),
+  };
+}
+
+function fit(all: { row: Row; placebos: number[] }[]): Fit | null {
+  const tests = all.filter((t) => !t.row.ban && !t.row.seen);
+  if (tests.length < 3) return null;
+  const real = judge(tests.map((t) => t.row));
+  const random = generator(2);
+  // Points 5 and 6: what luck alone would score, and what a model that is exactly right would.
+  const repeats = Array.from({ length: REPEATS }, () => {
+    const wandered = tests.map((t) => t.placebos[Math.floor(random() * t.placebos.length)]!);
+    return {
+      luck: judge(tests.map((t, k) => ({ ...t.row, happened: wandered[k]! }))),
+      perfect: judge(tests.map((t, k) => ({ ...t.row, happened: t.row.model + wandered[k]! }))),
+    };
+  });
+  const perfect = (name: "skill" | "slope" | "inRange") => rangeOf(repeats.map((r) => r.perfect[name]));
+  const slopes = repeats.map((r) => r.luck.slope);
+  return {
+    tests: tests.length,
+    ...real,
+    luck: { ...rangeOf(slopes), share: slopes.filter((slope) => slope >= real.slope).length / REPEATS },
+    perfect: { skill: perfect("skill"), slope: perfect("slope"), inRange: perfect("inRange") },
   };
 }
 
 function runTest(test: Test, before: Record<string, Duty>, changes: Change[], own?: Map<number, number>) {
   const { row, placebos } = measure(test.country, test.year, test.first, test.until, own);
-  const { model, low, high, suppliers } = predict(test.country, test.year, before, changes);
-  const shares = test.set === "known" && !test.kept ? shareFit(test.country, row.windowYears, suppliers) : null;
+  const { model, low, high } = predict(test.country, test.year, before, changes);
   const inRange = row.happened >= low && row.happened <= high;
-  return { row: { ...test, model, low, high, inRange, shares, ...row } satisfies Row, placebos };
+  return { row: { ...test, model, low, high, inRange, ...row } satisfies Row, placebos };
 }
 
 /** Imports minus exports, by year. */
@@ -289,10 +227,9 @@ const tests: ReturnType<typeof runTest>[] = [];
 const notScored: Scorecard["notScored"] = [];
 
 for (const e of known) {
-  if (!e.clean) {
-    notScored.push({ id: e.id, title: e.title, countries: e.countries, effective: e.effective, why: e.why });
-    continue;
-  }
+  // An event that is scored for some of its countries says in `why` what kept the others out.
+  if (e.why) notScored.push({ id: e.id, title: e.title, countries: e.countries, effective: e.effective, why: e.why });
+  if (!e.clean) continue;
   const year = Number(e.effective.slice(0, 4));
   const first = e.effective.slice(5, 7) === "01" ? year : year + 1;
   const ban = e.changes.some((c) => c.kind === "ban");
@@ -359,7 +296,7 @@ for (const r of card.rows) {
       `${r.clear ? " clear" : ""}${r.inRange ? " in range" : ""}`,
   );
 }
-console.log(card.fits);
+console.dir(card.fits, { depth: 4 });
 
 if (trialScores) writeFileSync(trialScores, JSON.stringify(card, null, 1));
 if (real) {
@@ -368,7 +305,7 @@ if (real) {
   const quote = (s: string) => (/[",]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s);
   const columns = [
     "id", "set", "country", "title", "year", "first", "model", "low", "high", "happened", "firstYear", "raw", "normal",
-    "clear", "inRange", "ban", "seen", "kept", "wholeWorld", "baseTonnes", "shares", "caution",
+    "clear", "inRange", "ban", "seen", "kept", "wholeWorld", "baseTonnes", "caution",
   ] as const;
   const rows = card.rows.map((r) =>
     columns.map((c) => (typeof r[c] === "number" ? +r[c].toPrecision(6) : quote(String(r[c] ?? "")))).join(","),
