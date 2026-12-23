@@ -4,13 +4,15 @@ A 3D globe and trade model of the world's used clothes. See who has shipped them
 
 **[Open the site](https://kerimlahmar-creator.github.io/bale/)**
 
-![Rwanda's used-clothing imports in 2015 and 2017, on a globe and as two bales](docs/pictures/globe.png)
+[![The globe runs from 1995 to 2023 and turns to Rwanda. Its imports fall in the month its new tariff begins. In the policy lab, Kenya gets the same tariff and buys 61% less.](docs/pictures/bale.gif)](docs/video/bale.mp4)
+
+[Watch the whole film](docs/video/bale.mp4) (44 seconds, no sound)
 
 ## What happened in Rwanda
 
-In July 2016 Rwanda raised its tariff on used clothes from 35% to $2.50 a kilo, nearly three times what they cost at the border. World trade records say its imports then fell by 27%. Rwanda's own customs records say more. Of what still came in, 98% was sent on, almost all of it to DR Congo. What stayed in the country fell by 99%, or by 94% without 2019, a year when the records have more going out than coming in.
+In July 2016 Rwanda raised its tariff on used clothes from 35% to $2.50 a kilo, nearly three times what they cost at the border. Its customs records show imports falling that very month, from 5,673 tonnes in June to 1,547 in July. June was a peak, though: over the years, imports fell by 27%. And of what still came in, 98% was sent on, almost all of it to DR Congo. What stayed in the country fell by 99%, or by 94% without 2019, a year when the records have more going out than coming in.
 
-(Yearly averages for 2017 to 2019 against 2013 to 2015. [The records](data/rwanda-own-records.csv).)
+(Yearly averages for 2017 to 2019 against 2013 to 2015. The records [by year](data/rwanda-own-records.csv) and [by month](data/rwanda-by-month.csv).)
 
 ![What stayed in Rwanda, against the imports of 29 similar countries, from 2010 to 2022](docs/pictures/rwanda.png)
 
@@ -96,6 +98,7 @@ The question comes from my research on donated clothes and Rwanda's tariff. I as
 
 - **Trade:** [BACI](https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37) from CEPII, version 202601, under the [Etalab 2.0](https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf) license. Some weights are impossible and were replaced by one rule. [What changed](data/cleaning-report.csv).
 - **Tariffs:** the World Bank's [WITS](https://wits.worldbank.org/) with data from UNCTAD TRAINS, and laws and tariff lists named in `data/`.
+- **Rwanda's own records:** its reports to [UN Comtrade](https://comtrade.un.org/), by year and by month.
 - **Population and income:** World Bank, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Map:** [Natural Earth](https://www.naturalearthdata.com/), public domain.
 - **Code:** [MIT](LICENSE). To cite it, use [CITATION.cff](CITATION.cff).

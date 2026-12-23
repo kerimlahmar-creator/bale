@@ -12,9 +12,8 @@ const SITE = `http://127.0.0.1:${PORT}/bale/`;
 type Shot = { file: string; address: string; width: number; height: number; scale: number; ready: string; middle?: string; clip?: [top: number, height: number] };
 /** `ready` is something that only stands on the page once it can be photographed, `middle` the words to scroll to. */
 const SHOTS: Shot[] = [
-  { file: "docs/pictures/globe.png", address: "", width: 1280, height: 800, scale: 1.5, ready: "canvas" },
   { file: "docs/pictures/rwanda.png", address: "rwanda/", width: 1280, height: 800, scale: 1.5, ready: "h1", middle: "Was it the tariff?", clip: [20, 580] },
-  { file: "docs/pictures/lab.png", address: "lab/", width: 1280, height: 800, scale: 1.5, ready: "canvas" },
+  { file: "docs/pictures/lab.png", address: "lab/", width: 1280, height: 800, scale: 1.5, ready: "text=With other plausible numbers" },
   { file: "docs/pictures/scorecard.png", address: "scorecard/", width: 1280, height: 800, scale: 1.5, ready: "h1" },
   { file: "public/preview.png", address: "", width: 1200, height: 630, scale: 1, ready: "canvas" },
 ];
