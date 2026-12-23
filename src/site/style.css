@@ -56,10 +56,17 @@
   --body: "Archivo", Arial, "Helvetica Neue", sans-serif;
   --stencil: "Stick No Bills", "Arial Narrow", sans-serif;
 
+  /* The widest a page gets, with its edges. The header and the footer keep to it too. */
+  --wide: 1280px;
   --edge: 32px;
   --place: 104px;
   --lead: 21px;
   --heading: 34px;
+}
+@media (min-width: 1600px) {
+  :root {
+    --wide: 1640px;
+  }
 }
 @media (max-width: 699px) {
   :root {
@@ -166,7 +173,7 @@ h2 {
 /* ---- Frame ---- */
 
 .frame {
-  max-width: 1280px;
+  max-width: var(--wide);
   margin: 0 auto;
   padding: 16px var(--edge) 48px;
 }
@@ -189,7 +196,7 @@ h2 {
   justify-content: space-between;
   column-gap: 24px;
   max-width: 100%;
-  padding: 0 max(var(--edge), (100% - 1280px) / 2 + var(--edge));
+  padding: 0 max(var(--edge), (100% - var(--wide)) / 2 + var(--edge));
   border-bottom: 2px solid var(--ink);
 }
 .header a {
@@ -232,7 +239,7 @@ h2 {
   }
 }
 .foot {
-  max-width: 1280px;
+  max-width: var(--wide);
   margin: 0 auto;
   padding: 24px var(--edge) 40px;
   color: var(--soft-ink);
@@ -527,7 +534,7 @@ main:empty::before {
 main:empty::before {
   content: "Loading.";
   display: block;
-  max-width: 1280px;
+  max-width: var(--wide);
   margin: 0 auto;
   padding: 32px var(--edge);
 }

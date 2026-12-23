@@ -2,7 +2,7 @@
 .reading {
   position: relative;
   max-width: calc(66ch + 2 * var(--edge));
-  margin-left: max(0px, (100% - 1280px) / 2);
+  margin-left: max(0px, (100% - var(--wide)) / 2);
 }
 .reading > * + * {
   margin-top: 14px;

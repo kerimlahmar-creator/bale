@@ -20,6 +20,8 @@ const APART = 10;
 const INSET = 5;
 /** Room for half a dot at each end. Whatever would go past it is an arrow. */
 const EDGE = 9;
+/** Whatever the model says is dashed or hatched, on every page. */
+const DASHED = "5 3";
 /** From a mark to its number, and the same from an arrow's tip. */
 const GAP = 12;
 const PAST = 17;
@@ -71,7 +73,7 @@ export function Doubling({ model, happened, normal, label }: Props) {
           ))}
           {model && (
             <>
-              <path d={`M${inside(model.low)},${modelAt}H${inside(model.high)}`} stroke="var(--ink)" strokeWidth="2" />
+              <path d={`M${inside(model.low)},${modelAt}H${inside(model.high)}`} stroke="var(--ink)" strokeWidth="2" strokeDasharray={DASHED} />
               {[off(model.low), off(model.high)].map((side, n) => side !== 0 && <g key={n}>{arrow(side, modelAt)}</g>)}
               {!off(model.value) && <circle cx={at(model.value)} cy={modelAt} r="5.5" fill="var(--cotton)" stroke="var(--ink)" strokeWidth="2" />}
               {fonts > 0 && write(model.text ?? change(model.value), modelAt, inside(model.low), inside(model.high), false, off(model.value) ? PAST : GAP)}
@@ -106,7 +108,7 @@ const MARKS = [
     name: "What the model said, with its range",
     sign: (
       <svg width="42" height="16" aria-hidden="true">
-        <path d="M0,8H42" stroke="var(--ink)" strokeWidth="2" />
+        <path d="M0,8H42" stroke="var(--ink)" strokeWidth="2" strokeDasharray={DASHED} />
         <circle cx="21" cy="8" r="5.5" fill="var(--cotton)" stroke="var(--ink)" strokeWidth="2" />
       </svg>
     ),
