@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { IMPOSSIBLE, repairWeights, UNUSUAL, weightedMedian } from "../src/data/clean.ts";
-import { decodeFlows, encodeFlows, type Country } from "../src/data/format.ts";
+import { decodeFlows, encodeFlows, type Country, type DutyRecord } from "../src/data/format.ts";
+import { members } from "../src/model/eu.ts";
 
 const countries: Country[] = JSON.parse(readFileSync("public/data/countries.json", "utf8"));
 const year = (y: number) => {
@@ -85,4 +86,40 @@ it("reads back the bytes it writes", () => {
   };
   expect(decodeFlows(encodeFlows(f))).toEqual(f);
   expect(() => decodeFlows(encodeFlows(f).slice(0, 20))).toThrow();
+});
+
+describe("today's duties", () => {
+  const duties: Record<string, DutyRecord> = JSON.parse(readFileSync("public/data/duties.json", "utf8"));
+  const ids = countries.map((c) => c.id);
+
+  it("has what the laws say for East Africa", () => {
+    expect(duties.KEN).toMatchObject({ percent: 0.35, perKg: 0.2, rule: "max" });
+    expect(duties.UGA).toMatchObject({ percent: 0.5, perKg: 0 });
+    expect(duties.RWA).toMatchObject({ percent: 0, perKg: 2.5 });
+    expect(duties.ZMB!.perKg).toBeCloseTo(2.5 / 19.06, 3); // K2.50 a kilo, in dollars
+  });
+
+  it("gives the European Union one duty, and Britain its own", () => {
+    for (const id of members(2023)) expect(duties[id]).toEqual(duties.DEU);
+    expect(duties.GBR!.dealsYear).not.toBe(2017); // the deals of 2017 were the Union's
+  });
+
+  it("lists as trade deals only suppliers on the map that pay less than everyone else", () => {
+    expect(duties.GTM).toMatchObject({ percent: 0.15, deals: { USA: 0 } });
+    for (const [id, { percent, perKg, deals = {} }] of Object.entries(duties)) {
+      expect(ids).toContain(id);
+      for (const [supplier, rate] of Object.entries(deals)) {
+        expect(ids, id).toContain(supplier);
+        if (perKg > 0) expect(rate, id).toBe(0);
+        else expect(rate, id).toBeLessThan(percent);
+      }
+    }
+  });
+
+  it("covers nearly all of the trade", () => {
+    const { from, to, tonnes } = year(2023);
+    let known = 0;
+    from.forEach((_, n) => (known += ids[to[n]!]! in duties ? tonnes[n]! : 0));
+    expect(known / tonnes.reduce((sum, t) => sum + t, 0)).toBeGreaterThan(0.95);
+  });
 });

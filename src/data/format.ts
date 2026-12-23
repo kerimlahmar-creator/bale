@@ -1,4 +1,5 @@
 // The small files the site loads. `scripts/build-data.ts` writes them and `load.ts` reads them.
+import type { PresentDuty } from "../model/types.ts";
 
 export type Country = {
   /** ISO 3166 three-letter code, or BACI's own for a place without one. */
@@ -47,6 +48,20 @@ export type RwandaRecords = {
   toCongo: number[];
   /** Customs' count of used clothes cleared into the country. Null where the source stops. */
   cleared: (number | null)[];
+};
+
+/**
+ * public/data/duties.json, by country: what it charges on used clothes in the lab's base years. A country that is not
+ * in the file has no duty on record that could be used.
+ */
+export type DutyRecord = PresentDuty & {
+  /** The year the general duty was recorded. */
+  year: number;
+  /** The year the trade deals were recorded. The database has none for 2022 and 2023. */
+  dealsYear?: number;
+  note?: string;
+  /** Where imports are banned or need a licence, although trade is on record. */
+  ban?: string;
 };
 
 const HEADER = 8;

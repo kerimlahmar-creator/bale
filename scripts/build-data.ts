@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { feature } from "topojson-client";
 import { repairWeights, type RawFlow } from "../src/data/clean.ts";
 import { encodeFlows, type Country, type RwandaRecords, type Yearly } from "../src/data/format.ts";
+import { presentDuties } from "./present-duties.ts";
 
 const require = createRequire(import.meta.url);
 const iso = require("i18n-iso-countries") as { alpha3ToNumeric(code: string): string | undefined };
@@ -183,6 +184,7 @@ for (const line of read("rwanda-own-records.csv")) {
 
 writeFileSync("public/data/rwanda.json", JSON.stringify(rwanda));
 writeFileSync("public/data/countries.json", JSON.stringify(countries));
+writeFileSync("public/data/duties.json", JSON.stringify(presentDuties(countries.map((c) => c.id))));
 writeFileSync("public/data/yearly.json", JSON.stringify(yearly));
 writeFileSync("data/cleaning-report.csv", report.join("\n") + "\n");
 writeFileSync("public/data/world.json", readFileSync("node_modules/world-atlas/countries-50m.json"));

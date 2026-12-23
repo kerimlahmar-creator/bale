@@ -2,20 +2,22 @@
 import { parseArgs } from "node:util";
 import { LAB_YEARS } from "./base.ts";
 import { drawRanges, MIDDLE } from "./draws.ts";
-import { countries, loadBase } from "./node.ts";
+import type { DutyRecord } from "../data/format.ts";
+import { countries, labDuties, loadBase } from "./node.ts";
 import { outcomeOf } from "./outcome.ts";
 import { describe, describeDuty, encode, validate } from "./scenario.ts";
 import { policyFor, solve } from "./solve.ts";
-import type { Base, Duty, Outcome, Pair, Range, Ranges, Scenario } from "./types.ts";
+import type { Base, Change, Duty, Outcome, Pair, PresentDuty, Range, Ranges, Scenario } from "./types.ts";
 
 const HELP = `npm run sim -- --country KEN --duty 50%
 
   --country KEN,UGA    who changes its policy
   --duty 50%           or 2.5/kg, or "35%|0.4/kg" for whichever is higher, or "35%+0.4/kg" for both
   --ban                instead of a duty
-  --from USA,GBR       only on clothes from these countries
-  --now 35%            the duty today, written the same way. Without it, today's duty counts as zero
-  --years 2021-2023    the years to start from
+  --from USA,GBR       only on clothes from these countries. Without it, a duty leaves trade deals alone;
+                       "--from all" ends them
+  --now 35%            the duty today, written the same way, if the one on record is not the one you want
+  --years 2021-2023    the years to start from. For other years, give the duty of the time with --now
   --json               everything, for another program to read`;
 
 const DUTY = /^(?:(?<percent>[\d.]+)%)?(?<joint>[|+])?(?:(?<perKg>[\d.]+)\/kg)?$/;
@@ -26,6 +28,8 @@ function readDuty(text: string): Duty {
   if (parts !== (joint ? 2 : 1)) throw new Error(`"${text}" is not a duty. Write 50%, 2.5/kg or "35%|0.4/kg".`);
   return { percent: Number(percent ?? 0) / 100, perKg: Number(perKg ?? 0), rule: joint === "|" ? "max" : "sum" };
 }
+
+type Partners = Extract<Change, { kind: "duty" }>["exporters"];
 
 const readCountries = (text: string) => text.trim().toUpperCase().split(/\s*,\s*/);
 
@@ -105,8 +109,8 @@ function worldTable(importers: string[], outcome: Outcome): string {
 // ---- The run ------------------------------------------------------------------------------------
 
 /** Why all or part of the policy does nothing. Its sentence sounds the same either way. */
-function exceptions(base: Base, importers: string[], exporters: string[] | "all"): string[] {
-  const has = (list: string[] | "all", n: number) => list === "all" || list.includes(base.ids[n]!);
+function exceptions(base: Base, importers: string[], exporters: Partners): string[] {
+  const has = (list: Partners, n: number) => list === "all" || list === "general" || list.includes(base.ids[n]!);
   const covered = [...base.to.keys()].filter((r) => has(importers, base.to[r]!) && has(exporters, base.from[r]!));
   const notes: string[] = [];
   if (covered.some((r) => base.free[r])) {
@@ -116,6 +120,21 @@ function exceptions(base: Base, importers: string[], exporters: string[] | "all"
     notes.push("No trade in these years falls under this policy, so nothing changes.");
   }
   return notes;
+}
+
+/** Today's duty in words, one line for each country that changes its policy. */
+function todaysDuty(importers: string[], present: Record<string, PresentDuty & Partial<DutyRecord>>): string[] {
+  return importers.map((id) => {
+    const where = importers.length > 1 ? ` in ${nameOf(id)}` : "";
+    const duty = present[id];
+    if (!duty) return `Today's duty${where}: not known, so it counts as zero.`;
+    const deals = Object.keys(duty.deals ?? {}).length;
+    return [
+      `Today's duty${where}: ${describeDuty(duty).replace(/,$/, "")}.`,
+      ...(deals ? [`${deals} ${deals === 1 ? "country has" : "countries have"} a trade deal and may pay less.`] : []),
+      ...(duty.ban ? [`On paper: ${duty.ban}`] : []),
+    ].join(" ");
+  });
 }
 
 function main(): void {
@@ -136,19 +155,22 @@ function main(): void {
     throw new Error(`Name a country, and either a duty or a ban.\n\n${HELP}`);
   }
   const importers = readCountries(values.country);
-  const exporters = values.from === undefined ? "all" : readCountries(values.from);
   const today = values.now === undefined ? undefined : readDuty(values.now);
+  const present: Record<string, PresentDuty> = {
+    ...(values.years === undefined && labDuties),
+    ...(today && Object.fromEntries(importers.map((id) => [id, today]))),
+  };
+  const named = values.from === undefined || values.from === "all" ? "all" : readCountries(values.from);
+  const withDeals = values.from === undefined && importers.some((id) => present[id]?.deals);
+  const exporters: Partners = values.duty !== undefined && withDeals ? "general" : named;
   const scenario: Scenario = {
     changes: [
       values.duty === undefined
-        ? { kind: "ban", importers, exporters }
+        ? { kind: "ban", importers, exporters: named }
         : { kind: "duty", importers, exporters, duty: readDuty(values.duty) },
     ],
   };
-  const base = loadBase(
-    values.years === undefined ? LAB_YEARS : readYears(values.years),
-    today && Object.fromEntries(importers.map((id) => [id, today])),
-  );
+  const base = loadBase(values.years === undefined ? LAB_YEARS : readYears(values.years), present);
   validate(scenario, base.ids);
   // A slip in today's duty gives absurd results and no error, so it must pass the same test as the new one.
   if (today) validate({ changes: [{ kind: "duty", importers, exporters: "all", duty: today }] }, base.ids);
@@ -160,13 +182,13 @@ function main(): void {
     return console.log(JSON.stringify({ code: encode(scenario), years: base.years, params: MIDDLE, outcome, ranges }));
   }
   const years = `${base.years[0]} to ${base.years.at(-1)}`;
-  const start = today ? describeDuty(today).replace(/,$/, "") : "counted as zero, because it was not given";
   console.log(
     [
       [
         describe(scenario, nameOf),
         ...exceptions(base, importers, exporters),
-        `Starting from the yearly average of ${years}. Today's duty: ${start}.`,
+        `Starting from the yearly average of ${years}.`,
+        ...todaysDuty(importers, present),
       ].join("\n"),
       ...importers.map((id) => countryTables(id, outcome, ranges)),
       worldTable(importers, outcome),
