@@ -1,8 +1,7 @@
 // What happened to a country's imports, compared with similar countries over the same years: section 10.3 of docs/MODEL.md.
 import { readFileSync } from "node:fs";
-import type { Yearly } from "../src/data/format.ts";
 import { members } from "../src/model/eu.ts";
-import { countries } from "../src/model/node.ts";
+import { countries, readFlows } from "../src/model/node.ts";
 
 const LAST_YEAR = 2023; // 2024 is not final
 /** Countries that imported less than this a year say little about anyone else. */
@@ -10,9 +9,9 @@ export const TONNES = 500;
 /** Less than this share of the base counts as this share, because zero has no logarithm. */
 const FLOOR = 0.01;
 
-const yearly: Yearly = JSON.parse(readFileSync("public/data/yearly.json", "utf8"));
 const ids = countries.map((c) => c.id);
-const region = new Map(countries.map((c) => [c.id, c.region]));
+/** The World Bank's regions. The ones in countries.json also cover places that the World Bank does not list. */
+const region = new Map<string, string>(Object.entries(JSON.parse(readFileSync("data/regions.json", "utf8"))));
 
 export const span = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, k) => from + k);
 export const mean = (list: number[]) => list.reduce((sum, x) => sum + x, 0) / list.length;
@@ -22,30 +21,42 @@ const percentile = (list: number[], share: number) => {
   const below = sorted[Math.floor(place)]!;
   return below + (place % 1) * (sorted[Math.ceil(place)]! - below);
 };
-export const tonnesIn = (country: string, year: number) => yearly.usedInTonnes[country]?.[yearly.years.indexOf(year)] ?? 0;
+/** Tonnes bought, by year and country. yearly.json has them too, but rounded for the charts. */
+const bought = new Map(
+  span(1995, LAST_YEAR).map((year) => {
+    const total = new Map<string, number>();
+    const { to, tonnes } = readFlows(year);
+    to.forEach((j, k) => total.set(ids[j]!, (total.get(ids[j]!) ?? 0) + tonnes[k]!));
+    return [year, total] as const;
+  }),
+);
+export const tonnesIn = (country: string, year: number) => bought.get(year)!.get(country) ?? 0;
 export const average = (country: string, years: number[]) => mean(years.map((y) => tonnesIn(country, y)));
 export const logRatio = (now: number, base: number) => Math.log(Math.max(now / base, FLOOR));
 
 /** `known` are the policy changes found in laws and news. The database's own changes are read here. */
 export function comparing(known: { countries: string[]; effective: string }[]) {
-  // Section 10.3: a country whose own rules changed cannot stand in for "nothing happened".
+  // A country whose own rules changed cannot stand in for "nothing happened". A move into or out of a duty per kilo
+  // counts too: the database cannot value those, so nobody can tell from it whether the duty itself moved.
   const busy = new Map<string, number[]>();
   const mark = (country: string, year: number) => busy.set(country, [...(busy.get(country) ?? []), year]);
   let last: { country: string; rate: number } | undefined;
   for (const line of readFileSync("data/duties.csv", "utf8").trim().split("\n").slice(1)) {
-    const [country = "", year, rate, , , , perKilo] = line.split(",");
-    if (Number(perKilo) > 0) continue;
+    const [country = "", year, rate] = line.split(",");
     if (last?.country === country && Math.abs(Number(rate) - last.rate) >= 10 - 1e-6) mark(country, Number(year));
     last = { country, rate: Number(rate) };
   }
   for (const e of known) for (const c of e.countries) mark(c, Number(e.effective.slice(0, 4)));
 
-  /** No change of its own from three years before `year` to two years after it, or to the end of the window if later. */
+  /**
+   * No change of its own from three years before `year` to two years after it, or to the end of the window if later. It
+   * did not join or leave the European Union in one of those years either. The records of who was in it start in 1995.
+   */
   const quiet = (country: string, year: number, end = year) => {
     const [first, last] = [year - 3, Math.max(year + 2, end)];
     return (
       !(busy.get(country) ?? []).some((y) => y >= first && y <= last) &&
-      members(first).has(country) === members(last).has(country)
+      members(Math.max(first - 1, 1995)).has(country) === members(last).has(country)
     );
   };
 

@@ -7,8 +7,16 @@ MODEL.md changed after this version was written. Each route got its own choke pr
 It needs [uv](https://docs.astral.sh/uv/), which installs the rest. In this folder:
 
 ```sh
-uv run pytest                # the checks in section 12 and a few more, about 20 seconds
+uv run pytest                # the checks in section 12 and a few more, about 40 seconds
 uv run make_cross_check.py   # writes tests/fixtures/cross-check.json for the website's tests, about 30 seconds
+```
+
+The scoring was written a second time in the same way, from section 10 before looking at the website's version. That found mistakes in the first one, which were fixed before any real score was seen.
+
+```sh
+uv run python -m bale.score --real scores.json   # every policy change on the scorecard, about a minute
+uv run python -m bale.found                      # the tariff changes that the rules of section 10.1 pick
+uv run python -m bale.epsilon                    # the estimate in section 10.6
 ```
 
 A made-up scenario, a 25% duty by Iceland on used clothes from everywhere (`uv run python`):
@@ -28,5 +36,9 @@ outcome.exporters.sort_values("sellers_gain")
 | `bale/data.py` | Reads BACI, repairs weights, averages three years | 2 |
 | `bale/changes.py` | The four kinds of change | 4, 6, 7 |
 | `bale/model.py` | Duties, buyers, sellers, the prices that clear every market, and the results | 4 to 8 |
+| `bale/found.py` | The search for every big tariff change on record | 10.1 |
+| `bale/score.py` | The model's answers beside what happened, and the scores | 10.2 to 10.4 |
+| `bale/epsilon.py` | What the data say about `epsilon` | 10.6 |
 | `tests/` | The checks, and a second and third way to find the prices | 12 |
+| `tests/trial/` | Made-up policy changes, and the scores the website's version gives them. Both versions have to agree | 10 |
 | `make_cross_check.py` | 50 made-up scenarios for the website's version to match, 15 of them at the edges | 12 |

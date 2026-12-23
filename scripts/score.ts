@@ -156,9 +156,9 @@ for (const e of known) {
   if (!e.clean) continue;
   const year = Number(e.effective.slice(0, 4));
   const first = e.effective.slice(5, 7) === "01" ? year : year + 1;
-  const ban = e.changes.some((c) => c.kind === "ban");
   for (const country of e.score) {
     const { until, caution } = e;
+    const ban = e.changes.some((c) => c.kind === "ban" && c.importers.includes(country));
     const row = e.score.length > 1 ? `${id}-${country}` : id;
     const test = { id: row, set: "known", title, country, year, first, until, caution, sources, seen: !!e.seen, kept: false, ban } as const;
     tests.push(runTest(test, e.before, e.changes));

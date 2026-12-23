@@ -193,7 +193,7 @@ The range covers doubt about these six numbers. It does not cover wars, currency
 **A. Known events.** Policy changes found in gazettes, treaties, trade reviews and news, listed in `src/model/events/known.json` with sources. Rwanda 2016 is one. A country is scored when all of this holds:
 
 1. The month and both rates come from a law, gazette, treaty, trade review or duty database.
-2. The tariff-paid price moved by about 10% or more.
+2. The tariff-paid price moved by 9% or more. (A rise from 10% to 20% is one of 9%. The largest move left out for its size is 7%.)
 3. The change covered at least one full calendar year.
 4. The rules it replaced had been in force for at least 24 of the 36 months before `Y`.
 5. The country imported at least 500 tonnes a year in the base years and is not a hub (rule 5 below).
@@ -207,9 +207,9 @@ The old rate is the one in the law. Where the rate on record changed inside the 
 2. Every rate on record from `Y-3` to `Y+2` is a pure percentage. The database cannot value a duty per kilo.
 3. It was steady before and it lasted: every rate on record from `Y-3` to `Y-1` is within 5 points of the rate in `Y-1`, and every rate on record from `Y` to `Y+2` is still at least 5 points away from it, on the same side.
 4. The country imported at least 500 tonnes a year on average in the three base years.
-5. It is not a hub: in the base years it exported less than half as much as it imported. Clothes brought in to be sorted and sold on usually do not pay the tariff.
+5. It is not a hub: in the base years it exported less than half as much as it imported, in tonnes. Clothes brought in to be sorted and sold on usually do not pay the tariff.
 6. It did not join the European Union between `Y-3` and `Y+2`. Joining changes border checks and how trade is counted, not only the tariff.
-7. Its main suppliers pay the tariff: suppliers with a special rate at least 5 points lower on record in `Y-1` to `Y+2` (`data/special-rates.csv`) made up less than half of its base imports.
+7. Its main suppliers pay the tariff: suppliers with a special rate at least 5 points lower on record in `Y-1` to `Y+2` (`data/special-rates.csv`) made up less than half of its base imports, in tonnes.
 8. No known event (set A) covers that country within three years.
 9. No better source contradicts the database, and no ban or licence decides how much comes in. A country that hands out no licences does not react to its tariff. These are listed in `data/changes-overruled.csv` with the source.
 
@@ -223,7 +223,7 @@ The old rate is the average of the rates on record in the base years, and the ne
     base   = the average of Y-3, Y-2, Y-1
     first  = the first full calendar year with the policy (Y if it began in January, otherwise Y+1)
     after  = the average of first, first+1, first+2       this is the main result
-    early  = the year `first` alone                       shown as well
+    early  = the year `first` alone                       shown as well, beside the same control countries
 
 A policy that was undone sooner is measured over its own full years only (Tanzania 2016: 2017 alone). For set B the database gives only a year, so `first = Y`. Where a law could be checked, that year was sometimes late, by up to two years (East Africa's cut of July 2009 shows up in 2011). A late year puts some of the new policy into the base, so the measured effect comes out too small. The year 2024 is not used in any window.
 
@@ -234,11 +234,13 @@ Trade moves for many reasons. So each country is compared with similar countries
     change_j  = ln( tonnes_j in window ) - ln( tonnes_j in base )
     controls  = countries in the same World Bank region that imported at least 500 tonnes a year in the base,
                 imported something in every year of the window, and between Y-3 and Y+2, or the end of the
-                window if that is later, had no known event, no change of 10 points or more on record,
-                and did not join the European Union
+                window if that is later, had no known event, no move of 10 points or more on record,
+                and did not join or leave the European Union
     effect_j  = change_j - median change of the controls
 
-If a region has fewer than five controls, use every country in the world that passes the other tests.
+If a region has fewer than five controls, use every country in the world that passes the other tests. A place that the World Bank puts in no region is a control only then.
+
+**A control has to be a country where nothing happened, so doubt counts against it.** A move on record counts as the database prints it, also across years without a record, and also into or out of a duty per kilo. The database cannot value those, so nobody can tell from it whether the duty itself moved.
 
 **What stayed in the country.** After its 2016 tariff Rwanda became a road to DR Congo: by its own records it sent 17,400 tonnes abroad in 2017, against 1,600 in 2015. World trade records (BACI) miss most of that. A tariff on clothes sold in Rwanda should be judged on clothes that stayed in Rwanda, so Rwanda gets two rows: imports minus exports from its own customs records (`data/rwanda-own-records.csv`), which is the main one, and imports alone from BACI.
 
@@ -246,14 +248,14 @@ If a region has fewer than five controls, use every country in the world that pa
 
 ### 10.4 Scores
 
-The model's prediction is `ln( new tonnes / base tonnes )` for that country. A **miss** is the distance between two such numbers, whichever is larger: 0.7 is a factor of two.
+A set with fewer than three tests gets no score. The model's prediction is `ln( new tonnes / base tonnes )` for that country. A **miss** is the distance between two such numbers, whichever is larger: 0.7 is a factor of two.
 
 1. Is the measured effect inside the model's 5% to 95% range?
 2. The model's average miss, next to the average miss of the guess that the policy did nothing.
 3. **Skill** = 1 - (the model's misses added up) / (the do-nothing guess's misses added up). 0 is no better than guessing that nothing happens. Because trade also moves for other reasons, even a model that is exactly right scores close to 0 (point 6).
 4. **Slope**: the line `effect = b * prediction` that makes the misses smallest. It is the median of effect / prediction over the tests, with each test weighted by the size of its prediction. 1 is perfect, 0 means the model's numbers say nothing about what happened, and 2 means trade moves twice as much as the model says.
-5. **Could chance do that?** Give each event's prediction to one of its own control countries, picked at random, find the slope again, and repeat 2,000 times. The slopes that come out are what luck alone gives. The scorecard shows the real slope against them.
-6. **What would a perfect model score?** Take the model's predictions as the truth, add what happened to one of each event's own control countries, picked at random, score that, and repeat 2,000 times. The scorecard shows the 5th to 95th percentile of the skill, the slope and the number in range beside the real ones. Only a score below that range counts against the model.
+5. **Could chance do that?** Give each event's prediction to one of its own control countries, picked at random, find the slope again, and repeat 2,000 times. The slopes that come out are what luck alone gives. The scorecard shows their 5th to 95th percentile, and how often luck did at least as well as the real slope.
+6. **What would a perfect model score?** Take the model's predictions as the truth, add the placebo of one of each event's own control countries, picked at random, score that, and repeat 2,000 times. The scorecard shows the 5th to 95th percentile of the skill, the slope and the number in range beside the real ones. Only a score below that range counts against the model.
 7. **One word for each row**, by this rule and in this order. *Can't tell*: the effect is not clear, and either it is inside the model's range or the miss is no bigger than normal ups and downs (nine in ten control countries moved less). *In range*: it is inside the range. *Wrong way*: trade moved in the other direction. *Too weak*: trade moved more than the model said. *Too strong*: trade moved less.
 
 Scores are given for all events, for set A and for set B. **Rwanda and the bans are shown but are in none of them.**
@@ -278,11 +280,11 @@ The published estimates of `epsilon` for this product share one price effect acr
 
     ln tonnes_jt = - epsilon * ln(1 + a_jt) + country effect_j + region-by-year effect_rt + error_jt
 
-using 1996 to 2023, every country and year with a pure percentage rate, and countries that imported at least 500 tonnes a year on average. Hubs (rule 5 above, over the whole period) and members of the European Union are left out, because their imports mostly do not pay the general rate. Standard errors are clustered by country.
+using 1996 to 2023, every country and year with a pure percentage rate, and countries that imported at least 500 tonnes a year on average. Hubs (rule 5 above, over the whole period) and members of the European Union, from the year they joined, are left out, because their imports mostly do not pay the general rate. Standard errors are clustered by country, by leaving out one country at a time.
 
-It is estimated twice: by Poisson pseudo-maximum likelihood on tonnes, which keeps years with no trade and is the usual choice for trade data (the main one), and by least squares on logs. As a check, the tariff three years ahead is added to the equation beside today's. A tariff cannot move trade before it exists, so its number should be near zero. (On its own it would not be: tariffs change slowly, so a future one stands in for today's.)
+It is estimated twice. **The main one is least squares on logs.** The other is Poisson pseudo-maximum likelihood on tonnes. That is the usual choice for trade data, because it keeps years with no trade. But no country-year in this sample is without trade, and on made-up data Poisson was about five times less sharp, because a few very large importers decide it. As a check, the tariff three years ahead is added to the equation beside today's. A tariff cannot move trade before it exists, so its number should be near zero. (On its own it would not be: tariffs change slowly, so a future one stands in for today's.)
 
-This is a check on the guess in section 9, not a replacement. Countries do not change tariffs at random, and errors in the tariff records pull the answer toward zero. It is not sharp either. In a trial with tariff histories dealt out at random to 70 countries on neither list and a true `epsilon` of 1, nine in ten least squares answers fell between 0 and 2.3. It is reported whatever it says.
+This is a check on the guess in section 9, not a replacement. Countries do not change tariffs at random, and errors in the tariff records pull the answer toward zero. It is not sharp either. In 1,500 made-up worlds with these countries and tariffs, trade as restless as in quiet years, and a true `epsilon` of 1, nine in ten least squares answers fell between -0.3 and 2.2, and nine in ten Poisson answers between -4.4 and 7.2. It is reported whatever it says.
 
 ### 10.7 A forecast on the record
 
@@ -367,3 +369,4 @@ The tests above look back, so a reader has only our word that nobody looked firs
 | Dec 22, 2026 | Section 11: what a ban on some origins does to the total | Same review | No |
 | Dec 22, 2026 | Section 4: a supplier with a trade deal keeps its own rate when only the general duty changes, and what counts as today's duty in the policy lab | Today's duties needed a rule for deals. Guatemala charges 15% in general but nothing on American clothes, which are 98% of its imports. No test uses it: every change on the list covers all suppliers or names the ones it covers | No |
 | Dec 22, 2026 | Section 10.7: a forecast on the record. Section 9: how a total for a group of countries gets its range | A forecast made before the facts needs no trust. The policy lab shows groups | No |
+| Dec 22, 2026 | Section 10.3: when doubt rules out a control country, and leaving the European Union. Section 10.1: the size rule says 9% instead of "about 10%", which changes no event. Section 10.6: least squares is the main estimate. Sections 10.1 to 10.4: small gaps filled in | Found by writing the scoring a second time from this file. It also found mistakes in the first version, which had picked other control countries than this file says for 18 of 28 rows. They are fixed, and the two now agree on made-up tests | No |

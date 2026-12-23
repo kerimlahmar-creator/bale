@@ -64,6 +64,10 @@ const isKnown = (country: string, year: number) =>
 /** Rule 9: changes another source contradicts, and countries where a ban or a licence decides, not the price. */
 const overruled = new Map(lines("data/changes-overruled.csv").map(([country, year, why]) => [`${country} ${year}`, why!]));
 
+const stop = (why: string): never => {
+  throw new Error(why);
+};
+
 const found: Found[] = [];
 const left: string[] = [];
 for (const [country, byYear] of [...rates].sort(([a], [b]) => (a < b ? -1 : 1))) {
@@ -79,7 +83,7 @@ for (const [country, byYear] of [...rates].sort(([a], [b]) => (a < b ? -1 : 1)))
     const base = on(year - 3, year - 1);
     const after = on(year, year + 2);
     const tonnes = inBase(yearly.usedInTonnes[country], year);
-    const share = special.get(`${country} ${year}`) ?? 0;
+    const share = special.get(`${country} ${year}`);
 
     const fails =
       [...base, ...after].some((r) => !r.pure) ? "a duty per kilo"
@@ -90,7 +94,8 @@ for (const [country, byYear] of [...rates].sort(([a], [b]) => (a < b ? -1 : 1)))
       : JOINED[country] && JOINED[country] >= year - 3 && JOINED[country] <= year + 2 ? "joined the European Union"
       : isKnown(country, year) ? "a known event covers it"
       : overruled.has(`${country} ${year}`) ? overruled.get(`${country} ${year}`)!
-      : year - last < 3 ? "part of an earlier change"
+      : year - last <= 3 ? "part of an earlier change"
+      : share === undefined ? stop(`Nobody has looked up the special rates for ${country} ${year}. See scripts/fetch-special-rates.mjs.`)
       : share >= 0.5 ? "main suppliers have a special rate"
       : "";
     if (fails) {
@@ -105,7 +110,7 @@ for (const [country, byYear] of [...rates].sort(([a], [b]) => (a < b ? -1 : 1)))
       before: +(mean(base.map((r) => r.percent)) / 100).toFixed(4),
       after: +(mean(after.map((r) => r.percent)) / 100).toFixed(4),
       tonnes: Math.round(tonnes),
-      special: +share.toFixed(3),
+      special: +share!.toFixed(3),
     });
   }
 }
