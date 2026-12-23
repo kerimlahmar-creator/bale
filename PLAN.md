@@ -49,14 +49,21 @@ How it runs: small workflows, under 10 agents each, then check, commit, next. Us
 
 **Done:** research (four files), the frozen test list (commit `9a320f9`: `src/model/events/known.json` and `found.json`), `scripts/score.ts` (tried only with --pretend).
 
-**State at 16:40, Dec 22**
-1. The rules are settled and in both versions: bad weights are compared with the route's own history, and choke prices never fall below 1.5. The list of 12 tariff changes found by rule kept the same countries.
-2. Running: wf_16e1feb5-025 (the designer reviews and edits `src/site`), wf_6d79a173-e17 (an economist tries to break the model; a second scorer in Python), and `node scripts/fetch-special-rates.mjs --lab` (slow, about 90 minutes, safe to restart).
-3. Nothing has been scored yet.
+**State at 17:05, Dec 22**
+1. The economist's review is in and its changes to the documents, the event list and set B are committed (`8d0b428`). Its changes to the scoring code are not made yet, see below.
+2. Still running: wf_16e1feb5-025 (the designer reviews and edits `src/site`) and the second scorer in wf_6d79a173-e17 (`python/bale/score.py`, `found.py`, `epsilon.py`).
+3. WITS answers slowly. `node scripts/fetch-special-rates.mjs --lab` got 3 of 54 questions, then timeouts. Ask with less at once, or later. Uganda's special rates for 2004 to 2007 are also needed: rule 6 of section 10.1 A has to be checked for Uganda 2005.
+4. Nothing has been scored yet.
 
 **Next, in this order**
-1. Read the economist's and the second scorer's results. Fix, rerun everything, commit. Section 10.4 of MODEL.md still needs the rule for the one-word verdict (`verdict` in `src/data/scorecard.ts`), and `scripts/score.ts` should import its types from there.
-2. Set `FROZEN` in `scripts/score.ts` to that commit, commit, run `node scripts/score.ts`, then `node scripts/write-scorecard.ts`.
+1. When the second scorer is done, change `scripts/score.ts`, `src/data/scorecard.ts`, `scripts/write-scorecard.ts` and `python/bale/score.py` together:
+   - control countries are quiet up to `max(Y+2, end of the window)`;
+   - the share score is gone;
+   - the perfect-model yardstick (section 10.4, point 6): 5% to 95% of skill, slope and number in range when `y = model + a random control's change`;
+   - the reason (`why`) is listed for scored events too, and `score.ts` takes its types from `src/data/scorecard.ts`;
+   - the scorecard says the person who sorted the known events had seen their imports, and that set B counts for more.
+   Compare the two versions again, then commit.
+2. Set `FROZEN` in `scripts/score.ts` to that commit, commit, run `node scripts/score.ts`, then `node scripts/write-scorecard.ts`. Run the estimate of `epsilon` (section 10.6).
 3. The lab's starting duties: `scripts/build-lab-duties.mjs` from `data/duties.csv`, `data/duties-by-hand.csv` and the special rates. Suppliers with a trade deal start from their own rate, and by default keep it when the general duty changes (a third choice beside "all" and a list for a duty's exporters). Write it in MODEL.md section 4, then in both versions.
 4. A forecast on the record: Uganda's levy went from 15% to 30% on July 1, 2026, so its total from 50% to 65%. Say now what the model expects for 2027 to 2029.
 5. Site: lab, Rwanda story, scorecard, method. The lab opens on "Kenya does what Rwanda did, $2.50 a kilo". Its base is 2021 to 2023, so it cannot replay Rwanda 2016. The story is about DR Congo: `public/data/rwanda.json`.
