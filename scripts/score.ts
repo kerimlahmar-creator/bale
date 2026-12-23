@@ -2,6 +2,9 @@
 //
 //   node scripts/score.ts            writes public/data/scorecard.json and public/data/scorecard.csv
 //   node scripts/score.ts --pretend  runs on made-up tariffs in quiet years, to test this script without looking
+//   node scripts/score.ts --trial tests.json scores.json
+//                                    the same for made-up tests from a file, { known: [], found: [] }, so that the
+//                                    Python version (python/bale/score.py) can be compared with this one
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Yearly } from "../src/data/format.ts";
 import { drawParams, generator, MIDDLE, rangeOf } from "../src/model/draws.ts";
@@ -111,6 +114,12 @@ const LUCK = 2000;
 const FLOOR = 0.01;
 
 const pretend = process.argv.includes("--pretend");
+const trialAt = process.argv.indexOf("--trial");
+const [trialTests, trialScores] = trialAt < 0 ? [] : process.argv.slice(trialAt + 1);
+const real = !pretend && !trialTests;
+const trial: { known: KnownEvent[]; found: Found[] } = trialTests
+  ? JSON.parse(readFileSync(trialTests, "utf8"))
+  : { known: [], found: [] };
 const yearly: Yearly = JSON.parse(readFileSync("public/data/yearly.json", "utf8"));
 const ids = countries.map((c) => c.id);
 const region = new Map(countries.map((c) => [c.id, c.region]));
@@ -138,7 +147,7 @@ for (const line of readFileSync("data/duties.csv", "utf8").trim().split("\n").sl
   if (last?.country === country && Math.abs(Number(rate) - last.rate) >= 10 - 1e-6) mark(country, Number(year));
   last = { country, rate: Number(rate) };
 }
-const known: KnownEvent[] = pretend ? [] : JSON.parse(readFileSync("src/model/events/known.json", "utf8")).events;
+const known: KnownEvent[] = real ? JSON.parse(readFileSync("src/model/events/known.json", "utf8")).events : trial.known;
 for (const e of known) for (const c of e.countries) mark(c, Number(e.effective.slice(0, 4)));
 
 const quiet = (country: string, year: number) =>
@@ -303,7 +312,11 @@ const notes = new Map(
     return [`${country}-${year}`, note.join(",")] as const;
   }),
 );
-const recorded: Found[] = pretend ? madeUp() : JSON.parse(readFileSync("src/model/events/found.json", "utf8"));
+const recorded: Found[] = real
+  ? JSON.parse(readFileSync("src/model/events/found.json", "utf8"))
+  : pretend
+    ? madeUp()
+    : trial.found;
 for (const e of recorded) {
   const rate = (x: number) => `${+(x * 100).toFixed(1)}%`;
   const title = `Tariff ${e.after > e.before ? "raised" : "cut"}, ${rate(e.before)} to ${rate(e.after)}`;
@@ -348,7 +361,8 @@ for (const r of card.rows) {
 }
 console.log(card.fits);
 
-if (!pretend) {
+if (trialScores) writeFileSync(trialScores, JSON.stringify(card, null, 1));
+if (real) {
   const tidy = (_: string, x: unknown) => (typeof x === "number" ? +x.toPrecision(6) : x);
   writeFileSync("public/data/scorecard.json", JSON.stringify(card, tidy));
   const quote = (s: string) => (/[",]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s);
