@@ -38,7 +38,11 @@ Checked December 22, 2026. Every link was opened. "Not confirmed" means I looked
 - **Re-routing only (2):** bans that show where goods go when a door closes. Vietnam 2014 and Algeria 2009.
 - **Show only:** all the rest.
 
-`scripts/score.ts` skips every event marked `clean: false`. In the data at the end, only the first two are true. To score the cautions, set them to true in `known.json` and put the reason in `why`.
+Which events are scored is decided by the rules in MODEL.md section 10.1 A and recorded in `known.json`. The sorting above is only a note on how cleanly each can be read. An economist's review before any score moved three of them:
+
+- **Burundi 2016 is scored.** It passes every written rule, and a political crisis is a caution, not a reason to leave it out.
+- **Costa Rica 2009 is scored.** So is a recession.
+- **Jordan 2022 is not.** WITS shows no duty in 2017 on clothes from the US, the EU, the Arab League, Turkey and Canada. Those places sent 86% of what Jordan bought in 2019 to 2021, so the cut from 20% to 5% touched little of its trade.
 
 ## 3. Rwanda
 

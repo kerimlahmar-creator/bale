@@ -579,10 +579,28 @@ describe("the command line", () => {
     for (const [args, message] of [
       [["--country", "KEN", "--duty", "lots"], /not a duty/], [["--country", "XXX", "--ban"], /XXX/],
       [["--country", "KEN", "--ban", "--years", "1900-1902"], /1995 to 2024/],
+      [["--country", "CHL", "--ban", "--now", "1.2.3%"], /must be a number/],
+      [["--country", "CHL", "--ban", "--now", "99999999%"], /must be a number/],
     ] as const) {
       const { status, stderr } = sim(...args);
       expect(status).toBe(1);
       expect(stderr).toMatch(message);
     }
+  }, 60_000);
+
+  it("says so when all or part of the policy can do nothing", () => {
+    const [partly, whollyEuropean, noTrade] = [
+      sim("--country", "DEU", "--duty", "50%").stdout,
+      sim("--country", "DEU", "--ban", "--from", "FRA").stdout,
+      sim("--country", "CHL", "--ban", "--from", "TUV", "--now", "35%|0.2/kg").stdout,
+    ];
+    const [left, nothing] = [/clothes from other members are left out/, /so nothing changes/];
+    expect(partly).toMatch(left);
+    expect(partly).not.toMatch(nothing);
+    expect(whollyEuropean).toMatch(left);
+    expect(whollyEuropean).toMatch(nothing);
+    expect(noTrade).not.toMatch(left);
+    expect(noTrade).toMatch(nothing);
+    expect(noTrade).toMatch(/Today's duty: 35% or \$0\.20 per kg, whichever is higher\.$/m);
   }, 60_000);
 });

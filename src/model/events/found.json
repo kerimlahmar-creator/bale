@@ -7,7 +7,6 @@
   {"id":"LBN-2001","country":"LBN","year":2001,"before":0.125,"after":0.05,"tonnes":8150,"special":0},
   {"id":"LVA-2000","country":"LVA","year":2000,"before":0.15,"after":0.03,"tonnes":6445,"special":0},
   {"id":"MDG-2005","country":"MDG","year":2005,"before":0.05,"after":0.2167,"tonnes":2332,"special":0.017},
-  {"id":"MNG-1998","country":"MNG","year":1998,"before":0.15,"after":0.0167,"tonnes":556,"special":0},
   {"id":"NIC-2000","country":"NIC","year":2000,"before":0.1833,"after":0.1333,"tonnes":4588,"special":0.025},
   {"id":"PNG-2000","country":"PNG","year":2000,"before":0.11,"after":0,"tonnes":5344,"special":0},
   {"id":"SLB-2007","country":"SLB","year":2007,"before":0.2,"after":0.1,"tonnes":602,"special":0}

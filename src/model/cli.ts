@@ -6,7 +6,7 @@ import { countries, loadBase } from "./node.ts";
 import { outcomeOf } from "./outcome.ts";
 import { describe, describeDuty, encode, validate } from "./scenario.ts";
 import { policyFor, solve } from "./solve.ts";
-import type { Duty, Outcome, Pair, Range, Ranges, Scenario } from "./types.ts";
+import type { Base, Duty, Outcome, Pair, Range, Ranges, Scenario } from "./types.ts";
 
 const HELP = `npm run sim -- --country KEN --duty 50%
 
@@ -104,6 +104,20 @@ function worldTable(importers: string[], outcome: Outcome): string {
 
 // ---- The run ------------------------------------------------------------------------------------
 
+/** Why all or part of the policy does nothing. Its sentence sounds the same either way. */
+function exceptions(base: Base, importers: string[], exporters: string[] | "all"): string[] {
+  const has = (list: string[] | "all", n: number) => list === "all" || list.includes(base.ids[n]!);
+  const covered = [...base.to.keys()].filter((r) => has(importers, base.to[r]!) && has(exporters, base.from[r]!));
+  const notes: string[] = [];
+  if (covered.some((r) => base.free[r])) {
+    notes.push("Goods move freely inside the European Union, so clothes from other members are left out.");
+  }
+  if (covered.every((r) => base.free[r])) {
+    notes.push("No trade in these years falls under this policy, so nothing changes.");
+  }
+  return notes;
+}
+
 function main(): void {
   const { values } = parseArgs({
     options: {
@@ -136,6 +150,8 @@ function main(): void {
     today && Object.fromEntries(importers.map((id) => [id, today])),
   );
   validate(scenario, base.ids);
+  // A slip in today's duty gives absurd results and no error, so it must pass the same test as the new one.
+  if (today) validate({ changes: [{ kind: "duty", importers, exporters: "all", duty: today }] }, base.ids);
 
   const policy = policyFor(base, scenario);
   const outcome = outcomeOf(base, policy, solve(base, policy, MIDDLE), MIDDLE);
@@ -144,10 +160,14 @@ function main(): void {
     return console.log(JSON.stringify({ code: encode(scenario), years: base.years, params: MIDDLE, outcome, ranges }));
   }
   const years = `${base.years[0]} to ${base.years.at(-1)}`;
-  const start = today ? `a duty of ${describeDuty(today)}` : "today's duty counted as zero because it was not given";
+  const start = today ? describeDuty(today).replace(/,$/, "") : "counted as zero, because it was not given";
   console.log(
     [
-      `${describe(scenario, nameOf)}\nStarting from the yearly average of ${years}, with ${start}.`,
+      [
+        describe(scenario, nameOf),
+        ...exceptions(base, importers, exporters),
+        `Starting from the yearly average of ${years}. Today's duty: ${start}.`,
+      ].join("\n"),
       ...importers.map((id) => countryTables(id, outcome, ranges)),
       worldTable(importers, outcome),
       `Low and high hold 90% of ${ranges.draws} runs, each with other values for the model's uncertain numbers.`,

@@ -186,9 +186,18 @@ The range covers doubt about these six numbers. It does not cover wars, currency
 
 ### 10.1 Two sets of tests
 
-**A. Known events.** Policy changes found in gazettes, trade reviews and news, listed in `src/model/events/known.json` with sources. Rwanda 2016 is one. An event is scored when the tariff-paid price moved by about 10% or more, the change lasted at least one full year, and the country imported 500 tonnes a year before it. If something else happened at the same time (a recession, a currency crash), it is still scored and the scorecard says so beside it. Events that fail are listed with the reason.
+**A. Known events.** Policy changes found in gazettes, treaties, trade reviews and news, listed in `src/model/events/known.json` with sources. Rwanda 2016 is one. A country is scored when all of this holds:
 
-**B. Every big tariff change on record.** Nobody picks these. `scripts/find-changes.ts` reads every country's general duty on HS 630900 since 1995 from the World Bank's WITS / UNCTAD TRAINS database (`data/duties.csv`) and keeps a change when all of this holds. `Y` is the first year at the new rate.
+1. The month and both rates come from a law, gazette, treaty, trade review or duty database.
+2. The tariff-paid price moved by about 10% or more.
+3. The change covered at least one full calendar year.
+4. The rules it replaced had been in force for at least 24 of the 36 months before `Y`.
+5. The country imported at least 500 tonnes a year in the base years and is not a hub (rule 5 below).
+6. Its main suppliers pay the tariff (rule 7 below), unless the change is itself a special rate.
+
+The old rate is the one in the law. Where the rate on record changed inside the base years, it is their average. If something else happened at the same time (a recession, a currency crash, a political crisis), the country is still scored and the scorecard says so beside it. Countries that fail are listed with the rule they failed.
+
+**B. Every big tariff change on record.** A program picks these. Only rule 9 needs a person's judgment. `scripts/find-changes.ts` reads every country's general duty on HS 630900 since 1995 from the World Bank's WITS / UNCTAD TRAINS database (`data/duties.csv`) and keeps a change when all of this holds. `Y` is the first year at the new rate.
 
 1. The rate moved by 10 points or more between `Y-1` and `Y`, both years are on record, and `Y` is 1998 to 2021.
 2. Every rate on record from `Y-3` to `Y+2` is a pure percentage. The database cannot value a duty per kilo.
@@ -212,7 +221,7 @@ The old rate is the average of the rates on record in the base years, and the ne
     after  = the average of first, first+1, first+2       this is the main result
     early  = the year `first` alone                       shown as well
 
-A policy that was undone sooner is measured over its own full years only (Tanzania 2016: 2017 alone). For set B the database gives only a year, so `first = Y`. The year 2024 is not used in any window.
+A policy that was undone sooner is measured over its own full years only (Tanzania 2016: 2017 alone). For set B the database gives only a year, so `first = Y`. Where a law could be checked, that year was sometimes late, by up to two years (East Africa's cut of July 2009 shows up in 2011). A late year puts some of the new policy into the base, so the measured effect comes out too small. The year 2024 is not used in any window.
 
 ### 10.3 What happened, fairly measured
 
@@ -220,8 +229,9 @@ Trade moves for many reasons. So each country is compared with similar countries
 
     change_j  = ln( tonnes_j in window ) - ln( tonnes_j in base )
     controls  = countries in the same World Bank region that imported at least 500 tonnes a year in the base,
-                imported something in every year of the window, and between Y-3 and Y+2 had no known event,
-                no change of 10 points or more on record, and did not join the European Union
+                imported something in every year of the window, and between Y-3 and Y+2, or the end of the
+                window if that is later, had no known event, no change of 10 points or more on record,
+                and did not join the European Union
     effect_j  = change_j - median change of the controls
 
 If a region has fewer than five controls, use every country in the world that passes the other tests.
@@ -236,14 +246,15 @@ The model's prediction is `ln( new tonnes / base tonnes )` for that country. A *
 
 1. Is the measured effect inside the model's 5% to 95% range?
 2. The model's average miss, next to the average miss of the guess that the policy did nothing.
-3. **Skill** = 1 - (the model's misses added up) / (the do-nothing guess's misses added up). Above 0 beats doing nothing, 1 is perfect, below 0 is worse than useless.
+3. **Skill** = 1 - (the model's misses added up) / (the do-nothing guess's misses added up). 0 is no better than guessing that nothing happens. Because trade also moves for other reasons, even a model that is exactly right scores close to 0 (point 6).
 4. **Slope**: the line `effect = b * prediction` that makes the misses smallest. It is the median of effect / prediction over the tests, with each test weighted by the size of its prediction. 1 is perfect, 0 means the model's numbers say nothing about what happened, and 2 means trade moves twice as much as the model says.
 5. **Could chance do that?** Give each event's prediction to one of its own control countries, picked at random, find the slope again, and repeat 2,000 times. The slopes that come out are what luck alone gives. The scorecard shows the real slope against them.
-6. For each known event that hits suppliers differently, how their shares moved: the correlation between predicted and actual changes in share, weighted by base share.
+6. **What would a perfect model score?** Take the model's predictions as the truth, add what happened to one of each event's own control countries, picked at random, score that, and repeat 2,000 times. The scorecard shows the 5th to 95th percentile of the skill, the slope and the number in range beside the real ones. Only a score below that range counts against the model.
+7. **One word for each row**, by this rule and in this order. *Can't tell*: the effect is not clear, and either it is inside the model's range or the miss is no bigger than normal ups and downs (nine in ten control countries moved less). *In range*: it is inside the range. *Wrong way*: trade moved in the other direction. *Too weak*: trade moved more than the model said. *Too strong*: trade moved less.
 
 Scores are given for all events, for set A and for set B. **Rwanda and the bans are shown but are in none of them.**
 
-**Misses are not squared, on purpose.** In years when no tariff changed, half of all countries move by less than 28% against similar countries, but one in ten moves by a factor of almost three. Squaring would let one odd country decide the score. (Those figures come from 2,801 quiet country-years, before any event was scored.)
+**Misses are not squared, on purpose.** In years when no tariff changed, half of all countries stay within a factor of 1.3 of similar countries, but one in ten moves by a factor of about 2.8 or more. Squaring would let one odd country decide the score. (Those figures come from 2,688 quiet country-years from 1998 to 2021, before any event was scored.)
 
 **Import bans are shown but not scored.** The model says a ban stops all trade. What the data then show is how well the ban was enforced, not whether the model is right.
 
@@ -254,8 +265,8 @@ Trade below 1% of the base counts as 1%, because zero has no logarithm.
 1. No number in section 9 changes after a score is seen.
 2. A bug fix reruns everything, and the old and new scores are both kept in `docs/SCORECARD.md`.
 3. Nothing else that happened (a recession, a war) is added to help the model. It is mentioned in words.
-4. **Rwanda is not a blind test, so it is left out of the scores.** Its import figures were seen before the ranges in section 9 were set, and both of its measures were seen before the main one was chosen. The ranges come from other evidence, but the scorecard says so.
-5. A bag of a few dozen events is not proof of anything. The scorecard says that too.
+4. **Rwanda is not a blind test, so it is left out of the scores.** Its import figures were seen before the ranges in section 9 were set, and both of its measures were seen before the main one was chosen. The ranges come from other evidence, but the scorecard says so. The other known events were not chosen blind either. The person who sorted them had already seen how imports moved in those countries. No event was moved because of its result, but a reader has only our word for that. Set B was found by a program that reads only tariffs and earlier trade, so its score counts for more.
+5. **These tests are weak, and that was known before they were run.** The model expects most of these changes to move imports by 5% to 20%, and quiet countries often move more than that. In a trial, a model that was exactly right got "Can't tell" on about 18 of 21 rows, and so did one that knew nothing. The scores can show that the model is badly wrong. They cannot show that it is right. Rows of one policy (CAFTA-DR, the East African tariff) share a year and a region, so they are fewer tests than they look.
 
 ### 10.6 What the data say about `epsilon`
 
@@ -265,9 +276,9 @@ The published estimates of `epsilon` for this product share one price effect acr
 
 using 1996 to 2023, every country and year with a pure percentage rate, and countries that imported at least 500 tonnes a year on average. Hubs (rule 5 above, over the whole period) and members of the European Union are left out, because their imports mostly do not pay the general rate. Standard errors are clustered by country.
 
-It is estimated twice: by Poisson pseudo-maximum likelihood on tonnes, which keeps years with no trade and is the usual choice for trade data (the main one), and by least squares on logs. The same equation with the tariff three years ahead is a check: a tariff cannot move trade before it exists, so that number should be near zero.
+It is estimated twice: by Poisson pseudo-maximum likelihood on tonnes, which keeps years with no trade and is the usual choice for trade data (the main one), and by least squares on logs. As a check, the tariff three years ahead is added to the equation beside today's. A tariff cannot move trade before it exists, so its number should be near zero. (On its own it would not be: tariffs change slowly, so a future one stands in for today's.)
 
-This is a check on the guess in section 9, not a replacement. Countries do not change tariffs at random, and errors in the tariff records pull the answer toward zero. It is reported whatever it says.
+This is a check on the guess in section 9, not a replacement. Countries do not change tariffs at random, and errors in the tariff records pull the answer toward zero. It is not sharp either. In a trial with tariff histories dealt out at random to 70 countries on neither list and a true `epsilon` of 1, nine in ten least squares answers fell between 0 and 2.3. It is reported whatever it says.
 
 ## 11. Limits
 
@@ -279,6 +290,7 @@ This is a check on the guess in section 9, not a replacement. Countries do not c
 | No new routes | A route with no base trade stays at zero. In 2017 to 2019, routes new since 2013 to 2015 carried 0.7% of the value |
 | Clothes and shoes together | Trade codes do not separate them. Where they have different duties, the clothing rate is used |
 | A duty per kilo that is already very heavy | Where it has lifted used clothes past the price of new ones, the choke price is a guess (section 7) |
+| A ban on some origins only | Losing a supplier raises the model's price index, and when `epsilon` is below 1 buyers then spend more on the others, so total tonnes can even rise. If Iraq banned China, its largest supplier, the model says -6%, with a range of -25% to +16%. Trust which suppliers gain more than the total |
 | Dollars, not tonnes, are balanced | Supply and demand meet in base-year dollars. When buyers move from dear bales to cheap ones, the world's tonnes can rise a little |
 | Price per kilo is not a price | It mixes quality, sorting and shoes. It is used only to convert per-kilo duties |
 | Timing | Results are for a few years after a change, not next month |
@@ -328,9 +340,13 @@ This is a check on the guess in section 9, not a replacement. Countries do not c
 | Dec 22, 2026 | Sections 10.3, 10.4 and 10.6: cleaner control countries, the luck test, bans shown apart, and how `epsilon` is estimated | Written out before use | No |
 | Dec 22, 2026 | Sections 2, 4, 6, 8, 9 and 12: gaps filled in and unclear wording fixed. The range of `f` is written as its formula really gives it (0.035 to 0.29, not 0.03 to 0.25) | Found by the person writing the Python version from this file alone | No |
 | Dec 22, 2026 | Section 7: the choke price allows for a duty per kilo that is already there. Section 4: an export ban holds whatever the importer does. Section 6: a seller who loses every buyer has price zero | Same. Without the first, a country that already taxes used clothes heavily could almost never be priced out. All three were added to the Python version by someone who had seen both | No |
-| Dec 22, 2026 | Section 10: how known events are chosen, rule 9, short-lived policies, Rwanda's second measure, and Rwanda left out of the scores | The research on laws was finished. Rwanda's two results (-27% for imports, -99% for what stayed) were seen while it was written. No other result was looked at to decide | No |
+| Dec 22, 2026 | Section 10: how known events are chosen, rule 9, short-lived policies, Rwanda's second measure, and Rwanda left out of the scores | The research on laws was finished. Rwanda's two results (-27% for imports, -99% for what stayed) were seen while it was written. The import figures of the other listed countries had been seen too, but were not used to decide | No |
 | Dec 22, 2026 | Section 2: a route is compared with its own other years, and a bad weight is replaced with the route's usual price when it has one | US exports to Pakistan, 3.7% of world value, had a weight ten times too small. Some test windows change too (Angola's, for one). Added to both versions by someone who had seen both | No |
 | Dec 22, 2026 | Section 7: a choke price is never below 1.5, and naming today's duty again is not a change | With a floor of 1, a rise of one cent on a very heavy duty per kilo wiped out over 90% of imports. No test starts from a duty heavy enough for this to matter. Added to both versions by someone who had seen both | No |
 | Dec 22, 2026 | Sections 9 and 10.6: published estimates of `epsilon` for this product, and a fourth of `sigma` | Found by the fact-checker. No number changed | No |
 | Dec 22, 2026 | Sections 3, 8, 11 and 12: clearer wording, two more limits and one more example | Found while the two versions were compared | No |
 | Dec 22, 2026 | Section 10.4: misses are no longer squared, and the line goes through zero | A trial on 20 made-up tariffs in quiet years showed that one odd country could decide the score | No |
+| Dec 22, 2026 | Section 10.1 A: the rules for known events spelled out and applied to every event. Burundi 2016 and Costa Rica 2009 are now scored. Jordan 2022 is not, because 86% of its imports already paid nothing. El Salvador's and Guatemala's old rates are averages of the base years | An economist's review before any score found events left out for reasons that were not in the rules. Burundi's imports were known to have moved the opposite way to the model, so adding it can only hurt the score | No |
+| Dec 22, 2026 | Section 10.1 B: Mongolia 1998 is dropped by rule 9 | The IMF says the duty went in 1997, not 1998, so the base years already include months without it | No |
+| Dec 22, 2026 | Section 10.3: control countries must be quiet to the end of the window. Section 10.4: the perfect-model yardstick and the one-word verdicts are new, and the score for suppliers' shares is gone. Section 10.6: the later tariff is added beside today's, not in its place | Same review. In its trials a perfect model scored close to 0 for skill, and the share score was above 0.9 on pure noise in four runs out of five when one supplier held nearly everything | No |
+| Dec 22, 2026 | Section 11: what a ban on some origins does to the total | Same review | No |

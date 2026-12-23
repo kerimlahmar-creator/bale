@@ -172,6 +172,95 @@
     }
    ],
    "clean": true,
+   "why": "Kenya and Uganda are not scored: their tariff-paid prices rose only about 0% and 3%.",
+   "sources": [
+    {
+     "title": "https://www.africanewlife.org/wp-content/uploads/2017/02/GazetteTariffReport.pdf",
+     "url": "https://www.africanewlife.org/wp-content/uploads/2017/02/GazetteTariffReport.pdf"
+    },
+    {
+     "title": "https://www.kra.go.ke/images/publications/EAC%20Vol.%20AT%201-2018-004-26th%20February.pdf",
+     "url": "https://www.kra.go.ke/images/publications/EAC%20Vol.%20AT%201-2018-004-26th%20February.pdf"
+    },
+    {
+     "title": "https://mpra.ub.uni-muenchen.de/82175/1/MPRA_paper_82175.pdf",
+     "url": "https://mpra.ub.uni-muenchen.de/82175/1/MPRA_paper_82175.pdf"
+    }
+   ]
+  },
+  {
+   "caution": "A political crisis began in 2015. Undone in February 2018, so 2017 is its only full year. Bales meant for Rwanda may have come this way once Rwanda's duty rose to $2.50 a kilo. Its imports were known to have risen before this list was fixed.",
+   "id": "eac-2016-burundi",
+   "title": "35% or $0.20 a kilo, then 35% or $0.40 a kilo",
+   "countries": [
+    "RWA",
+    "KEN",
+    "UGA",
+    "TZA",
+    "BDI"
+   ],
+   "score": [
+    "BDI"
+   ],
+   "effective": "2016-07-01",
+   "until": 2017,
+   "before": {
+    "RWA": {
+     "percent": 0.35,
+     "perKg": 0.2,
+     "rule": "max"
+    },
+    "KEN": {
+     "percent": 0.35,
+     "perKg": 0.2,
+     "rule": "max"
+    },
+    "UGA": {
+     "percent": 0.35,
+     "perKg": 0.2,
+     "rule": "max"
+    },
+    "TZA": {
+     "percent": 0.35,
+     "perKg": 0.2,
+     "rule": "max"
+    },
+    "BDI": {
+     "percent": 0.35,
+     "perKg": 0.2,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "duty",
+     "importers": [
+      "RWA"
+     ],
+     "exporters": "all",
+     "duty": {
+      "percent": 0,
+      "perKg": 2.5,
+      "rule": "max"
+     }
+    },
+    {
+     "kind": "duty",
+     "importers": [
+      "KEN",
+      "UGA",
+      "TZA",
+      "BDI"
+     ],
+     "exporters": "all",
+     "duty": {
+      "percent": 0.35,
+      "perKg": 0.4,
+      "rule": "max"
+     }
+    }
+   ],
+   "clean": true,
    "why": "",
    "sources": [
     {
@@ -185,6 +274,10 @@
     {
      "title": "https://mpra.ub.uni-muenchen.de/82175/1/MPRA_paper_82175.pdf",
      "url": "https://mpra.ub.uni-muenchen.de/82175/1/MPRA_paper_82175.pdf"
+    },
+    {
+     "title": "WTO Trade Policy Review of the East African Community, Burundi annex, 2019",
+     "url": "https://www.wto.org/english/tratop_e/tpr_e/s384-01_e.pdf"
     }
    ]
   },
@@ -265,9 +358,9 @@
    ]
   },
   {
-   "caution": "One of the three years before it had a rate of 18%, not 15%.",
+   "caution": "The old rate is the average of 18%, 15% and 15%.",
    "id": "cafta-guatemala",
-   "title": "US used clothes made duty-free, from 15%",
+   "title": "US used clothes made duty-free, from 16%",
    "countries": [
     "GTM"
    ],
@@ -277,7 +370,7 @@
    "effective": "2006-07-01",
    "before": {
     "GTM": {
-     "percent": 0.15,
+     "percent": 0.16,
      "perKg": 0,
      "rule": "max"
     }
@@ -442,9 +535,9 @@
    ]
   },
   {
-   "caution": "The old rate may have been 25%. The economy shrank 2.1% in 2009, the last year counted.",
+   "caution": "The old rate is the average of 25%, 25% and 15%. The economy shrank 2.1% in 2009, the last year counted.",
    "id": "cafta-el-salvador",
-   "title": "US used clothes made duty-free, from 15%",
+   "title": "US used clothes made duty-free, from about 22%",
    "countries": [
     "SLV"
    ],
@@ -454,7 +547,7 @@
    "effective": "2006-03-01",
    "before": {
     "SLV": {
-     "percent": 0.15,
+     "percent": 0.2167,
      "perKg": 0,
      "rule": "max"
     }
@@ -558,39 +651,18 @@
    ]
   },
   {
-   "caution": "The years before include the pandemic. Only 2022 and 2023 can be counted.",
+   "caution": "",
    "id": "jordan-2022",
    "title": "20% to 5%",
    "countries": [
     "JOR"
    ],
-   "score": [
-    "JOR"
-   ],
+   "score": [],
    "effective": "2022-01-12",
-   "before": {
-    "JOR": {
-     "percent": 0.2,
-     "perKg": 0,
-     "rule": "max"
-    }
-   },
-   "changes": [
-    {
-     "kind": "duty",
-     "importers": [
-      "JOR"
-     ],
-     "exporters": "all",
-     "duty": {
-      "percent": 0.05,
-      "perKg": 0,
-      "rule": "max"
-     }
-    }
-   ],
-   "clean": true,
-   "why": "",
+   "before": {},
+   "changes": [],
+   "clean": false,
+   "why": "Most of its suppliers already paid nothing: 86% of what it bought in 2019 to 2021 came from places with a trade deal (WITS rates of 2017).",
    "sources": [
     {
      "title": "https://www.wto.org/english/tratop_e/tpr_e/s446_e.pdf",
@@ -792,7 +864,7 @@
    "effective": "2015-09-01",
    "before": {
     "IDN": {
-     "percent": 0.25,
+     "percent": 0.15,
      "perKg": 0,
      "rule": "max"
     }
@@ -913,7 +985,7 @@
    "before": {},
    "changes": [],
    "clean": false,
-   "why": "The years before it mix two tariffs, and the years after run into the pandemic.",
+   "why": "Only 18 of the 36 months before it were at the old rate.",
    "sources": [
     {
      "title": "https://www.kra.go.ke/images/publications/EAC%20Vol.%20AT%201-2018-004-26th%20February.pdf",
@@ -986,18 +1058,41 @@
    ]
   },
   {
-   "caution": "",
+   "caution": "It began in the world recession of 2009.",
    "id": "cafta-costa-rica",
    "title": "US used clothes made duty-free, from 15%",
    "countries": [
     "CRI"
    ],
-   "score": [],
+   "score": [
+    "CRI"
+   ],
    "effective": "2009-01-01",
-   "before": {},
-   "changes": [],
-   "clean": false,
-   "why": "It began in the 2009 recession.",
+   "before": {
+    "CRI": {
+     "percent": 0.15,
+     "perKg": 0,
+     "rule": "max"
+    }
+   },
+   "changes": [
+    {
+     "kind": "duty",
+     "importers": [
+      "CRI"
+     ],
+     "exporters": [
+      "USA"
+     ],
+     "duty": {
+      "percent": 0,
+      "perKg": 0,
+      "rule": "max"
+     }
+    }
+   ],
+   "clean": true,
+   "why": "",
    "sources": [
     {
      "title": "https://www.trade.gov/sites/default/files/2023-10/caftat2.pdf",

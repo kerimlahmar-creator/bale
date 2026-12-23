@@ -429,7 +429,7 @@ December 22, 2026, by a second reader who opened the sources again and tried to 
 
 **Changed:**
 
-- "No published estimate" of epsilon for used clothing was wrong. Two datasets have one, close to 1. `docs/MODEL.md` still says none was found (sections 9 and 10.6) and needs the same fix. The number stays 1.0.
+- "No published estimate" of epsilon for used clothing was wrong. Two datasets have one, close to 1. The number stays 1.0.
 - Added UN ESCAP's sigmas, which run higher than the range used here.
 - The median size in ProTEE is 7.9, not 7.2. The 484 blank rows had been counted as zeros.
 - The September 2021 file has the flags, not the November 2021 table.
