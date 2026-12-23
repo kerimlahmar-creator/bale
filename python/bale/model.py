@@ -98,11 +98,14 @@ def eu_members(year):
 def pick_routes(base, exporters, importers):
     """True on every route from one of `exporters` to one of `importers`. Either can be "all".
 
+    A change to the general duty is aimed at "general": every exporter, though `make_policy` then lets trade
+    deals hold.
+
     Routes inside the European Union are never picked, because no duty or ban applies there
     (sections 4 and 7).
     """
     sellers, buyers = base.value.index, base.value.columns
-    from_these = np.full(len(sellers), True) if exporters == "all" else sellers.isin(exporters)
+    from_these = np.full(len(sellers), True) if exporters in ("all", "general") else sellers.isin(exporters)
     to_these = np.full(len(buyers), True) if importers == "all" else buyers.isin(importers)
     routes = np.outer(from_these, to_these)
     if base.last_year is not None:
@@ -124,12 +127,18 @@ def make_policy(base, present_duties, changes):
     """Lay each country's present duty and then the changes over the routes.
 
     A country without a present duty charges none. On each route the importer's latest duty or ban counts,
-    and an exporter's own ban holds whatever the importer does (section 4).
+    and an exporter's own ban holds whatever the importer does (section 4). A country's present duty may list
+    "deals": the lower rates of suppliers with a trade deal, which hold when only the general duty changes.
     """
     shape = base.value.shape
     old = Duties(percent=np.zeros(shape), per_kg=np.zeros(shape), take_higher=np.zeros(shape, dtype=bool))
+    deals = np.full(shape, np.nan)  # a comparison with "not a number" is always false, so no deal never holds
     for country, duty in present_duties.items():
         old = set_duty(old, pick_routes(base, "all", [country]), duty)
+        for supplier, rate in duty.get("deals", {}).items():
+            route = pick_routes(base, [supplier], [country])
+            deals[route] = rate
+            old = set_duty(old, route, {"percent": rate, "perKg": 0.0, "rule": "sum"})
 
     new = old
     banned_by_importer = np.zeros(shape, dtype=bool)
@@ -142,7 +151,13 @@ def make_policy(base, present_duties, changes):
             continue
         routes = pick_routes(base, change["exporters"], change["importers"])
         if kind == "duty":
-            new = set_duty(new, routes, change["duty"])
+            if change["exporters"] == "general":
+                general = change["duty"]
+                holds = routes & (deals <= (np.inf if general["perKg"] > 0 else general["percent"]))
+                new = set_duty(new, routes & ~holds, general)
+                new = set_duty(new, holds, {"percent": deals, "perKg": 0.0, "rule": "sum"})
+            else:
+                new = set_duty(new, routes, change["duty"])
             banned_by_importer &= ~routes
         elif kind == "ban":
             banned_by_importer |= routes

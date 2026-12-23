@@ -319,6 +319,29 @@ describe("what a policy does", () => {
     expect(run(lab, [supply(3), supply(1.2)]).outcome).toEqual(run(lab, [supply(1.2)]).outcome);
   });
 
+  it("lets a trade deal hold when only the general duty changes", () => {
+    const base = loadBase(undefined, { GTM: { ...percent(0.15), deals: { USA: 0, CAN: 0.05 } } });
+    const pays = (...changes: Change[]) => {
+      const { solution } = run(base, changes);
+      return ["USA", "CAN", "CHN"].map((id) => {
+        const r = routes(base).find((r) => nameOf(base, "from", r) === id && nameOf(base, "to", r) === "GTM")!;
+        return solution.closed[r] ? "closed" : +(solution.dutyAfter[r]! - 1).toFixed(9);
+      });
+    };
+    const general = (rate: Duty) => duty(["GTM"], rate, "general");
+    expect(pays(ban(["ISL"]))).toEqual([0, 0.05, 0.15]);
+    expect(pays(general(percent(0.15)))).toEqual([0, 0.05, 0.15]);
+    expect(pays(general(percent(0.4)))).toEqual([0, 0.05, 0.4]);
+    expect(pays(general(percent(0.02)))).toEqual([0, 0.02, 0.02]);
+    expect(pays(general({ percent: 0.02, perKg: 1, rule: "max" })).slice(0, 2)).toEqual([0, 0.05]);
+    expect(pays(duty(["GTM"], percent(0.4)))).toEqual([0.4, 0.4, 0.4]);
+    expect(pays(ban(["GTM"]), general(percent(0.4)))).toEqual([0, 0.05, 0.4]);
+    // Naming today's general duty again changes nothing at all.
+    for (const { tonnes } of run(base, [general(percent(0.15))]).outcome.importers) {
+      expect(Math.abs(tonnes.after - tonnes.before)).toBeLessThanOrEqual(1e-9 * tonnes.before);
+    }
+  });
+
   it("puts no duty and no ban between members of the European Union", () => {
     const union = members(2023);
     const inside = (r: number) => union.has(nameOf(known, "from", r)) && union.has(nameOf(known, "to", r));
@@ -448,6 +471,7 @@ describe("scenarios as text", () => {
   const examples: [string, Scenario][] = [
     ["KEN.duty.35p-2.5kg.max", { changes: [duty(["KEN"], { percent: 0.35, perKg: 2.5, rule: "max" })] }],
     ["KEN-UGA.duty.12.345p-0kg.sum.USA-GBR", { changes: [duty(["KEN", "UGA"], percent(0.12345), ["USA", "GBR"])] }],
+    ["GTM.duty.20p-0kg.sum.general", { changes: [duty(["GTM"], percent(0.2), "general")] }],
     ["PAK.ban", { changes: [ban(["PAK"])] }],
     ["PAK.ban.CHN_CHN.duty.7p-0kg.sum", { changes: [ban(["PAK"], ["CHN"]), duty(["CHN"], percent(0.07))] }],
     ["USA.exportBan_S19.exportBan.KEN", { changes: [exportBan(["USA"]), exportBan(["S19"], ["KEN"])] }],
@@ -478,7 +502,7 @@ describe("scenarios as text", () => {
   it.each([
     "", " ", "KEN", "KEN.", "KEN.duty", "KEN.duty.50p", "KEN.duty.50p-0kg", "KEN.duty.50p-0kg.both", "KEN.duty.-5p-0kg.sum",
     "KEN.duty.NaNp-0kg.sum", "KEN.duty.1e3p-0kg.sum", "KEN.duty.Infinityp-0kg.sum", "KEN.duty.99999p-0kg.sum", "KEN.duty.5p-9999kg.sum",
-    "KEN.duty.٥p-0kg.sum", "ken.ban", "KEN.ban.", "KEN-.ban", "KEN.ban.all", "KEN.ban\n", "KEN.ban_", "_KEN.ban", "KEN.ban__KEN.ban",
+    "KEN.duty.٥p-0kg.sum", "ken.ban", "KEN.ban.general", "KEN.ban.", "KEN-.ban", "KEN.ban.all", "KEN.ban\n", "KEN.ban_", "_KEN.ban", "KEN.ban__KEN.ban",
     "XXX.ban", "KEN.ban.XXX", "USA.supply.0x", "USA.supply.-1x", "USA.supply.1.2", "__proto__.ban", "constructor", "KEN.ban%5F",
     "<script>alert(1)</script>", "KEN.ban<img src=x onerror=alert(1)>", "'; DROP TABLE flows; --", "KEN.ban ".repeat(5000), "\u0000",
   ])("refuses the damaged code %j", (code) => {
@@ -506,6 +530,7 @@ describe("scenarios as text", () => {
     expect(say(duty(["KEN", "UGA"], { percent: 0.35, perKg: 0.4, rule: "max" }, ["USA"]))).toBe(
       "Kenya and Uganda charge 35% or $0.40 per kg, whichever is higher, on used clothes from the United States.",
     );
+    expect(say(duty(["GTM"], percent(0.2), "general"))).toBe("Guatemala charges 20% on used clothes from every country without a trade deal.");
     expect(say(ban(["PHL"], ["CHN", "JPN", "KOR"]))).toBe("The Philippines bans used clothes from China, Japan and South Korea.");
     expect(say(exportBan(["USA"]), { kind: "supply", exporters: ["DEU"], factor: 0.8 })).toBe(
       "The United States stops selling used clothes to every country, and Germany gives away 20% fewer used clothes.",
@@ -552,6 +577,17 @@ describe("the web worker", () => {
     expect([2, 3, 4].map(kinds)).toEqual([[], ["outcome", "progress"], ["outcome", "progress", "ranges"]]);
     const { outcome } = replies.find((m) => m.id === 4 && m.kind === "outcome") as Extract<WorkerReply, { kind: "outcome" }>;
     expect(outcome).toEqual(run(known, [duty(["KEN"], percent(0.5))]).outcome);
+
+    const kenya = (id: number) => {
+      const { ranges } = replies.find((m) => m.id === id && m.kind === "ranges") as Extract<WorkerReply, { kind: "ranges" }>;
+      const { outcome } = replies.find((m) => m.id === id && m.kind === "outcome") as Extract<WorkerReply, { kind: "outcome" }>;
+      const { low, high } = ranges.importers.find((c) => c.id === "KEN")!.tonnes;
+      return { after: outcome.importers.find((c) => c.id === "KEN")!.tonnes.after, wide: high / low };
+    };
+    tell({ id: 6, scenario: { changes: [duty(["KEN"], percent(0.5))] }, draws: 200, epsilon: 1.6 });
+    await until((m) => m.id === 6 && m.kind === "ranges");
+    expect(kenya(6).after).toBeLessThan(kenya(4).after); // buyers who walk away faster
+    expect(kenya(6).wide).toBeLessThan(kenya(4).wide); // and one doubt fewer
 
     tell({ id: 5, scenario: { changes: [ban(["Atlantis"])] }, draws: 5 });
     await until((m) => m.id === 5);

@@ -2,7 +2,7 @@
 import { weightedMedian } from "../data/clean.ts";
 import type { Flows } from "../data/format.ts";
 import { members } from "./eu.ts";
-import type { Base, Duty } from "./types.ts";
+import type { Base, Duty, PresentDuty } from "./types.ts";
 
 /** The policy lab's base. 2024 is left out because CEPII says the latest year is often incomplete. */
 export const LAB_YEARS = [2021, 2022, 2023];
@@ -21,7 +21,7 @@ type Options = {
  * `flows` has one entry per base year, and `ids` names the countries its numbers stand for.
  * A country missing from `duties` has no known duty: it starts at zero and is marked as not known.
  */
-export function buildBase(flows: Flows[], ids: string[], duties: Record<string, Duty>, options: Options = {}): Base {
+export function buildBase(flows: Flows[], ids: string[], duties: Record<string, PresentDuty>, options: Options = {}): Base {
   const years = flows.map((f) => f.year).sort((a, b) => a - b);
   const union = options.union ?? members(years.at(-1)!);
   const n = ids.length;
@@ -60,6 +60,10 @@ export function buildBase(flows: Flows[], ids: string[], duties: Record<string, 
       return Math.min(Math.max(u, usual / SPREAD), usual * SPREAD);
     }),
     duties: ids.map((id) => duties[id] ?? NO_DUTY),
+    deals: pairs.map((_, r) => {
+      const percent = duties[ids[to[r]!]!]?.deals?.[ids[from[r]!]!];
+      return percent === undefined ? undefined : { percent, perKg: 0, rule: "sum" };
+    }),
     dutyKnown: ids.map((id) => id in duties),
     free: pairs.map((_, r) => union.has(ids[from[r]!]!) && union.has(ids[to[r]!]!)),
   };

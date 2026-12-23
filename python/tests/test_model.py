@@ -267,6 +267,23 @@ def test_what_counts_when_changes_overlap():
     assert sold([supply(["JPN"], 3), supply(["JPN"], 1.2)]) == sold([supply(["JPN"], 1.2)])
 
 
+def test_a_trade_deal_holds_when_only_the_general_duty_changes():
+    """Section 4. The ally pays 5% under a deal and the stranger pays the general 15%."""
+    world = small_world([[60], [40]], ["ally", "stranger"], ["buyer"])
+    present = {"buyer": {"percent": 0.15, "perKg": 0.0, "rule": "sum", "deals": {"ally": 0.05}}}
+
+    def pays(*changes):
+        new = make_policy(world, present, changes).new_duties
+        return new.percent[:, 0].tolist(), new.per_kg[:, 0].tolist()
+
+    assert pays() == ([0.05, 0.15], [0, 0])
+    assert pays(duty(["buyer"], "general", 0.4)) == ([0.05, 0.4], [0, 0])
+    assert pays(duty(["buyer"], "general", 0.02)) == ([0.02, 0.02], [0, 0])  # lower than the deal
+    assert pays(duty(["buyer"], "general", 0.02, 1.0)) == ([0.05, 0.02], [0, 1])  # cannot be compared, so it holds
+    assert pays(duty(["buyer"], "all", 0.4)) == ([0.4, 0.4], [0, 0])
+    assert pays(ban(["buyer"], "all"), duty(["buyer"], "general", 0.4)) == ([0.05, 0.4], [0, 0])
+
+
 @pytest.mark.parametrize(
     "percent, per_kg, limit",
     [

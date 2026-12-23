@@ -24,8 +24,8 @@ export function validate({ changes }: Scenario, ids: string[]): void {
   }
 }
 
-function checkCountries(list: string[] | "all", side: string, known: Set<string>): void {
-  if (list === "all") return;
+function checkCountries(list: string[] | "all" | "general", side: string, known: Set<string>): void {
+  if (list === "all" || list === "general") return;
   if (list.length === 0) throw new Error(`Choose at least one ${side} country.`);
   const unknown = list.find((id) => !known.has(id));
   if (unknown !== undefined) throw new Error(`There is no country with the code "${unknown}" in the trade data.`);
@@ -35,6 +35,7 @@ function checkCountries(list: string[] | "all", side: string, known: Set<string>
 //
 //   KEN.duty.50p-0kg.sum                  Kenya charges 50%
 //   KEN-UGA.duty.35p-2.5kg.max.USA-GBR    35% or $2.50 per kg, whichever is higher, on two origins
+//   GTM.duty.20p-0kg.sum.general          20% on everyone in Guatemala, but suppliers with a trade deal keep their rate
 //   KEN.ban                               Kenya bans imports; KEN.ban.USA only those from the United States
 //   USA.exportBan.KEN                     the United States stops selling to Kenya
 //   USA.supply.1.2x                       the United States gives away 20% more
@@ -43,7 +44,7 @@ function checkCountries(list: string[] | "all", side: string, known: Set<string>
 
 const LIST = "[A-Z0-9]{3}(?:-[A-Z0-9]{3})*";
 const NUMBER = String.raw`\d{1,5}(?:\.\d{1,6})?`;
-const DUTY = new RegExp(String.raw`^(${LIST})\.duty\.(${NUMBER})p-(${NUMBER})kg\.(sum|max)(?:\.(${LIST}))?$`);
+const DUTY = new RegExp(String.raw`^(${LIST})\.duty\.(${NUMBER})p-(${NUMBER})kg\.(sum|max)(?:\.(general|${LIST}))?$`);
 const BAN = new RegExp(String.raw`^(${LIST})\.(ban|exportBan)(?:\.(${LIST}))?$`);
 const SUPPLY = new RegExp(String.raw`^(${LIST})\.supply\.(${NUMBER})x$`);
 
@@ -51,7 +52,8 @@ const SUPPLY = new RegExp(String.raw`^(${LIST})\.supply\.(${NUMBER})x$`);
 const plain = (x: number) => String(Number(x.toFixed(6)));
 
 export function encode({ changes }: Scenario): string {
-  const partners = (list: string[] | "all") => (list === "all" ? "" : `.${list.join("-")}`);
+  const partners = (list: string[] | "all" | "general") =>
+    list === "all" ? "" : list === "general" ? ".general" : `.${list.join("-")}`;
   return changes
     .map((c) => {
       switch (c.kind) {
@@ -79,7 +81,8 @@ export function decode(code: string, ids: string[]): Scenario {
     if (buyers) {
       // "e-2" and not "/ 100", so that 12.345 comes back as exactly 0.12345.
       const duty = { percent: Number(`${percent}e-2`), perKg: Number(perKg), rule: rule as Duty["rule"] };
-      return { kind: "duty", importers: countries(buyers), exporters: partners(origins), duty };
+      const exporters = origins === "general" ? origins : partners(origins);
+      return { kind: "duty", importers: countries(buyers), exporters, duty };
     }
     const [, who, ban, others] = BAN.exec(part) ?? [];
     if (who && ban === "ban") return { kind: "ban", importers: countries(who), exporters: partners(others) };
@@ -111,8 +114,9 @@ const NEEDS_THE = /^(United|Netherlands|Philippines|Bahamas|Gambia|Maldives|Como
 
 /** The whole scenario as one sentence. `nameOf` turns a country's id into its name. */
 export function describe({ changes }: Scenario, nameOf: (id: string) => string): string {
-  const countries = (list: string[] | "all") => {
+  const countries = (list: string[] | "all" | "general") => {
     if (list === "all") return "every country";
+    if (list === "general") return "every country without a trade deal";
     const names = list.map(nameOf).map((name) => (NEEDS_THE.test(name) ? `the ${name}` : name));
     const shown = names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more countries`] : names;
     return shown.length === 1 ? shown[0]! : `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}`;

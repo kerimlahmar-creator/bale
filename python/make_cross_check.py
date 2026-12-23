@@ -68,7 +68,8 @@ def random_change(rng, base):
     at_everyone = rng.random() < 0.5
     kind = rng.choice(["duty", "ban", "export ban", "supply"])
     if kind == "duty":
-        return duty(importers, "all" if at_everyone else exporters, *random_rate(rng, 1.5, 4.0))
+        everyone = "general" if rng.random() < 0.5 else "all"
+        return duty(importers, everyone if at_everyone else exporters, *random_rate(rng, 1.5, 4.0))
     if kind == "ban":
         return ban(importers, "all" if at_everyone else exporters)
     if kind == "export ban":
@@ -77,11 +78,14 @@ def random_change(rng, base):
 
 
 def random_scenario(rng, base):
-    """Present duties for 60 countries, and one to six changes."""
+    """Present duties for 60 countries, half of them with trade deals, and one to six changes."""
     present = {}
     for country in some(rng, base.tonnes.sum(axis="index"), 60):
         percent, per_kg, rule = random_rate(rng, 0.6, 1.0)
         present[country] = {"percent": percent, "perKg": per_kg, "rule": rule}
+        if rng.random() < 0.5:
+            partners = some(rng, base.tonnes.sum(axis="columns"), rng.integers(1, 13))
+            present[country]["deals"] = {partner: number(rng, 0, percent) for partner in partners}
     changes = [random_change(rng, base) for _ in range(rng.integers(1, 7))]
     return {"params": random_params(rng), "duties": present, "changes": changes}
 
@@ -110,6 +114,17 @@ def extreme_cases(base):
     from_heavy = [duty(top_importer, "all", 0.1, 10.0), duty(second, "all", 0.1, 5.0), ban(third, "all")]
     per_kilo_only = dict.fromkeys(top_importers, {"percent": 0.0, "perKg": 6.0, "rule": "sum"})
     same_again = [duty(top_importers, "all", 0.0, 6.0, "max"), supply(top_exporters, 0.05)]
+    # The first keeps its deals, the second drops its general duty below them, the third charges everyone, and the
+    # last lifts its ban again.
+    with_deals = {"percent": 0.3, "perKg": 0.0, "rule": "sum", "deals": dict.fromkeys(top_exporters, 0.1)}
+    fourth = [top_ten[3]]
+    around_deals = [
+        duty(top_importer, "general", 0.2, 1.0, "max"),
+        duty(second, "general", 0.05),
+        duty(third, "all", 0.6),
+        ban(fourth, "all"),
+        duty(fourth, "general", 0.4),
+    ]
     # Only when epsilon is above sigma does closing some routes push the price on others past the choke price.
     # The random draws of section 9 never go there, but section 7 says to look again until no more routes close.
     in_rounds = {
@@ -125,6 +140,7 @@ def extreme_cases(base):
         ("the five largest exporters give a fifth as much", {"changes": [supply(top_exporters, 0.2)]}),
         ("changes that overlap", {"changes": overlapping}),
         ("a heavy duty per kilo goes up, goes down, or becomes a ban", {"duties": heavy, "changes": from_heavy}),
+        ("trade deals", {"duties": dict.fromkeys(top_ten, with_deals), "changes": around_deals}),
         ("today's duty in other words, while supply falls", {"duties": per_kilo_only, "changes": same_again}),
         ("sigma and epsilon at 1", {"params": {"sigma": 1.0000000001, "epsilon": 1.0}}),
         ("sigma just above 1", {"params": {"sigma": 1.00001, "epsilon": 0.7}}),

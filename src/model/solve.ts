@@ -25,13 +25,13 @@ export function policyFor(base: Base, scenario: Scenario): Policy {
     if (n === undefined) throw new Error(`There is no country with the code ${id}.`);
     return n;
   };
-  const listed = (list: string[] | "all") => {
-    if (list === "all") return () => true;
+  const listed = (list: string[] | "all" | "general") => {
+    if (list === "all" || list === "general") return () => true;
     const numbers = new Set(list.map(find));
     return (n: number) => numbers.has(n);
   };
 
-  const before = Array.from(base.to, (j, r) => (base.free[r] ? NO_DUTY : base.duties[j]!));
+  const before = Array.from(base.to, (j, r) => (base.free[r] ? NO_DUTY : (base.deals[r] ?? base.duties[j]!)));
   const after = [...before];
   const bannedByBuyer = before.map(() => false);
   const bannedBySeller = before.map(() => false);
@@ -50,11 +50,16 @@ export function policyFor(base: Base, scenario: Scenario): Policy {
         continue;
       }
       bannedByBuyer[r] = change.kind === "ban";
-      after[r] = change.kind === "duty" ? change.duty : before[r]!;
+      if (change.kind === "ban") after[r] = before[r]!;
+      else after[r] = change.exporters === "general" ? orDeal(change.duty, base.deals[r]) : change.duty;
     }
   }
   return { before, after, banned: bannedByBuyer.map((ban, r) => ban || bannedBySeller[r]!), supply };
 }
+
+/** What a supplier pays when the general duty changes: its trade deal, unless the new duty is a lower percentage. */
+const orDeal = (general: Duty, deal: Duty | undefined): Duty =>
+  deal && (general.perKg > 0 || general.percent >= deal.percent) ? deal : general;
 
 /** T(p) in section 4: the duty-paid price divided by the landed price. */
 export function dutyFactor({ percent, perKg, rule }: Duty, landed: number, price: number): number {

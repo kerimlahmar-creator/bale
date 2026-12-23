@@ -1,10 +1,10 @@
 // Small worlds with known answers, from section 12 of docs/MODEL.md, and short ways to write a policy.
 import { buildBase } from "../src/model/base.ts";
-import type { Base, Change, Duty, Params } from "../src/model/types.ts";
+import type { Base, Change, Duty, Params, PresentDuty } from "../src/model/types.ts";
 
 export const percent = (share: number): Duty => ({ percent: share, perKg: 0, rule: "sum" });
 export const perKg = (dollars: number): Duty => ({ percent: 0, perKg: dollars, rule: "sum" });
-export const duty = (importers: string[], rate: Duty, exporters: string[] | "all" = "all"): Change => ({
+export const duty = (importers: string[], rate: Duty, exporters: string[] | "all" | "general" = "all"): Change => ({
   kind: "duty", importers, exporters, duty: rate,
 });
 export const ban = (importers: string[], exporters: string[] | "all" = "all"): Change => ({
@@ -24,7 +24,7 @@ type World = {
   value: number[][];
   /** Landed price per kilo in the same shape. 1 everywhere unless given. */
   price?: number[][];
-  duties?: Record<string, Duty>;
+  duties?: Record<string, PresentDuty>;
 };
 
 /** One year of trade, with no European Union in it. */

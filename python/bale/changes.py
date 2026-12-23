@@ -1,6 +1,7 @@
 """The four kinds of change a scenario can make, in the shapes the website and the cross-check file use.
 
-Countries are ISO three-letter codes. The other side of a duty or ban is a list of them, or "all".
+Countries are ISO three-letter codes. The other side of a duty or ban is a list of them, or "all". A duty can also
+name "general": everyone pays it, but a supplier with a trade deal keeps its own lower rate.
 """
 
 

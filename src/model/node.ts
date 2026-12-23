@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { decodeFlows, type Country, type Flows } from "../data/format.ts";
 import { buildBase, LAB_YEARS } from "./base.ts";
-import type { Base, Duty } from "./types.ts";
+import type { Base, PresentDuty } from "./types.ts";
 
 const DATA = new URL("../../public/data/", import.meta.url);
 
@@ -13,6 +13,6 @@ export function readFlows(year: number): Flows {
   return decodeFlows(Uint8Array.from(readFileSync(new URL(`flows/${year}.bin`, DATA))).buffer);
 }
 
-export function loadBase(years = LAB_YEARS, duties: Record<string, Duty> = {}): Base {
+export function loadBase(years = LAB_YEARS, duties: Record<string, PresentDuty> = {}): Base {
   return buildBase(years.map(readFlows), countries.map((c) => c.id), duties);
 }

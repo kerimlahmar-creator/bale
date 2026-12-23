@@ -9,9 +9,13 @@ export type Duty = {
   rule: "sum" | "max";
 };
 
+/** What a country charges today, and the lower rate, as a share, of each supplier with a trade deal. */
+export type PresentDuty = Duty & { deals?: Record<string, number> };
+
 /** One thing a scenario changes. Countries are ids from countries.json. */
 export type Change =
-  | { kind: "duty"; importers: string[]; exporters: string[] | "all"; duty: Duty }
+  /** "general" changes the general duty, so a supplier with a trade deal keeps its own lower rate. */
+  | { kind: "duty"; importers: string[]; exporters: string[] | "all" | "general"; duty: Duty }
   | { kind: "ban"; importers: string[]; exporters: string[] | "all" }
   | { kind: "exportBan"; exporters: string[]; importers: string[] | "all" }
   /** Section 6: `factor` 1.2 means the country gives away 20% more used clothes. */
@@ -44,6 +48,8 @@ export type Base = {
   price: Float64Array;
   /** Each country's duty today, by index into `ids`. */
   duties: Duty[];
+  /** By route: what a supplier with a trade deal pays instead. */
+  deals: (Duty | undefined)[];
   /** False where the duty is not known and was set to zero. */
   dutyKnown: boolean[];
   /** True on routes between two EU members, where no duty or ban applies. */
@@ -134,7 +140,13 @@ export type Ranges = {
 };
 
 /** Messages between the site and the worker. `id` lets the site ignore answers to old questions. */
-export type WorkerRequest = { id: number; scenario: Scenario; draws: number };
+export type WorkerRequest = {
+  id: number;
+  scenario: Scenario;
+  draws: number;
+  /** The reader's own guess at how fast buyers walk away. The range then covers only the other numbers. */
+  epsilon?: number;
+};
 export type WorkerReply =
   | { id: number; kind: "outcome"; outcome: Outcome }
   | { id: number; kind: "progress"; done: number; of: number }

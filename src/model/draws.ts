@@ -54,14 +54,15 @@ function triangular({ middle, low, high }: Spread, random: number): number {
     : middle + right - Math.sqrt((1 - random) * width * right);
 }
 
-export function drawParams(random: () => number): Params {
+/** With `epsilon` given, every draw uses it and only the other five numbers vary. */
+export function drawParams(random: () => number, epsilonGiven?: number): Params {
   const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
   const lognormal = ({ middle, low, high }: Spread) => middle * Math.exp((normal() * Math.log(high / low)) / 3.29);
   let sigma: number;
   let epsilon: number;
   do {
     sigma = lognormal(NUMBERS.sigma);
-    epsilon = lognormal(NUMBERS.epsilon);
+    epsilon = epsilonGiven ?? lognormal(NUMBERS.epsilon);
   } while (sigma < 1.05 || epsilon > sigma);
   return {
     sigma,
@@ -89,12 +90,17 @@ export function rangeOf(results: number[]): Range {
  * done, so that a worker can report progress or give up. The seed is fixed: a scenario always shows the same
  * range, and two scenarios differ because of the policy, not because of the luck of the draw.
  */
-export function* drawing(base: Base, policy: Policy, draws: number, seed = 1): Generator<number, Ranges> {
+export function* drawing(
+  base: Base,
+  policy: Policy,
+  draws: number,
+  { seed = 1, epsilon }: { seed?: number; epsilon?: number } = {},
+): Generator<number, Ranges> {
   if (!(draws >= 1)) throw new Error("A range needs at least one random draw.");
   const random = generator(seed);
   const results: Countries[] = [];
   for (let n = 1; n <= draws; n++) {
-    const params = drawParams(random);
+    const params = drawParams(random, epsilon);
     results.push(byCountry(base, policy, solve(base, policy, params), params));
     yield n;
   }
@@ -127,7 +133,7 @@ export function* drawing(base: Base, policy: Policy, draws: number, seed = 1): G
 
 /** The same without pauses. */
 export function drawRanges(base: Base, policy: Policy, draws = 400, seed?: number): Ranges {
-  const work = drawing(base, policy, draws, seed);
+  const work = drawing(base, policy, draws, { seed });
   for (;;) {
     const step = work.next();
     if (step.done) return step.value;

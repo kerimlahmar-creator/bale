@@ -85,6 +85,10 @@ A duty has a percentage part `a`, a per-kilo part `s`, and a rule for combining 
 
 **Between members of the European Union there is never a duty**, because goods move freely inside it. A duty set by an EU member applies to imports from outside the EU. Membership is taken at the last base year. A country counts as a member for the whole of the year it joined, and the United Kingdom counts up to 2020. Other customs unions are treated as separate countries.
 
+**Trade deals.** A supplier with a trade deal may pay less than the general duty. The policy lab starts such a route from the supplier's own rate, a plain percentage. When a scenario changes a country's general duty, a supplier with a deal keeps its rate, unless the new duty is a plain percentage below it, which it then pays. A scenario can also name suppliers, or say every country, and then the new duty replaces the deal.
+
+**What counts as today's duty in the lab** is the duty of the lab's base years, 2021 to 2023, because the trade in the base happened under it. General rates and deals come from the World Bank's WITS / UNCTAD TRAINS records, and duties per kilo, which those records cannot value, from the laws and lists named in `data/duties-by-hand.csv`. The whole table is `public/data/duties.json`. The tests in section 10 do not use it: their duties are in the list of events.
+
 **When a country's present duty is not known** it is set to zero and the site says so.
 
 **When changes overlap.** On each route the importer's latest duty or ban counts, and replaces its earlier one. An exporter's own ban holds whatever the importer does. If a country's supply is changed twice, the later change counts.
@@ -287,6 +291,7 @@ This is a check on the guess in section 9, not a replacement. Countries do not c
 | `epsilon` is poorly known | The size of every answer is uncertain by about a factor of two. The range shows it |
 | Hubs | The UAE, Pakistan, Poland and others buy, sort and resell. Trade data say where a shipment left, not who wore the clothes. The model does not pass a tax on a hub back to the countries that supplied it |
 | Smuggling | A high duty rewards hiding bales or sending them through a neighbor. The model predicts trade, and customs records only what is declared |
+| Trade deals | WITS records the rate a supplier may claim, and in some years it leaves the deals out. Used clothes were mostly made somewhere else, so some bales may not qualify for a deal |
 | No new routes | A route with no base trade stays at zero. In 2017 to 2019, routes new since 2013 to 2015 carried 0.7% of the value |
 | Clothes and shoes together | Trade codes do not separate them. Where they have different duties, the clothing rate is used |
 | A duty per kilo that is already very heavy | Where it has lifted used clothes past the price of new ones, the choke price is a guess (section 7) |
