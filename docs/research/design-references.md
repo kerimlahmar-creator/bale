@@ -406,14 +406,15 @@ On a phone each row stacks: name, policy and year, chart, verdict. Keep the axis
 | Tests that could not be scored | Listed, with the reason | `MODEL.md`, section 10.1 |
 | Rules first | "The tests and the numbers were fixed before the model was run", with a link to the commit | |
 
-**Verdicts come from one function, not from a writer.** In this order:
-
-1. The change is inside the normal band: "Can't tell. The change was no bigger than normal."
-2. It is inside the model's range: "In range."
-3. It went the other way: "Wrong way."
-4. The model said less than what happened: "Too weak." Otherwise: "Too strong."
+**Verdicts come from one function, not from a writer:** `verdict()` in `src/data/scorecard.ts`, by the rule in `MODEL.md` section 10.4, point 7. "Can't tell. The change was no bigger than normal." comes first, so expect it often.
 
 Do not write that 9 in 10 should land in the range. The range leaves out everything else that moves trade, so expect fewer.
+
+**Beside every score, what a perfect model would get** (`MODEL.md` section 10.4, point 6). Draw it the same way each time: the score as a solid dot on a line that shows where 90% of perfect models would land. Under it: "Trade moves for many reasons, so even a model that was exactly right would score close to 0. A score inside the line can't be told apart from a perfect one." Say in the heading's second line that these tests are weak, and that this was known before they were run.
+
+**The heading must not brag.** With this many "Can't tell" rows, lead with what the tests can show: "N of N changes were too small to judge. Of the other N, the model was in range for N."
+
+**Two groups, and why.** Over the changes from laws and news: "The person who sorted these had already seen how imports moved." Over the changes on record: "A program picked these from tariffs alone, so they count for more."
 
 **Opening a row** shows the sources for the policy, the bales before and after, and a chart headed "Was it the tariff?": similar countries as thin grey lines, this one in bold, and a dashed upright line where the policy starts. That is the format of Abadie's Figure 4, which economists will recognize.
 
@@ -433,16 +434,19 @@ Desktop                                        Phone
   400 px, scrolls     stays in view               scrolls underneath
 ```
 
-One sentence per step, on top of one picture that changes. Folds that are not being talked about fade.
+One sentence per step, on top of one picture that changes. All tonnes here are Rwanda's own reports (`public/data/rwanda.json`), because BACI misses most of what Rwanda sends on. The picture is two bales, "Came in" and "Went out again", over a strip of the years 2010 to 2022.
 
-1. In 2015 Rwanda bought 35,910 tonnes of used clothing, more than in any year before.
-2. In 2016 it raised the tariff. In 2017 it bought 17,579 tonnes, about half. *(Take the law and rates from `policy-events.md`.)*
-3. Clothes shipped from China did not fall: 7,958 to 8,604 tonnes. East Asia as a whole held at 9,601 and 9,595.
-4. Clothes from the United States and Canada nearly stopped: 7,124 tonnes to 869.
-5. Next door, Burundi's imports more than doubled: 6,276 to 14,747. *(Say that records can't show whether these are the same clothes.)*
-6. It did not last. By 2022 Rwanda was buying 33,689 tonnes.
-7. Was it the tariff? *(Similar countries in grey.)*
-8. What the model says, then a button that opens the lab with this case filled in.
+1. In 2015 Rwanda brought in 37,384 tonnes of used clothes, about 3 kilos for every person.
+2. On July 1, 2016 it raised the duty from $0.20 to $2.50 a kilo. A kilo of bales cost about 90 cents. *(The old rule was 35% or $0.20, whichever was higher. Shoes went to $5.00.)*
+3. In 2017 it brought in 18,024 tonnes, half as much.
+4. But 17,400 tonnes went out again, eleven times as much as in 2015, and nearly nine tenths of that to DR Congo. *(The second bale grows to almost the size of the first.)* Goods passing through don't pay the duty.
+5. So almost nothing stayed. Rwanda's customs counted 28,900 tonnes of used clothes cleared in 2015 and 700 in 2017.
+6. The same tariff cut imports by 27%, or cut what stayed by 99%. It depends on what you count. *(2017 to 2019 against 2013 to 2015. Both rows on one doubling axis, as on the scorecard.)*
+7. In July 2018 the US ended duty-free entry for clothes made in Rwanda, about $1.5 million a year. Rwanda kept its duty, and it still has it.
+8. Was it the tariff? *(Similar countries in grey, from Rwanda's rows in `scorecard.json`.)*
+9. What the model says, with its range, from the same rows. Then a button that opens the lab on "Kenya does what Rwanda did".
+
+Under the story, "What nobody knows", as a short list: how much was smuggled, how much already went to DR Congo unrecorded before 2016, why what stayed was back at 14,000 tonnes in 2022, and what it did for Rwanda's own clothing makers. Say that Rwanda's figures for 2023 and 2024 disagree with its partners' and are left out.
 
 - The page scrolls normally. Nothing takes over the wheel or the finger.
 - Draw the bale rather than show a photo. The Flickr photos above are licensed for non-commercial use, and the two from the IMF cannot be altered.
