@@ -1,6 +1,9 @@
 // Reads CEPII's BACI zip as a stream and keeps only what this project needs.
 // The zip is 2.4 GB and unpacks to far more, so nothing is written to disk unpacked.
 //
+//   https://www.cepii.fr/DATA_DOWNLOAD/baci/data/BACI_HS92_V202601.zip
+//   SHA-256 43259580059fa83e17fcdb6866e7b7f39aaf0dd50277cfe494a1ed05a4844faf
+//
 //   node scripts/extract-baci.mjs data-raw/baci/BACI_HS92_V202601.zip
 //
 // Several years are read at once, one process each. Writes to data/:
