@@ -617,8 +617,6 @@ One 640 px column. At the top: when the data and model last changed, what change
 - FiveThirtyEight's page on its own accuracy now goes to ABC News.
 - metrocosm.com, once known for trade maps, now leads to spam. Do not link to it.
 
-## Questions for the owner
+## Still open
 
-1. Is opening on Rwanda right, or should the first view be the whole world?
-2. Is "Bale" the final name?
-3. Rwanda's records collapse in 2023 and 2024, from 58 suppliers to about 20. Is that real, or late reporting? No sentence on the site should use those years until someone checks.
+Rwanda's records collapse in 2023 and 2024, from 58 suppliers to about 20. Is that real, or late reporting? No sentence on the site should use those years until someone checks.

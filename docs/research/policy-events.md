@@ -191,11 +191,11 @@ My arithmetic, on the same basis as Rwanda's.
 
 **Kenya's 2016 rise did almost nothing at average prices.** 35% of a Kenyan bale was already worth more than 40 cents a kilo. It only touched the cheapest bales.
 
-**Tanzania's customs did not go by the invoice price.** In 2005 it valued used clothes at a flat $0.55/kg (US embassy cables of [February][cable05] and [June 2005][cable]). On that value the duty went from about 14 cents a kilo to 75, then to 30. The step from the old rate to July's then raises the duty-paid price by 19%, not 16% (my arithmetic).
+**Tanzania's customs did not go by the invoice price.** In 2005 it valued used clothes at a flat $0.55/kg (US embassy cables of February, 05DARESSALAAM315, and [June 2005][cable]). On that value the duty went from about 14 cents a kilo to 75, then to 30. The step from the old rate to July's then raises the duty-paid price by 19%, not 16% (my arithmetic).
 
 ### Which to score
 
-- **Tanzania 2005 and Uganda 2005: caution.** Two countries, two starting points, one new rate. The 50% rate lasted six months, so score one step: old rate to 45% or $0.30/kg. A whole customs union started the same day. About 250 containers were stuck at port when it began ([US embassy cable, February 15, 2005][cable05]). Whether special rates existed in 2004 to 2007 could not be looked up, because the WITS service did not answer. It hardly matters: the two groups these countries belonged to, COMESA and the East African Community, sold Uganda 2.3% of its 2002 to 2004 tonnes and Tanzania 0.7% (project data).
+- **Tanzania 2005 and Uganda 2005: caution.** Two countries, two starting points, one new rate. The 50% rate lasted six months, so score one step: old rate to 45% or $0.30/kg. A whole customs union started the same day. About 250 containers were stuck at port when it began (US embassy cable 05DARESSALAAM315, February 15, 2005). Whether special rates existed in 2004 to 2007 could not be looked up, because the WITS service did not answer. It hardly matters: the two groups these countries belonged to, COMESA and the East African Community, sold Uganda 2.3% of its 2002 to 2004 tonnes and Tanzania 0.7% (project data).
 - **Kenya 2005: show only.** Too small once the July cut came.
 - **Tanzania 2016: caution, 2017 only.** Tanzania's imports of all goods were 28% lower in 2017 than in 2013–15, so a fall in used clothes may have nothing to do with the duty. Tanzania's own figures and its partners' also differ widely ([Calabrese and others 2017][mpra], Table 1, p. 7).
 - **Burundi 2016: show only.** A political crisis began in 2015 ([WTO 2019, Burundi][wto19bi], p. 7) and GDP fell that year. Imports rose while the duty rose, from 6.3 kt in 2015 to 14.7 in 2017. Bales meant for Rwanda may explain it. Not confirmed.
@@ -407,7 +407,7 @@ Two countries charge more than the duty on record:
 7. When Sri Lanka's 30% cess began.
 8. Dates for Lebanon, Mozambique and Pakistan.
 
-Two sources are leaked US embassy cables. No rate or year rests on them alone, only the month of the July 2005 cut, the containers stuck at port and Tanzania's flat customs value. Leave the links out if you would rather not cite them.
+Two sources are US embassy cables that were leaked. No rate or year rests on them alone, only the month of the July 2005 cut, the containers stuck at port and Tanzania's flat customs value.
 
 Eight links refuse automated requests, so I read them through a page reader: the 2016 gazette, the three EastAfrican articles, the two New Times articles, Dawn and Africanews.
 
@@ -513,7 +513,6 @@ The reasons can go straight into `why` in `known.json`.
 [ustr18]: https://ustr.gov/about-us/policy-offices/press-office/press-releases/2018/july/president-donald-j-trump-upholds-agoa
 [eala]: https://www.eala.org/uploads/9March2005.pdf
 [cable]: https://m.scoop.co.nz/stories/WL0506/S00377/cablegate-eac-customs-union-update-on-tariffs.htm
-[cable05]: https://wikileaks.jcvignoli.com/cable_05DARESSALAAM315
 [ke09]: https://lists.kictanet.or.ke/pipermail/kictanet/attachments/20090620/cb23c010/attachment.pdf
 [mpra]: https://mpra.ub.uni-muenchen.de/82175/1/MPRA_paper_82175.pdf
 [ug08]: https://bills.parliament.ug/attachments/Laws%20of%20Uganda%20%28Acts%29%20-%20THE%20FINANCE%20ACT,2008.pdf

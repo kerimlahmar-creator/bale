@@ -10,3 +10,5 @@ __pycache__/
 .env*
 # Notes for the author, not for the public
 private/
+/PLAN.md
+/CLAUDE.md

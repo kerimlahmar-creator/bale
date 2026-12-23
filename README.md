@@ -6,7 +6,7 @@ A 3D globe and trade model of the world's used clothes. See who has shipped them
 
 [![The globe runs from 1995 to 2023 and turns to Rwanda. Its imports fall in the month its new tariff begins. In the policy lab, Kenya gets the same tariff and buys 61% less.](docs/pictures/bale.gif)](docs/video/bale.mp4)
 
-[Watch the whole film](docs/video/bale.mp4) (44 seconds, no sound)
+[Watch me explain it](https://kerimlahmar-creator.github.io/bale/#film) in 41 seconds. The moving picture is from [a silent film](docs/video/bale.mp4).
 
 ## What happened in Rwanda
 
