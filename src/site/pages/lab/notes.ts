@@ -1,10 +1,13 @@
 // What the page says beside an answer, and only when it applies. Every note is one or two whole sentences.
 import type { RwandaRecords } from "../../../data/format.ts";
+import { verdict, type Row } from "../../../data/scorecard.ts";
 import { LAB_YEARS } from "../../../model/base.ts";
 import { dutyOnRecord } from "../../../model/notes.ts";
 import type { Change, Outcome } from "../../../model/types.ts";
+import { against } from "../../changes.ts";
 import { amount, share } from "../../numbers.ts";
 import { alsoResells, nameInSentence, sentOn, startSentence } from "../../places.ts";
+import { isScored } from "../scorecard/words.ts";
 import { closedTo, type Subject } from "./answer.ts";
 import { haveDeals, today, type Duties } from "./form.ts";
 import { EU, inARow, type Naming } from "./groups.ts";
@@ -99,6 +102,32 @@ export function heavierNote({ side, ids, tonnes }: Subject, { worldTonnes }: Pic
   if (!(lost > 0 && worldTonnes.after - worldTonnes.before > lost / 100)) return undefined;
   const who = ids.length === 1 ? `${nameOf(naming, ids[0]!)} loses` : "these countries lose";
   return `Other countries ${side === "buys" ? "gain" : "ship"} more tonnes than ${who}. The model balances dollars, not tonnes, and their bales cost less a kilo.`;
+}
+
+/** What the scorecard says about every answer here. By rule, from the scores, so that it changes with them. */
+export function trackRecord(rows: Row[]): string {
+  const words = rows.filter(isScored).map(verdict);
+  const all = words.length;
+  const judged = words.filter((w) => w !== "Can't tell");
+  const right = judged.filter((w) => w === "In range").length;
+  const start = `The model has not been shown to work. It was tested on ${all} real tariff changes`;
+  if (!judged.length) return `${start}, and all of them were too small to judge.`;
+  const [unclear, rest] = [all - judged.length, judged.length === 1 ? "one" : judged.length];
+  const which = unclear ? `the other ${rest}` : "them";
+  const how = right === judged.length ? `was in range for ${which}` : right ? `was in range for ${right} of ${which}` : `was wrong about ${which}`;
+  return unclear ? `${start}. ${unclear} ${unclear === 1 ? "was" : "were"} too small to judge, and it ${how}.` : `${start}, and it ${how}.`;
+}
+
+/** Somebody else's tariff is what Rwanda's has been since 2016. Then what happened there stands beside the answer. */
+export function asInRwanda(changes: Change[], rows: Row[]): string | undefined {
+  const same = changes.some((c) => c.kind === "duty" && c.duty.perKg === 2.5 && !c.duty.percent && c.exporters !== "all" && !Array.isArray(c.exporters) && !c.importers.includes("RWA"));
+  const [came, stayed] = ["eac-2016-rwanda", "eac-2016-rwanda-kept"].map((id) => rows.find((r) => r.id === id));
+  const on = sentOn("RWA");
+  if (!same || !came || !stayed || !on) return undefined;
+  return (
+    `Rwanda has charged this since 2016. For Rwanda the model says ${against(came.model).much}. Next to similar countries, ${against(came.happened).much} came in there ` +
+    `and ${against(stayed.happened).much} stayed, because most of what came in went on to ${on.to}. The model can’t say whether traders would do the same here.`
+  );
 }
 
 export type Warning = { bold: string; text: string; /** Rwanda is so little of a large group that a black box would say too much. */ aside: boolean };

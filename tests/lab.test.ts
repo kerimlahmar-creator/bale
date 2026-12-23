@@ -1,6 +1,7 @@
 // The policy lab: its ready-made cases, its form and link, and what it says beside a result.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import type { Row, Scorecard } from "../src/data/scorecard.ts";
 import { countries, labDuties, loadBase } from "../src/model/node.ts";
 import { drawRanges, MIDDLE, NUMBERS } from "../src/model/draws.ts";
 import { exceptions, dutyOnRecord } from "../src/model/notes.ts";
@@ -15,7 +16,7 @@ import { fileFor, toLines } from "../src/site/pages/lab/csv.ts";
 import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, partsOf, reset, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
 import { groupOf, groupsOf, said, titled } from "../src/site/pages/lab/groups.ts";
 import { readLink, start, writeLink } from "../src/site/pages/lab/link.ts";
-import { banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, rwandaNote, todayNotes, unionNote } from "../src/site/pages/lab/notes.ts";
+import { asInRwanda, banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, rwandaNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
 import { cutOffLine, headline, inShort, lostInWords, rangeInWords, ruleInWords } from "../src/site/pages/lab/say.ts";
 import { moneyRow, movedWords, shifted, spreadInTable } from "../src/site/pages/lab/tables.ts";
 
@@ -492,6 +493,29 @@ describe("notes appear only when they apply", () => {
     expect(note("BDI-KEN-RWA-TZA-UGA.ban")).toMatchObject({ bold: "Don’t trust Rwanda’s part of this answer.", aside: false });
     expect(note(`${naming.groups.find((g) => g.name === "Sub-Saharan Africa")!.ids.join("-")}.ban`)).toMatchObject({ aside: true });
     expect(note("RWA.exportBan")!.text).toContain("miss most of what Rwanda sends on");
+  });
+});
+
+describe("how far to trust an answer", () => {
+  const row = (happened: number, more: Partial<Row> = {}) => ({ model: -0.2, low: -0.3, high: -0.1, normal: 0.5, clear: Math.abs(happened) > 0.5, inRange: false, ban: false, seen: false, happened, ...more }) as Row;
+  const [unclear, wrong, right] = [row(0.1), row(1), row(-0.25, { clear: true, inRange: true })];
+  it("counts what the tests could tell, and never calls the model proven", () => {
+    const said = (...rows: Row[]) => trackRecord(rows).replace("The model has not been shown to work. It was tested on ", "");
+    expect(said(unclear, unclear, wrong, wrong)).toBe("4 real tariff changes. 2 were too small to judge, and it was wrong about the other 2.");
+    expect(said(unclear, wrong)).toBe("2 real tariff changes. 1 was too small to judge, and it was wrong about the other one.");
+    expect(said(unclear, right, wrong)).toBe("3 real tariff changes. 1 was too small to judge, and it was in range for 1 of the other 2.");
+    expect(said(unclear, right)).toBe("2 real tariff changes. 1 was too small to judge, and it was in range for the other one.");
+    expect(said(unclear, unclear)).toBe("2 real tariff changes, and all of them were too small to judge.");
+    expect(said(wrong, wrong, row(9, { ban: true }), row(9, { seen: true }))).toBe("2 real tariff changes, and it was wrong about them.");
+  });
+  it("says what happened in Rwanda beside a tariff like Rwanda's, and beside no other", () => {
+    const { rows } = JSON.parse(readFileSync("public/data/scorecard.json", "utf8")) as Scorecard;
+    const note = (code: string) => asInRwanda(decode(code, ids).changes, rows);
+    expect(note(CASES[0]!.code)).toBe(
+      "Rwanda has charged this since 2016. For Rwanda the model says 63% less. Next to similar countries, 40% less came in there and 99% less stayed, because most of what came in went on to DR Congo. The model can’t say whether traders would do the same here.",
+    );
+    expect(note(CASES[1]!.code)).toBe(note(CASES[0]!.code));
+    for (const code of ["KEN.ban", "KEN.duty.0p-1kg.sum.general", "RWA.duty.0p-2.5kg.sum.general"]) expect(note(code), code).toBeUndefined();
   });
 });
 

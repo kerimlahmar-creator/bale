@@ -18,6 +18,7 @@ import { writeLink } from "./lab/link.ts";
 import { Money } from "./lab/Money.tsx";
 import "./lab/page.css";
 import { inShort, type Told } from "./lab/say.ts";
+import { Trust } from "./lab/Trust.tsx";
 
 const TROUBLE = {
   damaged: "This link is damaged, so the lab opened on its first case.",
@@ -96,6 +97,7 @@ function Lab({ countries, duties }: Things) {
           {shown && told ? (
             <>
               <Answer answer={shown.answer} subject={shown.subject} told={told} naming={naming} rwanda={rwanda} />
+              {!told.unchanged && !told.still && <Trust changes={shown.answer.ask.changes} />}
               {later && !told.unchanged && !told.still && (
                 <>
                   <Elsewhere changes={later.answer.ask.changes} outcome={later.answer.outcome} subject={later.subject} naming={naming} />
