@@ -1,5 +1,6 @@
 // What the site knows about places beyond the data files: colors, short names, and years to be careful with.
 import type { Country } from "../data/format.ts";
+import type { Side } from "./link.ts";
 
 /** The id used in links and menus for the whole world. */
 export const WORLD = "world";
@@ -65,12 +66,31 @@ export function nameInSentence(country: Country): string {
 export const startSentence = (text: string): string => text[0]!.toUpperCase() + text.slice(1);
 
 /**
- * Years whose records look incomplete. No sentence may rest on them.
- * Rwanda: 58 suppliers in 2022, then about 20 in 2023 and in 2024, and tonnes down by three quarters.
- * Nobody has explained it yet (docs/research/design-references.md, part 4).
+ * Years whose records look incomplete, for one side of a place's trade or for both. No sentence may rest on them.
+ * Rwanda: 58 suppliers in 2022, then about 20 in 2023 and in 2024, and tonnes down by three quarters. Nobody has
+ * explained it yet (docs/research/design-references.md, part 4).
+ * US to Pakistan: 335,000 tonnes in 2023 and 52,000 in 2024, when Pakistan's own reports show many times more
+ * (docs/research/trade-facts.md, section 4).
  */
-const DOUBTFUL: Record<string, number[]> = { RWA: [2023, 2024] };
-export const doubtfulYears = (place: string): number[] => DOUBTFUL[place] ?? [];
+const MISSING = "Most of what the United States shipped to Pakistan is missing from the records for 2024.";
+const DOUBTFUL: Record<string, { years: number[]; side?: Side; note: string }> = {
+  RWA: { years: [2023, 2024], note: "Rwanda’s records for 2023 and 2024 look incomplete." },
+  USA: { years: [2024], side: "ships", note: MISSING },
+  PAK: { years: [2024], side: "buys", note: MISSING },
+};
+const doubt = (place: string, side?: Side) => {
+  const found = DOUBTFUL[place];
+  return found && (!side || !found.side || found.side === side) ? found : undefined;
+};
+export const doubtfulYears = (place: string, side?: Side): number[] => doubt(place, side)?.years ?? [];
+export const doubtfulNote = (place: string, side?: Side): string | undefined => doubt(place, side)?.note;
+
+/**
+ * Places that send on most of what they buy. Rwanda's own reports (public/data/rwanda.json) have more than half of
+ * its imports going out again in every year since 2017, nearly all of it to DR Congo.
+ */
+const SENT_ON: Record<string, { since: number; to: string }> = { RWA: { since: 2017, to: "DR Congo" } };
+export const sentOn = (place: string) => SENT_ON[place];
 
 /** "2024, not final". A year is never shown without its warning. */
 export function yearLabel(year: number, place = ""): string {

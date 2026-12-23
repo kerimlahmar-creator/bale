@@ -1,5 +1,5 @@
 // The first page: one country's trade in used clothes, or the whole world's. docs/research/design-references.md, part 1.6.
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Bales, type Bale } from "../bale/Bales.tsx";
 import { largerSide } from "../data.ts";
 import { placeFacts, worldFacts, type PlaceFacts } from "../facts.ts";
@@ -8,13 +8,13 @@ import { goTo, HOME, writeLink, type Side } from "../link.ts";
 import { amount, percent, type Unit } from "../numbers.ts";
 import { Either } from "../parts/Either.tsx";
 import { useTrade, useView } from "../parts/hooks.ts";
-import { useNarrow, useSize } from "../parts/measure.ts";
+import { useNarrow } from "../parts/measure.ts";
 import { PlacePicker } from "../parts/PlacePicker.tsx";
 import { Download, Failed, PlaceName, Said, Waiting } from "../parts/small.tsx";
 import { Table } from "../parts/Table.tsx";
 import { YearPicker } from "../parts/YearPicker.tsx";
 import { YearStrip } from "../parts/YearStrip.tsx";
-import { countedIn, doubtfulYears, nameInSentence, plainName, regionOf, REGIONS, startSentence, WORLD, yearLabel } from "../places.ts";
+import { countedIn, doubtfulNote, nameInSentence, plainName, regionOf, REGIONS, startSentence, WORLD, yearLabel } from "../places.ts";
 import { NAMED } from "../rows.ts";
 import "./globe/page.css";
 import { placeOnGlobe, worldOnGlobe } from "./globe/onGlobe.ts";
@@ -35,8 +35,6 @@ export default function GlobePage() {
   const [view, change] = useView();
   const { trade, waiting, failed, retry } = useTrade(view.years);
   const phone = useNarrow();
-  const column = useRef<HTMLDivElement>(null);
-  const { width } = useSize(column);
   const [marked, setMarked] = useState<string>();
   const [tapped, setTapped] = useState<{ id: string; open: boolean }>();
 
@@ -55,7 +53,7 @@ export default function GlobePage() {
 
   const title = country ? plainName(country) : "The world";
   useEffect(() => {
-    if (atlas) document.title = place === HOME ? "Bale: the world's used-clothing trade" : `Bale: ${title}`;
+    if (atlas) document.title = place === HOME ? "Bale: the world’s used-clothing trade" : `Bale: ${title}`;
   }, [atlas, place, title]);
 
   const open = useCallback(
@@ -72,7 +70,7 @@ export default function GlobePage() {
   if (!trade || !facts || !onGlobe || !atlas) {
     return (
       <div className="frame">
-        <h1 className="unseen">The world's used-clothing trade</h1>
+        <h1 className="unseen">The world’s used-clothing trade</h1>
         {failed ? <Failed what="The trade data" onRetry={retry} /> : <Waiting>Loading the trade data.</Waiting>}
       </div>
     );
@@ -106,48 +104,52 @@ export default function GlobePage() {
     return `Bought ${amount(bought, "tonnes")}, shipped ${amount(shipped, "tonnes")}`;
   }
 
-  const doubtful = doubtfulYears(place);
+  const doubtful = doubtfulNote(place, at?.side);
   const before = countedIn(place);
   const rings = onGlobe.names.some((g) => g.ring);
+  const switches = (
+    <div className="controls">
+      {at && (
+        <Either
+          label={`What ${name} does`}
+          value={side}
+          choices={SIDES}
+          onPick={(next) => change({ side: next === largerSide(atlas, place, years) ? undefined : next })}
+        />
+      )}
+      <Either label="Measured in" value={unit} choices={UNITS} onPick={(next) => change({ unit: next })} />
+    </div>
+  );
   const download = <Download file={`used-clothing-${place}-${years.join("-")}.csv`} lines={() => (at ? placeCsv(at) : worldCsv(world!))} />;
   return (
     <div className="frame page">
       <div className="controls">
-        <div>
-          <PlacePicker label="Country" places={places} value={place} onPick={open} />
-          <YearPicker years={view.years} place={place} onPick={setYears} />
-        </div>
-        <div>
-          {at && (
-            <Either
-              label={`What ${name} does`}
-              value={side}
-              choices={SIDES}
-              onPick={(next) => change({ side: next === largerSide(atlas, place, years) ? undefined : next })}
-            />
-          )}
-          <Either label="Measured in" value={unit} choices={UNITS} onPick={(next) => change({ unit: next })} />
-        </div>
+        <PlacePicker label="Country" places={places} value={place} onPick={open} />
+        <YearPicker years={view.years} place={place} onPick={setYears} />
       </div>
 
-      <div ref={column} className="numbers" data-waiting={waiting || undefined}>
+      <div className="numbers" data-waiting={waiting || undefined}>
         {failed && <Failed what={`The data for ${view.years.join(" and ")}`} onRetry={retry} />}
-        <PlaceName width={width} sizes={phone ? [68, 52] : [104, 84, 64]}>
+        <PlaceName sizes={phone ? [68, 52] : [104, 84, 64]}>
           {title}
         </PlaceName>
         <p className="lead">{facts.sentence}</p>
         <Said>{facts.sentence}</Said>
         {totals.some((t) => t > 0) && <Bales bales={bales} unit={unit} label={facts.sentence} colors={colors} marked={marked} onMark={setMarked} />}
+        <p className="titled">
+          <b>Every year</b> in {unit === "tonnes" ? "tonnes" : "US dollars"}
+        </p>
         <YearStrip history={facts.history} years={view.years} unit={unit} label={startSentence(doing)} place={place} onPick={setYears} ready={!waiting} />
-        {(doubtful.length > 0 || before) && (
+        {(doubtful || before) && (
           <p className="note">
-            {doubtful.length > 0 && `${startSentence(name)}'s records for ${doubtful.join(" and ")} look incomplete.`}
+            {doubtful}
             {before && `Until ${before.until}, ${name} was counted in ${nameInSentence(atlas.byId.get(before.as)!)}.`}
           </p>
         )}
       </div>
 
       <div className="side" data-waiting={waiting || undefined}>
+        {!phone && switches}
         <Globe
           countries={atlas.byId}
           routes={onGlobe.routes}
@@ -161,11 +163,10 @@ export default function GlobePage() {
           about={about}
           onPick={(id, by) => (by === "mouse" ? open(id) : setTapped({ id, open: true }))}
         />
-        <p className="note">
-          {onGlobe.caption} {rings && "A ring marks a place that also resells: it buys and ships at least 1% of the world's tonnes, and buys at least a third of what it ships."}
-        </p>
+        <p className="note">{onGlobe.caption}</p>
         {country && (
-          <p>
+          <p className="links">
+            {place === HOME && <a href="./rwanda/">What Rwanda’s 2016 tariff did</a>}
             <a
               href={writeLink(goToWorld(view))}
               onClick={(e) => {
@@ -178,6 +179,7 @@ export default function GlobePage() {
             </a>
           </p>
         )}
+        {phone && switches /* Above the globe, they would push it off the first screen. */}
       </div>
 
       <div className="rest" data-waiting={waiting || undefined}>
@@ -214,6 +216,11 @@ export default function GlobePage() {
           <More key={`${place}${side}`} at={at}>
             {download}
           </More>
+        )}
+        {rings && (
+          <p className="note">
+            A ring on the globe marks a place that also resells. It buys and ships at least 1% of the world’s tonnes, and buys at least a third as much as it ships.
+          </p>
         )}
       </div>
 

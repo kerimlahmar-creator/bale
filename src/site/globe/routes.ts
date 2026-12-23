@@ -1,6 +1,6 @@
 // How a route is drawn: docs/research/design-references.md, part 1.7. Everything here is in pixels from the middle
 // of the globe, x to the right and y down. The flat globe and the live one both draw exactly these shapes.
-import { angle, type Turn, type Vec } from "./sphere.ts";
+import { angle, apply, type Turn, type Vec } from "./sphere.ts";
 
 /** Longer routes rise higher, up to 0.30 of the globe's radius. */
 export const lift = (radians: number): number => Math.min(0.3, 0.22 * radians);
@@ -33,13 +33,13 @@ export function arc(a: Vec, b: Vec): Float64Array {
 
 /** Corners of a line, x and y in turn. */
 export type Line = number[];
-/** The parts of a route that can be seen, from the seller to the buyer. */
-export type Path = { runs: Line[]; /** Its start is on this side of the globe. */ leaves: boolean; /** So is its end. */ arrives: boolean };
+/** The part of a route that can be seen, from the seller to the buyer. */
+export type Path = { line: Line; /** Its start is on this side of the globe. */ leaves: boolean; /** So is its end. */ arrives: boolean };
 export type Drawn = { lines: Line[]; width: number; head?: Line };
 
 export type How = {
   width: number;
-  /** How far short of the buyer the arrow stops, in px. */
+  /** How far short of the end of the line the arrow stops, in px. */
   short: number;
   dashed?: boolean;
   /** 0 to 1: how much of the route is drawn so far. */
@@ -85,34 +85,49 @@ export function dashes(line: Line, on: number, off: number): Line[] {
   return out;
 }
 
-/** What can be seen of a route from here. `points` comes from `arc`, and `radius` is the globe's, in px. */
-export function seen(points: Float64Array, m: Turn, radius: number): Path {
-  const runs: Line[] = [];
-  let run: Line = [];
-  let was: { x: number; y: number; r: number; front: boolean } | undefined;
-  let leaves = false;
-  for (let n = 0; n < points.length; n += 3) {
+/** How much of its lift a route keeps when one of its ends is at the edge of the globe or behind it. */
+const LOW = 0.2;
+
+/**
+ * What can be seen of a route from here. `points` comes from `arc`, `radius` is the globe's, in px, and `ball` is how
+ * large the whole globe would be if it comes nearer than that. A route to or from the far side stops where it passes
+ * the edge, like a road that leaves a map. Drawn all the way round, the smallest routes would swing out over the edge
+ * and be the largest things in the picture.
+ */
+export function seen(points: Float64Array, m: Turn, radius: number, ball = radius): Path {
+  const last = points.length - 3;
+  /** How far in from the edge an end is: 1 in the middle, 0 at the edge, and less if it can't be seen. */
+  const depth = (n: number) => {
+    const [x, y, z] = apply(m, [points[n]!, points[n + 1]!, points[n + 2]!]);
+    const rest = 1 - (x * x + y * y) * (ball / radius) ** 2;
+    return z < 0 || rest < 0 ? -1 : Math.sqrt(rest);
+  };
+  const [a, b] = last > 0 ? [depth(0), depth(last)] : [-1, -1];
+  const [leaves, arrives] = [a >= 0, b >= 0];
+  const line: Line = [];
+  if (!leaves && !arrives) return { line, leaves, arrives };
+
+  // Seen from the side, a full lift would reach far out past the edge. It flattens gradually as the globe turns.
+  const t = Math.max(0, Math.min(1, Math.min(a, b) / 0.9));
+  const rise = LOW + (1 - LOW) * t * t * (3 - 2 * t);
+  for (let k = 0; k <= last; k += 3) {
+    const n = leaves ? k : last - k; // from an end that shows
     const [px, py, pz] = [points[n]!, points[n + 1]!, points[n + 2]!];
-    const x = m[0]! * px + m[1]! * py + m[2]! * pz;
-    const y = m[3]! * px + m[4]! * py + m[5]! * pz;
-    const z = m[6]! * px + m[7]! * py + m[8]! * pz;
+    const far = Math.hypot(px, py, pz);
+    const up = ((1 + rise * (far - 1)) / far) * ball;
+    const x = (m[0]! * px + m[1]! * py + m[2]! * pz) * up;
+    const y = -(m[3]! * px + m[4]! * py + m[5]! * pz) * up;
     const r = Math.hypot(x, y);
-    const now = { x: x * radius, y: -y * radius, r, front: z >= 0 || r >= 1 };
-    if (was && was.front !== now.front) {
-      // It passes the edge of the globe between these two points.
-      const t = Math.max(0, Math.min(1, (1 - was.r) / (now.r - was.r || 1)));
-      run.push(mix(was.x, now.x, t), mix(was.y, now.y, t));
-      if (was.front) {
-        runs.push(run);
-        run = [];
-      }
+    if (k && r > radius && !(leaves && arrives)) {
+      const [wx, wy] = line.slice(-2) as [number, number];
+      const was = Math.hypot(wx, wy);
+      const part = (radius - was) / (r - was);
+      line.push(mix(wx, x, part), mix(wy, y, part));
+      break;
     }
-    if (now.front) run.push(now.x, now.y);
-    if (!n) leaves = now.front;
-    was = now;
+    line.push(x, y);
   }
-  if (run.length > 2) runs.push(run);
-  return { runs, leaves, arrives: was?.front === true && run.length > 2 };
+  return { line: leaves ? line : back(line), leaves, arrives };
 }
 
 /**
@@ -183,31 +198,24 @@ function bend(line: Line, turn: number, near: number): Line {
 /** The same line from its other end. */
 export const back = (line: Line): Line => line.map((_, n) => line[line.length - 2 - n + 2 * (n % 2)]!);
 
-/** Turns a path into an arrow: cut short of the buyer, with a head. */
-export function finish({ runs, arrives }: Omit<Path, "leaves">, { width, short, dashed, part = 1 }: How): Drawn {
-  const lines = [...runs];
-  let head: Line | undefined;
-  let last = lines.at(-1);
-  if (last && arrives) {
-    // Neighbors are close together, so a short route gives up some of its gap and some of its arrowhead.
-    const all = lengthOf(last);
-    const tip = (all - Math.min(short, all * 0.3)) * part;
-    const size = Math.min(headOf(width), tip * 0.6);
-    const base = upTo(last, tip - size);
-    const [ex, ey] = upTo(last, tip).slice(-2) as [number, number];
-    const [bx, by] = base.slice(-2) as [number, number];
-    const far = Math.hypot(ex - bx, ey - by) || 1;
-    const [ux, uy] = [(ex - bx) / far, (ey - by) / far];
-    const half = (size * HEAD) / 2;
-    head = [ex, ey, bx - uy * half, by + ux * half, bx + uy * half, by - ux * half];
-    width = Math.min(width, half * 1.6);
-    // The line runs a little way into the arrowhead, so no gap shows between them.
-    last = [...base, bx + ux * size * 0.3, by + uy * size * 0.3];
-    lines[lines.length - 1] = last;
-  } else if (last && part < 1) {
-    lines[lines.length - 1] = upTo(last, lengthOf(last) * part);
-  }
-  return { lines: dashed ? lines.flatMap((l) => dashes(l, Math.max(6, 1.5 * width), Math.max(3.5, 0.7 * width))) : lines, width, head };
+/** Turns a line into an arrow: cut short of its end, with a head. */
+export function finish(line: Line, { width, short, dashed, part = 1 }: How): Drawn {
+  if (line.length < 4) return { lines: [], width };
+  // Neighbors are close together, so a short route gives up some of its gap and some of its arrowhead.
+  const all = lengthOf(line);
+  const tip = (all - Math.min(short, all * 0.3)) * part;
+  const size = Math.min(headOf(width), tip * 0.6);
+  const base = upTo(line, tip - size);
+  const [ex, ey] = upTo(line, tip).slice(-2) as [number, number];
+  const [bx, by] = base.slice(-2) as [number, number];
+  const far = Math.hypot(ex - bx, ey - by) || 1;
+  const [ux, uy] = [(ex - bx) / far, (ey - by) / far];
+  const half = (size * HEAD) / 2;
+  const head = [ex, ey, bx - uy * half, by + ux * half, bx + uy * half, by - ux * half];
+  width = Math.min(width, half * 1.6);
+  // The line runs a little way into the arrowhead, so no gap shows between them.
+  const shaft = [...base, bx + ux * size * 0.3, by + uy * size * 0.3];
+  return { lines: dashed ? dashes(shaft, Math.max(6, 1.5 * width), Math.max(3.5, 0.7 * width)) : [shaft], width, head };
 }
 
 /** The same arrowhead, 1 px bigger on every side: a triangle grows evenly from the middle of its inner circle. */

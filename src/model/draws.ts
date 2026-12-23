@@ -1,7 +1,7 @@
 // Section 9 of docs/MODEL.md: the model's numbers, how unsure we are of each, and the range that follows.
 import { byCountry, type Countries } from "./outcome.ts";
 import { solve, type Policy } from "./solve.ts";
-import type { Base, ExporterOutcome, ImporterOutcome, Params, Range, Ranges } from "./types.ts";
+import type { Actors, Base, ExporterOutcome, ImporterOutcome, Params, Range, Ranges } from "./types.ts";
 
 type Spread = { middle: number; low: number; high: number };
 
@@ -94,7 +94,7 @@ export function* drawing(
   base: Base,
   policy: Policy,
   draws: number,
-  { seed = 1, epsilon }: { seed?: number; epsilon?: number } = {},
+  { seed = 1, epsilon, actors }: { seed?: number; epsilon?: number; actors?: Actors } = {},
 ): Generator<number, Ranges> {
   if (!(draws >= 1)) throw new Error("A range needs at least one random draw.");
   const random = generator(seed);
@@ -128,12 +128,39 @@ export function* drawing(
       sellers: range((c) => c.sellers),
     };
   });
-  return { draws, importers, exporters, worldTonnes: rangeOf(results.map((r) => r.worldTonnes.after)) };
+  /** The countries of one side that the scenario is about, added up within each draw. */
+  const sums = <C extends { id: string }>(side: (r: Countries) => C[], ids: string[] = []) => {
+    const wanted = new Set(ids);
+    const theirs = results.map((r) => side(r).filter((c) => wanted.has(c.id)));
+    return (pick: (c: C) => number) => rangeOf(theirs.map((list) => list.reduce((sum, c) => sum + pick(c), 0)));
+  };
+  const buying = sums((r) => r.importers, actors?.buyers);
+  const selling = sums((r) => r.exporters, actors?.sellers);
+  return {
+    draws,
+    importers,
+    exporters,
+    worldTonnes: rangeOf(results.map((r) => r.worldTonnes.after)),
+    together: {
+      buyers: {
+        tonnes: buying((c) => c.tonnes.after),
+        value: buying((c) => c.value.after),
+        revenue: buying((c) => c.revenue.after),
+        buyers: buying((c) => c.buyers),
+        newClothes: buying((c) => c.newClothes),
+      },
+      sellers: {
+        tonnes: selling((c) => c.tonnes.after),
+        value: selling((c) => c.value.after),
+        sellers: selling((c) => c.sellers),
+      },
+    },
+  };
 }
 
 /** The same without pauses. */
-export function drawRanges(base: Base, policy: Policy, draws = 400, seed?: number): Ranges {
-  const work = drawing(base, policy, draws, { seed });
+export function drawRanges(base: Base, policy: Policy, draws = 400, seed?: number, actors?: Actors): Ranges {
+  const work = drawing(base, policy, draws, { seed, actors });
   for (;;) {
     const step = work.next();
     if (step.done) return step.value;

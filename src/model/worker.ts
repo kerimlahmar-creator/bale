@@ -4,8 +4,9 @@
 import { decodeFlows, type Country } from "../data/format.ts";
 import { buildBase, LAB_YEARS } from "./base.ts";
 import { drawing, MIDDLE } from "./draws.ts";
+import { exceptions } from "./notes.ts";
 import { outcomeOf } from "./outcome.ts";
-import { validate } from "./scenario.ts";
+import { actorsOf, validate } from "./scenario.ts";
 import { policyFor, solve } from "./solve.ts";
 import type { Base, PresentDuty, WorkerReply, WorkerRequest } from "./types.ts";
 
@@ -47,9 +48,10 @@ async function answer({ id, scenario, draws, epsilon }: WorkerRequest): Promise<
     validate(scenario, trade.ids);
     const policy = policyFor(trade, scenario);
     const params = { ...MIDDLE, epsilon: epsilon ?? MIDDLE.epsilon };
-    send({ id, kind: "outcome", outcome: outcomeOf(trade, policy, solve(trade, policy, params), params) });
+    const outcome = outcomeOf(trade, policy, solve(trade, policy, params), params);
+    send({ id, kind: "outcome", outcome, notes: exceptions(trade, scenario) });
 
-    const work = drawing(trade, policy, draws, { epsilon });
+    const work = drawing(trade, policy, draws, { epsilon, actors: actorsOf(scenario) });
     let since = performance.now();
     for (;;) {
       const step = work.next();

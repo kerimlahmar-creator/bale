@@ -3,7 +3,7 @@ import type { Country } from "../data/format.ts";
 import { history, largerSide, partners, routes, type Partner, type Trade, type WorldRoute } from "./data.ts";
 import type { Side } from "./link.ts";
 import type { Unit } from "./numbers.ts";
-import { countedIn, doubtfulYears, nameInSentence, regionOf, WORLD } from "./places.ts";
+import { countedIn, doubtfulYears, nameInSentence, regionOf, sentOn, WORLD } from "./places.ts";
 import { sumOf, toRegions, toRows, type Row } from "./rows.ts";
 import { sentence, worldSentence } from "./words.ts";
 
@@ -43,7 +43,8 @@ export function placeFacts(trade: Trade, id: string, unit: Unit, asked?: Side): 
       name: nameInSentence(country),
       side, unit, years, history: all,
       top: top && totals[last]! > 0 ? { name: nameInSentence(top.country), share: top.amounts[last]! / totals[last]! } : undefined,
-      doubtful: doubtfulYears(id),
+      doubtful: doubtfulYears(id, side),
+      sentOn: sentOn(id),
       countedIn: before && { until: before.until, name: nameInSentence(atlas.byId.get(before.as)!) },
     }),
   };

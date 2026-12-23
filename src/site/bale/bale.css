@@ -5,14 +5,6 @@
 .bale {
   position: relative;
 }
-.bale-head {
-  line-height: 24px;
-  font-variant-numeric: tabular-nums;
-}
-.bale-head b {
-  margin-right: 6px;
-  font-weight: 700;
-}
 .bale svg {
   display: block;
   overflow: visible;
@@ -41,35 +33,18 @@
   pointer-events: none;
 }
 
-.bale-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 18px;
-  padding: 8px 0 0;
-  font-size: 14px;
-  line-height: 22px;
-  list-style: none;
+.bales .key {
+  padding-top: 8px;
 }
-.bale-key li {
-  display: flex;
-  align-items: center;
-}
+/* As wide as a square of cloth, so that the words after both line up. */
 .wire {
-  flex: none;
-  width: 2.5px;
-  height: 14px;
-  margin: 0 8px 0 5px;
-  background: var(--ink);
+  width: 12px;
+  height: 16px;
+  margin-right: 8px;
+  background: linear-gradient(var(--ink), var(--ink)) center / 2.5px 100% no-repeat;
 }
 @media (max-width: 699px) {
   .bales-drawn {
     gap: 4px;
-  }
-  .bale-head {
-    line-height: 22px;
-  }
-  .bale-key {
-    column-gap: 12px;
-    font-stretch: 88%;
   }
 }

@@ -3,19 +3,21 @@
 import type { Country } from "../../data/format.ts";
 import type { Color } from "../places.ts";
 import type { Shape } from "./land.ts";
-import { placeNames, type Name, type Placed } from "./names.ts";
+import { MISTAKEN, placeNames, type Name, type Placed, type Spot } from "./names.ts";
 import { arc, back, finish, seen, spread, widthInWorld, widthOfShare, type Drawn, type Line } from "./routes.ts";
-import { apply, onBall, turnTo, type Middle, type Turn, type Vec } from "./sphere.ts";
+import { apply, onBall, turnTo, type Look, type Middle, type Turn, type Vec } from "./sphere.ts";
 
 /** One arrow, as plain data. `amount` is in tonnes or dollars. */
 export type Route = { id: string; from: string; to: string; amount: number; color: Color; dashed?: boolean };
 export type Widths = Record<string, number>;
-/** A name to write beside a place. `ring` marks a place that also resells. `bare` is its width without the note. */
-export type Label = { id: string; text: string; note?: string; width: number; bare: number; ring?: boolean };
+/** A name to write beside a place. `ring` marks a place that also resells. `small` is only written if it is behind the globe. */
+export type Label = { id: string; width: number; ring?: boolean; small?: boolean };
 
 export type Dot = { x: number; y: number; r: number; fill: Color | "cotton"; edge: "ink" | "cotton" | "seam" | "none" };
-export type Arrow = Drawn & { id: string; from: string; to: string; color: Color; faded: boolean };
-export type Picture = { turn: Turn; radius: number; arrows: Arrow[]; dots: Dot[]; names: Placed[] };
+/** `under` means that one end is behind the globe, so nothing of the arrow may show outside the globe's edge. */
+export type Arrow = Drawn & { id: string; from: string; to: string; color: Color; faded: boolean; dashed: boolean; under: boolean };
+/** `radius` is the globe's edge. `ball` is how large all of it would be: the same, or more if it comes nearer. */
+export type Picture = { turn: Turn; radius: number; ball: number; arrows: Arrow[]; dots: Dot[]; names: Placed[] };
 
 /** Everything that does not change while the globe turns, worked out once. */
 export type Ready = {
@@ -23,21 +25,42 @@ export type Ready = {
   /** Places too small to see, which get a dot. */
   specks: Vec[];
   labels: (Label & { at: Vec })[];
-  focus?: { at: Vec; /** Too small for its own shape to show. */ dot: boolean };
+  focus?: { id: string; at: Vec; /** Too small for its own shape to show. */ dot: boolean };
 };
 
-export type View = { middle: Middle; width: number; height: number; phone: boolean; part: number; marked?: string };
+export type View = { middle: Middle & Partial<Look>; width: number; height: number; phone: boolean; part: number; marked?: string };
 
-/** At most 0.39 of the box, or 0.34 on a phone, so that the highest arcs stay inside. */
-export const radiusOf = (width: number, height: number, phone: boolean): number => Math.min(width * (phone ? 0.34 : 0.39), height * 0.385);
+const NAME_HEIGHT = 18;
+/** Leaves room beside, above and below the globe for the names of places behind it. */
+export const radiusOf = (width: number, height: number): number => Math.max(0, Math.min(width * 0.39, height / 2 - NAME_HEIGHT - 10));
 
-const NAME_HEIGHT = 22;
-const NOTE_HEIGHT = 18;
+/** How far inside the globe's edge the head of an arrow to the far side ends, in px. */
+const EDGE = 3;
 
-/** How wide each route is. Without `total`, which is all of one country's trade, the largest route sets the scale. */
+/** How wide a route is. Without `total`, which is all of one country's trade, the largest route sets the scale. */
+const widthOf = (amount: number, largest: number, total: number | undefined, phone: boolean): number =>
+  total ? widthOfShare(amount / total, phone) : widthInWorld(amount, largest, phone);
+
 export function widthsOf(routes: Route[], total: number | undefined, phone: boolean): Widths {
   const largest = Math.max(...routes.map((r) => r.amount));
-  return Object.fromEntries(routes.map((r) => [r.id, total ? widthOfShare(r.amount / total, phone) : widthInWorld(r.amount, largest, phone)]));
+  return Object.fromEntries(routes.map((r) => [r.id, widthOf(r.amount, largest, total, phone)]));
+}
+
+/**
+ * Two round amounts and how wide their arrows are, because a square root makes small routes look bigger than they are.
+ * The second is about an eighth of the first, or more if an eighth is so thin that smaller amounts look the same.
+ */
+export function samplesOf(routes: Route[], total: number | undefined, phone: boolean): { amount: number; width: number }[] {
+  const largest = Math.max(0, ...routes.map((r) => r.amount));
+  if (largest < 2) return [];
+  const sample = (x: number) => {
+    const ten = 10 ** Math.floor(Math.log10(x));
+    const amount = [5, 2, 1].map((k) => k * ten).find((k) => k <= x)!;
+    return { amount, width: widthOf(amount, largest, total, phone) };
+  };
+  const first = sample(largest);
+  const second = [8, 4, 2].map((n) => sample(first.amount / n)).find((s) => s.width > widthOf(0, largest, total, phone));
+  return second ? [first, second] : [first];
 }
 
 type Things = {
@@ -47,16 +70,17 @@ type Things = {
   focus?: string;
   labels: Label[];
   shapes?: Shape[];
-  radius: number;
+  /** How large the whole globe is, in px. */
+  ball: number;
 };
 
-export function makeReady({ countries, routes, widths, focus, labels, shapes, radius }: Things): Ready {
+export function makeReady({ countries, routes, widths, focus, labels, shapes, ball }: Things): Ready {
   const at = (id: string) => {
     const c = countries.get(id);
     return c && onBall(c);
   };
-  const sizes = new Map(shapes?.map((s) => [s.id, s.size * radius]));
-  const sizeOf = (c: Country) => (shapes ? (sizes.get(c.shape ?? "") ?? 0) : 99);
+  const sizes = new Map(shapes?.map((s) => [s.id, s.size * ball]));
+  const sizeOf = (c: Country) => (!shapes ? 99 : c.shape ? (sizes.get(c.shape) ?? 0) : 0);
   const arcs = routes.flatMap((r) => {
     const [a, b, width] = [at(r.from), at(r.to), widths[r.id] ?? 0];
     if (!a || !b || r.amount <= 0 || width < 0.1) return [];
@@ -69,7 +93,7 @@ export function makeReady({ countries, routes, widths, focus, labels, shapes, ra
     arcs,
     specks: [...countries.values()].filter((c) => sizeOf(c) < 1.6).map(onBall),
     labels: labels.flatMap((l) => (at(l.id) ? [{ ...l, at: at(l.id)! }] : [])),
-    focus: here && { at: onBall(here), dot: sizeOf(here) < 6 },
+    focus: here && { id: here.id, at: onBall(here), dot: sizeOf(here) < 6 },
   };
 }
 
@@ -84,32 +108,38 @@ function wayFrom(line: Line): [number, number] {
 export function draw(ready: Ready, view: View, keep: Map<string, number>): Picture {
   const { width, height, phone, part, marked } = view;
   const turn = turnTo(view.middle);
-  const radius = radiusOf(width, height, phone);
+  const radius = radiusOf(width, height);
+  const ball = radius * (view.middle.near ?? 1);
   const see = (v: Vec): [x: number, y: number] | undefined => {
     const [x, y, z] = apply(turn, v);
-    return z > 0.02 ? [x * radius, -y * radius] : undefined;
+    return z > 0.02 && Math.hypot(x, y) * ball < radius ? [x * ball, -y * ball] : undefined;
   };
 
   const short = phone ? 9 : 15;
-  const paths = ready.arcs.map((a) => ({ ...a, ...seen(a.points, turn, radius) }));
+  const paths = ready.arcs.map((a) => ({ ...a, ...seen(a.points, turn, radius, ball) })).filter((p) => p.line.length > 2);
   for (const [, group] of Map.groupBy(paths.filter((p) => p.leaves), (p) => p.from)) {
-    const lines = spread(group.map((p) => ({ line: back(p.runs[0]!), width: p.width })), phone ? 5 : 15, false);
-    group.forEach((p, n) => (p.runs = [back(lines[n]!), ...p.runs.slice(1)]));
+    const lines = spread(group.map((p) => ({ line: back(p.line), width: p.width })), phone ? 5 : 15, false);
+    group.forEach((p, n) => (p.line = back(lines[n]!)));
   }
   for (const [, group] of Map.groupBy(paths.filter((p) => p.arrives), (p) => p.to)) {
-    const lines = spread(group.map((p) => ({ line: p.runs.at(-1)!, width: p.width })), short);
-    group.forEach((p, n) => (p.runs = [...p.runs.slice(0, -1), lines[n]!]));
+    const lines = spread(group.map((p) => ({ line: p.line, width: p.width })), short);
+    group.forEach((p, n) => (p.line = lines[n]!));
   }
-  const arrows = paths.map(
-    (p): Arrow => ({
-      ...finish(p, { width: p.width, short, dashed: p.dashed, part }),
+  const arrows = paths.map((p): Arrow => {
+    // One that comes from behind the globe starts a little outside it. Cut off at the edge, it seems to slide out.
+    const [ux, uy] = wayFrom(p.line);
+    const line = p.leaves ? p.line : [p.line[0]! - ux * (p.width + 2), p.line[1]! - uy * (p.width + 2), ...p.line];
+    return {
+      ...finish(line, { width: p.width, short: p.arrives ? short : EDGE, dashed: p.dashed, part }),
       id: p.id,
       from: p.from,
       to: p.to,
       color: p.color,
       faded: marked !== undefined && marked !== p.id && marked !== p.from && marked !== p.to,
-    }),
-  );
+      dashed: p.dashed,
+      under: !p.leaves || !p.arrives,
+    };
+  });
   arrows.sort((a, b) => Number(b.faded) - Number(a.faded)); // the ones being pointed at end up on top
 
   const dots: Dot[] = ready.specks.flatMap((v) => {
@@ -117,35 +147,47 @@ export function draw(ready: Ready, view: View, keep: Map<string, number>): Pictu
     return p ? [{ x: p[0], y: p[1], r: phone ? 1.6 : 2, fill: "cotton", edge: "seam" }] : [];
   });
   const middle = ready.focus && see(ready.focus.at);
-  if (middle && ready.focus!.dot) dots.push({ x: middle[0], y: middle[1], r: phone ? 4 : 5, fill: "ink", edge: "cotton" });
+  if (middle) dots.push({ x: middle[0], y: middle[1], r: phone ? 4 : 5, fill: "ink", edge: ready.focus!.dot ? "cotton" : "none" }); // on a larger country, it covers the tangle where its arrows start
+  // Arrows stop short of a place, so a dot shows where it is. The world has too many places for that.
+  const partners = new Map(paths.flatMap(({ from, to, line, leaves, arrives }) => [
+    ...(leaves ? [[from, line.slice(0, 2)] as const] : []),
+    ...(arrives ? [[to, line.slice(-2)] as const] : []),
+  ]));
+  const dotted = [...partners].flatMap(([id, [x, y]]): Spot[] =>
+    id !== ready.focus?.id && (ready.focus || ready.labels.some((l) => l.id === id)) ? [{ id, x: x!, y: y! }] : [],
+  );
+  const wide = phone ? 5.5 : 7;
+  const rings = dotted.filter((d) => ready.labels.some((l) => l.ring && l.id === d.id));
+  for (const { x, y } of dotted) {
+    if (rings.some((r) => Math.hypot(r.x - x, r.y - y) < wide + 3)) continue; // half a dot under a ring looks like a mistake
+    dots.push({ x, y, r: phone ? 2 : 3, fill: "ink", edge: "cotton" });
+  }
+  for (const { x, y } of rings.toReversed()) dots.push({ x, y, r: wide, fill: "cotton", edge: "ink" }); // the largest on top
 
   const near = ready.labels.flatMap((l): Name[] => {
     const at = see(l.at);
+    if (at && l.small) return [];
     if (at) {
-      if (l.ring) dots.push({ x: at[0], y: at[1], r: phone ? 5.5 : 7, fill: "cotton", edge: "ink" });
-      const out = paths.find((p) => p.from === l.id)?.runs[0];
-      const line = out ?? back(paths.find((p) => p.to === l.id)?.runs.at(-1) ?? []);
-      return [{ id: l.id, x: at[0], y: at[1], width: l.width, height: NAME_HEIGHT + (l.note ? NOTE_HEIGHT : 0), arrow: wayFrom(line), ring: l.ring }];
+      const line = paths.find((p) => p.from === l.id)?.line ?? back(paths.find((p) => p.to === l.id)?.line ?? []);
+      return [{ id: l.id, x: at[0], y: at[1], width: l.width, height: NAME_HEIGHT, arrow: wayFrom(line), ring: l.ring }];
     }
-    // It is behind the globe, so its name goes at the top of its highest arc.
-    const mine = paths.flatMap((p) => (p.from === l.id ? p.runs.slice(0, 1) : p.to === l.id ? p.runs.slice(-1) : [])).flat();
-    let [x, y, far] = [0, 0, 1];
-    for (let n = 0; n < mine.length; n += 2) {
-      const here = Math.hypot(mine[n]!, mine[n + 1]!);
-      if (here > far) [x, y, far] = [mine[n]!, mine[n + 1]!, here];
-    }
-    // No note either: it would explain a ring that can't be seen.
-    return far > 1 ? [{ id: l.id, x, y, width: l.bare, height: NAME_HEIGHT, arrow: [-x / far, -y / far], hidden: true }] : [];
+    // It is behind the globe, so its name goes outside, where its widest arrow passes the edge.
+    const mine = paths.find((p) => p.from === l.id || p.to === l.id);
+    if (!mine) return [];
+    const [x, y] = (mine.from === l.id ? mine.line.slice(0, 2) : mine.line.slice(-2)) as [number, number];
+    return [{ id: l.id, x, y, width: l.width, height: NAME_HEIGHT, arrow: [-x / radius, -y / radius], hidden: true }];
   });
   const around = (id: string, x: number, y: number, r: number) => ({ id, x: x - r, y: y - r, width: 2 * r, height: 2 * r });
-  const blocked = near.flatMap((n) => (n.ring ? [around(n.id, n.x, n.y, phone ? 5.5 : 7)] : []));
+  const blocked = rings.map((r) => around(r.id, r.x, r.y, wide));
   if (middle) blocked.push(around("", ...middle, 14));
   // An arrow from behind the globe starts at the globe's edge, and one that goes there ends at it.
-  const ends = paths.flatMap(({ from, to, runs }) =>
-    runs.length ? [[from, runs[0]!.slice(0, 2)] as const, [to, runs.at(-1)!.slice(-2)] as const].map(([id, [x, y]]) => ({ id, x: x!, y: y! })) : [],
-  );
+  const ends = paths.flatMap(({ from, to, line }) => [
+    { id: from, x: line[0]!, y: line[1]! },
+    { id: to, x: line.at(-2)!, y: line.at(-1)! },
+  ]);
+  const nameless = dotted.filter((d) => near.every((n) => n.id !== d.id));
   // The whole world has so many arrows that every name covers some.
-  const most = ready.focus ? 5 : Infinity;
-  const names = placeNames(near, { arrows, ends, blocked, frame: { x: -width / 2, y: -height / 2, width, height }, radius, most }, keep);
-  return { turn, radius, arrows, dots, names };
+  const most = ready.focus ? 5 : MISTAKEN;
+  const names = placeNames(near, { arrows, ends, nameless, blocked, frame: { x: -width / 2, y: -height / 2, width, height }, radius, most }, keep);
+  return { turn, radius, ball, arrows, dots, names };
 }

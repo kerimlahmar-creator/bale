@@ -26,6 +26,15 @@ test("the links lead from page to page, and Skip leads past them", async ({ page
   expect(new URL(page.url()).pathname).toBe("/bale/");
 });
 
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("says why there is nothing to see", async ({ page, quiet }) => {
+    await page.goto("./");
+    await expect(page.locator("noscript p")).toBeInViewport(); // getByText skips noscript
+    quiet.length = 0; // Chrome warns that the data it was told to fetch early is not used
+  });
+});
+
 test("says so when the data does not load, and tries again", async ({ page, quiet }) => {
   let broken = true;
   await page.route("**/data/**", (route) => (broken ? route.abort() : route.continue()));

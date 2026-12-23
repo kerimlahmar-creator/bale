@@ -1,7 +1,7 @@
 // One year, or one year against an earlier one.
 import { ListboxPreview as Listbox } from "@base-ui/react/listbox";
 import { Popover } from "@base-ui/react/popover";
-import { FIRST_YEAR, LAST_YEAR, yearLabel } from "../places.ts";
+import { doubtfulYears, FIRST_YEAR, LAST_YEAR, yearLabel } from "../places.ts";
 import { Down } from "./icons.tsx";
 import "./pickers.css";
 
@@ -31,7 +31,11 @@ export function YearPicker({ years, onPick, place }: Props) {
               {against}
             </>
           ) : (
-            yearLabel(year, place)
+            <>
+              <span className="wide">{yearLabel(year, place)}</span>
+              {/* "2024, looks incomplete" would be cut off on a phone. The sentence under it says so too. */}
+              <span className="narrow">{doubtfulYears(place ?? "").includes(year) ? year : yearLabel(year)}</span>
+            </>
           )}
         </span>
         <Down />

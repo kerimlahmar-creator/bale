@@ -1,5 +1,5 @@
 // The globe as a flat drawing: for the first moment, and for browsers without WebGL. Same picture as live.ts.
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { paint } from "../places.ts";
 import type { Land } from "./land.ts";
 import type { Dot, Picture } from "./picture.ts";
@@ -54,21 +54,28 @@ const dot = (d: Dot, n: number) => (
 type Props = { picture: Picture; land?: Land; focus?: string; width: number; height: number };
 
 export function Flat({ picture, land, focus, width, height }: Props) {
-  const { turn, radius, arrows, dots } = picture;
+  const { turn, radius, ball, arrows, dots } = picture;
+  const id = useId();
   const shapes = useMemo(() => land?.shapes.map((s) => ({ id: s.id, rings: s.rings.map(toBall) })), [land]);
-  const ground = (of: typeof shapes) => of?.map((s) => s.rings.map((r) => outline(r, turn, radius)).join("")).join("");
+  const inside = `url(#${id})`;
+  const ground = (of: typeof shapes) => of?.map((s) => s.rings.map((r) => outline(r, turn, ball)).join("")).join("");
   return (
     <svg width={width} height={height} viewBox={`${-width / 2} ${-height / 2} ${width} ${height}`} aria-hidden="true">
+      <clipPath id={id}>
+        <circle r={radius - 1} />
+      </clipPath>
       <circle r={radius} fill="var(--sacking)" />
-      <path d={ground(shapes)} fill="var(--cotton)" fillRule="evenodd" />
-      {focus && <path d={ground(shapes?.filter((s) => s.id === focus))} fill="var(--ink)" fillRule="evenodd" />}
-      <path d={land?.lines.map((l) => strokes(l, turn, radius)).join("")} fill="none" stroke="var(--seam)" />
+      <g clipPath={ball > radius ? inside : undefined}>
+        <path d={ground(shapes)} fill="var(--cotton)" fillRule="evenodd" />
+        {focus && <path d={ground(shapes?.filter((s) => s.id === focus))} fill="var(--ink)" fillRule="evenodd" />}
+        <path d={land?.lines.map((l) => strokes(l, turn, ball)).join("")} fill="none" stroke="var(--seam)" />
+      </g>
       <circle r={radius} fill="none" stroke="var(--ink)" strokeWidth="2" />
       {dots.filter((d) => d.edge === "seam").map(dot)}
       {arrows.map((a) => {
         const d = a.lines.map(path).join("");
         return (
-          <g key={a.id} opacity={a.faded ? 0.25 : 1} fill="none" strokeLinejoin="round">
+          <g key={a.id} opacity={a.faded ? 0.25 : 1} fill="none" strokeLinejoin="round" strokeLinecap={a.dashed ? "butt" : "round"} clipPath={a.under ? inside : undefined}>
             <path d={d} stroke="var(--cotton)" strokeWidth={a.width + 2} />
             {a.head && <path d={`${path(grow(a.head))}Z`} fill="var(--cotton)" />}
             <path d={d} stroke={paint(a.color)} strokeWidth={a.width} />

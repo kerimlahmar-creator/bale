@@ -1,6 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
-const PORT = 5187;
+/** Give another port to run the tests a second time beside another run. It then builds into a folder of its own. */
+const PORT = Number(process.env.E2E_PORT ?? 5187);
+const FOLDER = PORT === 5187 ? "dist" : `node_modules/.cache/site-${PORT}`;
 // Draws WebGL without a graphics chip, so the tests see the same globe on every machine.
 const args = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 /** The Chrome that is installed, so that nothing has to be downloaded. */
@@ -20,5 +22,5 @@ export default defineConfig({
     { name: "phone", use: { ...chrome, viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
   ],
   // The built site, served from a subfolder, because that is what people will open.
-  webServer: { command: `npx vite build && node tests/e2e/serve.ts ${PORT}`, url: `http://127.0.0.1:${PORT}/bale/`, timeout: 60_000 },
+  webServer: { command: `npx vite build --outDir ${FOLDER} --emptyOutDir && node tests/e2e/serve.ts ${PORT} ${FOLDER}`, url: `http://127.0.0.1:${PORT}/bale/`, timeout: 60_000 },
 });

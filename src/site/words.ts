@@ -18,6 +18,8 @@ export type Facts = {
   doubtful?: number[];
   /** The place was counted under another name up to this year. */
   countedIn?: { until: number; name: string };
+  /** Since this year, most of what it bought went on to another country. */
+  sentOn?: { since: number; to: string };
 };
 
 const VERBS = { buys: { past: "bought", ing: "buying" }, ships: { past: "shipped", ing: "shipping" } };
@@ -61,7 +63,7 @@ const list = (years: number[]) => years.join(" and ");
 const said = (year: number) => (year > LAST_FINAL_YEAR ? `${year} (not final)` : String(year));
 
 export function sentence(facts: Facts): string {
-  const { name, side, unit, history, top, doubtful = [], countedIn } = facts;
+  const { name, side, unit, history, top, doubtful = [], countedIn, sentOn } = facts;
   const years = [...new Set(facts.years)].sort((a, b) => a - b); // a year against itself is just that year
   const last = years.at(-1)!;
   const first = years[0]!;
@@ -73,10 +75,15 @@ export function sentence(facts: Facts): string {
   const sound = history.filter((h) => h.year <= LAST_FINAL_YEAR && !doubtful.includes(h.year)).at(-1);
   const under = countedIn && first <= countedIn.until ? ` Until ${countedIn.until} it was counted in ${countedIn.name}.` : "";
 
+  /** "Bought" sounds like "wore", so say when it was not. Two years are always followed up to the newest sound one. */
+  const onward = sentOn && side === "buys" && Math.max(last, years.length > 1 ? (sound?.year ?? 0) : 0) >= sentOn.since
+    ? ` Since ${sentOn.since} most of it has gone on to ${sentOn.to}.`
+    : "";
+
   const unsure = years.filter((y) => doubtful.includes(y));
   if (unsure.length) {
     const start = `Records for ${name} in ${list(unsure)} look incomplete, so nothing here should rest on them.`;
-    return sound ? `${start} In ${sound.year} it ${past} ${amount(sound.amount, unit)}.` : start;
+    return sound ? `${start} In ${sound.year} it ${past} ${amount(sound.amount, unit)}.${onward}` : start;
   }
 
   const recorded = years.filter((y) => at(y).amount > 0);
@@ -98,9 +105,9 @@ export function sentence(facts: Facts): string {
 
   const opening = `${startSentence(name)} ${past} ${amount(now, unit)} of used clothing in ${said(last)}`;
   if (years.length === 1) {
-    if (!top) return `${opening}.`;
-    if (top.share >= 0.3) return `${opening}, ${part(top.share)} ${side === "buys" ? "shipped from" : "to"} ${top.name}.`;
-    return `${opening}. The largest ${side === "buys" ? "supplier" : "buyer"} was ${top.name}, with ${percent(top.share)}.`;
+    if (!top) return `${opening}.${onward}`;
+    if (top.share >= 0.3) return `${opening}, ${part(top.share)} ${side === "buys" ? "shipped from" : "to"} ${top.name}.${onward}`;
+    return `${opening}. The largest ${side === "buys" ? "supplier" : "buyer"} was ${top.name}, with ${percent(top.share)}.${onward}`;
   }
 
   const was = at(first).amount;
@@ -109,7 +116,7 @@ export function sentence(facts: Facts): string {
   const compared = tiny
     ? `${now > was ? "up" : "down"} from ${amount(was, unit)} ${when(first, last)}`
     : change(was, now, when(first, last), past);
-  return `${opening}, ${compared}.${since()}`;
+  return `${opening}, ${compared}.${since()}${onward}`;
 
   /** Two years alone can mislead, so say where things stand now. "Again" means it came back to where it was. */
   function since(): string {

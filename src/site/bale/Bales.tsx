@@ -1,6 +1,6 @@
 // The bale: a country's trade drawn as pressed cloth. Length is the amount, folds are the partners, wires are the scale.
 // docs/research/design-references.md, parts 1.1 and 1.2.
-import { useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { amount as inWords, onScale, percent, type Unit } from "../numbers.ts";
 import { textWidth, useFont, useSize } from "../parts/measure.ts";
 import { useSliding } from "../parts/motion.ts";
@@ -51,11 +51,13 @@ const AIR = 6;
 const TAG_FONT = "600 14px Archivo";
 /** A name that doesn't fit gets narrower letters before it gets shorter, and never smaller ones. */
 const STRETCH = ["normal", "semi-condensed", "condensed"] as const;
+/** All tags have slightly narrow letters, so that one that needs narrower ones doesn't stand out. */
 const tagsFor = (name: string, short: string) =>
-  [name, name, short, name, short, short].map((text, n) => {
-    const stretch = STRETCH[[0, 1, 0, 2, 1, 2][n]!]!;
-    return { text, stretch, width: textWidth(text, `600 ${stretch} 14px Archivo`) };
-  });
+  ([[name, "semi-condensed"], [short, "semi-condensed"], [name, "condensed"], [short, "condensed"]] as const).map(([text, stretch]) => ({
+    text,
+    stretch,
+    width: textWidth(text, `600 ${stretch} 14px Archivo`),
+  }));
 
 /** What to write in a dashed box: the name and the amount if there is room, or else less. */
 function writeIn({ name, short = name, amount }: Gone, room: number, most: number, unit: Unit) {
@@ -73,8 +75,7 @@ function writeIn({ name, short = name, amount }: Gone, room: number, most: numbe
 const lengthOf = (b: Bale) => [...b.folds, ...(b.gone ?? [])].reduce((sum, f) => sum + f.amount, 0);
 
 export function Bales({ bales, unit, label, longest, colors, marked, onMark }: Props) {
-  const box = useRef<HTMLDivElement>(null);
-  const { width } = useSize(box);
+  const [box, { width }] = useSize();
   const phone = width < PHONE;
   const height = phone ? 56 : 66;
   const full = longest ?? Math.max(...bales.map(lengthOf));
@@ -102,7 +103,7 @@ export function Bales({ bales, unit, label, longest, colors, marked, onMark }: P
           ))}
       </div>
       {colors && (
-        <ul className="bale-key">
+        <ul className="key">
           {colors.map((c) => (
             <li key={c.name}>
               <i className="swatch" style={{ "--swatch": paint(c.color) }} />
@@ -155,7 +156,7 @@ function OneBale({ bale, amounts, total, unit, width, height, px, every, marked,
 
   return (
     <div className="bale" onPointerLeave={(e) => e.pointerType === "mouse" && point(undefined)}>
-      <p className="bale-head">
+      <p className="titled bale-head">
         <b>{bale.title}</b> {inWords(total, unit)}
       </p>
       <svg width={width} height={height + 2 * AIR} viewBox={`0 ${-AIR} ${width} ${height + 2 * AIR}`} aria-hidden="true">
@@ -246,8 +247,7 @@ function OneBale({ bale, amounts, total, unit, width, height, px, every, marked,
 
 /** A tooltip above a point, pushed sideways so that it never leaves the drawing. */
 function Tip({ x, width, text, children }: { x: number; width: number; text: string; children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  const own = useSize(box).width;
+  const [box, { width: own }] = useSize();
   return (
     <div ref={box} className="tip" style={{ left: Math.max(0, Math.min(width - own - 4, x - own / 2)), bottom: "calc(100% - 22px)", visibility: own ? "visible" : "hidden" }}>
       <b>{text}</b>

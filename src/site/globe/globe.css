@@ -24,55 +24,38 @@
   height: 100%;
   forced-color-adjust: none;
 }
+/* No box: it would cut pieces out of the map. White around the letters keeps them clear of borders and arrows. */
 .globe-name {
   position: absolute;
   z-index: 1;
-  padding: 1px 6px;
-  background: var(--cotton);
   font-size: 14px;
+  font-weight: 600;
   line-height: 18px;
   text-align: center;
+  text-shadow:
+    2px 0 1px var(--cotton),
+    -2px 0 1px var(--cotton),
+    0 2px 1px var(--cotton),
+    0 -2px 1px var(--cotton),
+    1.5px 1.5px 1px var(--cotton),
+    -1.5px 1.5px 1px var(--cotton),
+    1.5px -1.5px 1px var(--cotton),
+    -1.5px -1.5px 1px var(--cotton);
   white-space: nowrap;
   pointer-events: none;
 }
-.globe-name b {
-  display: block;
-  line-height: 20px;
-  font-weight: 600;
-}
-.globe-lead {
-  position: absolute;
-  z-index: 1;
-  height: 1.5px;
-  margin-top: -0.75px;
-  background: var(--ink);
-  box-shadow: 0 0 0 1px var(--cotton);
-  transform-origin: 0 50%;
-  pointer-events: none;
-}
-.globe-name[data-faded],
-.globe-lead[data-faded] {
+.globe-name[data-faded] {
   opacity: 0.45;
 }
-/* Two sample arrows: how wide is how much. */
-.globe-scale {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  z-index: 1;
-  margin: 0;
-  padding: 0;
-  font-size: 14px;
-  line-height: 20px;
-  list-style: none;
-  font-variant-numeric: tabular-nums;
+/* Under the globe: two sample arrows, because width is not length, and the ring. */
+.sample {
+  flex: none;
+  margin-right: 8px;
 }
-.globe-scale li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.globe-scale i {
-  width: 28px;
-  background: var(--ink);
+.ring {
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
 }

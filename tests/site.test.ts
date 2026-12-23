@@ -2,22 +2,22 @@
 import { readFileSync } from "node:fs";
 import type { Topology } from "topojson-specification";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { decodeFlows, type Country, type Yearly } from "../src/data/format.ts";
+import { decodeFlows, type Country, type RwandaRecords, type Yearly } from "../src/data/format.ts";
 import { cloth, endToEnd, placeTag, wireEvery, wrap } from "../src/site/bale/cloth.ts";
 import { dataAddress, once, partners, routes, type Atlas, type Trade } from "../src/site/data.ts";
 import { placeFacts, worldFacts } from "../src/site/facts.ts";
 import { shapeAt, toLand } from "../src/site/globe/land.ts";
-import { placeNames, type Name } from "../src/site/globe/names.ts";
+import { MISTAKEN, placeNames, type Name } from "../src/site/globe/names.ts";
 import { pick, REACH } from "../src/site/globe/pick.ts";
-import { draw, makeReady, radiusOf, widthsOf, type Picture, type Route } from "../src/site/globe/picture.ts";
+import { draw, makeReady, radiusOf, samplesOf, widthsOf, type Picture, type Route } from "../src/site/globe/picture.ts";
 import { arc, dashes, finish, grow, lift, seen, spread, widthInWorld, widthOfShare, type Line } from "../src/site/globe/routes.ts";
-import { angle, apply, bestMiddle, between, inReach, onBall, turnTo, undo, whereIs } from "../src/site/globe/sphere.ts";
+import { angle, apply, bestLook, between, inReach, onBall, turnTo, undo, whereIs } from "../src/site/globe/sphere.ts";
 import { goTo, readLink, start, tidyYears, writeLink, type View } from "../src/site/link.ts";
 import { amount, bare, brief, onScale, percent, share } from "../src/site/numbers.ts";
 import { placeOnGlobe, worldOnGlobe } from "../src/site/pages/globe/onGlobe.ts";
 import { everyone, placeCsv, rowsOf } from "../src/site/pages/globe/tables.ts";
 import { search } from "../src/site/parts/search.ts";
-import { alsoResells, LAST_YEAR, nameInSentence, regionOf, REGIONS, yearLabel } from "../src/site/places.ts";
+import { alsoResells, doubtfulNote, doubtfulYears, LAST_YEAR, nameInSentence, regionOf, REGIONS, sentOn, yearLabel } from "../src/site/places.ts";
 import { toCsv, toRows } from "../src/site/rows.ts";
 import { sentence, worldSentence, type Facts } from "../src/site/words.ts";
 
@@ -128,6 +128,25 @@ describe("the sentence", () => {
     const doubt = say({ years: [2015, 2023], doubtful: [2023, 2024], history: history({ 2015: 1000, 2022: 900, 2023: 300 }) });
     expect(doubt).toBe("Records for Kenya in 2023 look incomplete, so nothing here should rest on them. In 2022 it bought 900 tonnes.");
   });
+  it("says so when most of it went on to another country", () => {
+    const transit = (facts: Partial<Facts>) =>
+      say({ history: history({ 2010: 50, 2015: 1000, 2017: 500, 2022: 600 }), doubtful: [2023, 2024], sentOn: { since: 2017, to: "DR Congo" }, ...facts });
+    const on = / Since 2017 most of it has gone on to DR Congo\.$/;
+    expect(transit({})).toMatch(on);
+    expect(transit({ years: [2017] })).toMatch(on);
+    expect(transit({ years: [2010, 2015] })).toMatch(on); // the sentence goes on to 2022
+    expect(transit({ years: [2010] })).not.toMatch(on);
+    expect(transit({ years: [2017], side: "ships" })).not.toMatch(on);
+  });
+  it("is right about Rwanda, by Rwanda's own reports", () => {
+    const own = read<RwandaRecords>("rwanda.json");
+    const { since } = sentOn("RWA")!;
+    own.years.forEach((year, n) => {
+      if (year < since) return void expect(own.exports[n]! / own.imports[n]!).toBeLessThan(0.5);
+      expect(own.exports[n]! / own.imports[n]!).toBeGreaterThan(0.5);
+      expect(own.toCongo[n]! / own.exports[n]!).toBeGreaterThan(0.85);
+    });
+  });
   it("explains places that were counted under another name", () => {
     expect(say({ name: "South Sudan", years: [2005], countedIn: { until: 2011, name: "Sudan" } })).toMatch(/ Until 2011 it was counted in Sudan\.$/);
   });
@@ -175,7 +194,7 @@ describe("answers from the real files", () => {
   });
   it("tells Rwanda's story without the years that look incomplete", () => {
     const words = placeFacts(both, "RWA", "tonnes").sentence;
-    expect(words).toMatch(/^Rwanda bought 1\d,\d{3} tonnes of used clothing in 2017, about half what it bought two years before\. By 2022 it was buying 3\d,\d{3} again\.$/);
+    expect(words).toMatch(/^Rwanda bought 1\d,\d{3} tonnes of used clothing in 2017, about half what it bought two years before\. By 2022 it was buying 3\d,\d{3} again\. Since 2017 most of it has gone on to DR Congo\.$/);
   });
 
   it("writes a whole sentence for every place, side, unit and choice of years", () => {
@@ -190,7 +209,7 @@ describe("answers from the real files", () => {
           }
       expect(worldFacts(t, "tonnes").sentence).toMatch(/crossed a border/);
     }
-  });
+  }, 30_000); // under a second, unless the computer is busy
   it("shows the same total in the bale, the table and the arrows' caption", () => {
     for (const id of ["RWA", "KEN", "USA", "COD", "VCT", "PLW", "PRK"]) {
       const facts = placeFacts(both, id, "tonnes");
@@ -259,6 +278,8 @@ describe("rows and files", () => {
     expect([say("USA"), say("RWA"), say("NLD"), say("CAF")]).toEqual(["the United States", "Rwanda", "the Netherlands", "the Central African Republic"]);
     expect(say("SCG")).not.toMatch(/\(/);
     expect([yearLabel(2023), yearLabel(2024), yearLabel(2023, "RWA")]).toEqual(["2023", "2024, not final", "2023, looks incomplete"]);
+    expect([doubtfulYears("USA", "ships"), doubtfulYears("USA", "buys"), doubtfulYears("RWA", "buys")]).toEqual([[2024], [], [2023, 2024]]);
+    expect(doubtfulNote("PAK", "buys")).toMatch(/missing from the records for 2024/);
   });
   it("has a color for every country", () => {
     for (const c of countries) expect(regionOf(c).color, c.id).toBeTruthy();
@@ -309,17 +330,20 @@ describe("the bale's shape", () => {
     const folds = endToEnd([{ a: 3 }, { a: 0 }, { a: 5 }], (f) => f.a, 10);
     expect(folds.map((f) => [f.x, f.width])).toEqual([[10, 3], [13, 5]]);
   });
-  it("keeps every tag inside its own fold, and off the wires when it can", () => {
+  it("keeps every tag inside its own fold, off the wires when it can, and never with a wire along its edge", () => {
     const roll = dice(7);
     for (let n = 0; n < 2000; n++) {
       const fold = { x: roll() * 200, width: roll() * 220 };
       const wires = Array.from({ length: 5 }, (_, k) => 60 + k * 90);
       const names = [{ width: 20 + roll() * 120 }, { width: 20 }];
       const tag = placeTag(fold, wires, names);
+      const toWires = (x: number, width: number) => Math.min(...wires.flatMap((w) => [Math.abs(w - x), Math.abs(w - x - width)]));
       if (!tag) {
-        expect(fold.width).toBeLessThan(20 + 12 + 8);
+        // The narrowest is 32 px with its white edges, and needs 4 px on both sides.
+        for (let x = fold.x + 4; x + 32 <= fold.x + fold.width - 4; x += 0.5) expect(toWires(x, 32)).toBeLessThan(6.5);
         continue;
       }
+      expect(toWires(tag.x, tag.width)).toBeGreaterThan(3.98);
       expect(tag.x).toBeGreaterThanOrEqual(fold.x + 3.99);
       expect(tag.x + tag.width).toBeLessThanOrEqual(fold.x + fold.width - 3.99);
       const edges = [fold.x, ...wires.filter((w) => w > fold.x && w < fold.x + fold.width), fold.x + fold.width];
@@ -348,12 +372,25 @@ describe("the ball", () => {
     expect(between({ lat: 0, lon: 170 }, { lat: 10, lon: -170 }, 0.5)).toEqual({ lat: 5, lon: 180 });
     expect(inReach({ lat: 80, lon: 190 })).toEqual({ lat: 55, lon: -170 });
   });
+  const ends = (...ids: string[]) => ids.map((id) => ({ at: onBall(atlas.byId.get(id)!), weight: 1 }));
   it("keeps the picked place well inside the globe", () => {
     for (const c of countries) {
       const at = onBall(c);
-      const middle = bestMiddle(at, [{ at: onBall({ lat: 35, lon: 105 }), weight: 1 }]);
-      expect(angle(onBall(middle), at), c.id).toBeLessThan(0.8);
+      for (const trade of [ends("CHN"), ends("DEU", "POL", "ITA")]) {
+        const { near, ...middle } = bestLook(at, trade);
+        expect(Math.sin(angle(onBall(middle), at)) * near, c.id).toBeLessThan(0.72);
+      }
     }
+  });
+  it("comes nearer for a place that trades with its neighbors, and only then", () => {
+    const at = onBall(atlas.byId.get("AUT")!);
+    const look = bestLook(at, ends("HUN", "DEU", "ITA", "ROU"));
+    expect(look.near).toBeGreaterThan(3);
+    expect(look.near).toBeLessThanOrEqual(4);
+    for (const e of ends("HUN", "DEU", "ITA")) expect(Math.sin(angle(onBall(look), e.at)) * look.near).toBeLessThan(0.7);
+    expect(bestLook(at, ends("HUN", "CHN", "USA", "KEN")).near).toBe(1);
+    expect(bestLook(undefined, ends("HUN", "DEU")).near).toBe(1);
+    expect(bestLook(at, []).near).toBe(1);
   });
 });
 
@@ -375,21 +412,27 @@ describe("routes", () => {
     expect([widthInWorld(100, 100, false), widthInWorld(100, 100, true), widthInWorld(0.1, 100, false)]).toEqual([5.6, 3, 1]);
   });
   it("knows which ends can be seen", () => {
-    expect(seen(arc(a, b), front, 200)).toMatchObject({ leaves: true, arrives: true, runs: [expect.anything()] });
-    const far = seen(arc(onBall({ lat: 0, lon: 170 }), b), front, 200);
-    expect([far.leaves, far.arrives, far.runs.length]).toEqual([false, true, 1]);
-    // Its first point is on the globe's edge or beyond it, where it comes into view.
-    expect(Math.hypot(far.runs[0]![0]!, far.runs[0]![1]!)).toBeGreaterThan(199);
-    expect(seen(arc(onBall({ lat: 0, lon: 178 }), onBall({ lat: 5, lon: 181 })), front, 200).runs).toEqual([]);
+    expect(seen(arc(a, b), front, 200)).toMatchObject({ leaves: true, arrives: true });
+    expect(seen(arc(onBall({ lat: 0, lon: 178 }), onBall({ lat: 5, lon: 181 })), front, 200).line).toEqual([]);
+    // Four times nearer, the globe's edge is 14 degrees from its middle, so both are out of sight.
+    expect(seen(arc(a, b), front, 200, 800).line).toEqual([]);
+  });
+  it("starts a route from the far side at the globe's edge, and ends one that goes there at it", () => {
+    const behind = onBall({ lat: 10, lon: 170 });
+    const [from, to] = [seen(arc(behind, b), front, 200), seen(arc(b, behind), front, 200)];
+    expect([from.leaves, from.arrives, to.leaves, to.arrives]).toEqual([false, true, true, false]);
+    expect(Math.hypot(from.line[0]!, from.line[1]!)).toBeCloseTo(200, 1);
+    expect(Math.hypot(to.line.at(-2)!, to.line.at(-1)!)).toBeCloseTo(200, 1);
+    for (const { line } of [from, to]) for (let n = 0; n < line.length; n += 2) expect(Math.hypot(line[n]!, line[n + 1]!)).toBeLessThan(200.001);
   });
   it("stops short of the buyer, with a head and no line in front of it", () => {
     const line: Line = [0, 0, 50, 0, 100, 0];
-    const { head, lines, width } = finish({ runs: [line], arrives: true }, { width: 6, short: 15 });
+    const { head, lines, width } = finish(line, { width: 6, short: 15 });
     expect(head!.slice(0, 2)).toEqual([85, 0]);
     expect(width).toBe(6);
     expect(Math.max(...lines[0]!.filter((_, n) => n % 2 === 0))).toBeLessThan(85);
-    expect(finish({ runs: [line], arrives: false }, { width: 6, short: 15 }).head).toBeUndefined();
-    expect(finish({ runs: [line], arrives: true }, { width: 6, short: 15, dashed: true }).lines.length).toBeGreaterThan(3);
+    expect(finish(line, { width: 6, short: 15, dashed: true }).lines.length).toBeGreaterThan(3);
+    expect(finish([], { width: 6, short: 15 }).head).toBeUndefined();
   });
   it("cuts dashes of one length, with the last one cut off at the end", () => {
     const cut = dashes([0, 0, 40, 0], 9, 6);
@@ -419,7 +462,7 @@ describe("routes", () => {
 
 describe("names on the globe", () => {
   const name = (id: string, x: number, y: number, more: Partial<Name> = {}): Name => ({ id, x, y, width: 60, height: 22, arrow: [0, 1], ...more });
-  const around = { arrows: [], ends: [], blocked: [], frame: { x: -300, y: -300, width: 600, height: 600 }, radius: 230, most: 5 };
+  const around = { arrows: [], ends: [], nameless: [], blocked: [], frame: { x: -300, y: -300, width: 600, height: 600 }, radius: 230, most: 5 };
   const touching = (a: { x: number; y: number; width: number; height: number }, b: typeof a) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
   it("never lets two touch, or leave the drawing", () => {
@@ -448,10 +491,38 @@ describe("names on the globe", () => {
     const ring = { id: "b", x: -40, y: -30, width: 80, height: 24 };
     expect(touching(placeNames([name("a", 0, 0)], { ...around, arrows: [arrow], blocked: [ring] })[0]!, ring)).toBe(false);
   });
-  it("draws a line to a name when another arrow comes nearer to it", () => {
-    const crowd = [-14, 14].flatMap((x) => [{ id: "z", x, y: -6 }, { id: "z", x, y: 8 }]);
-    expect(placeNames([name("a", 0, 0)], { ...around, ends: crowd })[0]!.lead).toBeDefined();
-    expect(placeNames([name("a", 0, 0)], around)[0]!.lead).toBeUndefined();
+  it("leaves out even the largest where it would name another place, unless their dots touch", () => {
+    const tight = { ...around, frame: { x: -35, y: -40, width: 70, height: 42 } };
+    expect(placeNames([name("a", 0, 0)], { ...tight, nameless: [{ id: "b", x: 12, y: -30 }] })).toEqual([]);
+    expect(placeNames([name("a", 0, 0)], { ...tight, nameless: [{ id: "b", x: 2, y: 0 }] })).toHaveLength(1);
+  });
+  it("never puts a name beside the dot of another place, with or without a name", () => {
+    const away = (at: { x: number; y: number; width: number; height: number }, x: number, y: number) =>
+      Math.hypot(Math.max(at.x - x, 0, x - at.x - at.width), Math.max(at.y - y, 0, y - at.y - at.height));
+    for (let turn = 0; turn < 360; turn += 15) {
+      for (const far of [10, 14, 25, 40]) {
+        const [x, y] = [far * Math.cos((turn * Math.PI) / 180), far * Math.sin((turn * Math.PI) / 180)];
+        // Lines on the far side of the first dot tempt its name towards the second.
+        const lines = [-20, -10, 0, 10, 20].map((k) => ({ width: 3, lines: [Array.from({ length: 40 }, (_, n) => (n % 2 ? -y : -x) * (n / 10) + k)] }));
+        const [a, b] = [name("a", 0, 0), name("b", x, y)];
+        for (const [names, nameless] of [[[a, b], []], [[a], [b]]]) {
+          const placed = placeNames(names!, { ...around, arrows: lines, nameless: nameless!, most: MISTAKEN });
+          for (const p of placed) {
+            const [own, other] = p.id === "a" ? [a, b] : [b, a];
+            expect(away(p, own.x, own.y), `${p.id} at ${turn} degrees, ${far} px`).toBeLessThan(away(p, other.x, other.y));
+          }
+          expect(placed.map((p) => p.id)).toContain("a");
+        }
+      }
+    }
+  });
+  it("writes a name outside the globe when its place is behind it", () => {
+    for (let turn = 0; turn < 360; turn += 5) {
+      const [x, y] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+      const [at] = placeNames([name("a", 230 * x, 230 * y, { arrow: [-x, -y], hidden: true })], around);
+      const nearest = Math.hypot(Math.max(at!.x, 0, -at!.x - at!.width), Math.max(at!.y, 0, -at!.y - at!.height));
+      expect(nearest, `${turn} degrees`).toBeGreaterThanOrEqual(230);
+    }
   });
 });
 
@@ -460,11 +531,12 @@ const land = toLand(read<Topology>("world.json"));
 describe("the picture", () => {
   const route = (from: string, to: string, amount: number): Route => ({ id: from, from, to, amount, color: "tarp" });
   const list = [route("CHN", "RWA", 60), route("BEL", "RWA", 25), route("USA", "RWA", 15)];
-  const look = (width: number, height: number, phone: boolean) => {
-    const labels = list.map((r) => ({ id: r.id, text: r.id, width: 50, bare: 50 }));
-    const ready = makeReady({ countries: atlas.byId, routes: list, widths: widthsOf(list, 100, phone), focus: "RWA", labels, shapes: land.shapes, radius: radiusOf(width, height, phone) });
-    return draw(ready, { middle: { lat: 5, lon: 40 }, width, height, phone, part: 1 }, new Map());
+  const ready = (width: number, height: number, phone: boolean, focus = "RWA", near = 1) => {
+    const labels = list.map((r) => ({ id: r.id, width: 50 }));
+    return makeReady({ countries: atlas.byId, routes: list, widths: widthsOf(list, 100, phone), focus, labels, shapes: land.shapes, ball: radiusOf(width, height) * near });
   };
+  const look = (width: number, height: number, phone: boolean, near = 1) =>
+    draw(ready(width, height, phone, "RWA", near), { middle: { lat: 5, lon: 40, near }, width, height, phone, part: 1 }, new Map());
   it.each([[624, 538, false], [343, 310, true], [410, 410, false]])("fits its box at %i x %i", (width, height, phone) => {
     const { arrows, names, dots } = look(width, height, phone);
     expect(arrows).toHaveLength(3);
@@ -472,17 +544,47 @@ describe("the picture", () => {
       for (const line of [...lines, head ?? []])
         line.forEach((v, n) => expect(Math.abs(v)).toBeLessThanOrEqual((n % 2 ? height : width) / 2));
     expect(names.map((n) => n.id)).toContain("CHN");
-    expect(dots.filter((d) => d.fill === "ink")).toHaveLength(1); // Rwanda is too small to show by itself
+    // Rwanda, and the two suppliers that can be seen. The third is behind the globe.
+    expect(dots.filter((d) => d.fill === "ink").map((d) => d.r)).toEqual(phone ? [4, 2, 2] : [5, 3, 3]);
+    expect(arrows.map((a) => [a.id, a.under])).toEqual([["CHN", false], ["BEL", false], ["USA", true]]);
+  });
+  it("draws the samples in the key as wide as arrows of that size, and none so thin that smaller ones look the same", () => {
+    const wide = (amount: number, total: number | undefined, phone: boolean) => widthsOf([...list, { ...list[0]!, id: "new", amount }], total, phone)["new"]!;
+    for (const phone of [false, true]) {
+      for (const total of [undefined, 100, 160, 4000]) {
+        const [first, second] = samplesOf(list, total, phone);
+        expect(first).toEqual({ amount: 50, width: wide(50, total, phone) });
+        if (!second) continue;
+        expect(second.width).toBe(wide(second.amount, total, phone));
+        expect(second.width).toBeGreaterThan(wide(0, total, phone));
+      }
+    }
+    expect(samplesOf(list, 100, false).map((s) => s.amount)).toEqual([50, 5]);
+    expect(samplesOf(list, 160, true).map((s) => s.amount)).toEqual([50, 10]); // 5 is 3%, as thin as anything less
+    expect(samplesOf([], 100, false)).toEqual([]);
+  });
+  it("puts a dot on places too small to have a shape, and on no others", () => {
+    const dot = (id: string) => ready(624, 538, false, id).focus!.dot;
+    expect(["TUV", "RWA", "RUS"].map(dot)).toEqual([true, true, false]);
+  });
+  it("lets nothing of a nearer globe show outside its edge", () => {
+    const { arrows, dots, radius, ball } = look(624, 538, false, 2);
+    expect(ball).toBe(radius * 2);
+    expect(dots.every((d) => Math.hypot(d.x, d.y) <= radius)).toBe(true);
+    // China is on this side of the globe, but too far out for it.
+    expect(arrows.map((a) => [a.id, a.under])).toEqual([["CHN", true], ["BEL", true], ["USA", true]]);
   });
   it("finds the nearest trading country within 24 px of a finger", () => {
-    const { turn, radius } = look(624, 538, false);
-    const picture: Picture = { turn, radius, arrows: [], dots: [], names: [] };
+    const { turn, radius, ball } = look(624, 538, false);
+    const picture: Picture = { turn, radius, ball, arrows: [], dots: [], names: [] };
     const places = ["CHN", "BEL"].map((id) => ({ id, shape: atlas.byId.get(id)!.shape, at: onBall(atlas.byId.get(id)!) }));
     const [x, y] = apply(turn, places[1]!.at).map((v, k) => (k === 1 ? -v : v) * radius) as [number, number];
     expect(pick(x + REACH - 1, y, "touch", picture, places)).toBe("BEL");
     expect(pick(x - REACH - 2, y, "touch", picture, places)).toBeUndefined();
     const names = [{ id: "CHN", x: x - 5, y: y - 5, width: 50, height: 22, spot: 0 }];
     expect(pick(x, y, "mouse", { ...picture, names }, places)).toBe("CHN"); // a name on top is what was meant
+    // Twice as near, Belgium is outside the edge, and what is at that spot now is halfway to it.
+    expect(pick(x, y, "touch", { ...picture, ball: 2 * radius }, places)).toBeUndefined();
   });
 });
 

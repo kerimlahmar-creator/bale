@@ -40,10 +40,14 @@
 .strip-thumb:has(:focus-visible) {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
+  /* The gap is white, not the columns next to it. */
+  box-shadow: 0 0 0 2px var(--cotton);
 }
 .strip-years {
   position: relative;
   height: 22px;
+  /* Room for the focus ring. */
+  margin-top: 3px;
   font-size: 14px;
   line-height: 20px;
   font-variant-numeric: tabular-nums;

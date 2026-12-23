@@ -13,11 +13,9 @@ export type OnGlobe = { routes: Route[]; names: GlobeName[]; caption: string };
 const NAME_ABOVE = { phone: 0.12, desktop: 0.04 };
 const COUNT = ["No", "Its only", "Both", "All three", "All four", "All five", "All six", "All seven", "All eight"];
 
-/** The second line needs room, which a phone and the world view don't have. The caption says what a ring means. */
-function named(atlas: Atlas, id: string, year: number, roomy: boolean): GlobeName {
+function named(atlas: Atlas, id: string, year: number): GlobeName {
   const at = (place: string, side: "buys" | "ships") => history(atlas, place, side, "tonnes").find((h) => h.year === year)?.amount ?? 0;
-  const ring = alsoResells(at(id, "buys"), at(id, "ships"), at(WORLD, "buys"));
-  return { id, text: shortName(atlas.byId.get(id)!), ring, note: ring && roomy ? "also resells" : undefined };
+  return { id, text: shortName(atlas.byId.get(id)!), ring: alsoResells(at(id, "buys"), at(id, "ships"), at(WORLD, "buys")) };
 }
 
 export function placeOnGlobe(atlas: Atlas, { country, side, years, partners, totals }: PlaceFacts, phone: boolean): OnGlobe {
@@ -32,7 +30,8 @@ export function placeOnGlobe(atlas: Atlas, { country, side, years, partners, tot
       const [from, to] = buys ? [p.country, country] : [country, p.country];
       return { id: p.country.id, from: from.id, to: to.id, amount: p.amounts[last]!, color: regionOf(from).color };
     });
-  const names = [...routes].sort((a, b) => b.amount - a.amount).filter((r) => r.amount / whole > NAME_ABOVE[phone ? "phone" : "desktop"]).map((r) => named(atlas, r.id, year, !phone));
+  const least = NAME_ABOVE[phone ? "phone" : "desktop"];
+  const names = [...routes].sort((a, b) => b.amount - a.amount).map((r) => ({ ...named(atlas, r.id, year), small: r.amount / whole <= least }));
 
   const who = buys ? "suppliers" : "buyers";
   const carried = share(routes.reduce((sum, r) => sum + r.amount, 0) / whole);
@@ -53,7 +52,7 @@ export function worldOnGlobe(atlas: Atlas, { years, routes: all, totals, unit }:
     .map((id) => ({ id, part: part(id) }))
     .filter((p) => p.part > (phone ? 0.08 : 0.04))
     .sort((a, b) => b.part - a.part)
-    .map((p) => named(atlas, p.id, year, false));
+    .map((p) => named(atlas, p.id, year));
   const carried = share(routes.reduce((sum, r) => sum + r.amount, 0) / totals[last]!);
   const caption = `Arrows point to the buyer. These ${routes.length} routes carry ${carried} of the ${unit === "tonnes" ? "tonnes" : "dollars"}${years.length > 1 ? ` in ${year}` : ""}.`;
   return { routes, names, caption };

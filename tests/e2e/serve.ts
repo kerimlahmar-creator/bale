@@ -1,11 +1,11 @@
 // Serves dist/ from /bale/, the way GitHub Pages will: plain files in a subfolder, and nothing clever.
-// Run: node tests/e2e/serve.ts [port]
+// Run: node tests/e2e/serve.ts [port] [folder]
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { createGzip } from "node:zlib";
 
-const ROOT = new URL("../../dist/", import.meta.url).pathname;
+const ROOT = new URL(`../../${process.argv[3] ?? "dist"}/`, import.meta.url).pathname;
 const FOLDER = "/bale/";
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",

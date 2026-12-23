@@ -1,6 +1,6 @@
 // The globe: docs/research/design-references.md, part 1.7. It takes plain data and draws it, first as a flat drawing and
 // then, if the browser can, with WebGL. Everything on it is also in the page's menus and table.
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import type { Country } from "../../data/format.ts";
 import { loadLand } from "../data.ts";
 import { onScale, type Unit } from "../numbers.ts";
@@ -11,11 +11,18 @@ import "./globe.css";
 import type { Land } from "./land.ts";
 import type { Live } from "./live.ts";
 import { pick, type Place } from "./pick.ts";
-import { draw, makeReady, radiusOf, widthsOf, type Route } from "./picture.ts";
-import { bestMiddle, inReach, onBall, type Middle } from "./sphere.ts";
+import { draw, makeReady, radiusOf, samplesOf, widthsOf, type Route } from "./picture.ts";
+import { bestLook, between, inReach, onBall, type Look, type Middle } from "./sphere.ts";
 
 export type { Route } from "./picture.ts";
-export type GlobeName = { id: string; text: string; /** A second line, such as "also resells". */ note?: string; /** A thin ring, for places that resell. */ ring?: boolean };
+export type GlobeName = {
+  id: string;
+  text: string;
+  /** A thin ring, for a place that also resells. The key under the globe says so. */
+  ring?: boolean;
+  /** Too small to name on the map. It gets its name only if it is behind the globe, where its dot can't be seen. */
+  small?: boolean;
+};
 
 type Props = {
   countries: Map<string, Country>;
@@ -42,17 +49,15 @@ type Props = {
 
 const PHONE = 480;
 const NAME_FONT = "600 14px Archivo";
-const NOTE_FONT = "400 14px Archivo";
 const TURNING = 700;
 const RAD = Math.PI / 180;
 
 export function Globe(props: Props) {
   const { countries, routes, focus, total, names, unit, label, marked, onMark, onPick, canPick, about } = props;
-  const box = useRef<HTMLDivElement>(null);
   const holder = useRef<HTMLDivElement>(null);
-  const { width, height } = useSize(box);
+  const [box, { width, height }] = useSize();
   const phone = width < PHONE;
-  const radius = radiusOf(width, height, phone);
+  const radius = radiusOf(width, height);
   const fonts = useFont(NAME_FONT);
 
   // ---- The map, then the live globe ----
@@ -85,30 +90,27 @@ export function Globe(props: Props) {
   // ---- Turning ----
   /** A new country, or its other side, turns the globe and draws the arrows once. Other changes leave it where it is. */
   const scene = `${focus ?? "world"}/${routes[0]?.from === focus}/${routes.length > 0}`;
-  const aim = (): Middle => {
+  const aim = (): Look => {
     const at = (id: string) => {
       const c = countries.get(id);
       return c ? [onBall(c)] : [];
     };
     const ends = routes.flatMap((r) => [r.from, r.to].filter((id) => id !== focus).flatMap((id) => at(id).map((v) => ({ at: v, weight: r.amount }))));
-    return bestMiddle(focus ? at(focus)[0] : undefined, ends);
+    return bestLook(focus ? at(focus)[0] : undefined, ends);
   };
   const [trip, setTrip] = useState(() => ({ scene, to: aim() }));
   if (trip.scene !== scene) setTrip({ scene, to: aim() });
-  const { middle, part, moving, setMiddle } = useTurning(trip.to);
+  const { look, part, moving, setMiddle } = useTurning(trip.to);
 
   // ---- The picture ----
   const goal = useMemo(() => widthsOf(routes, total, phone), [routes, total, phone]);
   const widths = useSliding(goal, scene);
   const ready = useMemo(() => {
-    const labels = names.map((n) => {
-      const bare = Math.ceil(textWidth(n.text, NAME_FONT)) + 12;
-      return { ...n, bare, width: Math.max(bare, n.note ? Math.ceil(textWidth(n.note, NOTE_FONT)) + 12 : 0) };
-    });
-    return makeReady({ countries, routes, widths, focus, labels: fonts ? labels : [], shapes: land?.shapes, radius });
-  }, [countries, routes, widths, focus, names, fonts, land, radius]);
+    const labels = names.map((n) => ({ ...n, width: Math.ceil(textWidth(n.text, NAME_FONT)) + 2 }));
+    return makeReady({ countries, routes, widths, focus, labels: fonts ? labels : [], shapes: land?.shapes, ball: radius * trip.to.near });
+  }, [countries, routes, widths, focus, names, fonts, land, radius, trip]);
   const [spots, setSpots] = useState(() => new Map<string, number>());
-  const picture = useMemo(() => draw(ready, { middle, width, height, phone, part, marked }, spots), [ready, middle, width, height, phone, part, marked, spots]);
+  const picture = useMemo(() => draw(ready, { middle: look, width, height, phone, part, marked }, spots), [ready, look, width, height, phone, part, marked, spots]);
   // Names keep to the spot they had while the globe is still turning.
   const now = picture.names.map((n) => `${n.id}${n.spot}`).join();
   const [kept, setKept] = useState("");
@@ -132,7 +134,7 @@ export function Globe(props: Props) {
   const drag = useRef<{ x: number; y: number; from: Middle; far: boolean } | undefined>(undefined);
 
   const spot = (e: PointerEvent) => {
-    const at = box.current!.getBoundingClientRect();
+    const at = e.currentTarget.getBoundingClientRect();
     return [e.clientX - at.left - width / 2, e.clientY - at.top - height / 2] as const;
   };
   const point = (id: string | undefined, x = 0, y = 0) => {
@@ -141,7 +143,7 @@ export function Globe(props: Props) {
   };
   function down(e: PointerEvent) {
     if (e.button !== 0) return;
-    drag.current = { x: e.clientX, y: e.clientY, from: middle, far: false };
+    drag.current = { x: e.clientX, y: e.clientY, from: look, far: false };
   }
   function move(e: PointerEvent) {
     const d = drag.current;
@@ -160,7 +162,8 @@ export function Globe(props: Props) {
       setDragging(true);
       point(undefined);
     }
-    setMiddle(inReach({ lat: d.from.lat + dy / radius / RAD, lon: d.from.lon - dx / radius / RAD / Math.cos(d.from.lat * RAD) }));
+    const degree = picture.ball * RAD;
+    setMiddle(inReach({ lat: d.from.lat + dy / degree, lon: d.from.lon - dx / degree / Math.cos(d.from.lat * RAD) }));
   }
   function up(e: PointerEvent) {
     const d = drag.current;
@@ -177,87 +180,79 @@ export function Globe(props: Props) {
     point(undefined);
   };
 
-  const samples = scaleFor(routes, goal);
+  const samples = samplesOf(routes, total, phone);
   const tip = over && countries.get(over.id);
   return (
-    <div
-      ref={box}
-      className="globe"
-      role="img"
-      aria-label={label}
-      data-drawn={live ? "live" : "flat"}
-      data-dragging={dragging || undefined}
-      data-over={(over && onPick && !dragging) || undefined}
-      onPointerDown={down}
-      onPointerMove={move}
-      onPointerUp={up}
-      onPointerCancel={cancel}
-      onPointerLeave={() => !drag.current?.far && cancel()}
-    >
-      {!live && width > 0 && <Flat picture={picture} land={land} focus={shape} width={width} height={height} />}
-      <div ref={holder} className="globe-live" />
-      {part > 0.5 &&
-        picture.names.map((n) => {
-          const { text, note } = names.find((m) => m.id === n.id) ?? { text: "" };
-          const faded = (marked && marked !== n.id) || undefined;
-          const { lead } = n;
-          return (
-            <Fragment key={n.id}>
-              {lead && <i className="globe-lead" style={{ left: lead.x + width / 2, top: lead.y + height / 2, width: lead.length, rotate: `${lead.angle}rad` }} data-faded={faded} />}
-              <span className="globe-name" style={{ left: n.x + width / 2, top: n.y + height / 2, width: n.width }} data-faded={faded}>
-                <b>{text}</b>
-                {note && !n.hidden && <span>{note}</span>}
+    <>
+      <div
+        ref={box}
+        className="globe"
+        role="img"
+        aria-label={label}
+        data-drawn={live ? "live" : "flat"}
+        data-dragging={dragging || undefined}
+        data-over={(over && onPick && !dragging) || undefined}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={cancel}
+        onPointerLeave={() => !drag.current?.far && cancel()}
+      >
+        {!live && width > 0 && <Flat picture={picture} land={land} focus={shape} width={width} height={height} />}
+        <div ref={holder} className="globe-live" />
+        {part > 0.5 &&
+          picture.names.map((n) => {
+            const faded = (marked && marked !== n.id) || undefined;
+            return (
+              <span key={n.id} className="globe-name" style={{ left: n.x + width / 2, top: n.y + height / 2, width: n.width }} data-faded={faded}>
+                {names.find((m) => m.id === n.id)?.text}
               </span>
-            </Fragment>
-          );
-        })}
+            );
+          })}
+        {tip && !dragging && (
+          <div className="tip" style={{ left: over.x + width / 2, top: over.y + height / 2, transform: `translate(${over.x > 0 ? "calc(-100% - 12px)" : "16px"}, ${over.y > 0 ? "calc(-100% - 10px)" : "16px"})` }}>
+            <b>{tip.name}</b>
+            {about?.(tip.id)}
+          </div>
+        )}
+      </div>
       {samples.length > 0 && (
-        <ul className="globe-scale">
+        <ul className="key">
           {samples.map((s) => (
             <li key={s.amount}>
-              <i style={{ height: s.width }} />
+              {/* Not a box: a browser rounds the height of a box, and then 20,000 t looks as thick as 50,000 t. */}
+              <svg className="sample" width="28" height="14" aria-hidden="true">
+                <path d="M0 7h28" stroke="currentColor" strokeWidth={s.width} />
+              </svg>
               {onScale(s.amount, unit)}
             </li>
           ))}
+          {names.some((n) => n.ring) && (
+            <li>
+              <i className="ring" />
+              Also resells
+            </li>
+          )}
         </ul>
       )}
-      {tip && !dragging && (
-        <div className="tip" style={{ left: over.x + width / 2, top: over.y + height / 2, transform: `translate(${over.x > 0 ? "calc(-100% - 12px)" : "16px"}, ${over.y > 0 ? "calc(-100% - 10px)" : "16px"})` }}>
-          <b>{tip.name}</b>
-          {about?.(tip.id)}
-        </div>
-      )}
-    </div>
+    </>
   );
 }
 
-/** Two round amounts and how wide they are drawn, because a square root makes small routes look bigger than they are. */
-function scaleFor(routes: Route[], widths: Record<string, number>): { amount: number; width: number }[] {
-  const largest = routes.reduce<Route | undefined>((a, r) => (!a || r.amount > a.amount ? r : a), undefined);
-  if (!largest || largest.amount < 2) return [];
-  const round = (x: number) => {
-    const ten = 10 ** Math.floor(Math.log10(x));
-    return [5, 2, 1].map((k) => k * ten).find((k) => k <= x)!;
-  };
-  const big = round(largest.amount);
-  return [big, round(big / 8)].map((amount) => ({ amount, width: Math.max(1, widths[largest.id]! * Math.sqrt(amount / largest.amount)) }));
-}
-
-/** Turns the globe to a new middle and draws the arrows meanwhile. A drag can take over at any time. */
-function useTurning(to: Middle) {
+/** Turns the globe to where it should be seen from, and draws the arrows meanwhile. A drag can take over at any time. */
+function useTurning(to: Look) {
   const calm = useCalm();
-  const [state, setState] = useState({ middle: to, part: 0, moving: true });
+  const [state, setState] = useState({ look: to, part: 0, moving: true });
   const now = useRef(state);
   const frame = useRef(0);
   useEffect(() => {
-    const from = now.current.middle;
-    const far = Math.hypot(to.lat - from.lat, ((((to.lon - from.lon) % 360) + 540) % 360) - 180);
+    const from = now.current.look;
     const began = performance.now();
     const step = (time: number) => {
       const t = calm ? 1 : Math.min(1, Math.max(0, (time - began) / TURNING));
       const k = settle(t);
-      const lon = from.lon + (((((to.lon - from.lon) % 360) + 540) % 360) - 180) * k;
-      now.current = { middle: far < 0.01 ? to : { lat: from.lat + (to.lat - from.lat) * k, lon }, part: k, moving: t < 1 };
+      const look = t < 1 ? { ...between(from, to, k), near: from.near * (to.near / from.near) ** k } : to;
+      now.current = { look, part: k, moving: t < 1 };
       setState(now.current);
       if (t < 1) frame.current = requestAnimationFrame(step);
     };
@@ -266,7 +261,7 @@ function useTurning(to: Middle) {
   }, [to, calm]);
   const setMiddle = (middle: Middle) => {
     cancelAnimationFrame(frame.current);
-    now.current = { middle, part: 1, moving: false };
+    now.current = { look: { ...middle, near: now.current.look.near }, part: 1, moving: false };
     setState(now.current);
   };
   return { ...state, setMiddle };

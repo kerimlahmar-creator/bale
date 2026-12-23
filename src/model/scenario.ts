@@ -1,5 +1,5 @@
 // A scenario in three other forms: checked, as a short code for a web link, and as a sentence.
-import type { Change, Duty, Scenario } from "./types.ts";
+import type { Actors, Change, Duty, Scenario } from "./types.ts";
 
 // ---- Checking -----------------------------------------------------------------------------------
 
@@ -29,6 +29,17 @@ function checkCountries(list: string[] | "all" | "general", side: string, known:
   if (list.length === 0) throw new Error(`Choose at least one ${side} country.`);
   const unknown = list.find((id) => !known.has(id));
   if (unknown !== undefined) throw new Error(`There is no country with the code "${unknown}" in the trade data.`);
+}
+
+/** Whose rules or giving it changes: buyers for a duty or a ban, sellers for an export ban or for supply. */
+export function actorsOf({ changes }: Scenario): Actors {
+  const named = (kinds: Change["kind"][], pick: (c: Change) => string[]) => [
+    ...new Set(changes.filter((c) => kinds.includes(c.kind)).flatMap(pick)),
+  ];
+  return {
+    buyers: named(["duty", "ban"], (c) => ("importers" in c && c.importers !== "all" ? c.importers : [])),
+    sellers: named(["exportBan", "supply"], (c) => (typeof c.exporters === "string" ? [] : c.exporters)),
+  };
 }
 
 // ---- Web links ----------------------------------------------------------------------------------

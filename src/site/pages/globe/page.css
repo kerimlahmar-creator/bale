@@ -4,16 +4,12 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 24px 32px;
 }
+/* Boxes to pick from, side by side: the place and the years, and above the globe what it shows of them. */
 .controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-}
-.controls > div {
   display: flex;
   gap: 12px;
 }
-.controls > div > * {
+.controls > * {
   flex: 1;
   min-width: 0;
 }
@@ -26,8 +22,8 @@
 .numbers .lead {
   margin: 10px 0 18px;
 }
-.numbers .strip {
-  margin-top: 20px;
+.numbers .bales + .titled {
+  margin-top: 18px;
 }
 .numbers .note {
   margin-top: 6px;
@@ -38,8 +34,17 @@
 .side p {
   margin-top: 8px;
 }
+.side .note {
+  text-wrap: balance;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+/* As tall as the globe and the names above and below it need. */
 .side .globe {
-  aspect-ratio: 1;
+  aspect-ratio: 8 / 7;
   max-height: 588px;
 }
 .rest {
@@ -61,7 +66,7 @@
 }
 
 @media (min-width: 700px) {
-  .controls > div:last-child > * {
+  .side .controls > * {
     flex: 0 1 200px;
   }
 }
@@ -70,24 +75,16 @@
     grid-template-columns: clamp(410px, 47%, 560px) minmax(0, 1fr);
     grid-template-rows: auto auto 1fr;
   }
-  .controls {
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    gap: inherit;
-  }
   .side {
     grid-column: 2;
-    grid-row: 2 / span 2;
+    grid-row: 1 / span 3;
     align-self: start;
     position: sticky;
     top: 16px;
   }
   .side .globe {
-    max-height: clamp(380px, 100vh - 262px, 624px);
-  }
-  .numbers,
-  .rest {
-    grid-column: 1;
+    margin-top: 20px;
+    max-height: max(380px, 100vh - 238px);
   }
 }
 @media (max-width: 699px) {
@@ -96,25 +93,21 @@
     gap: 12px;
     padding-top: 12px;
   }
-  .side {
-    margin-top: -12px;
-  }
   .numbers .lead {
     margin: 4px 0 10px;
   }
-  .numbers .strip {
-    margin-top: 10px;
+  .numbers .bales + .titled {
+    margin-top: 8px;
   }
-  .controls,
-  .controls > div {
+  .controls {
     gap: 8px;
   }
   .side .globe {
     aspect-ratio: auto;
     height: 310px;
   }
-  .rest {
-    margin-top: 10px;
+  .side .controls {
+    margin-top: 20px;
   }
 }
 

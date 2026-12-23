@@ -33,29 +33,32 @@ const SLOW = 55.5;
 const FRAMES = 50;
 
 // Colors go straight to the screen as they are in style.css, so both globes and the page match.
-const PLAIN = "uniform vec3 color; varying float near; void main() { if (near < 0.0) discard; gl_FragColor = vec4(color, 1.0); }";
+const PLAIN = `
+  uniform vec3 color; uniform float inner; varying float near; varying vec2 at;
+  void main() { if (near < 0.0 || length(at) > inner) discard; gl_FragColor = vec4(color, 1.0); }`;
 
 const LAND = `
-  uniform mat3 turn; uniform float radius; varying float near;
+  uniform mat3 turn; uniform float ball; varying float near; varying vec2 at;
   void main() {
-    vec3 at = turn * position;
-    near = at.z;
-    gl_Position = projectionMatrix * vec4(at.xy * radius, 0.0, 1.0);
+    vec3 spot = turn * position;
+    near = spot.z;
+    at = spot.xy * ball;
+    gl_Position = projectionMatrix * vec4(at, 0.0, 1.0);
   }`;
 
 /** One corner of a short piece of coast or border from a to b, made as wide as asked in pixels. See `ribbons`. */
 const BORDER = `
-  uniform mat3 turn; uniform float radius; uniform float wide; attribute vec4 a; attribute vec4 b; varying float near;
+  uniform mat3 turn; uniform float ball; uniform float wide; attribute vec4 a; attribute vec4 b; varying float near; varying vec2 at;
   void main() {
-    vec3 from = turn * a.xyz, to = turn * b.xyz, at = mix(from, to, a.w);
+    vec3 from = turn * a.xyz, to = turn * b.xyz, spot = mix(from, to, a.w);
     vec2 along = to.xy - from.xy;
     along /= max(length(along), 1e-6);
-    near = at.z;
-    vec2 off = vec2(-along.y, along.x) * b.w + along * (a.w - 0.5);
-    gl_Position = projectionMatrix * vec4(at.xy * radius + off * 0.5 * wide, 0.0, 1.0);
+    near = spot.z;
+    at = spot.xy * ball + (vec2(-along.y, along.x) * b.w + along * (a.w - 0.5)) * 0.5 * wide;
+    gl_Position = projectionMatrix * vec4(at, 0.0, 1.0);
   }`;
 
-/** A disc or a ring with soft edges: everything between \`inner\` and \`outer\` pixels from the middle. */
+/** A disc or a ring with soft edges: everything between `inner` and `outer` pixels from the middle. */
 const ROUND = `
   uniform vec3 color; uniform float inner; uniform float outer; varying vec2 at;
   void main() {
@@ -72,9 +75,16 @@ const SPREAD = `
   }`;
 
 const TOP = `
-  attribute vec4 tint; varying vec4 paint;
-  void main() { paint = tint; gl_Position = projectionMatrix * vec4(position.xy, 0.0, 1.0); }`;
-const TINT = "varying vec4 paint; void main() { gl_FragColor = paint; }";
+  attribute vec4 tint; varying vec4 paint; varying vec2 at;
+  void main() { paint = tint; at = position.xy; gl_Position = projectionMatrix * vec4(at, 0.0, 1.0); }`;
+/** An alpha of 2 or more marks something that goes under the globe's edge, so it stops at `inner`. */
+const TINT = `
+  uniform float inner; varying vec4 paint; varying vec2 at;
+  void main() {
+    bool under = paint.a > 1.5;
+    if (under && length(at) > inner) discard;
+    gl_FragColor = vec4(paint.rgb, under ? paint.a - 2.0 : paint.a);
+  }`;
 
 /** Corners and colors for the arrows and dots, written again for every picture. */
 class Sheet {
@@ -84,8 +94,8 @@ class Sheet {
   private used = 0;
   private color = [0, 0, 0, 1];
 
-  paint(color: Color, alpha: number) {
-    this.color = [color.r, color.g, color.b, alpha];
+  paint(color: Color, alpha = 1, under = false) {
+    this.color = [color.r, color.g, color.b, alpha + (under ? 2 : 0)];
   }
   private corner(x: number, y: number) {
     if (this.used * 3 >= this.spots.length) {
@@ -107,12 +117,12 @@ class Sheet {
     this.corner(cx!, cy!);
   }
   /** A line with a width: two edges, joined at each bend. */
-  line(line: Line, width: number, longer = 0) {
+  line(line: Line, width: number) {
     // An arrow that comes over the top of the globe turns back on itself. It gets a round end there, then goes on.
     const turn = turnsBack(line);
     if (turn) {
       this.disc(line[turn]!, line[turn + 1]!, width / 2);
-      this.line(line.slice(0, turn + 2), width, longer);
+      this.line(line.slice(0, turn + 2), width);
       line = line.slice(turn);
     }
     let left: [number, number] | undefined;
@@ -125,10 +135,8 @@ class Sheet {
       const far = Math.hypot(qx - px, qy - py);
       if (far < 1e-6) continue;
       const [ux, uy] = [(qx - px) / far, (qy - py) / far];
-      const out = n === 0 ? -longer : n === end ? longer : 0;
-      const [cx, cy] = [x + ux * out, y + uy * out];
-      const l: [number, number] = [cx - (uy * width) / 2, cy + (ux * width) / 2];
-      const r: [number, number] = [cx + (uy * width) / 2, cy - (ux * width) / 2];
+      const l: [number, number] = [x - (uy * width) / 2, y + (ux * width) / 2];
+      const r: [number, number] = [x + (uy * width) / 2, y - (ux * width) / 2];
       if (left && right) {
         this.triangle([...left, ...right, ...l]);
         this.triangle([...right, ...r, ...l]);
@@ -136,10 +144,16 @@ class Sheet {
       [left, right] = [l, r];
     }
   }
-  disc(x: number, y: number, r: number) {
-    const steps = 28;
-    const at = (n: number) => [x + r * Math.cos((n * 2 * Math.PI) / steps), y + r * Math.sin((n * 2 * Math.PI) / steps)];
+  /** All of a disc, or the part between two angles. */
+  disc(x: number, y: number, r: number, from = 0, to = 2 * Math.PI) {
+    const steps = Math.ceil((to - from) * 4.5);
+    const at = (n: number) => [x + r * Math.cos(from + ((to - from) * n) / steps), y + r * Math.sin(from + ((to - from) * n) / steps)];
     for (let n = 0; n < steps; n++) this.triangle([x, y, ...at(n), ...at(n + 1)]);
+  }
+  /** The round start of a line. Only half a disc: a whole one would show through where the arrow is faded. */
+  start([x, y, tx, ty]: Line, width: number) {
+    const back = Math.atan2(y! - ty!, x! - tx!);
+    this.disc(x!, y!, width / 2, back - Math.PI / 2, back + Math.PI / 2);
   }
   begin() {
     this.used = 0;
@@ -175,6 +189,7 @@ export function startLive(holder: HTMLElement, land: Land, lost: () => void): Li
 
   const turn = { value: new Matrix3() };
   const radius = { value: 1 };
+  const ball = { value: 1 };
   const wide = { value: 1 };
   // All of them count as see-through, because three.js draws those last and in the order asked for.
   const layer = (vertexShader: string, fragmentShader: string, uniforms: Record<string, IUniform>) =>
@@ -191,11 +206,11 @@ export function startLive(holder: HTMLElement, land: Land, lost: () => void): Li
   const outer = { value: 0 };
   const layers = [
     new Mesh(square, layer(SPREAD, ROUND, { color: { value: colorOf("sacking") }, inner: { value: -9 }, outer: radius })),
-    new Mesh(ground, layer(LAND, PLAIN, { turn, radius, color: { value: colorOf("cotton") } })),
-    new Mesh(own, layer(LAND, PLAIN, { turn, radius, color: { value: colorOf("ink") } })),
-    new Mesh(borders, layer(BORDER, PLAIN, { turn, radius, wide, color: { value: colorOf("seam") } })),
+    new Mesh(ground, layer(LAND, PLAIN, { turn, ball, inner, color: { value: colorOf("cotton") } })),
+    new Mesh(own, layer(LAND, PLAIN, { turn, ball, inner, color: { value: colorOf("ink") } })),
+    new Mesh(borders, layer(BORDER, PLAIN, { turn, ball, inner, wide, color: { value: colorOf("seam") } })),
     new Mesh(square, layer(SPREAD, ROUND, { color: { value: colorOf("ink") }, inner, outer })),
-    new Mesh(sheet.shape, layer(TOP, TINT, {})),
+    new Mesh(sheet.shape, layer(TOP, TINT, { inner })),
   ];
   const scene = new Scene();
   layers.forEach((mesh, n) => {
@@ -211,10 +226,10 @@ export function startLive(holder: HTMLElement, land: Land, lost: () => void): Li
   function setDot(d: Dot) {
     const cloth = colorOf(d.fill);
     if (d.edge !== "none") {
-      sheet.paint(colorOf(d.edge), 1);
+      sheet.paint(colorOf(d.edge));
       sheet.disc(d.x, d.y, d.r + (d.edge === "cotton" ? 1.5 : d.edge === "ink" ? 0.75 : 0.5));
     }
-    sheet.paint(cloth, 1);
+    sheet.paint(cloth);
     sheet.disc(d.x, d.y, d.edge === "ink" ? d.r - 0.75 : d.edge === "seam" ? d.r - 0.5 : d.r);
   }
 
@@ -238,6 +253,7 @@ export function startLive(holder: HTMLElement, land: Land, lost: () => void): Li
       camera.updateProjectionMatrix();
       turn.value.set(...(picture.turn as Parameters<Matrix3["set"]>));
       radius.value = picture.radius;
+      ball.value = picture.ball;
       inner.value = picture.radius - 1;
       outer.value = picture.radius + 1;
 
@@ -250,12 +266,12 @@ export function startLive(holder: HTMLElement, land: Land, lost: () => void): Li
       small.forEach(setDot);
       for (const a of picture.arrows) {
         const see = a.faded ? 0.25 : 1;
-        sheet.paint(white, see);
-        for (const line of a.lines) sheet.line(line, a.width + 2, 1);
-        if (a.head) sheet.triangle(grow(a.head));
-        sheet.paint(colorOf(a.color), see);
-        for (const line of a.lines) sheet.line(line, a.width);
-        if (a.head) sheet.triangle(a.head);
+        for (const [color, wide, head] of [[white, a.width + 2, a.head && grow(a.head)], [colorOf(a.color), a.width, a.head]] as const) {
+          sheet.paint(color, see, a.under);
+          for (const line of a.lines) sheet.line(line, wide);
+          if (a.lines[0] && !a.dashed) sheet.start(a.lines[0], wide);
+          if (head) sheet.triangle(head);
+        }
       }
       picture.dots.filter((d) => d.edge !== "seam").forEach(setDot);
       sheet.finish();

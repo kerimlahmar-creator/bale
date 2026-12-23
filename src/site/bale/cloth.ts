@@ -71,22 +71,25 @@ export const TAG_PAD = 6;
 const TAG_GAP = 4;
 
 /**
- * Where a fold's name goes: between two wires if it fits there, otherwise across one, otherwise nowhere.
- * Tags stay inside their own fold, so they can never touch each other. `names` runs from the best to the narrowest.
+ * Where a fold's name goes: halfway between two wires if it fits there, otherwise across one, otherwise nowhere. A wire
+ * never runs along the edge of a tag, where it would look like part of it. Tags stay inside their own fold, so they can
+ * never touch each other. `names` runs from the best to the narrowest.
  */
 export function placeTag<T extends { width: number }>(fold: { x: number; width: number }, wires: number[], names: T[]): Tag<T> | undefined {
   const middle = fold.x + fold.width / 2;
   const edges = [fold.x, ...wires.filter((w) => w > fold.x && w < fold.x + fold.width), fold.x + fold.width];
   for (const name of names) {
     const width = name.width + 2 * TAG_PAD;
-    if (width + 2 * TAG_GAP > fold.width) continue;
-    const spots = edges.slice(1).flatMap((right, n) => {
-      const from = edges[n]! + TAG_GAP;
-      const to = right - TAG_GAP - width;
-      return to >= from ? [Math.min(to, Math.max(from, middle - width / 2))] : [];
-    });
-    const x = spots.sort((a, b) => Math.abs(a + width / 2 - middle) - Math.abs(b + width / 2 - middle))[0] ?? middle - width / 2;
-    return { ...name, x, width };
+    const nearest = (spots: number[]) => spots.sort((a, b) => Math.abs(a + width / 2 - middle) - Math.abs(b + width / 2 - middle))[0];
+    const halfway = edges.slice(1).flatMap((right, n) => (right - edges[n]! >= width + 2 * TAG_GAP ? [(edges[n]! + right - width) / 2] : []));
+    const across = [middle - width / 2, ...wires.flatMap((w) => [w - TAG_PAD, w + TAG_PAD, w - width - TAG_PAD, w - width + TAG_PAD])].filter(
+      (x) =>
+        x >= fold.x + TAG_GAP - 0.01 &&
+        x + width <= fold.x + fold.width - TAG_GAP + 0.01 &&
+        wires.every((w) => Math.min(Math.abs(w - x), Math.abs(w - x - width)) > TAG_PAD - 0.01),
+    );
+    const x = nearest(halfway) ?? nearest(across);
+    if (x !== undefined) return { ...name, x, width };
   }
   return undefined;
 }

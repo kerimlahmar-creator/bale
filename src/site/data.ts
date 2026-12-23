@@ -30,7 +30,8 @@ export function once<T>(file: string, read: (reply: Response) => Promise<T>): Pr
 
 export async function loadAtlas(): Promise<Atlas> {
   const [countries, yearly] = await Promise.all([
-    once("countries.json", (r) => r.json() as Promise<Country[]>),
+    // The file has a straight apostrophe in Côte d’Ivoire. The search takes both.
+    once("countries.json", async (r) => ((await r.json()) as Country[]).map((c) => ({ ...c, name: c.name.replace("'", "’") }))),
     once("yearly.json", (r) => r.json() as Promise<Yearly>),
   ]);
   return { countries, yearly, byId: new Map(countries.map((c) => [c.id, c])) };

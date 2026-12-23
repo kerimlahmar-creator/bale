@@ -137,6 +137,15 @@ h2 {
   font-weight: 700;
   line-height: 1.25;
 }
+/* The line above a drawing: what it shows in bold, then how much there is of it. */
+.titled {
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.titled b {
+  margin-right: 6px;
+  font-weight: 700;
+}
 .note {
   max-width: 66ch;
   color: var(--soft-ink);
@@ -178,7 +187,7 @@ h2 {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  column-gap: 32px;
+  column-gap: 24px;
   max-width: 100%;
   padding: 0 max(var(--edge), (100% - 1280px) / 2 + var(--edge));
   border-bottom: 2px solid var(--ink);
@@ -209,13 +218,18 @@ h2 {
   padding: 17px 0 13px;
   line-height: 26px;
 }
-/* The page you are on stands on the line. */
+/* The page you are on stands on the line, on a bar like the picked years. */
 .header nav a[aria-current] {
   font-weight: 700;
   box-shadow: inset 0 -5px var(--ink);
 }
 .narrow {
   display: none;
+}
+@media (max-width: 899px) {
+  .header nav {
+    gap: 18px; /* all on one row, down to a small tablet */
+  }
 }
 .foot {
   max-width: 1280px;
@@ -313,22 +327,22 @@ main:has(.waiting) {
 .pick svg {
   flex: none;
 }
-/* Two or three words side by side, one of them on. */
+/* Two or three words side by side. The one that is on stands on a bar, like the page you are on in the header. */
 .either {
   display: flex;
 }
 .either button {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   padding: 0 12px;
   border: 0;
   border-radius: 0;
   background: none;
-  font-weight: 600;
+  font-weight: 400;
   cursor: pointer;
 }
 .either button[data-pressed] {
-  background: var(--ink);
-  color: var(--cotton);
+  font-weight: 700;
+  box-shadow: inset 0 -5px var(--ink);
 }
 /* Buttons that belong together. On a phone, "Show all 101 suppliers" and "Download CSV" just fit in one row. */
 .buttons {
@@ -468,6 +482,34 @@ main:has(.waiting) {
   forced-color-adjust: none;
 }
 
+/* What the marks in a drawing mean, in a row under it. */
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 22px;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.key li {
+  display: flex;
+  align-items: center;
+}
+.key i {
+  flex: none;
+}
+@media (max-width: 699px) {
+  .titled {
+    line-height: 22px;
+  }
+  .key {
+    column-gap: 12px;
+    font-stretch: 88%;
+  }
+}
+
 /* ---- Loading, failing, empty ---- */
 
 .notice {
@@ -477,9 +519,22 @@ main:has(.waiting) {
   gap: 12px 16px;
   padding: 16px 0;
 }
-/* Shows only if the wait is long enough to notice. */
-.waiting {
+/* Show only if the wait is long enough to notice. The word stands in the empty page while its script is on the way. */
+.waiting,
+main:empty::before {
   animation: appear 0.2s 0.4s both;
+}
+main:empty::before {
+  content: "Loading.";
+  display: block;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px var(--edge);
+}
+@media (scripting: none) {
+  main:empty::before {
+    content: none;
+  }
 }
 @keyframes appear {
   from {

@@ -132,11 +132,19 @@ export type ImporterRange = {
 };
 export type ExporterRange = { id: string; tonnes: Range; value: Range; price: Range; sellers: Range };
 
+/** The countries whose own rules, or whose giving, a scenario changes. */
+export type Actors = { buyers: string[]; sellers: string[] };
+
 export type Ranges = {
   draws: number;
   importers: ImporterRange[];
   exporters: ExporterRange[];
   worldTonnes: Range;
+  /** All of the scenario's `Actors` added up within each draw. Prices don't add up, so they are left out. */
+  together: {
+    buyers: Record<"tonnes" | "value" | "revenue" | "buyers" | "newClothes", Range>;
+    sellers: Record<"tonnes" | "value" | "sellers", Range>;
+  };
 };
 
 /** Messages between the site and the worker. `id` lets the site ignore answers to old questions. */
@@ -148,7 +156,8 @@ export type WorkerRequest = {
   epsilon?: number;
 };
 export type WorkerReply =
-  | { id: number; kind: "outcome"; outcome: Outcome }
+  /** `notes` say why all or part of the scenario does nothing, if so. */
+  | { id: number; kind: "outcome"; outcome: Outcome; notes: string[] }
   | { id: number; kind: "progress"; done: number; of: number }
   | { id: number; kind: "ranges"; ranges: Ranges }
   | { id: number; kind: "error"; message: string };

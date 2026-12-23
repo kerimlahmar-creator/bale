@@ -41,6 +41,9 @@ export const between = (a: Middle, b: Middle, t: number): Middle => ({
   lon: a.lon + (((((b.lon - a.lon) % 360) + 540) % 360) - 180) * t,
 });
 
+/** What is in the middle, and how many times nearer it is than a whole globe. */
+export type Look = Middle & { near: number };
+
 /** How far the globe may tip. Closer to a pole, north would stop looking like up. */
 export const TIP = 55;
 export const inReach = ({ lat, lon }: Middle): Middle => ({ lat: Math.max(-TIP, Math.min(TIP, lat)), lon: ((lon + 540) % 360) - 180 });
@@ -65,4 +68,36 @@ export function bestMiddle(focus: Vec | undefined, ends: { at: Vec; weight: numb
     }
   }
   return best;
+}
+
+/** How much nearer the globe can come, and the least that is worth it. */
+const NEARER = [1.3, 4] as const;
+/**
+ * Where to look from: a whole globe if a place's trade goes far. Trade between neighbors would be a knot in the middle
+ * of that, so for them the globe comes nearer, until three quarters of the routes, with four fifths of the trade, fill
+ * 0.6 of the way to its edge.
+ */
+export function bestLook(focus: Vec | undefined, ends: { at: Vec; weight: number }[]): Look {
+  const whole = { ...bestMiddle(focus, ends), near: 1 };
+  if (!focus || !ends.length) return whole;
+  const all = ends.reduce((sum, e) => sum + e.weight, 0);
+  const here = whereIs(focus);
+  let best: Middle = here;
+  let least = Infinity;
+  for (let lat = Math.max(-TIP, here.lat - 20); lat <= Math.min(TIP, here.lat + 20); lat += 2) {
+    for (let lon = here.lon - 40; lon <= here.lon + 40; lon += 2) {
+      const at = onBall({ lat, lon });
+      let reach = angle(at, focus);
+      let held = 0;
+      const byDistance = ends.map((e) => ({ far: angle(at, e.at), weight: e.weight })).sort((a, b) => a.far - b.far);
+      for (const [n, e] of byDistance.entries()) {
+        if (n >= 0.75 * ends.length && held >= 0.8 * all) break;
+        held += e.weight;
+        reach = Math.max(reach, e.far);
+      }
+      if (reach < least) [least, best] = [reach, inReach({ lat, lon })];
+    }
+  }
+  const near = 0.6 / Math.sin(Math.min(least, Math.PI / 2));
+  return near < NEARER[0] ? whole : { ...best, near: Math.min(NEARER[1], near) };
 }

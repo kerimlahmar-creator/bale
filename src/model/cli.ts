@@ -2,12 +2,12 @@
 import { parseArgs } from "node:util";
 import { LAB_YEARS } from "./base.ts";
 import { drawRanges, MIDDLE } from "./draws.ts";
-import type { DutyRecord } from "../data/format.ts";
 import { countries, labDuties, loadBase } from "./node.ts";
+import { exceptions, todaysDuty } from "./notes.ts";
 import { outcomeOf } from "./outcome.ts";
-import { describe, describeDuty, encode, validate } from "./scenario.ts";
+import { describe, encode, validate } from "./scenario.ts";
 import { policyFor, solve } from "./solve.ts";
-import type { Base, Change, Duty, Outcome, Pair, PresentDuty, Range, Ranges, Scenario } from "./types.ts";
+import type { Change, Duty, Outcome, Pair, PresentDuty, Range, Ranges, Scenario } from "./types.ts";
 
 const HELP = `npm run sim -- --country KEN --duty 50%
 
@@ -108,35 +108,6 @@ function worldTable(importers: string[], outcome: Outcome): string {
 
 // ---- The run ------------------------------------------------------------------------------------
 
-/** Why all or part of the policy does nothing. Its sentence sounds the same either way. */
-function exceptions(base: Base, importers: string[], exporters: Partners): string[] {
-  const has = (list: Partners, n: number) => list === "all" || list === "general" || list.includes(base.ids[n]!);
-  const covered = [...base.to.keys()].filter((r) => has(importers, base.to[r]!) && has(exporters, base.from[r]!));
-  const notes: string[] = [];
-  if (covered.some((r) => base.free[r])) {
-    notes.push("Goods move freely inside the European Union, so clothes from other members are left out.");
-  }
-  if (covered.every((r) => base.free[r])) {
-    notes.push("No trade in these years falls under this policy, so nothing changes.");
-  }
-  return notes;
-}
-
-/** Today's duty in words, one line for each country that changes its policy. */
-function todaysDuty(importers: string[], present: Record<string, PresentDuty & Partial<DutyRecord>>): string[] {
-  return importers.map((id) => {
-    const where = importers.length > 1 ? ` in ${nameOf(id)}` : "";
-    const duty = present[id];
-    if (!duty) return `Today's duty${where}: not known, so it counts as zero.`;
-    const deals = Object.keys(duty.deals ?? {}).length;
-    return [
-      `Today's duty${where}: ${describeDuty(duty).replace(/,$/, "")}.`,
-      ...(deals ? [`${deals} ${deals === 1 ? "country has" : "countries have"} a trade deal and may pay less.`] : []),
-      ...(duty.ban ? [`On paper: ${duty.ban}`] : []),
-    ].join(" ");
-  });
-}
-
 function main(): void {
   const { values } = parseArgs({
     options: {
@@ -186,9 +157,9 @@ function main(): void {
     [
       [
         describe(scenario, nameOf),
-        ...exceptions(base, importers, exporters),
+        ...exceptions(base, scenario),
         `Starting from the yearly average of ${years}.`,
-        ...todaysDuty(importers, present),
+        ...importers.map((id) => todaysDuty(present[id], importers.length > 1 ? ` in ${nameOf(id)}` : "")),
       ].join("\n"),
       ...importers.map((id) => countryTables(id, outcome, ranges)),
       worldTable(importers, outcome),

@@ -70,6 +70,30 @@ export type Scorecard = {
   fits: Record<"all" | "known" | "record", Fit | null>;
 };
 
+/**
+ * public/data/forecast.json: what the model expects of a change that has just happened, written down before anyone can
+ * know. The changes are ln(new tonnes / base tonnes), as in the rows above.
+ */
+export type Forecast = {
+  /** The day it was made, as 2026-12-22, and the commit that fixed the model's numbers. */
+  made: string;
+  rules: string;
+  title: string;
+  /** What changed, in a sentence. */
+  about: string;
+  country: string;
+  /** The day the policy started. */
+  since: string;
+  baseYears: number[];
+  windowYears: number[];
+  model: number;
+  low: number;
+  high: number;
+  /** Nine in ten similar countries usually move less than this over as many years. */
+  normal: number;
+  sources: Source[];
+};
+
 export type Verdict = "In range" | "Too weak" | "Too strong" | "Wrong way" | "Can't tell";
 
 /**

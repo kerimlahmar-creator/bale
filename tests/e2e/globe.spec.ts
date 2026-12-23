@@ -6,11 +6,18 @@ test("opens on Rwanda, 2017 against 2015", async ({ page }) => {
   await open(page);
   await expect(page).toHaveTitle(/Bale/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rwanda");
-  await expect(page.locator(".lead")).toHaveText(/^Rwanda bought [\d,]+ tonnes of used clothing in 2017, about half what it bought two years before\. By 2022 it was buying [\d,]+ again\.$/);
+  await expect(page.locator(".lead")).toHaveText(/^Rwanda bought [\d,]+ tonnes of used clothing in 2017, about half what it bought two years before\. By 2022 it was buying [\d,]+ again\. Since 2017 most of it has gone on to DR Congo\.$/);
   await expect(page.locator(".bale-head")).toHaveText([/^2015 [\d,]+ tonnes$/, /^2017 [\d,]+ tonnes$/]);
-  await expect(page.getByText("Rwanda's records for 2023 and 2024 look incomplete.")).toBeVisible();
+  await expect(page.getByText("Rwanda’s records for 2023 and 2024 look incomplete.")).toBeVisible();
   await expect(globe(page)).toBeVisible();
   await noSideways(page);
+});
+
+test("has a large name, and the top of the globe on the first screen", async ({ page, isMobile }) => {
+  await open(page);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("font-size", isMobile ? "68px" : "104px");
+  const top = (await page.locator(".globe").boundingBox())!.y + 28; // names have the room above it
+  expect(top).toBeLessThan(page.viewportSize()!.height - 24);
 });
 
 test("has no accessibility faults, also with its menus open", async ({ page }) => {

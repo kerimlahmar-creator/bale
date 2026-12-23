@@ -4,6 +4,10 @@ import { PAGES, type Page } from "./src/site/pages.ts";
 
 const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
 
+/** GitHub names the repository while it builds the site, so its links need no setting up. */
+const { GITHUB_REPOSITORY } = process.env;
+const repository = GITHUB_REPOSITORY ? `https://github.com/${GITHUB_REPOSITORY}` : "";
+
 /** Fills in the template for one page. Links are relative, so the site works in any folder. */
 function fill(template: string, page: Page): string {
   const root = page.folder ? "../" : "./";
@@ -17,6 +21,7 @@ function fill(template: string, page: Page): string {
     .replaceAll("{{title}}", escape(page.title))
     .replaceAll("{{description}}", escape(page.description))
     .replaceAll("{{links}}", links.join("\n        "))
+    .replaceAll("{{code}}", repository && `<p><a href="${repository}">The code, the data and the tests</a> are on GitHub.</p>`)
     .replaceAll('"./assets/', `"${root}assets/`);
 }
 
@@ -57,10 +62,6 @@ function pages(): Plugin {
     },
   };
 }
-
-/** GitHub names the repository while it builds the site, so its links need no setting up. */
-const { GITHUB_REPOSITORY } = process.env;
-const repository = GITHUB_REPOSITORY ? `https://github.com/${GITHUB_REPOSITORY}` : "";
 
 // Relative paths, so the built site works at any address, GitHub Pages included.
 export default defineConfig({

@@ -1,6 +1,6 @@
 // Thirty years as thirty columns, which are also the slider for the year. The picked years are in ink.
 import { Slider } from "@base-ui/react/slider";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useState, type PointerEvent } from "react";
 import { amount as inWords, type Unit } from "../numbers.ts";
 import { LAST_FINAL_YEAR, yearLabel } from "../places.ts";
 import { Play, Stop } from "./icons.tsx";
@@ -27,8 +27,7 @@ const PAUSE = 120;
 const BEAT = 700;
 
 export function YearStrip({ history, years, unit, label, place, onPick, ready = true }: Props) {
-  const box = useRef<HTMLDivElement>(null);
-  const { width } = useSize(box);
+  const [box, { width }] = useSize();
   const first = history[0]?.year ?? 0;
   const last = history.at(-1)?.year ?? 0;
   const most = Math.max(...history.map((h) => h.amount));
@@ -88,7 +87,7 @@ export function YearStrip({ history, years, unit, label, place, onPick, ready = 
         </svg>
       )}
       {tip && width > 0 && (
-        <div className="tip" style={{ bottom: "calc(100% + 2px)", ...(n! < 15 ? { left: at(tip.year) } : { right: width - at(tip.year) - step }) }}>
+        <div className="tip" style={{ bottom: "calc(100% + 8px)", ...(n! < 15 ? { left: at(tip.year) } : { right: width - at(tip.year) - step }) }}>
           <b>{yearLabel(tip.year, place)}</b>
           {tip.amount > 0 ? inWords(tip.amount, unit) : "no record"}
         </div>

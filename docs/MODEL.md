@@ -173,7 +173,7 @@ The gains and losses do not add up to a total for the world. When prices at the 
 | `f` | 0.10 | 0.035 | 0.29 | lognormal | **A guess** |
 | `D` | 0.45 | 0.35 | 0.63 | triangular | Shopper surveys in three countries |
 
-**The headline number** uses the middle values. **The range** comes from 400 random draws of all six at once; it is the 5th to 95th percentile of the results.
+**The headline number** uses the middle values. **The range** comes from 400 random draws of all six at once; it is the 5th to 95th percentile of the results. A total for a group of countries is added up within each draw first.
 
     lognormal draw = middle * exp( z * ln(high / low) / 3.29 ),  z standard normal
     `D`            = a triangle peaking at the middle, with 5% of it below `low` and 5% above `high`

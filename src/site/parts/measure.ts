@@ -1,11 +1,11 @@
 // Sizes of things on the page: how wide a box is, and how wide a word will be.
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type RefObject } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
-/** The size of an element, kept up to date. 0 until it is on the page. */
-export function useSize(ref: RefObject<HTMLElement | null>): { width: number; height: number } {
+/** The size of an element, kept up to date, and the `ref` to give that element. 0 until it is on the page. */
+export function useSize() {
   const [size, setSize] = useState({ width: 0, height: 0 });
-  useLayoutEffect(() => {
-    const element = ref.current;
+  // React calls this when the element arrives, which can be later than the component: a page waits for its data first.
+  const ref = useCallback((element: HTMLElement | null) => {
     if (!element) return;
     const look = () => {
       const [width, height] = [element.clientWidth, element.clientHeight];
@@ -15,18 +15,21 @@ export function useSize(ref: RefObject<HTMLElement | null>): { width: number; he
     const watcher = new ResizeObserver(look);
     watcher.observe(element);
     return () => watcher.disconnect();
-  }, [ref]);
-  return size;
+  }, []);
+  return [ref, size] as const;
 }
 
 let pen: CanvasRenderingContext2D | null | undefined;
-/** The width of a word in pixels, without putting it on the page. `font` is written as in CSS. */
-export function textWidth(text: string, font: string): number {
+/** Measures a word in pixels, without putting it on the page. `font` is written as in CSS. */
+function measure(text: string, font: string): TextMetrics | undefined {
   pen ??= document.createElement("canvas").getContext("2d");
-  if (!pen) return text.length * 9;
+  if (!pen) return undefined;
   pen.font = font;
-  return pen.measureText(text).width;
+  return pen.measureText(text);
 }
+export const textWidth = (text: string, font: string): number => measure(text, font)?.width ?? text.length * 9;
+/** The empty strip that a typeface leaves before the first letter. In large type it looks like a mistake. */
+export const textStart = (text: string, font: string): number => -(measure(text, font)?.actualBoundingBoxLeft ?? 0);
 
 /**
  * 0 until a typeface can be measured, because widths measured before that are wrong. After two seconds, or if it can't
