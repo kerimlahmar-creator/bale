@@ -132,14 +132,16 @@ export function sentence(facts: Facts): string {
     return now < was * 0.9 && rest.every((h) => h.amount < was) && was > 1.25 * (three.reduce((a, b) => a + b) / 3);
   }
 
-  /** Two years alone can mislead, so say where things stand now. "Again" means it came back to where it was. */
+  /** Two years alone can mislead, so say where things stand now. "Again" and "back" are for a level it has been at before. */
   function since(): string {
     if (!sound || sound.year <= last) return "";
     const then = sound.amount;
     if (then === 0) return ` There is no record of any in ${sound.year}.`;
-    const cameBack = now < was * 0.9 && then >= was * 0.9;
-    const wentBack = now > was * 1.1 && then <= was * 1.1;
-    if (wentBack) return ` By ${sound.year} it was back to ${bare(then, unit)}.`;
+    const before = history.filter((h) => h.year <= last && h.amount > 0 && !without.includes(h.year)).map((h) => h.amount);
+    const cameBack = now < was * 0.9 && then >= was * 0.9 && then <= Math.max(...before) * 1.1;
+    if (now > was * 1.1 && then <= was * 1.1) {
+      return ` By ${sound.year} it was ${then >= Math.min(...before) * 0.9 ? "back" : "down"} to ${bare(then, unit)}.`;
+    }
     return ` By ${sound.year} it was ${ing} ${bare(then, unit)}${cameBack ? " again" : ""}.`;
   }
 }

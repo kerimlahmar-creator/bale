@@ -4,7 +4,7 @@ import type { Topology } from "topojson-specification";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeFlows, type Country, type RwandaRecords, type Yearly } from "../src/data/format.ts";
 import { cloth, endToEnd, placeTag, wireEvery, wrap } from "../src/site/bale/cloth.ts";
-import { dataAddress, once, partners, routes, type Atlas, type Trade } from "../src/site/data.ts";
+import { dataAddress, history as historyOf, once, partners, routes, type Atlas, type Trade } from "../src/site/data.ts";
 import { placeFacts, worldFacts } from "../src/site/facts.ts";
 import { shapeAt, toLand } from "../src/site/globe/land.ts";
 import { MISTAKEN, placeNames, type Name } from "../src/site/globe/names.ts";
@@ -17,7 +17,7 @@ import { amount, bare, brief, onScale, percent, share } from "../src/site/number
 import { placeOnGlobe, worldOnGlobe } from "../src/site/pages/globe/onGlobe.ts";
 import { everyone, placeCsv, rowsOf } from "../src/site/pages/globe/tables.ts";
 import { search } from "../src/site/parts/search.ts";
-import { alsoResells, LAST_YEAR, missingNote, missingYears, nameInSentence, regionOf, REGIONS, sentOn, yearLabel } from "../src/site/places.ts";
+import { alsoResells, LAST_FINAL_YEAR, LAST_YEAR, missingNote, missingYears, nameInSentence, regionOf, REGIONS, sentOn, yearLabel } from "../src/site/places.ts";
 import { toCsv, toRows } from "../src/site/rows.ts";
 import { sentence, worldSentence, type Facts } from "../src/site/words.ts";
 
@@ -86,6 +86,7 @@ describe("the sentence", () => {
   const history = (amounts: Record<number, number>, other: Record<number, number> = {}) =>
     Array.from({ length: 30 }, (_, n) => 1995 + n).map((year) => ({ year, amount: amounts[year] ?? 0, other: other[year] ?? 0 }));
   const say = (facts: Partial<Facts>) => sentence({ name: "Kenya", side: "buys", unit: "tonnes", years: [2015, 2017], history: history({}), ...facts });
+  const last = (amounts: Record<number, number>) => say({ history: history(amounts) }).split(". ")[1];
 
   it.each([
     ["rising", { 2015: 1000, 2017: 1380 }, "Kenya bought 1,380 tonnes of used clothing in 2017, 38% more than two years before."],
@@ -103,11 +104,34 @@ describe("the sentence", () => {
   ])("%s", (_, amounts, words) => expect(say({ history: history(amounts), missing: { years: [2018, 2019, 2020, 2021, 2022, 2023], what: "most of it" } })).toBe(words));
 
   it("says where things stand now", () => {
-    const last = (now: number) => say({ history: history({ 2015: 1000, 2017: 500, 2023: now }) }).split(". ")[1];
-    expect(last(980)).toBe("By 2023 it was buying 980 again.");
-    expect(last(700)).toBe("By 2023 it was buying 700.");
-    expect(last(0)).toBe("There is no record of any in 2023.");
+    const now = (amount: number) => last({ 2015: 1000, 2017: 500, 2023: amount });
+    expect(now(980)).toBe("By 2023 it was buying 980 again.");
+    expect(now(700)).toBe("By 2023 it was buying 700.");
+    expect(now(0)).toBe("There is no record of any in 2023.");
     expect(say({ history: history({ 2015: 500, 2017: 1000, 2023: 510 }) })).toMatch(/ By 2023 it was back to 510\.$/);
+  });
+  it("says 'again' and 'back' only of a level that was there before", () => {
+    expect(last({ 2015: 1000, 2017: 500, 2023: 30_000 })).toBe("By 2023 it was buying 30,000.");
+    expect(last({ 2010: 28_000, 2015: 1000, 2017: 500, 2023: 30_000 })).toBe("By 2023 it was buying 30,000 again.");
+    expect(last({ 2015: 500, 2017: 1000, 2023: 40 })).toBe("By 2023 it was down to 40.");
+    expect(last({ 2010: 42, 2015: 500, 2017: 1000, 2023: 40 })).toBe("By 2023 it was back to 40.");
+    // Every place, both sides, every pair of years.
+    let [again, back] = [0, 0];
+    for (const country of atlas.countries)
+      for (const side of ["buys", "ships"] as const) {
+        const all = historyOf(atlas, country.id, side, "tonnes").map((h) => ({ ...h, other: 0 }));
+        for (let a = 0; a < all.length; a++)
+          for (let b = a + 1; b < all.length; b++) {
+            const said = say({ side, years: [all[a]!.year, all[b]!.year], history: all });
+            const found = / (?:was (?:buying|shipping) [^ ]+(?: million)? (again)|was (back) to)/.exec(said);
+            if (!found) continue;
+            const seen = all.slice(0, b + 1).map((h) => h.amount).filter((x) => x > 0);
+            const newest = all.find((h) => h.year === LAST_FINAL_YEAR)!.amount;
+            if (found[1]) again++, expect(newest, said).toBeLessThanOrEqual(Math.max(...seen) * 1.1);
+            else back++, expect(newest, said).toBeGreaterThanOrEqual(Math.min(...seen) * 0.9);
+          }
+      }
+    expect([again > 1000, back > 1000]).toEqual([true, true]);
   });
   it("says so when a fall is measured from a peak", () => {
     const fall = (peak: number, before: number[], later = 500, estimated: number[] = []) =>
