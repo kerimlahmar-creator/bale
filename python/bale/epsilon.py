@@ -6,11 +6,13 @@ A country's effect takes out everything about it that never changes. A region's 
 moved all its countries that year. What is left compares a country with itself, before and after its own tariff
 moved, beside its neighbors.
 
-    uv run python -m bale.epsilon
+    uv run python -m bale.epsilon                    prints the estimates
+    uv run python -m bale.epsilon ../data/epsilon.csv   also writes them, for the scorecard
 
 This is a check on the guess in section 9, not a replacement for it. It is reported whatever it says.
 """
 
+import sys
 import warnings
 
 import numpy as np
@@ -84,15 +86,18 @@ def fit(panel, method, ahead=False):
 def report(panel):
     """Every number section 10.6 asks for: a row per method, for today's tariff and for the one three years ahead."""
     rows = {
-        ("three years ahead, should be 0" if ahead else "today's tariff", method): fit(panel, method, ahead)
+        ("three years ahead" if ahead else "today", method): fit(panel, method, ahead)
         for ahead in (False, True)
         for method in ("logs", "poisson")
     }
-    return pd.DataFrame.from_dict(rows, orient="index")
+    return pd.DataFrame.from_dict(rows, orient="index").rename_axis(["tariff", "method"])
 
 
 if __name__ == "__main__":
     panel = load_panel()
     without = (panel["tonnes"] == 0).sum()
     print(f"{panel['iso3'].nunique()} countries, {len(panel)} rows, {without} of them without trade")
-    print(report(panel).round(2).to_string())
+    table = report(panel)
+    print(table.round(2).to_string())
+    if sys.argv[1:]:
+        table.assign(countries=panel["iso3"].nunique(), rows=len(panel)).to_csv(sys.argv[1], float_format="%.4g")

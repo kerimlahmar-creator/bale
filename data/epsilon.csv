@@ -1,0 +1,5 @@
+tariff,method,epsilon,standard error,low,high,countries,rows
+today,logs,0.5256,0.8507,-1.161,2.213,106,2019
+today,poisson,0.9621,0.7067,-0.4231,2.347,106,2019
+three years ahead,logs,-0.6197,1.002,-2.609,1.369,106,2019
+three years ahead,poisson,0.5063,1.367,-2.172,3.185,106,2019

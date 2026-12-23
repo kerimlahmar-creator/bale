@@ -4,7 +4,7 @@ Written by `scripts/write-scorecard.ts` from `public/data/scorecard.json`. The r
 
 ## What the tests show
 
-19 of the 21 changes were no bigger than normal ups and downs, so they can't be judged. Of the other 2, the model was in range for 0, too weak for 1, too strong for 0 and wrong about the direction for 1.
+Most of these tariffs are too small to see in yearly trade data. In 19 of the 21 cases, trade moved no more than it moves by itself, so they can't be judged. Of the other 2, the model was too weak for 1 and wrong about the direction for 1. A change stands out here when it is bigger than nine in ten that happen by themselves, so luck alone would make about 2 in 21 stand out.
 
 |  | All | Found in laws and news | Found by a program |
 | --- | --- | --- | --- |
@@ -85,11 +85,24 @@ The model says a ban stops all trade. What happened shows how well it was enforc
 
 ## A forecast on the record
 
-On July 1, 2026 Uganda raised its environmental levy on used clothes from 15% to 30%. With the 35% tariff, that makes 65% instead of 50%. The model expects Uganda to buy -9% (range -14% to -5%) in 2027 to 2029, compared with 2023 to 2025 and with similar countries. This was written down on December 22, 2026, before anyone could know, and it will not be changed.
+On July 1, 2026 Uganda raised its environmental levy on used clothes from 15% to 30%. With the 35% tariff, that makes 65% instead of 50%. The model expects Uganda to buy 9% less in 2027 to 2029 than in 2023 to 2025, compared with similar countries. The range is 14% less to 5% less. This was written down on December 22, 2026, before anyone could know, and it will not be changed.
 
 Nine in ten similar countries moved by up to 2.1 times by themselves over as many years, so one country cannot settle much either way.
 
 Sources: [Uganda Revenue Authority, tax changes for 2026/27](https://ura.go.ug/en/download/tax-amendments-fy-2026-2027/); [EY, June 11, 2026](https://globaltaxnews.ey.com/news/2026-1253-uganda-issues-tax-amendment-acts-for-2026); [Uganda’s Finance Act 2014, for the old levy](https://www.bills.parliament.ug/attachments/Laws%20of%20Uganda%20%28Acts%29%20-%20THE%20FINANCE%20ACT,%202014.pdf).
+
+## What the data say about `epsilon`
+
+`epsilon` is how much less people buy when used clothes cost more. The model uses 1.0, with a range of 0.5 to 2.0, and that is a guess. By the rules in section 10.6, fixed beforehand, the tariffs and imports of 106 countries since 1996 give:
+
+|  | Answer | 95% range |
+| --- | --- | --- |
+| \`epsilon\`, by least squares | 0.53 | -1.16 to 2.21 |
+| \`epsilon\`, by Poisson | 0.96 | -0.42 to 2.35 |
+| Check: a tariff three years ahead, which should give 0, by least squares | -0.62 | -2.61 to 1.37 |
+| Check: a tariff three years ahead, which should give 0, by Poisson | 0.51 | -2.17 to 3.19 |
+
+Least squares is the main estimate. Both ranges for `epsilon` include 1. They also include 0, so these data can't settle it.
 
 ## Not tested
 

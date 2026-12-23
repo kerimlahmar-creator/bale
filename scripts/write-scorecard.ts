@@ -45,14 +45,34 @@ const score = (label: string, show: (fit: Fit) => string) => [
 const words = Map.groupBy(scored, verdict);
 const count = (word: Verdict) => words.get(word)?.length ?? 0;
 const judged = scored.length - count("Can't tell");
+const and = (list: string[]) => list.join(", ").replace(/, ([^,]*)$/, " and $1");
+const outcomes = and(
+  [
+    [count("In range"), "in range for"],
+    [count("Too weak"), "too weak for"],
+    [count("Too strong"), "too strong for"],
+    [count("Wrong way"), "wrong about the direction for"],
+  ].flatMap(([n, words]) => (n ? [`${words} ${n}`] : [])),
+);
 
+/** Section 10.6, estimated by `python -m bale.epsilon ../data/epsilon.csv`. */
+const estimates = readFileSync("data/epsilon.csv", "utf8").trim().split("\n").slice(1).map((l) => {
+  const [tariff, method, ...numbers] = l.split(",");
+  const [value, , low, high, countries, rows] = numbers.map(Number) as [number, number, number, number, number, number];
+  return { today: tariff === "today", method: method === "logs" ? "least squares" : "Poisson", value, low, high, countries, rows };
+});
+const all = (x: number) => estimates.every((e) => !e.today || (e.low <= x && x <= e.high));
+if (!all(0) || !all(1)) throw new Error("The sentence below about epsilon no longer fits the estimates.");
+
+/** -0.09 becomes "9% less". */
+const lessOrMore = (x: number) => `${Math.abs(Math.round((Math.exp(x) - 1) * 100))}% ${x < 0 ? "less" : "more"}`;
 const FORECAST = "public/data/forecast.json";
 const years = (list: number[]) => `${list[0]} to ${list.at(-1)}`;
 function onRecord({ made, about, country, model, low, high, normal, baseYears, windowYears, sources }: Forecast): string {
   const day = new Date(`${made}T12:00`).toLocaleDateString("en-US", { dateStyle: "long" });
   return `## A forecast on the record
 
-${about} The model expects ${names.get(country)} to buy ${change(model)} (range ${change(low)} to ${change(high)}) in ${years(windowYears)}, compared with ${years(baseYears)} and with similar countries. This was written down on ${day}, before anyone could know, and it will not be changed.
+${about} The model expects ${names.get(country)} to buy ${lessOrMore(model)} in ${years(windowYears)} than in ${years(baseYears)}, compared with similar countries. The range is ${lessOrMore(low)} to ${lessOrMore(high)}. This was written down on ${day}, before anyone could know, and it will not be changed.
 
 Nine in ten similar countries moved by up to ${Math.exp(normal).toFixed(1)} times by themselves over as many years, so one country cannot settle much either way.
 
@@ -67,7 +87,7 @@ Written by \`scripts/write-scorecard.ts\` from \`${from}\`. The rules are in sec
 
 ## What the tests show
 
-${count("Can't tell")} of the ${scored.length} changes were no bigger than normal ups and downs, so they can't be judged. Of the other ${judged}, the model was in range for ${count("In range")}, too weak for ${count("Too weak")}, too strong for ${count("Too strong")} and wrong about the direction for ${count("Wrong way")}.
+Most of these tariffs are too small to see in yearly trade data. In ${count("Can't tell")} of the ${scored.length} cases, trade moved no more than it moves by itself, so they can't be judged. Of the other ${judged}, the model was ${outcomes}. A change stands out here when it is bigger than nine in ten that happen by themselves, so luck alone would make about ${Math.round(scored.length / 10)} in ${scored.length} stand out.
 
 ${table(
   ["", "All", "Found in laws and news", "Found by a program"],
@@ -116,7 +136,18 @@ The model says a ban stops all trade. What happened shows how well it was enforc
 
 ${show(card.rows.filter((r) => r.ban))}
 
-${existsSync(FORECAST) ? onRecord(JSON.parse(readFileSync(FORECAST, "utf8"))) : ""}## Not tested
+${existsSync(FORECAST) ? onRecord(JSON.parse(readFileSync(FORECAST, "utf8"))) : ""}## What the data say about \`epsilon\`
+
+\`epsilon\` is how much less people buy when used clothes cost more. The model uses 1.0, with a range of 0.5 to 2.0, and that is a guess. By the rules in section 10.6, fixed beforehand, the tariffs and imports of ${estimates[0]!.countries} countries since 1996 give:
+
+${table(
+  ["", "Answer", "95% range"],
+  estimates.map((e) => [`${e.today ? "\\`epsilon\\`" : "Check: a tariff three years ahead, which should give 0"}, by ${e.method}`, two(e.value), between(e)]),
+)}
+
+Least squares is the main estimate. Both ranges for \`epsilon\` include 1. They also include 0, so these data can't settle it.
+
+## Not tested
 
 ${table(
   ["Countries", "Policy", "Date", "Why not"],
