@@ -439,6 +439,16 @@ describe("the range", () => {
     }
   });
 
+  it("adds all sellers up within each draw", () => {
+    const { exporters, worldSellers } = drawRanges(lab, policy, 100);
+    const middle = total(run(lab, [duty(["KEN"], percent(0.5))]).outcome.exporters.map((c) => c.sellers));
+    expect(worldSellers.low).toBeLessThan(middle);
+    expect(worldSellers.high).toBeGreaterThan(middle);
+    // Not every seller has its worst draw at once, so the sum of their own ranges would be too wide.
+    expect(worldSellers.low).toBeGreaterThan(total(exporters.map((c) => c.sellers.low)));
+    expect(worldSellers.high).toBeLessThan(total(exporters.map((c) => c.sellers.high)));
+  });
+
   it("comes from the numbers in section 9", () => {
     const random = generator(3);
     const draws = Array.from({ length: 20_000 }, () => drawParams(random));

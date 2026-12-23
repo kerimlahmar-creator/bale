@@ -141,6 +141,7 @@ export function* drawing(
     importers,
     exporters,
     worldTonnes: rangeOf(results.map((r) => r.worldTonnes.after)),
+    worldSellers: rangeOf(results.map((r) => r.exporters.reduce((sum, c) => sum + c.sellers, 0))),
     together: {
       buyers: {
         tonnes: buying((c) => c.tonnes.after),

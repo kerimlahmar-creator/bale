@@ -140,6 +140,8 @@ export type Ranges = {
   importers: ImporterRange[];
   exporters: ExporterRange[];
   worldTonnes: Range;
+  /** Every seller's gain or loss, added up within each draw. */
+  worldSellers: Range;
   /** All of the scenario's `Actors` added up within each draw. Prices don't add up, so they are left out. */
   together: {
     buyers: Record<"tonnes" | "value" | "revenue" | "buyers" | "newClothes", Range>;
