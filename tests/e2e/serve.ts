@@ -14,6 +14,9 @@ const TYPES: Record<string, string> = {
   ".json": "application/json; charset=utf-8",
   ".woff2": "font/woff2",
   ".bin": "application/octet-stream",
+  ".mp4": "video/mp4",
+  ".vtt": "text/vtt; charset=utf-8",
+  ".webp": "image/webp",
 };
 const PACKED = new Set([".html", ".js", ".css", ".json"]);
 

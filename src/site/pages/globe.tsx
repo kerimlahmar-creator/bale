@@ -16,6 +16,7 @@ import { YearPicker } from "../parts/YearPicker.tsx";
 import { YearStrip } from "../parts/YearStrip.tsx";
 import { countedIn, doubtfulNote, nameInSentence, plainName, regionOf, REGIONS, startSentence, WORLD, yearLabel } from "../places.ts";
 import { NAMED } from "../rows.ts";
+import { Film } from "./globe/Film.tsx";
 import "./globe/page.css";
 import { placeOnGlobe, worldOnGlobe } from "./globe/onGlobe.ts";
 import { cells, everyone, headings, placeCsv, rowsOf, worldCsv } from "./globe/tables.ts";
@@ -134,114 +135,118 @@ export default function GlobePage() {
   );
   const download = <Download file={`used-clothing-${place}-${years.join("-")}.csv`} lines={() => (at ? placeCsv(at) : worldCsv(world!))} />;
   return (
-    <div className="frame page">
-      <div className="controls">
-        <PlacePicker label="Country" places={places} value={place} onPick={open} />
-        <YearPicker years={view.years} place={place} onPick={setYears} />
-      </div>
+    <>
+      <div className="frame page">
+        <div className="controls">
+          <PlacePicker label="Country" places={places} value={place} onPick={open} />
+          <YearPicker years={view.years} place={place} onPick={setYears} />
+        </div>
 
-      <div className="numbers" data-waiting={waiting || undefined}>
-        {failed && <Failed what={`The data for ${view.years.join(" and ")}`} onRetry={retry} />}
-        <PlaceName sizes={phone ? [68, 52] : [104, 84, 64]}>
-          {title}
-        </PlaceName>
-        <Sentence key={place}>{facts.sentence}</Sentence>
-        <Said>{facts.sentence}</Said>
-        {totals.some((t) => t > 0) && <Bales bales={bales} unit={unit} label={facts.sentence} colors={colors} marked={marked} onMark={setMarked} />}
-        <p className="titled">
-          <b>Every year</b> in {unit === "tonnes" ? "tonnes" : "US dollars"}
-        </p>
-        <YearStrip history={facts.history} years={view.years} unit={unit} label={startSentence(doing)} place={place} onPick={setYears} ready={!waiting} />
-        {(doubtful || before) && (
-          <p className="note">
-            {doubtful}
-            {before && `Until ${before.until}, ${name} was counted in ${nameInSentence(atlas.byId.get(before.as)!)}.`}
+        <div className="numbers" data-waiting={waiting || undefined}>
+          {failed && <Failed what={`The data for ${view.years.join(" and ")}`} onRetry={retry} />}
+          <PlaceName sizes={phone ? [68, 52] : [104, 84, 64]}>
+            {title}
+          </PlaceName>
+          <Sentence key={place}>{facts.sentence}</Sentence>
+          <Said>{facts.sentence}</Said>
+          {totals.some((t) => t > 0) && <Bales bales={bales} unit={unit} label={facts.sentence} colors={colors} marked={marked} onMark={setMarked} />}
+          <p className="titled">
+            <b>Every year</b> in {unit === "tonnes" ? "tonnes" : "US dollars"}
           </p>
-        )}
-      </div>
+          <YearStrip history={facts.history} years={view.years} unit={unit} label={startSentence(doing)} place={place} onPick={setYears} ready={!waiting} />
+          {(doubtful || before) && (
+            <p className="note">
+              {doubtful}
+              {before && `Until ${before.until}, ${name} was counted in ${nameInSentence(atlas.byId.get(before.as)!)}.`}
+            </p>
+          )}
+        </div>
 
-      <div className="side" data-waiting={waiting || undefined}>
-        {!phone && switches}
-        <Globe
-          countries={atlas.byId}
-          routes={onGlobe.routes}
-          names={onGlobe.names}
-          focus={country?.id}
-          total={at && totals[last]}
-          unit={unit}
-          label={`A globe. ${facts.sentence} ${onGlobe.caption && `${onGlobe.caption} The same numbers are in the table.`}`}
-          marked={marked}
-          onMark={setMarked}
-          about={about}
-          onPick={(id, by) => (by === "mouse" ? open(id) : setTapped({ id, open: true }))}
-        />
-        <p className="note">{onGlobe.caption}</p>
-        {country && (
-          <p className="links">
-            {place === HOME && <a href="./rwanda/">What Rwanda’s 2016 tariff did</a>}
-            <a
-              href={writeLink(goToWorld(view))}
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey) return; // opens a new tab, as any link would
-                e.preventDefault();
-                open(WORLD);
-              }}
-            >
-              See the whole world
-            </a>
-          </p>
-        )}
-        {phone && switches /* Above the globe, they would push it off the first screen. */}
-      </div>
-
-      <div className="rest" data-waiting={waiting || undefined}>
-        {totals.some((t) => t > 0) && (
-          <Table
-            caption={`${startSentence(doing)}, by ${side === "buys" ? "where it was shipped from" : "buyer"}`}
-            head={headings(side === "buys" ? "Shipped from" : "Bought by", years)}
-            rows={rowsOf(facts)}
-            foot={["Total", ...cells({ amounts: totals }, totals, unit)]}
+        <div className="side" data-waiting={waiting || undefined}>
+          {!phone && switches}
+          <Globe
+            countries={atlas.byId}
+            routes={onGlobe.routes}
+            names={onGlobe.names}
+            focus={country?.id}
+            total={at && totals[last]}
+            unit={unit}
+            label={`A globe. ${facts.sentence} ${onGlobe.caption && `${onGlobe.caption} The same numbers are in the table.`}`}
             marked={marked}
             onMark={setMarked}
+            about={about}
+            onPick={(id, by) => (by === "mouse" ? open(id) : setTapped({ id, open: true }))}
           />
-        )}
-        {world && (
-          <>
-            <h2>The largest routes</h2>
+          <p className="note">{onGlobe.caption}</p>
+          <p className="links">
+            {place === HOME && <a href="./rwanda/">What Rwanda’s 2016 tariff did</a>}
+            {country && (
+              <a
+                href={writeLink(goToWorld(view))}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey) return; // opens a new tab, as any link would
+                  e.preventDefault();
+                  open(WORLD);
+                }}
+              >
+                See the whole world
+              </a>
+            )}
+            <a href="#film">Watch Bale in 41 seconds</a>
+          </p>
+          {phone && switches /* Above the globe, they would push it off the first screen. */}
+        </div>
+
+        <div className="rest" data-waiting={waiting || undefined}>
+          {totals.some((t) => t > 0) && (
             <Table
-              caption="The largest routes"
-              head={headings("From and to", years)}
-              rows={world.routes.slice(0, 80).map((r) => ({
-                id: `${r.from.id}-${r.to.id}`,
-                name: `${r.from.name} to ${r.to.name}`,
-                color: regionOf(r.from).color,
-                cells: cells(r, totals, unit),
-              }))}
-              first={10}
-              beside={download}
+              caption={`${startSentence(doing)}, by ${side === "buys" ? "where it was shipped from" : "buyer"}`}
+              head={headings(side === "buys" ? "Shipped from" : "Bought by", years)}
+              rows={rowsOf(facts)}
+              foot={["Total", ...cells({ amounts: totals }, totals, unit)]}
               marked={marked}
               onMark={setMarked}
             />
-          </>
-        )}
-        {at && totals.some((t) => t > 0) && (
-          <More key={`${place}${side}`} at={at}>
-            {download}
-          </More>
-        )}
-        {rings && (
-          <p className="note">
-            A ring on the globe marks a place that also resells. It buys and ships at least 1% of the world’s tonnes, and buys at least a third as much as it ships.
-          </p>
-        )}
+          )}
+          {world && (
+            <>
+              <h2>The largest routes</h2>
+              <Table
+                caption="The largest routes"
+                head={headings("From and to", years)}
+                rows={world.routes.slice(0, 80).map((r) => ({
+                  id: `${r.from.id}-${r.to.id}`,
+                  name: `${r.from.name} to ${r.to.name}`,
+                  color: regionOf(r.from).color,
+                  cells: cells(r, totals, unit),
+                }))}
+                first={10}
+                beside={download}
+                marked={marked}
+                onMark={setMarked}
+              />
+            </>
+          )}
+          {at && totals.some((t) => t > 0) && (
+            <More key={`${place}${side}`} at={at}>
+              {download}
+            </More>
+          )}
+          {rings && (
+            <p className="note">
+              A ring on the globe marks a place that also resells. It buys and ships at least 1% of the world’s tonnes, and buys at least a third as much as it ships.
+            </p>
+          )}
+        </div>
       </div>
-
+      {/* Outside the grid above, or its globe, which stays in view, would slide over it. */}
+      <Film />
       {tapped && (
         <Suspense>
           <Sheet trade={trade} id={tapped.id} unit={unit} open={tapped.open} onClose={() => setTapped({ ...tapped, open: false })} onOpen={open} />
         </Suspense>
       )}
-    </div>
+    </>
   );
 }
 

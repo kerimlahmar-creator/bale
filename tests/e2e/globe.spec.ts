@@ -23,6 +23,33 @@ test("has a large name, and the top of the globe on the first screen", async ({ 
   expect(years.y + years.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 });
 
+test("has a film with sound and captions, and fetches none of it before it is played", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => asked.push(new URL(r.url()).pathname));
+  await open(page);
+  await page.getByRole("link", { name: "Watch Bale in 41 seconds" }).click();
+  const film = page.getByRole("region", { name: "Bale in 41 seconds" });
+  await expect(film.getByRole("button", { name: "Play" })).toBeInViewport({ ratio: 1 });
+  expect(asked.filter((file) => /\.(mp4|vtt)$/.test(file))).toEqual([]);
+
+  await film.getByRole("button", { name: "Play" }).click();
+  const video = film.locator("video");
+  await expect(video).toBeFocused();
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.2);
+  expect(await video.evaluate((v: HTMLVideoElement) => [Math.round(v.duration), v.videoWidth, v.controls, v.muted])).toEqual([41, 1920, true, false]);
+  await expect(film.getByRole("button", { name: "Play" })).toHaveCount(0);
+  await video.evaluate((v: HTMLVideoElement) => (v.pause(), (v.textTracks[0]!.mode = "hidden")));
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => [...(v.textTracks[0]!.cues ?? [])].map((cue) => (cue as VTTCue).text)[0])).toBe("Hi, I’m Kerim.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rwanda"); // the link kept the view
+  await accessible(page);
+  await noSideways(page);
+});
+
+test("a link can lead straight to the film", async ({ page }) => {
+  await open(page, "#film");
+  await expect(page.getByRole("region", { name: "Bale in 41 seconds" }).getByRole("button", { name: "Play" })).toBeInViewport({ ratio: 1 });
+});
+
 test("has no accessibility faults, also with its menus open", async ({ page }) => {
   await open(page);
   await expect(globe(page)).toBeVisible();

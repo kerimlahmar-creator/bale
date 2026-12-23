@@ -58,6 +58,45 @@
 .rest h2 {
   margin-top: 16px;
 }
+/* The film, under everything else and as wide as the page. */
+#film {
+  padding-top: 0;
+}
+.film {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px 32px;
+  padding-top: 24px;
+  border-top: 2px solid var(--ink);
+}
+.film .heading {
+  margin-bottom: 10px;
+}
+.film .note {
+  margin-top: 8px;
+}
+/* The film is as white as the page, so it needs an edge. */
+.film-box {
+  position: relative;
+  border: 2px solid var(--ink);
+}
+.film video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+/* All of the picture can be pressed, and the box in its corner says so. */
+.film-play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 16px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
 /* The old numbers stay, a little faded, if the new ones take a while. */
 .numbers,
 .side,
@@ -89,6 +128,14 @@
   .side .globe {
     margin-top: 20px;
     max-height: max(380px, 100vh - 238px);
+  }
+  .film {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+@media (hover: hover) {
+  .film-play:hover .button {
+    background: var(--touched);
   }
 }
 @media (min-width: 900px) {
