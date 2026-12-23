@@ -1,6 +1,6 @@
 // The camera: films scenes of the built site. scripts/video.ts says what to film.
 //
-// Under the words is the real site in a frame, so a film can't show anything the site doesn't. The site's clock is moved
+// The picture is the real site in a frame, so a film can't show anything the site doesn't. The site's clock is moved
 // by hand, a sixtieth of a second for every picture, so a film is smooth however slow the machine is.
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -17,20 +17,23 @@ const PORT = 5196;
 export const SITE = `http://127.0.0.1:${PORT}/bale/`;
 export const FPS = 60;
 export const [WIDTH, HEIGHT] = [1920, 1080];
-/** The words have the top of the picture, down to here. */
-export const BAND = 196;
+/** Words have the top of the picture, down to here. */
+const BAND = 196;
 /** How many scenes are filmed at once. Each has its own Chrome. */
 const AT_ONCE = 3;
 
-/** Something moves to these numbers. A function finds them when its turn comes. */
-type Step = { at: number; takes?: number; to: number[] | ((site: Frame) => Promise<number[]>) };
+/** Something moves to these numbers. A function finds them when its turn comes. It is slow at both ends, or `even`. */
+type Step = { at: number; takes?: number; even?: boolean; to: number[] | ((site: Frame) => Promise<number[]>) };
 export type Scene = {
   name: string;
   address: string;
   /** The size of the window that the site thinks it is in. */
   window: [width: number, height: number];
   seconds: number;
-  words: [at: number, text: string][];
+  /** Without words the site has the whole picture. */
+  words?: [at: number, text: string][];
+  /** What stands large in the top right corner, and small under it. It is read from the page. */
+  sign?: { from: number; read: (site: Frame) => Promise<[large: string, small: string]> };
   /** Which part of that window fills the picture: left edge, top edge and width. The last number hides all to the left of it. */
   view: Step[];
   scroll?: Step[];
@@ -40,7 +43,7 @@ export type Scene = {
   does?: [at: number, act: (site: Frame) => Promise<unknown>][];
   /** How many times faster than life the site runs. */
   speed?: (at: number) => number;
-  /** The last scene has no words above it, but these beside the globe. */
+  /** The last scene has these words beside the globe. */
   card?: string;
 };
 
@@ -157,24 +160,28 @@ function clock() {
   };
 }
 
-export function stage({ address, window: [width, height], card }: Scene): string {
-  const font = readdirSync("dist/assets").find((name) => /^archivo-latin-wdth.*woff2$/.test(name));
+export function stage({ address, window: [width, height], words, card }: Scene): string {
+  const font = (name: string) => `../assets/${readdirSync("dist/assets").find((file) => file.startsWith(name) && file.endsWith("woff2"))}`;
   return `<!doctype html><meta charset="utf-8"><style>
-@font-face { font-family: Archivo; src: url(../assets/${font}) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+@font-face { font-family: Archivo; src: url(${font("archivo-latin-wdth")}) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+@font-face { font-family: Stencil; src: url(${font("stick-no-bills-latin-wght")}) format("woff2"); font-weight: 200 800; }
 * { margin: 0; box-sizing: border-box; }
 body { width: ${WIDTH}px; height: ${HEIGHT}px; overflow: hidden; background: #fff; color: #16191a; font: 750 62px/1.1 Archivo; }
 #words { height: ${BAND}px; padding: 0 72px; display: flex; align-items: center; border-bottom: 4px solid; }
-#view { position: absolute; inset: ${card ? 0 : BAND}px 0 0; overflow: hidden; }
+#view { position: absolute; inset: ${words ? BAND : 0}px 0 0; overflow: hidden; }
 iframe { width: ${width}px; height: ${height}px; border: 0; transform-origin: 0 0; }
 svg { position: absolute; left: 0; top: 0; width: 34px; transform-origin: 0 0; pointer-events: none; }
+#sign { position: absolute; right: 40px; top: 56px; min-width: 376px; font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#sign b { display: block; margin-bottom: 10px; font: 800 168px/0.95 Stencil; text-transform: uppercase; }
 #card { position: absolute; left: 72px; top: 50%; width: 640px; translate: 0 -50%; }
 #card h1 { font-size: 190px; font-weight: 800; line-height: 1; margin-left: -8px; }
 #card p { font-size: 44px; font-weight: 600; line-height: 1.2; margin-top: 28px; }
 #card small { display: block; font-size: 25px; font-weight: 450; line-height: 1.4; margin-top: 56px; color: #4c544f; }
 </style>
-${card ? "" : '<div id="words"></div>'}
+${words ? '<div id="words"></div>' : ""}
 <div id="view"><iframe name="site" src="../${address}"></iframe>
 <svg viewBox="-1 -1 15 23"><path d="M0 0V17l4.1-3.6 2.6 6.1 2.9-1.2L7 12.300h5.600z" fill="#16191a" stroke="#fff" stroke-width="1.300" stroke-linejoin="round"/></svg></div>
+<div id="sign"><b></b><span></span></div>
 ${card ? `<div id="card">${card}</div>` : ""}`;
 }
 
@@ -187,7 +194,8 @@ async function along(steps: Step[], t: number, site: Frame): Promise<number[]> {
   for (const step of steps) {
     if (step.at > t) break;
     if (typeof step.to === "function") step.to = await step.to(site);
-    const k = step.takes ? ease(Math.min(1, (t - step.at) / step.takes)) : 1;
+    const part = step.takes ? Math.min(1, (t - step.at) / step.takes) : 1;
+    const k = step.even ? part : ease(part);
     now = step.to.map((x, n) => (now[n] ?? x) + (x - (now[n] ?? x)) * k);
   }
   return now;
@@ -219,16 +227,26 @@ async function film(browser: Browser, scene: Scene, every: number, folder: strin
   const acts = [...(scene.does ?? [])];
   let down = false;
   let hand: number[] = [];
+  const top = scene.words ? BAND : 0;
   for (let n = 0; n < scene.seconds * FPS; n++) {
     const t = n / FPS;
     while (acts[0] && acts[0][0] <= t) await acts.shift()![1](site);
     if (scene.scroll) await site.evaluate((y) => scrollTo(0, y!), (await along(scene.scroll, t, site))[0]);
     const [x, y, w, from] = (await along(scene.view, t, site)) as [number, number, number, number];
     const scale = WIDTH / w;
+    // First, so that the pointer lands where this picture has it.
+    await page.evaluate(
+      ([frame, clip]) => {
+        const { style } = document.querySelector("iframe")!;
+        style.transform = frame!;
+        style.clipPath = clip!;
+      },
+      [`scale(${scale}) translate(${-x}px, ${-y}px)`, `inset(0 0 0 ${from}px)`],
+    );
     if (scene.pointer) {
       const [px, py] = (await along(scene.pointer, t, site)) as [number, number];
       const next = [(px - x) * scale, (py - y) * scale];
-      if (next.join() !== hand.join()) await page.mouse.move(next[0]!, BAND + next[1]!);
+      if (next.join() !== hand.join()) await page.mouse.move(next[0]!, top + next[1]!);
       hand = next;
       const press = scene.press?.some(([a, b]) => a <= t && t < b) ?? false;
       if (press !== down) await (press ? page.mouse.down() : page.mouse.up());
@@ -238,18 +256,26 @@ async function film(browser: Browser, scene: Scene, every: number, folder: strin
     const ticks = Math.max(1, Math.round(speed));
     for (let k = 0; k < ticks; k++) await site.evaluate((ms) => window.film.tick(ms), (1000 / FPS / ticks) * speed);
     if (n % every) continue;
+    const { from: comes = 0, read } = scene.sign ?? {};
+    const sign = read && t >= comes ? await read(site) : ["", ""];
     await page.evaluate(
-      ({ text, frame, clip, hand: [hx, hy], small }) => {
+      ({ text, hand: [hx, hy], small, sign, seen }) => {
         const says = document.querySelector("#words");
         if (says && says.textContent !== text) says.textContent = text;
-        const { style } = document.querySelector("iframe")!;
-        style.transform = frame;
-        style.clipPath = clip;
+        const corner = document.querySelector<HTMLElement>("#sign")!;
+        corner.style.opacity = `${seen}`;
+        for (const [n, part] of [...corner.children].entries()) part.textContent = sign[n]!;
         const arrow = document.querySelector("svg")!;
         arrow.style.display = hx === undefined ? "none" : "";
         arrow.style.transform = `translate(${hx}px, ${hy}px) scale(${small ? 0.88 : 1})`;
       },
-      { text: scene.words.findLast(([at]) => at <= t)?.[1] ?? "", frame: `scale(${scale}) translate(${-x}px, ${-y}px)`, clip: `inset(0 0 0 ${from}px)`, hand, small: down },
+      {
+        text: scene.words?.findLast(([at]) => at <= t)?.[1] ?? "",
+        hand,
+        small: down,
+        sign,
+        seen: Math.min(1, Math.max(0, t - comes) / 0.4),
+      },
     );
     const { data } = await camera.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true });
     if (!tape.stdin.write(Buffer.from(data, "base64"))) await once(tape.stdin, "drain");
