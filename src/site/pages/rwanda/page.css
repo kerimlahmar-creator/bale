@@ -52,6 +52,41 @@
   margin-bottom: 8px;
 }
 
+/* A kilo in grey and the tariff in ink, which grows when the picture comes. */
+.kilo {
+  display: flex;
+  height: 64px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  line-height: 64px;
+  white-space: nowrap;
+  forced-color-adjust: none;
+}
+.kilo > span {
+  padding-left: 12px;
+  background: var(--offcut);
+}
+.kilo > b {
+  background: var(--ink);
+  font-weight: 600;
+}
+.kilo > b > span {
+  display: block;
+  padding-left: 12px;
+  translate: 100%;
+}
+.kilo > [data-inside] {
+  color: var(--cotton);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.7s 0.2s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.layer[data-on] .kilo > [data-inside] {
+  clip-path: inset(0);
+}
+.kilo > [data-inside] > span {
+  translate: none;
+}
+
 /* Between the end of what went out and the end of what came in, halfway up the cloth, which has 24px of title above it. */
 .stayed {
   position: absolute;
@@ -183,6 +218,11 @@
   }
   .stayed {
     bottom: calc(50% - 11px);
+  }
+  .kilo {
+    height: 52px;
+    margin-bottom: 10px;
+    line-height: 52px;
   }
   .telling {
     padding-top: 20px;

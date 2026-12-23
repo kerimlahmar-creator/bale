@@ -16,7 +16,7 @@ import { linesOf } from "../scorecard/lines.ts";
 import { Drawn } from "../scorecard/Rows.tsx";
 import { counts, others } from "../scorecard/words.ts";
 import { Months } from "./Months.tsx";
-import { AFTER, BEFORE, yearsOf, type Step, type Year } from "./story.ts";
+import { AFTER, BEFORE, dollars, yearsOf, type Shown, type Step, type Year } from "./story.ts";
 
 export function Picture({ steps, now, records, atlas }: { steps: Step[]; now: number; records: RwandaRecords; atlas: Atlas }) {
   const phone = useNarrow();
@@ -25,12 +25,17 @@ export function Picture({ steps, now, records, atlas }: { steps: Step[]; now: nu
   const last = steps.slice(0, now + 1).findLast((s) => s.shown.kind === "year")!.shown;
   const layer = (kind: Step["shown"]["kind"]) => ({ className: `layer layer-${kind}`, "data-on": shown.kind === kind || undefined });
   const find = <K extends Step["shown"]["kind"]>(kind: K) => steps.map((s) => s.shown).find((s): s is Extract<Step["shown"], { kind: K }> => s.kind === kind);
-  const [monthly, counted, similar, model] = [find("months"), find("counts"), find("similar"), find("model")];
+  const [kilo, monthly, counted, similar, model] = [find("kilo"), find("months"), find("counts"), find("similar"), find("model")];
   return (
     <div className="layers">
       {last.kind === "year" && (
         <div {...layer("year")}>
           <InYear year={last.year} look={last.look} all={yearsOf(records)} phone={phone} />
+        </div>
+      )}
+      {kilo && (
+        <div {...layer("kilo")}>
+          <Kilo price={kilo.price} duties={kilo.duties} />
         </div>
       )}
       {monthly && (
@@ -76,6 +81,26 @@ export function Picture({ steps, now, records, atlas }: { steps: Step[]; now: nu
 const OneAgainstOthers = ({ row, records, atlas, high }: { row: Row; records: RwandaRecords; atlas: Atlas; high: number }) => (
   <Similar {...linesOf(row, atlas, records)} policy="New tariff" who={others(row)} high={high} label="" />
 );
+
+/** What a kilo cost, and behind it the tariff on it, before and after. */
+function Kilo({ price, duties }: Pick<Extract<Shown, { kind: "kilo" }>, "price" | "duties">) {
+  const longest = price + Math.max(...duties.map((d) => d.duty));
+  const wide = (part: number) => ({ width: `${(100 * part) / longest}%` });
+  return duties.map(({ when, words, duty }, n) => (
+    <Fragment key={when}>
+      <p className="titled">
+        <b>{when}</b> {n === 0 && "for a kilo of used clothes"}
+      </p>
+      <p className="kilo">
+        <span style={wide(price)}>Price {dollars(price)}</span>
+        {/* The words stand in the tariff if they fit there, and after it if not. */}
+        <b style={wide(duty)} data-inside={duty / longest > 0.4 || undefined}>
+          <span>{words}</span>
+        </b>
+      </p>
+    </Fragment>
+  ));
+}
 
 /** What came in and what went out again, and between their ends what stayed. */
 function InYear({ year, look, all, phone }: { year: Year; look?: "came" | "out"; all: Year[]; phone: boolean }) {

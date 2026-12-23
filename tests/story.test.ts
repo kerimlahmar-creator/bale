@@ -306,6 +306,9 @@ describe("the Rwanda story", () => {
   it("has a sentence for every picture, and sources for what the records don't say", () => {
     expect(steps[0]!.picture).toBe("Picture: in 2015, 37,384 tonnes came in, 1,583 went out again and 35,801 stayed.");
     expect(steps.find((s) => s.id === "counts")!.picture).toBe("Picture: imports −27%, what stayed −99%.");
+    const duty = steps.find((s) => s.id === "duty")!;
+    expect(duty.picture).toBe("Picture: on a kilo that cost $0.84, the tariff was about $0.29 until June 2016, and $2.50 from July.");
+    expect(duty.text).toContain("about 84 cents a kilo. Before, it was 35% or $0.20 a kilo, whichever was higher."); // 35% of 84 cents is 29
     for (const s of steps) expect(s.picture).toMatch(/^Picture: .+\.$/);
     for (const id of ["2015", "duty", "month", "out", "stayed", "us"]) expect(steps.find((s) => s.id === id)!.sources!.length).toBeGreaterThan(0);
     for (const s of steps) for (const source of s.sources ?? []) expect(source.url).toMatch(/^https:\/\//);

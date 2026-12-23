@@ -42,6 +42,8 @@ export type Month = { year: number; month: number; came: number; out: number };
 /** What the picture shows. `look` is what to look at first. */
 export type Shown =
   | { kind: "year"; year: Year; look?: "came" | "out" }
+  /** In dollars a kilo. */
+  | { kind: "kilo"; price: number; duties: { when: string; words: string; duty: number }[] }
   | { kind: "months"; months: Month[] }
   | { kind: "counts"; counted: { name: string; change: number }[] }
   | { kind: "similar"; row: Row }
@@ -69,16 +71,19 @@ export function yearsOf(records: RwandaRecords): Year[] {
 }
 export const monthsOf = ({ months: { from, imports, exports } }: RwandaRecords): Month[] =>
   imports.map((came, n) => ({ year: from + Math.floor(n / 12), month: (n % 12) + 1, came, out: exports[n]! }));
+export const dollars = (x: number) => `$${x.toFixed(2)}`;
 const sayYear = ({ year, came, out, stayed }: Year) =>
   `Picture: in ${year}, ${amount(came, "tonnes")} came in, ${bare(out, "tonnes")} went out again and ${bare(stayed, "tonnes")} stayed.`;
 
 export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): Step[] {
   const years = yearsOf(records);
-  const [in2014, in2015, in2016, in2017, in2018] = [2014, 2015, 2016, 2017, 2018].map((y) => years.find((i) => i.year === y)!) as [Year, Year, Year, Year, Year];
+  const [in2014, in2015, in2017, in2018] = [2014, 2015, 2017, 2018].map((y) => years.find((i) => i.year === y)!) as [Year, Year, Year, Year];
   const at = records.years.indexOf(2015);
   const kilos = (in2015.came * 1000) / records.people[at]!;
   const paid = yearly.years.indexOf(2015);
-  const cents = Math.round((100 * yearly.usedInValue[RWANDA]![paid]!) / yearly.usedInTonnes[RWANDA]![paid]!);
+  const price = yearly.usedInValue[RWANDA]![paid]! / yearly.usedInTonnes[RWANDA]![paid]!;
+  const cents = Math.round(100 * price);
+  const duty = { old: Math.max(0.35 * price, 0.2), new: 2.5 };
   const cleared = (year: number) => bare(records.cleared[records.years.indexOf(year)]!, "tonnes");
 
   const during = (list: number[]) => years.filter((i) => list.includes(i.year));
@@ -112,8 +117,15 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
       text: `On July 1, 2016 it raised the tariff to $2.50 a kilo, on clothes that cost about ${cents} cents a kilo. Before, it was 35% or $0.20 a kilo, whichever was higher.`,
       note: "Shoes went to $5.00. The price is the average for 2015 at the exporter’s port, before freight.",
       sources: [SOURCES.law, SOURCES.congress, SOURCES.oldLaw],
-      shown: { kind: "year", year: in2016 },
-      picture: sayYear(in2016),
+      shown: {
+        kind: "kilo",
+        price,
+        duties: [
+          { when: "Until June 2016", words: `Tariff about ${dollars(duty.old)}`, duty: duty.old },
+          { when: "From July 2016", words: `Tariff ${dollars(duty.new)}`, duty: duty.new },
+        ],
+      },
+      picture: `Picture: on a kilo that cost ${dollars(price)}, the tariff was about ${dollars(duty.old)} until June 2016, and ${dollars(duty.new)} from July.`,
     },
     {
       id: "month",

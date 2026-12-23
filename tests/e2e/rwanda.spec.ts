@@ -49,7 +49,14 @@ test.describe("with made-up scores", () => {
     await expect(shown(page)).toContainText("Stayed: 35,801 tonnes");
     await expect(shown(page).getByText(/^One wire every (5,000 tonnes|10,000 t)$/)).toBeVisible();
     await readStep(page, 1);
-    await expect(heads).toHaveText(bales(2016, "35,990", "5,082"));
+    await expect(shown(page)).toHaveClass(/layer-kilo/);
+    await expect(shown(page).locator(".kilo")).toHaveText(["Price $0.84Tariff about $0.29", "Price $0.84Tariff $2.50"]);
+    // Drawn to scale, and the new tariff has grown to all of its length.
+    const wide = await shown(page).locator(".kilo > *").evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().width));
+    expect(wide[0]).toBeCloseTo(wide[2]!, 0);
+    expect(wide[1]! / wide[0]!).toBeCloseTo(0.35, 1);
+    expect(wide[3]! / wide[2]!).toBeCloseTo(2.5 / 0.84, 1);
+    await expect(shown(page).locator("[data-inside]")).toHaveCSS("clip-path", "inset(0px)");
     await readStep(page, 2);
     await expect(shown(page)).toHaveClass(/layer-months/);
     await expect(shown(page).locator("rect")).toHaveCount(2 * 48);
@@ -76,7 +83,9 @@ test.describe("with made-up scores", () => {
     await expect(shown(page).locator(".doubling text")).toHaveText(["−55%", "−99%", "−55%", "−30%"]);
     await accessible(page);
     await readStep(page, 1);
-    await expect(heads).toHaveText(bales(2016, "35,990", "5,082"));
+    await expect(shown(page)).toHaveClass(/layer-kilo/);
+    await readStep(page, 0);
+    await expect(heads).toHaveText(bales(2015, "37,384", "1,583"));
   });
 
   test("the picture stays in view, shows all of itself, and hides no text", async ({ page, isMobile }) => {
@@ -123,7 +132,10 @@ test.describe("with made-up scores", () => {
   test("nothing slides when someone asks for less motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page, "rwanda/");
-    for (const [n, year, came, out] of [[1, 2016, "35,990", "5,082"], [3, 2017, "18,024", "17,400"]] as const) {
+    await readStep(page, 1);
+    await expect(shown(page).locator("[data-inside]")).toHaveCSS("clip-path", "inset(0px)");
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    for (const [n, year, came, out] of [[3, 2017, "18,024", "17,400"], [7, 2018, "19,688", "16,967"]] as const) {
       await readStep(page, n);
       expect(await shown(page).locator(".bale-head").allTextContents()).toEqual(bales(year, came, out));
       expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
