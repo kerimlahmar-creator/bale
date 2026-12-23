@@ -72,6 +72,18 @@ test("the slider and the box move the answer, and the range follows when they re
   await expect(page).toHaveURL(/&buyers=1\.6$/);
 });
 
+test("the slider stays where it is when it passes a case's number", async ({ page }) => {
+  await page.goto("lab/?v=1&do=KEN.duty.0p-2.4kg.sum.general");
+  const slider = line(page, "New tariff, dollars a kilo");
+  await expect(slider).toBeVisible();
+  const { y } = (await slider.boundingBox())!;
+  for (const value of ["2.45", "2.5", "2.55"]) {
+    await slider.press("ArrowRight");
+    await expect(box(page, "New tariff, dollars a kilo")).toHaveValue(new RegExp(`^${value}0?$`));
+    expect((await slider.boundingBox())!.y).toBeCloseTo(y, 0);
+  }
+});
+
 test("a case fills in the form, and stays a starting point", async ({ page }) => {
   await lab(page);
   await pick(page, "Start from").click();

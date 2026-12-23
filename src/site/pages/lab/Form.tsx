@@ -131,14 +131,11 @@ export function Form({ ask, onAsk, children, ...known }: Props) {
 /** What the slider's number means, for a price 10% higher. */
 const buyLess = (epsilon: number) => percent(1 - 1.1 ** -epsilon);
 
-/** Seven cases to start from. Its note stays while the reader changes the numbers, so nothing moves under the pointer. */
+/** Seven cases to start from. The one that asks the same question keeps its note whatever the numbers, so nothing moves under the pointer. */
 function CasePicker({ ask, ids, onPick }: { ask: Ask; ids: string[]; onPick: (ask: Ask) => void }) {
   const code = encode(ask);
   const exact = CASES.findIndex((c) => c.code === code);
-  const [from, setFrom] = useState(exact);
-  if (exact >= 0 && exact !== from) setFrom(exact);
-  const started = CASES[from];
-  const same = started && alike(decode(started.code, ids).changes, ask.changes) ? started : undefined;
+  const same = CASES.find((c) => alike(decode(c.code, ids).changes, ask.changes));
   return (
     <div className="field">
       <span className="label">Start from</span>

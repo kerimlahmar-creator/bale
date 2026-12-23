@@ -73,6 +73,25 @@ test("typing on the closed picker searches", async ({ page }) => {
   await expect(page.getByText("No country matches that.")).toBeVisible();
 });
 
+test("the button that plays the years stays where it is", async ({ page, isMobile }) => {
+  test.skip(isMobile, "On a phone it may move down once, but never up again");
+  for (const [place, years] of [["world", ["1996", "1997", "2003", "2020"]], ["RWA", ["2015-2017", "2015-2018", "2015-2021", "2015-2024"]]] as const) {
+    const go = (address: string) =>
+      page.evaluate((to) => {
+        history.pushState(null, "", to);
+        dispatchEvent(new PopStateEvent("popstate"));
+      }, address);
+    await open(page, `?place=${place}&years=${years[0]}`);
+    const play = page.getByRole("button", { name: "Play the years" });
+    const { y } = (await play.boundingBox())!;
+    for (const picked of years.slice(1)) {
+      await go(`?place=${place}&years=${picked}`);
+      await expect(page.locator(".lead")).toContainText(picked.slice(-4));
+      expect((await play.boundingBox())!.y, `${place} in ${picked}`).toBeCloseTo(y, 0);
+    }
+  }
+});
+
 test("years change from the menu and with the arrow keys", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: /^Years/ }).click();

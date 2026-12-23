@@ -1,5 +1,5 @@
 // The first page: one country's trade in used clothes, or the whole world's. docs/research/design-references.md, part 1.6.
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Bales, type Bale } from "../bale/Bales.tsx";
 import { largerSide } from "../data.ts";
 import { placeFacts, worldFacts, type PlaceFacts } from "../facts.ts";
@@ -8,7 +8,7 @@ import { goTo, HOME, writeLink, type Side } from "../link.ts";
 import { amount, percent, type Unit } from "../numbers.ts";
 import { Either } from "../parts/Either.tsx";
 import { useTrade, useView } from "../parts/hooks.ts";
-import { useNarrow } from "../parts/measure.ts";
+import { useNarrow, useSize } from "../parts/measure.ts";
 import { PlacePicker } from "../parts/PlacePicker.tsx";
 import { Download, Failed, PlaceName, Said, Waiting } from "../parts/small.tsx";
 import { Table } from "../parts/Table.tsx";
@@ -21,6 +21,18 @@ import { placeOnGlobe, worldOnGlobe } from "./globe/onGlobe.ts";
 import { cells, everyone, headings, placeCsv, rowsOf, worldCsv } from "./globe/tables.ts";
 
 const Sheet = lazy(() => import("./globe/Sheet.tsx"));
+
+/** It keeps the most room it has had for a place, so that the button that plays the years stays under the pointer. */
+function Sentence({ children }: { children: string }) {
+  const [words, size] = useSize();
+  const [room, setRoom] = useState(size);
+  if (size.width !== room.width || size.height > room.height) setRoom(size);
+  return (
+    <p className="lead" style={{ "--room": `${room.height}px` } as CSSProperties}>
+      <span ref={words}>{children}</span>
+    </p>
+  );
+}
 
 const SIDES: { value: Side; text: string }[] = [
   { value: "buys", text: "Buys" },
@@ -133,7 +145,7 @@ export default function GlobePage() {
         <PlaceName sizes={phone ? [68, 52] : [104, 84, 64]}>
           {title}
         </PlaceName>
-        <p className="lead">{facts.sentence}</p>
+        <Sentence key={place}>{facts.sentence}</Sentence>
         <Said>{facts.sentence}</Said>
         {totals.some((t) => t > 0) && <Bales bales={bales} unit={unit} label={facts.sentence} colors={colors} marked={marked} onMark={setMarked} />}
         <p className="titled">

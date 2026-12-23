@@ -20,7 +20,11 @@
   min-width: 0;
 }
 .numbers .lead {
+  min-height: var(--room);
   margin: 10px 0 18px;
+}
+.numbers .lead span {
+  display: block;
 }
 .numbers .bales + .titled {
   margin-top: 18px;
@@ -85,6 +89,12 @@
   .side .globe {
     margin-top: 20px;
     max-height: max(380px, 100vh - 238px);
+  }
+}
+@media (min-width: 900px) {
+  /* Room for three lines, because most sentences have two or three. */
+  .numbers .lead {
+    min-height: max(3lh, var(--room));
   }
 }
 /* On a small laptop the years still fit on the first screen. */
