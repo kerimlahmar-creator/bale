@@ -47,27 +47,19 @@ A 3D globe and trade model of the world's used-clothing trade. Spin the globe to
 ## Loop state
 How it runs: small workflows, under 10 agents each, then check, commit, next. Usage is checked each round. Stop starting new work at 85% of the weekly limit so Quad has room, and start no new agents above about 75% of the 5-hour limit, so none die halfway.
 
-**Done:** research (four files), the frozen test list (commit `9a320f9`: `src/model/events/known.json` and `found.json`), `scripts/score.ts` (tried only with --pretend).
+**Done:** research (four files); the model twice; an economist's review and its fixes; the globe, country and method pages with a designer's round; today's duties for 190 countries, trade deals included; seven ready-made cases for the lab; license, citation, automatic testing and publishing.
 
-**State at 17:05, Dec 22**
-1. The economist's review is in and its changes to the documents, the event list and set B are committed (`8d0b428`). Its changes to the scoring code are not made yet, see below.
-2. Still running: wf_16e1feb5-025 (the designer reviews and edits `src/site`) and the second scorer in wf_6d79a173-e17 (`python/bale/score.py`, `found.py`, `epsilon.py`).
-3. WITS answers slowly. `node scripts/fetch-special-rates.mjs --lab` got 3 of 54 questions, then timeouts. Ask with less at once, or later. Uganda's special rates for 2004 to 2007 are also needed: rule 6 of section 10.1 A has to be checked for Uganda 2005.
-4. Nothing has been scored yet.
+**State at 17:50, Dec 22**
+1. **Nothing has been scored yet.** The order is: the second scorer finishes, both scorers agree on made-up tests, everything is committed, `FROZEN` in `scripts/frozen.ts` gets that commit, and only then the scores.
+2. Running: the second scorer in wf_6d79a173-e17 (`python/bale/score.py`, `found.py`, `epsilon.py`), and the second half of the site in wf_2e86b088-739 (lab, scorecard, Rwanda, then a designer).
 
 **Next, in this order**
-1. When the second scorer is done, change `scripts/score.ts`, `src/data/scorecard.ts`, `scripts/write-scorecard.ts` and `python/bale/score.py` together:
-   - control countries are quiet up to `max(Y+2, end of the window)`;
-   - the share score is gone;
-   - the perfect-model yardstick (section 10.4, point 6): 5% to 95% of skill, slope and number in range when `y = model + a random control's change`;
-   - the reason (`why`) is listed for scored events too, and `score.ts` takes its types from `src/data/scorecard.ts`;
-   - the scorecard says the person who sorted the known events had seen their imports, and that set B counts for more.
-   Compare the two versions again, then commit.
-2. Set `FROZEN` in `scripts/score.ts` to that commit, commit, run `node scripts/score.ts`, then `node scripts/write-scorecard.ts`. Run the estimate of `epsilon` (section 10.6).
-3. The lab's starting duties: `scripts/build-lab-duties.mjs` from `data/duties.csv`, `data/duties-by-hand.csv` and the special rates. Suppliers with a trade deal start from their own rate, and by default keep it when the general duty changes (a third choice beside "all" and a list for a duty's exporters). Write it in MODEL.md section 4, then in both versions.
-4. A forecast on the record: Uganda's levy went from 15% to 30% on July 1, 2026, so its total from 50% to 65%. Say now what the model expects for 2027 to 2029.
-5. Site: lab, Rwanda story, scorecard, method. The lab opens on "Kenya does what Rwanda did, $2.50 a kilo". Its base is 2021 to 2023, so it cannot replay Rwanda 2016. The story is about DR Congo: `public/data/rwanda.json`.
-6. `yearly.json` is a fifth of the first load. Move population, income and new clothing to a second file.
+1. Commit the second scorer, set `FROZEN`, commit. Then `node scripts/score.ts`, `node scripts/write-scorecard.ts`, the Python scorer with `--real`, and `python -m bale.epsilon`. Report whatever they say.
+2. `node scripts/forecast.ts`, once. It refuses to run twice.
+3. Read the site agents' reports, look at every page, run every check, commit. Then bring `docs/research/design-references.md` up to date (1.7 globe rules, 1.12 codes).
+4. Review rounds: an economist, a designer, a code reviewer and a first-time visitor. Fix and repeat until nothing serious is left.
+5. README with pictures. Delete `data-raw/baci/` (2.4 GB; `scripts/extract-baci.mjs` says where it comes from).
+6. If the World Bank's WITS service answers again: `node scripts/fetch-special-rates.mjs --lab`, `node scripts/build-lab-deals.mjs`, `npm run data`. Cameroon, Mozambique, Tunisia and DR Congo have no trade deals on file yet.
 
 ## For the owner
 - Is "Bale" the final name?
