@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cleanYear, LIMIT, weightedMedian } from "../src/data/clean.ts";
+import { IMPOSSIBLE, repairWeights, UNUSUAL, weightedMedian } from "../src/data/clean.ts";
 import { decodeFlows, encodeFlows, type Country } from "../src/data/format.ts";
 
 const countries: Country[] = JSON.parse(readFileSync("public/data/countries.json", "utf8"));
@@ -39,21 +39,36 @@ describe("the site's data files", () => {
   });
 });
 
-describe("cleaning weights", () => {
-  const flow = (from: string, value: number, tonnes: number) => ({ year: 2000, from, to: "X", value, tonnes });
-  const normal = Array.from({ length: 10 }, (_, n) => flow("A", 100 + n, 100 + n));
+describe("repairing weights", () => {
+  // Ten buyers pay A $1 a kilo every year from 2000 to 2006, which makes that the normal price.
+  const flow = (year: number, to: string, value: number, tonnes: number, from = "A") => ({ year, from, to, value, tonnes });
+  const years = [2000, 2001, 2002, 2003, 2004, 2005, 2006];
+  const normal = years.flatMap((y) => Array.from({ length: 10 }, (_, n) => flow(y, `buyer ${n}`, 100 + n, 100 + n)));
+  const replaced = (...extra: ReturnType<typeof flow>[]) => repairWeights([...normal, ...extra]).filter((f) => f.replaced);
 
   it("leaves believable weights alone", () => {
-    expect(cleanYear(normal).every((f) => !f.replaced)).toBe(true);
+    expect(replaced()).toEqual([]);
   });
 
   it("replaces a weight that makes the price impossible, and keeps the dollars", () => {
-    const bad = cleanYear([...normal, flow("A", 100, 100 * LIMIT * 2), flow("A", 100, 0)]).filter((f) => f.replaced);
+    const bad = replaced(flow(2000, "X", 100, 100 * IMPOSSIBLE * 2), flow(2000, "Y", 100, 0));
     expect(bad).toHaveLength(2);
     for (const f of bad) {
       expect(f.value).toBe(100);
       expect(f.tonnes).toBeCloseTo(100, 6);
     }
+  });
+
+  it("compares a route with its own other years once it has five", () => {
+    // B sells to Z at $1.50 a kilo. In the last year the weight makes that $7: possible for the world, not for this route.
+    const usual = years.slice(0, 5).map((y) => flow(y, "Z", 150, 100, "B"));
+    const odd = flow(2006, "Z", 210, 30, "B");
+    expect(odd.value / odd.tonnes).toBeLessThan(IMPOSSIBLE);
+    expect(odd.value / odd.tonnes / 1.5).toBeGreaterThan(UNUSUAL);
+    expect(replaced(...usual, odd)).toEqual([{ ...odd, tonnes: expect.closeTo(140, 6), replaced: true }]);
+    expect(replaced(...usual.slice(0, 3), odd), "four years are too few").toEqual([]);
+    // The route's own price also stands in for a weight that is missing.
+    expect(replaced(...usual, { ...odd, tonnes: 0 })[0]!.tonnes).toBeCloseTo(140, 6);
   });
 
   it("takes the median by weight", () => {

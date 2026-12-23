@@ -24,9 +24,7 @@ export type Scenario = { changes: Change[] };
 export type Params = {
   sigma: number;
   epsilon: number;
-  /** One number for all exporters, unless `etaFor` names an exception. */
   eta: number;
-  etaFor?: Record<string, number>;
   choke: number;
   freight: number;
   newPerUsed: number;

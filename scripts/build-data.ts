@@ -3,7 +3,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { feature } from "topojson-client";
-import { cleanYear, type RawFlow } from "../src/data/clean.ts";
+import { repairWeights, type RawFlow } from "../src/data/clean.ts";
 import { encodeFlows, type Country, type Yearly } from "../src/data/format.ts";
 
 const require = createRequire(import.meta.url);
@@ -58,6 +58,7 @@ for (const line of read("used-clothing-flows.csv")) {
   } else merged.set(key, flow);
 }
 const byYear = Map.groupBy(merged.values(), (f) => f.year);
+const repaired = Map.groupBy(repairWeights([...merged.values()]), (f) => f.year);
 const years = [...byYear.keys()].sort();
 
 // ---- Countries ----------------------------------------------------------------------------------
@@ -124,7 +125,7 @@ mkdirSync("public/data/flows", { recursive: true });
 const report: string[] = ["year,flows,value_kusd,tonnes_in_baci,tonnes_after_cleaning,weights_replaced,share_of_value_replaced"];
 for (const year of years) {
   const raw = byYear.get(year)!;
-  const flows = cleanYear(raw).sort((a, b) => b.value - a.value);
+  const flows = repaired.get(year)!.sort((a, b) => b.value - a.value);
   const n = at.get(year)!;
   for (const f of flows) {
     (yearly.usedOutValue[f.from] ??= row())[n]! += f.value;

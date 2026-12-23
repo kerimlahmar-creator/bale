@@ -55,8 +55,7 @@ export function byCountry(base: Base, policy: Policy, solution: Solution, params
   });
   const exporters = selling.map((sums, i) => {
     const price = solution.exportPrice[i]!;
-    const eta = params.etaFor?.[base.ids[i]!] ?? params.eta;
-    return { id: base.ids[i]!, ...sums, price, sellers: policy.supply[i]! * sums.value.before * area(price, eta) };
+    return { id: base.ids[i]!, ...sums, price, sellers: policy.supply[i]! * sums.value.before * area(price, params.eta) };
   });
   return {
     importers: importers.filter((c) => c.tonnes.before > 0),

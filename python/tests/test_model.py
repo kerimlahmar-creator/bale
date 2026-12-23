@@ -99,6 +99,17 @@ def test_a_per_kilo_duty():
     assert outcome.quantity["one"].tolist() == close([0.316809, 0.481872, 0.990719])
 
 
+def test_a_heavy_duty_per_kilo_prices_one_seller_out():
+    world = small_world(
+        [[60, 40], [30, 120], [10, 40]], ["A", "B", "C"], ["one", "two"], [[0.8, 0.9], [1.2, 1.1], [2.5, 2.0]]
+    )
+    present = {"one": {"percent": 0.35, "perKg": 1.0, "rule": "sum"}, "two": NO_DUTY | {"percent": 0.35}}
+    outcome = run(world, Params(freight=0), present, [duty(["one"], "all", 0.35, 8.0)])
+    assert outcome.exporters["price"].tolist() == close([0.598776, 0.856383, 0.877208])
+    assert outcome.importers["price"].tolist() == close([3.347470, 0.794837])
+    assert outcome.quantity["one"].tolist() == close([0, 0.266129, 0.488931])
+
+
 # One scenario with a bit of everything, on real base trade.
 
 PARAMS = Params(sigma=1.4, epsilon=0.8, eta=0.3, freight=0.12)
@@ -141,7 +152,7 @@ def test_the_answer_solves_the_equations_done_by_hand():
 
         # On a closed route buyers take new clothes, which pay the percentage but not the part per kilo.
         percent = PRESENT.get(j, NO_DUTY)["percent"]
-        new_clothes = {i: max(1, choke * (1 + percent) / t_old[i]) for i in bought}
+        new_clothes = {i: max(1.5, choke * (1 + percent) / t_old[i]) for i in bought}
         price = {i: new_clothes[i] if (i, j) in CLOSED else p[i] * t_new[i] / t_old[i] for i in bought}
         index = sum(spent[i] / spending * price[i] ** (1 - sigma) for i in bought) ** (1 / (1 - sigma))
         left = {i: 0 if (i, j) in CLOSED else price[i] ** -sigma * index ** (sigma - epsilon) for i in bought}
@@ -263,7 +274,7 @@ def test_what_counts_when_changes_overlap():
         (0.5, 0.0, 6.5),  # new clothes pay a percentage too, so it does not matter
         (0.0, 3.0, 2.6),  # $3 on a kilo landed at $2 makes used clothes 2.5 times as dear: 6.5 / 2.5
         (0.2, 2.6, 3.12),  # 1 + 0.2 + 1.3 = 2.5 times as dear, and new clothes pay the 20%: 6.5 * 1.2 / 2.5
-        (0.0, 18.0, 1.0),  # ten times as dear, which is more than new clothes cost already
+        (0.0, 18.0, 1.5),  # ten times as dear, more than new clothes cost, and yet people buy: the least allowed
     ],
 )
 def test_the_choke_price_allows_for_a_duty_per_kilo_already_there(percent, per_kg, limit):
@@ -288,7 +299,7 @@ def test_naming_todays_duty_again_changes_nothing():
     after a cut in supply would close the route."""
     world = small_world([[100]], ["seller"], ["buyer"], landed_cost=2.0)
     present = {"buyer": {"percent": 0.0, "perKg": 18.0, "rule": "sum"}}
-    less = supply(["seller"], 0.9)
+    less = supply(["seller"], 0.3)
     alone = run(world, Params(), present, [less])
     for rule in ("sum", "max"):  # with only one part, both rules say the same
         again = run(world, Params(), present, [duty(["buyer"], "all", 0.0, 18.0, rule), less])

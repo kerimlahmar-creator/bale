@@ -66,15 +66,17 @@ export function dutyFactor({ percent, perKg, rule }: Duty, landed: number, price
 const sameDuty = (a: Duty, b: Duty) =>
   a.percent === b.percent && a.perKg === b.perKg && (a.rule === b.rule || a.percent === 0 || a.perKg === 0);
 
+/** Section 7: people still buy at today's price, so the price at which they stop is at least this many times higher. */
+const LEAST_CHOKE = 1.5;
+
 /** The largest gap between supply and demand that counts as none, in logs. */
 const TOLERANCE = 1e-10;
 
 export function solve(base: Base, policy: Policy, params: Params): Solution {
   const { from, to, value, ids } = base;
-  const { sigma, epsilon } = params;
+  const { sigma, epsilon, eta } = params;
   const routes = value.length;
   const countries = ids.length;
-  const eta = ids.map((id) => params.etaFor?.[id] ?? params.eta);
   const landed = (r: number) => base.price[r]! * (1 + params.freight); // c_ij
 
   const dutyBefore = new Float64Array(routes);
@@ -113,7 +115,7 @@ export function solve(base: Base, policy: Policy, params: Params): Solution {
   const priceInIndex = new Float64Array(countries); // p_hat_i ^ (1 - sigma)
 
   /** C_ij in section 7: new clothes pay the percentage part of the old duty, but not the part per kilo. */
-  const choke = (r: number) => Math.max(1, (params.choke * (1 + policy.before[r]!.percent)) / dutyBefore[r]!);
+  const choke = (r: number) => Math.max(LEAST_CHOKE, (params.choke * (1 + policy.before[r]!.percent)) / dutyBefore[r]!);
 
   // When sigma is 1 the index averages logs instead of powers, and those products become sums.
   const geometric = Math.abs(sigma - 1) < 1e-9;
@@ -154,7 +156,7 @@ export function solve(base: Base, policy: Policy, params: Params): Solution {
     for (let i = 0; i < countries; i++) {
       if (buyers[i] === 0) continue;
       const logDemand = Math.log(demand[i]! / sales[i]!) - sigma * logPrice[i]!;
-      const logSupply = Math.log(policy.supply[i]!) + eta[i]! * logPrice[i]!;
+      const logSupply = Math.log(policy.supply[i]!) + eta * logPrice[i]!;
       gaps[i] = logDemand - logSupply;
       largest = Math.max(largest, Math.abs(gaps[i]!));
     }
@@ -166,8 +168,7 @@ export function solve(base: Base, policy: Policy, params: Params): Solution {
   // slope is only eta + epsilon, and the simple step creeps. Carrying over part of the last move suits both. This is
   // Polyak's heavy ball (1964), and `push` and `carry` are its best values for slopes between those two.
   const steep = Math.max(sigma, epsilon);
-  const least = Math.min(...eta);
-  const ratio = Math.sqrt((least + Math.min(sigma, epsilon)) / (least + steep));
+  const ratio = Math.sqrt((eta + Math.min(sigma, epsilon)) / (eta + steep));
   const push = 4 / (1 + ratio) ** 2;
   const carry = ((1 - ratio) / (1 + ratio)) ** 2;
   /** The part of each exporter's sales that hardly feels its price, because a duty per kilo does not move with it. */
@@ -181,14 +182,14 @@ export function solve(base: Base, policy: Policy, params: Params): Solution {
     }
     for (let i = 0; i < countries; i++) {
       if (buyers[i] === 0) continue;
-      const next = (push * gaps[i]!) / (eta[i]! + steep * (1 - unfelt[i]! / demand[i]!)) + carry * move[i]!;
+      const next = (push * gaps[i]!) / (eta + steep * (1 - unfelt[i]! / demand[i]!)) + carry * move[i]!;
       // No price moves by more than a factor of e at once: with a duty per kilo the slope can change along the way.
       move[i] = Math.max(-1, Math.min(1, next));
       logPrice[i]! += move[i]!;
     }
   };
   const simpleStep = () => {
-    for (let i = 0; i < countries; i++) if (buyers[i]! > 0) logPrice[i]! += gaps[i]! / (eta[i]! + steep);
+    for (let i = 0; i < countries; i++) if (buyers[i]! > 0) logPrice[i]! += gaps[i]! / (eta + steep);
   };
 
   let steps = 0;

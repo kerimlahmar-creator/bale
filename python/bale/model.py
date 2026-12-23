@@ -20,6 +20,8 @@ EU_JOINED = {
     2013: "HRV",
 }
 UK_LAST_YEAR = 2020  # it left that January but traded as a member until December
+# Section 7: people still buy at today's price, so the price at which they stop is at least this many times higher.
+LEAST_CHOKE = 1.5
 
 
 @dataclass(frozen=True)
@@ -182,7 +184,7 @@ class Market:
         self.landed_cost = base.price.to_numpy() * (1 + params.freight)
         self.old_factor = duty_factor(policy.old_duties, self.landed_cost, price=1)
         # C_ij in section 7. New clothes pay the percentage part of the old duty, but not the part per kilo.
-        self.choke = np.maximum(1, params.choke * (1 + policy.old_duties.percent) / self.old_factor)
+        self.choke = np.maximum(LEAST_CHOKE, params.choke * (1 + policy.old_duties.percent) / self.old_factor)
         spent = self.value * (1 + params.freight) * self.old_factor
         self.spending = spent.sum(axis=0)
         self.share = spent / self.spending

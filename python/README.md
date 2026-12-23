@@ -2,7 +2,7 @@
 
 The model a second time, written from [docs/MODEL.md](../docs/MODEL.md) and the tables in `data/` without looking at the website's code. If the two disagree, one of them has a mistake or MODEL.md is unclear. If they agree, a mistake in MODEL.md itself could still be in both.
 
-MODEL.md changed after this version was written. Each route got its own choke price (section 7), an exporter's own ban now holds whatever the importer does (section 4), and an exporter that loses every buyer counts as a price of zero (section 6). Those three changes were made here while the two versions were being compared, by someone who had seen both, so on these points they check each other less strictly than on the rest.
+MODEL.md changed after this version was written. Each route got its own choke price (section 7), an exporter's own ban now holds whatever the importer does (section 4), and an exporter that loses every buyer counts as a price of zero (section 6). Later a route was compared with its own other years when weights are repaired (section 2), and choke prices got a lower limit of 1.5 (section 7). Those five changes were made here by someone who had seen both versions, so on these points they check each other less strictly than on the rest.
 
 It needs [uv](https://docs.astral.sh/uv/), which installs the rest. In this folder:
 

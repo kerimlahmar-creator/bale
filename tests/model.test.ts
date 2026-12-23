@@ -9,7 +9,7 @@ import { outcomeOf } from "../src/model/outcome.ts";
 import { decode, describe as inWords, encode, validate } from "../src/model/scenario.ts";
 import { policyFor, solve, type Policy } from "../src/model/solve.ts";
 import type { Base, Change, Duty, Params, Scenario, Solution, WorkerReply } from "../src/model/types.ts";
-import { ban, BAN, duty, EXAMPLE, exportBan, GSIM, PER_KILO, percent, perKg, world } from "./fixtures.ts";
+import { ban, BAN, duty, EXAMPLE, exportBan, GSIM, HEAVY, PER_KILO, percent, perKg, world } from "./fixtures.ts";
 
 const lab = loadBase();
 const run = (base: Base, changes: Change[], params: Params = MIDDLE) => {
@@ -105,13 +105,13 @@ describe("the worked examples of section 12", () => {
     matches(intoUSA.map((r) => solution.quantity[r]!), Object.values(BAN.intoUSA));
   });
 
-  it("gets the duty per kilo right", () => {
-    const { base } = PER_KILO;
-    const { solution } = run(base, PER_KILO.scenario.changes, EXAMPLE);
-    matches(solution.exportPrice, PER_KILO.exportPrice);
-    matches(solution.importPrice.slice(3), PER_KILO.importPrice);
+  it.each([["a duty per kilo", PER_KILO], ["a heavy duty per kilo that prices one seller out", HEAVY]])("gets %s right", (_, example) => {
+    const { base } = example;
+    const { solution } = run(base, example.scenario.changes, EXAMPLE);
+    matches(solution.exportPrice, example.exportPrice);
+    matches(solution.importPrice.slice(3), example.importPrice);
     const intoX = routes(base).filter((r) => nameOf(base, "to", r) === "X");
-    matches(intoX.map((r) => solution.quantity[r]!), Object.values(PER_KILO.intoX));
+    matches(intoX.map((r) => solution.quantity[r]!), Object.values(example.intoX));
   });
 });
 
@@ -119,7 +119,7 @@ describe("a world of one seller and one buyer, which a calculator can check", ()
   // 500 tonnes leave the port for $1,000 thousand and cost $1,250 thousand once landed. When epsilon equals eta, buyer
   // and seller share a duty evenly: at 44%, one pays 1.2 times the old price and the other gets it divided by 1.2.
   const trade = { exporters: ["seller"], importers: ["buyer"], value: [[1000]], price: [[2]] };
-  const numbers = (x: number): Params => ({ ...EXAMPLE, freight: 0.25, epsilon: x, etaFor: { seller: x } });
+  const numbers = (x: number): Params => ({ ...EXAMPLE, freight: 0.25, epsilon: x, eta: x });
 
   it.each([
     { x: 1, buyers: -1250 * Math.log(1.2) },
@@ -160,7 +160,7 @@ describe("a world of one seller and one buyer, which a calculator can check", ()
     ["50%", percent(0.5), 1.5, 6.5],
     ["$2.50 per kg", perKg(2.5), 2, 3.25],
     ["50% or $5 per kg, whichever is higher", { percent: 0.5, perKg: 5, rule: "max" }, 3, 3.25],
-    ["$25 per kg", perKg(25), 11, 1],
+    ["$25 per kg, which already makes them dearer than new ones", perKg(25), 11, 1.5],
   ])("lets buyers turn to new clothes at the right price when the duty was %s", (_, before, factor, limit) => {
     const base = world({ ...trade, duties: { buyer: before } });
     const under = (change: Change) => run(base, [change], numbers(1)).importer("buyer");
@@ -172,10 +172,10 @@ describe("a world of one seller and one buyer, which a calculator can check", ()
   });
 
   it("does not take the same duty in other words for a change", () => {
-    // Used clothes are dearer than new ones here, so if this counted as a change the least rise in price would end it.
+    // Used clothes are dearer than new ones here, so if this counted as a change, a price up by half would end the trade.
     const base = world({ ...trade, duties: { buyer: perKg(25) } });
     const inOtherWords = duty(["buyer"], { percent: 0, perKg: 25, rule: "max" });
-    const scarcer: Change = { kind: "supply", exporters: ["seller"], factor: 0.9 };
+    const scarcer: Change = { kind: "supply", exporters: ["seller"], factor: 0.05 };
     expect(run(base, [inOtherWords, scarcer], numbers(1)).outcome).toEqual(run(base, [scarcer], numbers(1)).outcome);
   });
 
@@ -212,7 +212,7 @@ describe.each(SCENARIOS)("the solution for %s", (_, changes) => {
   it("does so for unusual numbers too", () => {
     // The last one is so far out that for some of these policies only the simple step of section 6 gets there.
     for (const odd of [
-      { sigma: 1, epsilon: 1 }, { sigma: 1.2, epsilon: 2 }, { eta: 0.05, sigma: 4 }, { etaFor: { USA: 2, CHN: 0.1 } },
+      { sigma: 1, epsilon: 1 }, { sigma: 1.2, epsilon: 2 }, { eta: 0.05, sigma: 4 }, { eta: 2 },
       { sigma: 20, epsilon: 0.05, eta: 0.05 },
     ]) {
       const params = { ...MIDDLE, ...odd };
@@ -248,7 +248,7 @@ function largestError(base: Base, { before, after, supply }: Policy, params: Par
   const rows = routes(base).map((r) => {
     const i = base.from[r]!;
     const spent = base.value[r]! * T(before[r]!, r, 1);
-    const newClothes = Math.max(1, (choke * (1 + before[r]!.percent)) / T(before[r]!, r, 1));
+    const newClothes = Math.max(1.5, (choke * (1 + before[r]!.percent)) / T(before[r]!, r, 1));
     const paid = s.closed[r] ? newClothes : (s.exportPrice[i]! * T(after[r]!, r, s.exportPrice[i]!)) / T(before[r]!, r, 1);
     return { r, i, j: base.to[r]!, spent, paid, x: base.value[r]!, tooDear: after[r] !== before[r] && paid > newClothes };
   });
@@ -267,8 +267,7 @@ function largestError(base: Base, { before, after, supply }: Policy, params: Par
   }
   for (const [i, list] of Map.groupBy(rows, (row) => row.i)) {
     const demand = total(list.map((row) => row.x * s.quantity[row.r]!)) / total(list.map((row) => row.x));
-    const eta = params.etaFor?.[base.ids[i]!] ?? params.eta;
-    if (demand > 0) errors.push(Math.log(demand / (supply[i]! * s.exportPrice[i]! ** eta)));
+    if (demand > 0) errors.push(Math.log(demand / (supply[i]! * s.exportPrice[i]! ** params.eta)));
   }
   return Math.max(...errors.map(Math.abs));
 }
@@ -420,7 +419,7 @@ describe("the range", () => {
   it("comes from the numbers in section 9", () => {
     const random = generator(3);
     const draws = Array.from({ length: 20_000 }, () => drawParams(random));
-    const of = (name: Exclude<keyof Params, "etaFor">) => rangeOf(draws.map((d) => d[name]));
+    const of = (name: keyof Params) => rangeOf(draws.map((d) => d[name]));
     for (const d of draws) expect(d.sigma >= 1.05 && d.epsilon <= d.sigma).toBe(true);
     // The document quotes these two after trimming.
     expect(of("sigma").low).toBeCloseTo(1.2, 1);
@@ -568,7 +567,7 @@ describe("the command line", () => {
   it("prints a table, or everything for another program", () => {
     const table = sim("--country", "KEN", "--duty", "50%").stdout;
     expect(table).toMatch(/^Kenya charges 50% on used clothes from every country\./);
-    expect(table).toMatch(/Imports, tonnes +186,094/);
+    expect(table).toMatch(/Imports, tonnes +186,199/);
     const policy = ["--country", "ken", "--duty", "35%|0.9/kg", "--from", "usa, gbr", "--now", "10%"];
     const json = JSON.parse(sim(...policy, "--years", "2019-2021", "--json").stdout);
     expect(json.code).toBe("KEN.duty.35p-0.9kg.max.USA-GBR");

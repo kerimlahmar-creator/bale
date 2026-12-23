@@ -1,6 +1,6 @@
 # The model
 
-Everything the model does is written here. The code follows this file, and the Python version was written from this file alone, so the two check each other.
+Everything the model does is written here, and the code follows this file. There are two versions, one in TypeScript for the site and one in Python. The Python version was written from this file alone, so the two check each other. (Rules that changed after it was written were added by someone who had seen both. Section 13 marks them.)
 
 Where a number comes from is in [research/model-choice.md](research/model-choice.md). This file says what was chosen.
 
@@ -22,17 +22,26 @@ The model is a nonlinear version of GSIM, the Global Simulation Model of Francoi
 
 **One row per pair.** BACI's country codes are turned into ISO three-letter codes with `data/baci-countries.csv`. Two BACI codes can share one ISO code (Sudan before and after 2011), so rows with the same year, exporter and importer are added together, dollars and tonnes both.
 
-**Repairing weights.** Some weights are impossible: BACI has Switzerland sending Mozambique 2.4 million tonnes in 2016 for $2.6 million. Dollar values are more reliable, so the weight is replaced and the dollars are kept. For each year:
+**Repairing weights.** Some weights are impossible: BACI has Switzerland sending Mozambique 2.4 million tonnes in 2016 for $2.6 million. Others are possible but wrong for their route: used clothes from the United States to Pakistan cost $0.48 a kilo in 2020 and $4.99 in 2022, because BACI's dollars come from Pakistan's customs that year and its weight from America's. (Each side alone gives $0.47 to $0.60.) Dollar values are more reliable, so the weight is replaced and the dollars are kept.
 
-    normal  = median price per kg over all flows with a weight, weighted by value
-    a flow is believable when its weight is above zero and normal / 8 <= price <= normal * 8
-    an exporter's own price = median price of its believable flows, weighted by value,
-                              or `normal` when it has fewer than 5 of them
-    new weight of an unbelievable flow = value / exporter's own price
+    normal    = median price per kg over all of a year's flows with a weight, weighted by value
+    a weight is possible when it is above zero and normal / 8 <= price <= normal * 8
 
-Over all 30 years this replaces 36,854 of 186,599 weights. That is 20% of the flows but 4.6% of the dollars (14% in 1995, mostly 2% to 4% in recent years), because bad weights are mostly on tiny shipments.
+    usual     = for a route with a possible weight in at least 5 years:
+                the median of price / normal over those years, every year counting once
+    a possible weight is right when the route has no usual price,
+                or usual / 4 <= price / normal <= usual * 4
 
-A weighted median here always means: sort by price, add up the weights in that order, and take the first price where the running sum reaches half the total.
+    an exporter's own price that year = median price of its flows with a right weight, weighted by value,
+                                        or `normal` when it has fewer than 5 of them
+
+    every weight that is not right is replaced by
+        value / (usual * normal)            when the route has a usual price
+        value / the exporter's own price    otherwise
+
+Over all 30 years this replaces 46,210 of 186,599 weights. That is 25% of the flows but 7% of the dollars (14% to 17% from 1995 to 1997, 3% to 13% since), because bad weights are mostly on tiny shipments.
+
+A weighted median here always means: sort by price, add up the weights in that order, and take the first price where the running sum reaches half the total. When every year counts once, all the weights are 1.
 
 **The base** is the average of three years. A flow missing in a year counts as zero that year. For exporter `i` and importer `j`:
 
@@ -58,7 +67,8 @@ This price is used for one thing only: turning a duty in dollars per kilo into a
     sigma       how easily buyers swap one origin for another
     epsilon     how much total used-clothing imports fall when their price rises
     eta         how much exporters send when the price rises
-    C           choke price: at C times the old price, buyers switch to new clothes
+    C           how many times as much new clothes cost as used ones, before duty. Section 7 turns it
+                into the choke price of a route, at which buyers stop buying used clothes
     p_hat_i     change in exporter i's price. These are the unknowns
 
 ## 4. Duties
@@ -108,13 +118,15 @@ An exporter with no base exports is left out. An exporter whose every buyer is c
 
 A banned route carries nothing: `M_hat_ij = 0`. The price index still needs a price for it, and "infinite" gives nonsense when `sigma` is near 1. So the index uses the choke price, at which buyers take new clothes instead:
 
-    C_ij = max( 1, C * (1 + a_ij) / Tbase_ij )         P_hat_ij = C_ij on a closed route
+    C_ij = max( 1.5, C * (1 + a_ij) / Tbase_ij )       P_hat_ij = C_ij on a closed route
 
 `C` compares new and used clothes before duty, and `a_ij` is the percentage part of the old duty. New clothes are assumed to pay that part but not a duty per kilo, which hits cheap goods. **Where the old duty is a plain percentage, `C_ij` is simply `C`.** The difference matters for a country such as Rwanda today, where used clothes already pay several times their value.
 
+**Never below 1.5.** On paper, a very heavy duty per kilo can make used clothes dearer than new ones. If people still buy them, the price at which they stop must be higher than today's. Nothing says how much higher, so 1.5 is a guess. It is how far off `C` itself may be (9.8 / 6.5).
+
 If every origin is banned, imports are zero and `P_hat_j` is the same index over the `C_ij`.
 
-**A duty can be as good as a ban.** After solving, any route whose duty was changed and whose `P_hat_ij` is above `C_ij` is treated as banned, and the model is solved again. Repeat until no new route is closed. A closed route stays closed.
+**A duty can be as good as a ban.** After solving, any route whose new duty differs from its old one and whose `P_hat_ij` is above `C_ij` is treated as banned, and the model is solved again. Repeat until no new route is closed. A closed route stays closed. Naming today's duty again is not a change, and neither is switching between "sum" and "max" when the duty has only one part.
 
 An export ban is the same rule, applied to the exporter's routes. Bans, like duties, do not apply between EU members.
 
@@ -137,6 +149,8 @@ For each exporter: tonnes and value the same way, summed over `j`, its price `p_
 
 (With a supply change `z_i`, multiply the bracket by `z_i`. The gain from the extra supply itself is not counted.)
 
+The gains and losses do not add up to a total for the world. When prices at the port fall, freight bills fall with them, because freight is a share of the price. Buyers gain that, and the model counts nobody as losing it.
+
 **Two side sums, kept apart from the model:**
 
 - **New clothes bought instead** = `D` times the used clothes lost, by weight. `D` is how many new garments one used garment stands in for, from shopper surveys in Angola, Malawi and Mozambique.
@@ -148,8 +162,8 @@ For each exporter: tonnes and value the same way, summed over `j`, its price `p_
 
 | Name | Middle | Low | High | Shape | Basis |
 |---|---|---|---|---|---|
-| `sigma` | 1.7 | 1.1 | 2.6 | lognormal | Three published estimates for this product: 1.38, 1.7, 2.0 |
-| `epsilon` | 1.0 | 0.5 | 2.0 | lognormal | **A guess.** No published estimate found |
+| `sigma` | 1.7 | 1.1 | 2.6 | lognormal | Three published estimates for this product: 1.38, 1.7, 2.0. A fourth, found after the range was set, is higher: a median of 2.19 over 119 importers |
+| `epsilon` | 1.0 | 0.5 | 2.0 | lognormal | **Set as a guess**, from estimates for all products and for textiles. Two estimates for this product were found afterwards, with medians of 0.98 (111 countries) and 0.86 (75 countries). They back the middle. They say little about the range, because their method pulls countries that buy a lot toward 1 |
 | `eta` | 0.4 | 0.1 | 1.5 | lognormal | **A guess**, from UK prices and collections |
 | `C` | 6.5 | 4.4 | 9.8 | lognormal | New against used import prices, Tanzania |
 | `f` | 0.10 | 0.035 | 0.29 | lognormal | **A guess** |
@@ -245,7 +259,7 @@ Trade below 1% of the base counts as 1%, because zero has no logarithm.
 
 ### 10.6 What the data say about `epsilon`
 
-Because no estimate of `epsilon` could be found, the data are also asked directly:
+The published estimates of `epsilon` for this product share one price effect across all countries, so they say little about how sure we can be. The data are also asked directly:
 
     ln tonnes_jt = - epsilon * ln(1 + a_jt) + country effect_j + region-by-year effect_rt + error_jt
 
@@ -259,11 +273,13 @@ This is a check on the guess in section 9, not a replacement. Countries do not c
 
 | Limit | What it means |
 |---|---|
-| `epsilon` is a guess | The size of every answer is uncertain by about a factor of two. The range shows it |
+| `epsilon` is poorly known | The size of every answer is uncertain by about a factor of two. The range shows it |
 | Hubs | The UAE, Pakistan, Poland and others buy, sort and resell. Trade data say where a shipment left, not who wore the clothes. The model does not pass a tax on a hub back to the countries that supplied it |
 | Smuggling | A high duty rewards hiding bales or sending them through a neighbor. The model predicts trade, and customs records only what is declared |
 | No new routes | A route with no base trade stays at zero. In 2017 to 2019, routes new since 2013 to 2015 carried 0.7% of the value |
 | Clothes and shoes together | Trade codes do not separate them. Where they have different duties, the clothing rate is used |
+| A duty per kilo that is already very heavy | Where it has lifted used clothes past the price of new ones, the choke price is a guess (section 7) |
+| Dollars, not tonnes, are balanced | Supply and demand meet in base-year dollars. When buyers move from dear bales to cheap ones, the world's tonnes can rise a little |
 | Price per kilo is not a price | It mixes quality, sorting and shoes. It is used only to convert per-kilo duties |
 | Timing | Results are for a few years after a change, not next month |
 | Local effects | Factories, traders, jobs, waste and retaliation are outside the model |
@@ -294,7 +310,13 @@ This is a check on the guess in section 9, not a replacement. Countries do not c
     P_hat_j = 2.415519  0.858910
     M_hat into importer 1 = 0.316809  0.481872  0.990719
 
-**The two versions** must agree to a relative difference below 1e-6 on 50 random scenarios. Buyers' and sellers' gains can be zero, so they are compared as a share of base spending and base sales.
+**A heavy duty per kilo.** Same `X` and `c` as the last example. Importer 1 starts at 35% plus $1 per kg and moves to 35% plus $8 per kg. Importer 2 stays at 35%. The choke price of exporter 1 there is 6.5 * 1.35 / 2.6 = 3.375, so it is priced out:
+
+    p_hat_i = 0.598776  0.856383  0.877208
+    P_hat_j = 3.347470  0.794837
+    M_hat into importer 1 = 0  0.266129  0.488931
+
+**The two versions** must agree to a relative difference below 1e-6 on 50 made-up scenarios, 15 of them extreme on purpose. A number smaller than 0.001 (one kilo, one dollar) is compared as if it were 0.001. Gains can be zero, so they are compared as a share of base spending and base sales, and new clothes bought instead as a share of used imports. The EU members and the middle values of section 9 must be identical.
 
 ## 13. Changes to this file
 
@@ -305,6 +327,10 @@ This is a check on the guess in section 9, not a replacement. Countries do not c
 | Dec 22, 2026 | Section 10.1 B: 10 points instead of 10% of the price, and the rules on steadiness, hubs, EU joiners and special rates | The first rule found 9 changes, two of them countries joining the EU. The rules were compared by counting changes, using only tariffs and trade before each change | No |
 | Dec 22, 2026 | Sections 10.3, 10.4 and 10.6: cleaner control countries, the luck test, bans shown apart, and how `epsilon` is estimated | Written out before use | No |
 | Dec 22, 2026 | Sections 2, 4, 6, 8, 9 and 12: gaps filled in and unclear wording fixed. The range of `f` is written as its formula really gives it (0.035 to 0.29, not 0.03 to 0.25) | Found by the person writing the Python version from this file alone | No |
-| Dec 22, 2026 | Section 7: the choke price allows for a duty per kilo that is already there, and an export ban holds whatever the importer does | Same. Without it, a country that already taxes used clothes heavily could almost never be priced out | No |
+| Dec 22, 2026 | Section 7: the choke price allows for a duty per kilo that is already there. Section 4: an export ban holds whatever the importer does. Section 6: a seller who loses every buyer has price zero | Same. Without the first, a country that already taxes used clothes heavily could almost never be priced out. All three were added to the Python version by someone who had seen both | No |
 | Dec 22, 2026 | Section 10: how known events are chosen, rule 9, short-lived policies, Rwanda's second measure, and Rwanda left out of the scores | The research on laws was finished. Rwanda's two results (-27% for imports, -99% for what stayed) were seen while it was written. No other result was looked at to decide | No |
+| Dec 22, 2026 | Section 2: a route is compared with its own other years, and a bad weight is replaced with the route's usual price when it has one | US exports to Pakistan, 3.7% of world value, had a weight ten times too small. Some test windows change too (Angola's, for one). Added to both versions by someone who had seen both | No |
+| Dec 22, 2026 | Section 7: a choke price is never below 1.5, and naming today's duty again is not a change | With a floor of 1, a rise of one cent on a very heavy duty per kilo wiped out over 90% of imports. No test starts from a duty heavy enough for this to matter. Added to both versions by someone who had seen both | No |
+| Dec 22, 2026 | Sections 9 and 10.6: published estimates of `epsilon` for this product, and a fourth of `sigma` | Found by the fact-checker. No number changed | No |
+| Dec 22, 2026 | Sections 3, 8, 11 and 12: clearer wording, two more limits and one more example | Found while the two versions were compared | No |
 | Dec 22, 2026 | Section 10.4: misses are no longer squared, and the line goes through zero | A trial on 20 made-up tariffs in quiet years showed that one odd country could decide the score | No |

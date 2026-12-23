@@ -1,14 +1,14 @@
 [
-  {"id":"BGD-2010","country":"BGD","year":2010,"before":0.25,"after":0.15,"tonnes":8235,"special":0},
-  {"id":"DZA-2002","country":"DZA","year":2002,"before":0.4,"after":0.3,"tonnes":1079,"special":0},
-  {"id":"GEO-2007","country":"GEO","year":2007,"before":0.12,"after":0,"tonnes":5935,"special":0.007},
-  {"id":"GIN-2005","country":"GIN","year":2005,"before":0.07,"after":0.2,"tonnes":10892,"special":0},
-  {"id":"GMB-2010","country":"GMB","year":2010,"before":0.1,"after":0.2,"tonnes":5977,"special":0},
-  {"id":"LBN-2001","country":"LBN","year":2001,"before":0.125,"after":0.05,"tonnes":8545,"special":0},
-  {"id":"LVA-2000","country":"LVA","year":2000,"before":0.15,"after":0.03,"tonnes":6343,"special":0},
-  {"id":"MDG-2005","country":"MDG","year":2005,"before":0.05,"after":0.2167,"tonnes":2284,"special":0.017},
-  {"id":"MNG-1998","country":"MNG","year":1998,"before":0.15,"after":0.0167,"tonnes":639,"special":0},
-  {"id":"NIC-2000","country":"NIC","year":2000,"before":0.1833,"after":0.1333,"tonnes":4335,"special":0.027},
-  {"id":"PNG-2000","country":"PNG","year":2000,"before":0.11,"after":0,"tonnes":5243,"special":0},
-  {"id":"SLB-2007","country":"SLB","year":2007,"before":0.2,"after":0.1,"tonnes":599,"special":0}
+  {"id":"BGD-2010","country":"BGD","year":2010,"before":0.25,"after":0.15,"tonnes":8157,"special":0},
+  {"id":"DZA-2002","country":"DZA","year":2002,"before":0.4,"after":0.3,"tonnes":2123,"special":0},
+  {"id":"GEO-2007","country":"GEO","year":2007,"before":0.12,"after":0,"tonnes":5910,"special":0.007},
+  {"id":"GIN-2005","country":"GIN","year":2005,"before":0.07,"after":0.2,"tonnes":10884,"special":0},
+  {"id":"GMB-2010","country":"GMB","year":2010,"before":0.1,"after":0.2,"tonnes":5984,"special":0},
+  {"id":"LBN-2001","country":"LBN","year":2001,"before":0.125,"after":0.05,"tonnes":8150,"special":0},
+  {"id":"LVA-2000","country":"LVA","year":2000,"before":0.15,"after":0.03,"tonnes":6445,"special":0},
+  {"id":"MDG-2005","country":"MDG","year":2005,"before":0.05,"after":0.2167,"tonnes":2332,"special":0.017},
+  {"id":"MNG-1998","country":"MNG","year":1998,"before":0.15,"after":0.0167,"tonnes":556,"special":0},
+  {"id":"NIC-2000","country":"NIC","year":2000,"before":0.1833,"after":0.1333,"tonnes":4588,"special":0.025},
+  {"id":"PNG-2000","country":"PNG","year":2000,"before":0.11,"after":0,"tonnes":5344,"special":0},
+  {"id":"SLB-2007","country":"SLB","year":2007,"before":0.2,"after":0.1,"tonnes":602,"special":0}
 ]

@@ -1,18 +1,15 @@
-// Weights in customs data are sometimes badly wrong. BACI has Switzerland sending Mozambique
-// 2.4 million tonnes in 2016 for $2.6 million, half the world's trade at a tenth of a cent a kilo.
-// Dollar values are far more reliable, so a weight that implies an impossible price is replaced.
-//
-// The rule is fixed and the same for every year and country:
-//   1. The year's normal price is the median price per kilo, weighted by value.
-//   2. A flow priced below 1/8 or above 8 times the normal price has its weight replaced.
-//   3. So has a flow with no weight at all.
-//   4. The new weight is the value divided by the exporter's own median price that year,
-//      or the year's normal price when the exporter has fewer than 5 believable flows.
+// Section 2 of docs/MODEL.md, "Repairing weights". Weights in customs data are sometimes badly wrong, while dollar values
+// are far more reliable, so a weight that cannot be right is replaced and the dollars are kept. The rule is fixed and the
+// same for every year and country.
 
 export type RawFlow = { year: number; from: string; to: string; value: number; tonnes: number };
 export type CleanFlow = RawFlow & { replaced: boolean };
 
-export const LIMIT = 8;
+/** A price this many times above or below the year's normal price is impossible. */
+export const IMPOSSIBLE = 8;
+/** A price this many times above or below what is usual on the same route is wrong too. */
+export const UNUSUAL = 4;
+/** Flows behind an exporter's own price, and years behind a route's usual price. */
 const ENOUGH = 5;
 
 export function weightedMedian(pairs: { x: number; w: number }[]): number {
@@ -26,19 +23,32 @@ export function weightedMedian(pairs: { x: number; w: number }[]): number {
   throw new Error("weightedMedian needs at least one pair");
 }
 
-/** Cleans the flows of one year. */
-export function cleanYear(flows: RawFlow[]): CleanFlow[] {
-  const priced = flows.filter((f) => f.tonnes > 0 && f.value > 0);
-  const normal = weightedMedian(priced.map((f) => ({ x: f.value / f.tonnes, w: f.value })));
-  const believable = (f: RawFlow) =>
-    f.tonnes > 0 && f.value / f.tonnes >= normal / LIMIT && f.value / f.tonnes <= normal * LIMIT;
+const within = (x: number, middle: number, times: number) => x >= middle / times && x <= middle * times;
 
-  const byExporter = Map.groupBy(flows.filter(believable), (f) => f.from);
-  const price = (from: string) => {
-    const own = byExporter.get(from) ?? [];
-    return own.length >= ENOUGH ? weightedMedian(own.map((f) => ({ x: f.value / f.tonnes, w: f.value }))) : normal;
-  };
+/** Takes every year at once, because a route is compared with its own other years. */
+export function repairWeights(flows: RawFlow[]): CleanFlow[] {
+  const price = (f: RawFlow) => f.value / f.tonnes;
+  const middlePrice = (list: RawFlow[]) => weightedMedian(list.map((f) => ({ x: price(f), w: f.value })));
+  const priced = flows.filter((f) => f.tonnes > 0 && f.value > 0);
+  const normal = new Map([...Map.groupBy(priced, (f) => f.year)].map(([year, list]) => [year, middlePrice(list)]));
+  const possible = priced.filter((f) => within(price(f), normal.get(f.year)!, IMPOSSIBLE));
+
+  // What is usual on a route, as a multiple of each year's normal price. Every year counts once.
+  const route = (f: RawFlow) => `${f.from} ${f.to}`;
+  const usual = new Map<string, number>();
+  for (const [key, list] of Map.groupBy(possible, route)) {
+    if (list.length >= ENOUGH) usual.set(key, weightedMedian(list.map((f) => ({ x: price(f) / normal.get(f.year)!, w: 1 }))));
+  }
+  const usualPrice = (f: RawFlow) => (usual.has(route(f)) ? usual.get(route(f))! * normal.get(f.year)! : undefined);
+  const right = new Set(possible.filter((f) => within(price(f), usualPrice(f) ?? price(f), UNUSUAL)));
+
+  const exporter = (f: RawFlow) => `${f.year} ${f.from}`;
+  const own = new Map<string, number>();
+  for (const [key, list] of Map.groupBy(right, exporter)) if (list.length >= ENOUGH) own.set(key, middlePrice(list));
+
   return flows.map((f) =>
-    believable(f) ? { ...f, replaced: false } : { ...f, tonnes: f.value / price(f.from), replaced: true },
+    right.has(f)
+      ? { ...f, replaced: false }
+      : { ...f, tonnes: f.value / (usualPrice(f) ?? own.get(exporter(f)) ?? normal.get(f.year)!), replaced: true },
   );
 }

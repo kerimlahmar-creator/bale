@@ -69,14 +69,22 @@ export const BAN = {
 };
 
 /** Three origins with cheap, middling and dear bales. Importer X swaps its 35% for "35% or $2.50 per kg". */
+const THREE_SELLERS = {
+  exporters: ["cheap", "middling", "dear"],
+  importers: ["X", "Y"],
+  value: [[60, 40], [30, 120], [10, 40]],
+  price: [[0.8, 0.9], [1.2, 1.1], [2.5, 2.0]],
+};
+/** Section 12, "A heavy duty per kilo": the cheapest seller is priced out. */
+export const HEAVY = {
+  base: world({ ...THREE_SELLERS, duties: { X: { percent: 0.35, perKg: 1, rule: "sum" }, Y: percent(0.35) } }),
+  scenario: { changes: [duty(["X"], { percent: 0.35, perKg: 8, rule: "sum" })] },
+  exportPrice: [0.598776, 0.856383, 0.877208],
+  importPrice: [3.34747, 0.794837],
+  intoX: { cheap: 0, middling: 0.266129, dear: 0.488931 },
+};
 export const PER_KILO = {
-  base: world({
-    exporters: ["cheap", "middling", "dear"],
-    importers: ["X", "Y"],
-    value: [[60, 40], [30, 120], [10, 40]],
-    price: [[0.8, 0.9], [1.2, 1.1], [2.5, 2.0]],
-    duties: { X: percent(0.35), Y: percent(0.35) },
-  }),
+  base: world({ ...THREE_SELLERS, duties: { X: percent(0.35), Y: percent(0.35) } }),
   scenario: { changes: [duty(["X"], { percent: 0.35, perKg: 2.5, rule: "max" })] },
   exportPrice: [0.691742, 0.89899, 0.951758],
   importPrice: [2.415519, 0.85891],

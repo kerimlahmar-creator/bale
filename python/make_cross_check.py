@@ -104,11 +104,12 @@ def extreme_cases(base):
         supply(["GBR", "USA"], 0.5),
         supply(["GBR"], 1.5),
     ]
-    # $6 on a kilo that costs about $1 makes the cheapest used clothes dearer than new ones.
+    # $6 on a kilo that costs about $1 makes the cheapest used clothes dearer than new ones. That is where the least
+    # choke price counts: at $10 some routes close and others stay open.
     heavy = dict.fromkeys(top_importers, {"percent": 0.1, "perKg": 6.0, "rule": "sum"})
-    from_heavy = [duty(top_importer, "all", 0.1, 7.0), duty(second, "all", 0.1, 5.0), ban(third, "all")]
+    from_heavy = [duty(top_importer, "all", 0.1, 10.0), duty(second, "all", 0.1, 5.0), ban(third, "all")]
     per_kilo_only = dict.fromkeys(top_importers, {"percent": 0.0, "perKg": 6.0, "rule": "sum"})
-    same_again = [duty(top_importers, "all", 0.0, 6.0, "max"), supply(top_exporters, 0.5)]
+    same_again = [duty(top_importers, "all", 0.0, 6.0, "max"), supply(top_exporters, 0.05)]
     # Only when epsilon is above sigma does closing some routes push the price on others past the choke price.
     # The random draws of section 9 never go there, but section 7 says to look again until no more routes close.
     in_rounds = {

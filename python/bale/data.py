@@ -45,19 +45,26 @@ def read_flows():
 
 
 def repair_weights(flows):
-    """Section 2, "Repairing weights": keep the dollars, replace a weight that gives an impossible price."""
+    """Section 2, "Repairing weights": keep the dollars, replace a weight that gives an impossible or unusual price."""
     has_weight = flows["tonnes"] > 0
     flows = flows.assign(price=(flows["value"] / flows["tonnes"]).where(has_weight))
     normal = flows["year"].map(weighted_median(flows[has_weight], by="year"))
-    believable = flows["price"].between(normal / 8, normal * 8)
+    possible = flows["price"].between(normal / 8, normal * 8)
 
-    # An exporter's own price that year counts only if five or more believable flows stand behind it.
+    # A route's usual price, as a multiple of each year's normal price. It takes five years, and each counts once.
+    route = ["exporter", "importer"]
+    multiples = flows.assign(price=flows["price"] / normal, value=1)[possible]
+    usual = weighted_median(multiples, by=route)[multiples.groupby(route).size() >= 5]
+    usual_price = flows.join(usual.rename("usual"), on=route)["usual"] * normal
+    right = possible & (usual_price.isna() | flows["price"].between(usual_price / 4, usual_price * 4))
+
+    # An exporter's own price that year counts only if five or more right weights stand behind it.
     exporter_year = ["year", "exporter"]
-    own_price = weighted_median(flows[believable], by=exporter_year)
-    own_price = own_price[flows[believable].groupby(exporter_year).size() >= 5]
+    own_price = weighted_median(flows[right], by=exporter_year)
+    own_price = own_price[flows[right].groupby(exporter_year).size() >= 5]
     own_price = flows.join(own_price.rename("own_price"), on=exporter_year)["own_price"].fillna(normal)
 
-    return flows.assign(tonnes=flows["tonnes"].where(believable, flows["value"] / own_price))
+    return flows.assign(tonnes=flows["tonnes"].where(right, flows["value"] / usual_price.fillna(own_price)))
 
 
 def average_years(flows, years):
