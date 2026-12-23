@@ -31,7 +31,11 @@ export function presentDuties(ids: string[]): Record<string, DutyRecord> {
       ...(note && { note }),
     });
   }
-  for (const [id, year, , rate, suppliers] of read("lab-deals.csv") as string[][]) {
+  const deals = [
+    ...read("lab-deals.csv").map(([id, year, , rate, suppliers]) => [id, year, rate, suppliers]),
+    ...read("lab-deals-by-hand.csv"), // where the database has none, though a treaty or the country's own list does
+  ];
+  for (const [id, year, rate, suppliers] of deals as string[][]) {
     const record = records.get(id!);
     // A deal struck when the general duty was higher may not be lower than today's. Next to a duty per kilo, only a
     // deal at zero is sure to be.

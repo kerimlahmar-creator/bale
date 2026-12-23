@@ -1,0 +1,101 @@
+/* One column to read. */
+.reading {
+  max-width: calc(66ch + 2 * var(--edge));
+  margin-left: max(0px, (100% - 1280px) / 2);
+}
+.reading > * + * {
+  margin-top: 14px;
+}
+.reading .lead {
+  margin-top: 16px;
+}
+.reading h2 {
+  margin-top: 44px;
+}
+.reading h3 {
+  margin-top: 28px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.reading :is(h2, h3) + * {
+  margin-top: 10px;
+}
+.reading :is(p, li) {
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.reading :is(ol, ul):not(.files) {
+  padding-left: 1.3em;
+}
+.reading li + li {
+  margin-top: 8px;
+}
+.reading ol li::marker {
+  font-weight: 700;
+}
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 0;
+  list-style: none;
+}
+.files li + li {
+  margin-top: 0;
+}
+
+/* What each line says on the left, and the line itself on the right. */
+.equations {
+  border-top: 2px solid var(--ink);
+}
+.equation {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  align-items: center;
+  gap: 4px 20px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--seam);
+}
+.equation dd {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.equation :is(sub, sup) {
+  font-size: 0.72em;
+  line-height: 0;
+}
+
+.six .term {
+  display: block;
+  color: var(--soft-ink);
+  font-size: 14px;
+}
+@media (max-width: 699px) {
+  .equation {
+    grid-template-columns: 1fr;
+  }
+  /* Four columns do not fit, so the source goes under the numbers. */
+  .six thead th:last-child {
+    display: none;
+  }
+  .six tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto 6.6em;
+    border-bottom: 1px solid var(--seam);
+  }
+  .six thead tr {
+    display: grid;
+    grid-template-columns: 1fr auto 6.6em;
+  }
+  .six tbody :is(th, td) {
+    border-bottom: 0;
+  }
+  .six tbody td:last-child {
+    grid-column: 1 / -1;
+    padding: 0 0 8px;
+    color: var(--soft-ink);
+    font-size: 14px;
+  }
+}

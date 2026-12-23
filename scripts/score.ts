@@ -6,8 +6,9 @@
 //                                    the same for made-up tests from a file, { known: [], found: [] }, so that the
 //                                    Python version (python/bale/score.py) can be compared with this one
 import { readFileSync, writeFileSync } from "node:fs";
+import iso from "i18n-iso-countries";
 import type { Yearly } from "../src/data/format.ts";
-import type { Fit, Row, Scorecard } from "../src/data/scorecard.ts";
+import type { Fit, Row, Scorecard, Source } from "../src/data/scorecard.ts";
 import { drawParams, generator, MIDDLE, rangeOf } from "../src/model/draws.ts";
 import { members } from "../src/model/eu.ts";
 import { countries, loadBase } from "../src/model/node.ts";
@@ -40,12 +41,12 @@ export type KnownEvent = {
   until?: number;
   /** A file with the country's own records of imports and exports, for a second row on what stayed in the country. */
   ownRecords?: string;
-  sources: { title: string; url: string }[];
+  sources: Source[];
 };
 
 type Test = Pick<
   Row,
-  "id" | "set" | "title" | "country" | "year" | "first" | "until" | "caution" | "seen" | "kept" | "ban"
+  "id" | "set" | "title" | "country" | "year" | "first" | "until" | "caution" | "sources" | "seen" | "kept" | "ban"
 >;
 
 /** The commit that fixed the tests and the model's numbers, before any score was seen. */
@@ -228,17 +229,18 @@ const notScored: Scorecard["notScored"] = [];
 
 for (const e of known) {
   // An event that is scored for some of its countries says in `why` what kept the others out.
-  if (e.why) notScored.push({ id: e.id, title: e.title, countries: e.countries, effective: e.effective, why: e.why });
+  const { id, title, countries, effective, why, sources = [] } = e;
+  if (why) notScored.push({ id, title, countries, effective, why, sources });
   if (!e.clean) continue;
   const year = Number(e.effective.slice(0, 4));
   const first = e.effective.slice(5, 7) === "01" ? year : year + 1;
   const ban = e.changes.some((c) => c.kind === "ban");
   for (const country of e.score) {
-    const { title, until, caution } = e;
-    const id = e.score.length > 1 ? `${e.id}-${country}` : e.id;
-    const test = { id, set: "known", title, country, year, first, until, caution, seen: !!e.seen, kept: false, ban } as const;
+    const { until, caution } = e;
+    const row = e.score.length > 1 ? `${id}-${country}` : id;
+    const test = { id: row, set: "known", title, country, year, first, until, caution, sources, seen: !!e.seen, kept: false, ban } as const;
     tests.push(runTest(test, e.before, e.changes));
-    if (e.ownRecords) tests.push(runTest({ ...test, id: `${id}-kept`, kept: true }, e.before, e.changes, kept(e.ownRecords)));
+    if (e.ownRecords) tests.push(runTest({ ...test, id: `${row}-kept`, kept: true }, e.before, e.changes, kept(e.ownRecords)));
   }
 }
 
@@ -249,6 +251,9 @@ const notes = new Map(
     return [`${country}-${year}`, note.join(",")] as const;
   }),
 );
+/** Every general rate the database has for a country, as a file. */
+const ratesOf = (country: string) =>
+  `https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/${iso.alpha3ToNumeric(country)}/partner/000/product/630900/year/all/datatype/reported`;
 const recorded: Found[] = real
   ? JSON.parse(readFileSync("src/model/events/found.json", "utf8"))
   : pretend
@@ -257,7 +262,8 @@ const recorded: Found[] = real
 for (const e of recorded) {
   const rate = (x: number) => `${+(x * 100).toFixed(1)}%`;
   const title = `Tariff ${e.after > e.before ? "raised" : "cut"}, ${rate(e.before)} to ${rate(e.after)}`;
-  const test = { id: e.id, set: "record", title, country: e.country, year: e.year, first: e.year, caution: notes.get(e.id) ?? "", seen: false, kept: false, ban: false } as const;
+  const sources = [{ title: "World Bank WITS / UNCTAD TRAINS", url: ratesOf(e.country) }];
+  const test = { id: e.id, set: "record", title, country: e.country, year: e.year, first: e.year, caution: notes.get(e.id) ?? "", sources, seen: false, kept: false, ban: false } as const;
   const change: Change = { kind: "duty", importers: [e.country], exporters: "all", duty: percent(e.after) };
   tests.push(runTest(test, { [e.country]: percent(e.before) }, [change]));
 }

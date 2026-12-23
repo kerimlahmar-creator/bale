@@ -1,5 +1,7 @@
 // The scorecard's shape, shared by scripts/score.ts, which makes it, and the page and document that show it.
 
+export type Source = { title: string; url: string };
+
 /** Changes are ln(new tonnes / base tonnes), so 0 is no change and -0.69 is half. */
 export type Row = {
   id: string;
@@ -12,6 +14,8 @@ export type Row = {
   first: number;
   until?: number;
   caution: string;
+  /** Where the rates and the date come from. */
+  sources: Source[];
   /** True when its trade figures had been seen before the model's numbers were set. It is in no score. */
   seen: boolean;
   /** True for a row that counts imports minus exports from the country's own records. */
@@ -62,7 +66,7 @@ export type Scorecard = {
   rules: string;
   rows: Row[];
   /** Events without a row, and events that have one for only some of their countries, with the reason. */
-  notScored: { id: string; title: string; countries: string[]; effective: string; why: string }[];
+  notScored: { id: string; title: string; countries: string[]; effective: string; why: string; sources: Source[] }[];
   fits: Record<"all" | "known" | "record", Fit | null>;
 };
 

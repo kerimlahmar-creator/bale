@@ -24,15 +24,9 @@ export type Flows = {
   tonnes: Float32Array;
 };
 
-/** Yearly numbers for each country, used for the line charts and the model. */
+/** What each country bought and shipped in every year, by its id, with one number per year. Values are thousand US dollars. */
 export type Yearly = {
   years: number[];
-  /** By country id, one number per year; null when the source has none. */
-  population: Record<string, (number | null)[]>;
-  incomePerPerson: Record<string, (number | null)[]>;
-  /** Imports of new clothing (HS 61 and 62), thousand US dollars. */
-  newClothing: Record<string, (number | null)[]>;
-  newClothingTonnes: Record<string, (number | null)[]>;
   usedInValue: Record<string, number[]>;
   usedInTonnes: Record<string, number[]>;
   usedOutValue: Record<string, number[]>;
@@ -48,6 +42,8 @@ export type RwandaRecords = {
   toCongo: number[];
   /** Customs' count of used clothes cleared into the country. Null where the source stops. */
   cleared: (number | null)[];
+  /** How many people lived there, from the World Bank. */
+  people: number[];
 };
 
 /**

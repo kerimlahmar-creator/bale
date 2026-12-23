@@ -116,11 +116,7 @@ const index = new Map(ids.map((c, n) => [c, n]));
 
 // ---- Yearly numbers -----------------------------------------------------------------------------
 const row = () => years.map(() => 0);
-const gaps = () => years.map((): number | null => null);
-const yearly: Yearly = {
-  years, population: {}, incomePerPerson: {}, newClothing: {}, newClothingTonnes: {},
-  usedInValue: {}, usedInTonnes: {}, usedOutValue: {}, usedOutTonnes: {},
-};
+const yearly: Yearly = { years, usedInValue: {}, usedInTonnes: {}, usedOutValue: {}, usedOutTonnes: {} };
 const at = new Map(years.map((y, n) => [y, n]));
 
 mkdirSync("public/data/flows", { recursive: true });
@@ -147,32 +143,16 @@ for (const year of years) {
     tonnes: Float32Array.from(flows, (f) => f.tonnes),
   })));
 }
-for (const line of read("importer-year.csv")) {
-  const [t, j, value, tonnes] = line.split(",") as string[];
-  const c = codes.get(j!)?.iso3;
-  if (!c || !index.has(c)) continue;
-  const n = at.get(+t!)!;
-  const v = (yearly.newClothing[c] ??= gaps());
-  const q = (yearly.newClothingTonnes[c] ??= gaps());
-  v[n] = (v[n] ?? 0) + +value!;
-  q[n] = (q[n] ?? 0) + +tonnes!;
-}
-for (const line of read("world-bank.csv")) {
-  const [c, t, population, income] = line.split(",") as string[];
-  const n = at.get(+t!);
-  if (n === undefined || !index.has(c!)) continue;
-  if (population) (yearly.population[c!] ??= gaps())[n] = +population;
-  if (income) (yearly.incomePerPerson[c!] ??= gaps())[n] = Math.round(+income);
-}
 for (const table of Object.values(yearly)) {
   if (Array.isArray(table)) continue;
-  for (const list of Object.values(table)) list.forEach((x, n) => (list[n] = x === null ? null : (Math.round(x * 10) / 10) as never));
+  for (const list of Object.values(table)) list.forEach((x, n) => (list[n] = Math.round(x * 10) / 10));
 }
 
 // Rwanda's own reports of what came in and what went on to its neighbors, and its customs' count of clothes cleared
 // into the country (trade ministry paper of December 2022, page 51 of the PDF; it stops in 2021).
 const cleared = new Map(read("rwanda-customs-count.csv").map((line) => line.split(",").map(Number) as [number, number]));
-const rwanda: RwandaRecords = { years: [], imports: [], exports: [], toCongo: [], cleared: [] };
+const people = new Map(read("world-bank.csv").map((l) => l.split(",")).filter(([id]) => id === "RWA").map(([, year, n]) => [Number(year), Number(n)]));
+const rwanda: RwandaRecords = { years: [], imports: [], exports: [], toCongo: [], cleared: [], people: [] };
 for (const line of read("rwanda-own-records.csv")) {
   const [year = 0, imports = 0, exports = 0, toCongo = 0] = line.split(",").map(Number);
   rwanda.years.push(year);
@@ -180,6 +160,7 @@ for (const line of read("rwanda-own-records.csv")) {
   rwanda.exports.push(exports);
   rwanda.toCongo.push(toCongo);
   rwanda.cleared.push(cleared.get(year) ?? null);
+  rwanda.people.push(people.get(year)!);
 }
 
 writeFileSync("public/data/rwanda.json", JSON.stringify(rwanda));

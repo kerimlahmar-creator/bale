@@ -58,9 +58,14 @@ function pages(): Plugin {
   };
 }
 
+/** GitHub names the repository while it builds the site, so its links need no setting up. */
+const { GITHUB_REPOSITORY } = process.env;
+const repository = GITHUB_REPOSITORY ? `https://github.com/${GITHUB_REPOSITORY}` : "";
+
 // Relative paths, so the built site works at any address, GitHub Pages included.
 export default defineConfig({
   base: "./",
+  define: { __REPOSITORY__: JSON.stringify(repository) },
   plugins: [react(), pages()],
   worker: { format: "es" },
   // three.js is one piece of 530 kB. It has a chunk to itself, which only loads once the page can be read.
