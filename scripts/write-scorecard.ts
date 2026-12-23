@@ -1,7 +1,7 @@
 // Writes docs/SCORECARD.md from the scores, so that no number in it is typed by hand.
 //   node scripts/write-scorecard.ts [scores.json docs/SCORECARD.md]
-import { readFileSync, writeFileSync } from "node:fs";
-import { verdict, type Fit, type Row, type Scorecard, type Verdict } from "../src/data/scorecard.ts";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { verdict, type Fit, type Forecast, type Row, type Scorecard, type Verdict } from "../src/data/scorecard.ts";
 
 const [from = "public/data/scorecard.json", to = "docs/SCORECARD.md"] = process.argv.slice(2);
 const card: Scorecard = JSON.parse(readFileSync(from, "utf8"));
@@ -45,6 +45,21 @@ const score = (label: string, show: (fit: Fit) => string) => [
 const words = Map.groupBy(scored, verdict);
 const count = (word: Verdict) => words.get(word)?.length ?? 0;
 const judged = scored.length - count("Can't tell");
+
+const FORECAST = "public/data/forecast.json";
+const years = (list: number[]) => `${list[0]} to ${list.at(-1)}`;
+function onRecord({ made, about, country, model, low, high, normal, baseYears, windowYears, sources }: Forecast): string {
+  const day = new Date(`${made}T12:00`).toLocaleDateString("en-US", { dateStyle: "long" });
+  return `## A forecast on the record
+
+${about} The model expects ${names.get(country)} to buy ${change(model)} (range ${change(low)} to ${change(high)}) in ${years(windowYears)}, compared with ${years(baseYears)} and with similar countries. This was written down on ${day}, before anyone could know, and it will not be changed.
+
+Nine in ten similar countries moved by up to ${Math.exp(normal).toFixed(1)} times by themselves over as many years, so one country cannot settle much either way.
+
+Sources: ${sources.map((s) => `[${s.title}](${s.url})`).join("; ")}.
+
+`;
+}
 
 const text = `# Scorecard
 
@@ -101,7 +116,7 @@ The model says a ban stops all trade. What happened shows how well it was enforc
 
 ${show(card.rows.filter((r) => r.ban))}
 
-## Not tested
+${existsSync(FORECAST) ? onRecord(JSON.parse(readFileSync(FORECAST, "utf8"))) : ""}## Not tested
 
 ${table(
   ["Countries", "Policy", "Date", "Why not"],

@@ -5,8 +5,6 @@
 //
 // Several years are read at once, one process each. Writes to data/:
 //   used-clothing-flows.csv   HS 630900 by year, exporter, importer (thousand US$, tonnes)
-//   rags-flows.csv            HS 6310 (rags), same columns
-//   importer-year.csv         each importer's new clothing (HS 61+62), footwear (HS 64) and all goods
 //   baci-countries.csv        BACI's country codes
 import { execFileSync, fork, spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -45,13 +43,9 @@ function eachLine(name, onLine) {
   });
 }
 
-const round = (x) => +x.toFixed(3);
-
 async function readYear(name) {
   const year = Number(name.match(/_Y(\d{4})_/)[1]);
   const used = [];
-  const ragPairs = new Map();
-  const importers = new Map();
   let rows = 0;
   let header = true;
   await eachLine(name, (line) => {
@@ -64,33 +58,11 @@ async function readYear(name) {
     rows++;
     const [, i, j, kRaw, v, q] = line.split(",");
     const k = kRaw.trim().replaceAll('"', "").padStart(6, "0");
-    const value = Number(v);
+    if (k !== "630900") return;
     const tonnes = Number(q); // NaN when BACI has no weight
-    let sum = importers.get(j);
-    if (!sum) importers.set(j, (sum = [0, 0, 0, 0, 0]));
-    sum[4] += value;
-    const chapter = k.slice(0, 2);
-    if (chapter === "61" || chapter === "62") {
-      sum[0] += value;
-      if (tonnes) sum[1] += tonnes;
-    } else if (chapter === "64") {
-      sum[2] += value;
-      if (tonnes) sum[3] += tonnes;
-    } else if (k === "630900") {
-      used.push(`${year},${i.trim()},${j.trim()},${value},${Number.isNaN(tonnes) ? "" : tonnes}`);
-    } else if (k.startsWith("6310")) {
-      const key = `${i.trim()},${j.trim()}`;
-      const old = ragPairs.get(key) ?? [0, 0];
-      ragPairs.set(key, [old[0] + value, old[1] + (tonnes || 0)]);
-    }
+    used.push(`${year},${i.trim()},${j.trim()},${Number(v)},${Number.isNaN(tonnes) ? "" : tonnes}`);
   });
-  return {
-    year,
-    rows,
-    used,
-    rags: [...ragPairs].map(([key, [v, q]]) => `${year},${key},${round(v)},${round(q)}`),
-    totals: [...importers].map(([j, s]) => [year, j.trim(), ...s.map(round)].join(",")),
-  };
+  return { year, rows, used };
 }
 
 if (only) {
@@ -116,15 +88,8 @@ if (only) {
   results.sort((a, b) => a.year - b.year);
 
   mkdirSync("data", { recursive: true });
-  const write = (file, header, key) =>
-    writeFileSync(join("data", file), [header, ...results.flatMap((r) => r[key])].join("\n") + "\n");
-  write("used-clothing-flows.csv", "year,exporter,importer,value_kusd,tonnes", "used");
-  write("rags-flows.csv", "year,exporter,importer,value_kusd,tonnes", "rags");
-  write(
-    "importer-year.csv",
-    "year,importer,new_clothing_kusd,new_clothing_tonnes,footwear_kusd,footwear_tonnes,all_goods_kusd",
-    "totals",
-  );
+  const lines = ["year,exporter,importer,value_kusd,tonnes", ...results.flatMap((r) => r.used)];
+  writeFileSync(join("data", "used-clothing-flows.csv"), lines.join("\n") + "\n");
   const codes = names.find((n) => /country_codes/.test(n));
   writeFileSync(join("data", "baci-countries.csv"), execFileSync("unzip", ["-p", zip, codes]));
 }

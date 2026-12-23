@@ -284,6 +284,15 @@ It is estimated twice: by Poisson pseudo-maximum likelihood on tonnes, which kee
 
 This is a check on the guess in section 9, not a replacement. Countries do not change tariffs at random, and errors in the tariff records pull the answer toward zero. It is not sharp either. In a trial with tariff histories dealt out at random to 70 countries on neither list and a true `epsilon` of 1, nine in ten least squares answers fell between 0 and 2.3. It is reported whatever it says.
 
+### 10.7 A forecast on the record
+
+The tests above look back, so a reader has only our word that nobody looked first. The model therefore also says what it expects of a change too new for the data. On July 1, 2026 Uganda raised its environmental levy on used clothes from 15% to 30%, on top of a 35% tariff. That is 65% instead of 50% for every supplier without a trade deal.
+
+    prediction = ln( new tonnes / base tonnes ), from the policy lab's base (2021 to 2023), middle values and 400 draws
+    check      = section 10.3 with Y = 2026, base 2023 to 2025 and window 2027 to 2029
+
+`scripts/forecast.ts` writes it to `public/data/forecast.json` once, with the day and the commit that fixed the numbers. It does not change after that, whatever happens. The file also holds how far nine in ten similar countries moved by themselves between 2017 to 2019 and 2021 to 2023. The model expects a much smaller effect than that, so this one country cannot settle much either way.
+
 ## 11. Limits
 
 | Limit | What it means |
@@ -357,3 +366,4 @@ This is a check on the guess in section 9, not a replacement. Countries do not c
 | Dec 22, 2026 | Section 10.3: control countries must be quiet to the end of the window. Section 10.4: the perfect-model yardstick and the one-word verdicts are new, and the score for suppliers' shares is gone. Section 10.6: the later tariff is added beside today's, not in its place | Same review. In its trials a perfect model scored close to 0 for skill, and the share score was above 0.9 on pure noise in four runs out of five when one supplier held nearly everything | No |
 | Dec 22, 2026 | Section 11: what a ban on some origins does to the total | Same review | No |
 | Dec 22, 2026 | Section 4: a supplier with a trade deal keeps its own rate when only the general duty changes, and what counts as today's duty in the policy lab | Today's duties needed a rule for deals. Guatemala charges 15% in general but nothing on American clothes, which are 98% of its imports. No test uses it: every change on the list covers all suppliers or names the ones it covers | No |
+| Dec 22, 2026 | Section 10.7: a forecast on the record. Section 9: how a total for a group of countries gets its range | A forecast made before the facts needs no trust. The policy lab shows groups | No |

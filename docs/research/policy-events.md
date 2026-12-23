@@ -133,6 +133,7 @@ What could be wrong with it:
 
 - Clothes cleared fell from a monthly average of 2.5 million kg to 28,000 kg ([The EastAfrican, September 24, 2016][ea16]). Customs' yearly totals fit: 2.4 million kg a month in 2015 and 59,000 in 2017 (my arithmetic).
 - 80 tonnes of smuggled clothes were found between March and May 2017 ([Frazer and Steenbergen, IGC, October 2017][igc], p. 7). Another 230 tonnes of clothes and 27 of shoes and leather were seized from July to December 2017, coming from DR Congo and Uganda ([The EastAfrican, February 3, 2018][ea18]).
+- Bales were not relabeled as rags on any scale that matters. In BACI, Rwanda's imports of rags (HS 6310) were 27 tonnes in 2015, 213 in 2016, 34 in 2017 and 18 in 2018 (my sums).
 - My reading: strongly enforced at the border. Smuggling was real, and nobody has measured it.
 - The IGC brief has one per-kilo figure, "0.25c/kg" for the old duty (p. 5), and none for the new one. It cannot be the source for either.
 
