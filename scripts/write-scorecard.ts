@@ -142,7 +142,7 @@ ${existsSync(FORECAST) ? onRecord(JSON.parse(readFileSync(FORECAST, "utf8"))) : 
 
 ${table(
   ["", "Answer", "95% range"],
-  estimates.map((e) => [`${e.today ? "\\`epsilon\\`" : "Check: a tariff three years ahead, which should give 0"}, by ${e.method}`, two(e.value), between(e)]),
+  estimates.map((e) => [`${e.today ? "`epsilon`" : "Check: a tariff three years ahead, which should give 0"}, by ${e.method}`, two(e.value), between(e)]),
 )}
 
 Least squares is the main estimate. Both ranges for \`epsilon\` include 1. They also include 0, so these data can't settle it.

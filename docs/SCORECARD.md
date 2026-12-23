@@ -97,8 +97,8 @@ Sources: [Uganda Revenue Authority, tax changes for 2026/27](https://ura.go.ug/e
 
 |  | Answer | 95% range |
 | --- | --- | --- |
-| \`epsilon\`, by least squares | 0.53 | -1.16 to 2.21 |
-| \`epsilon\`, by Poisson | 0.96 | -0.42 to 2.35 |
+| `epsilon`, by least squares | 0.53 | -1.16 to 2.21 |
+| `epsilon`, by Poisson | 0.96 | -0.42 to 2.35 |
 | Check: a tariff three years ahead, which should give 0, by least squares | -0.62 | -2.61 to 1.37 |
 | Check: a tariff three years ahead, which should give 0, by Poisson | 0.51 | -2.17 to 3.19 |
 
