@@ -49,25 +49,21 @@ How it runs: small workflows, under 10 agents each, then check, commit, next. Us
 
 **Done:** research (four files), the frozen test list (commit `9a320f9`: `src/model/events/known.json` and `found.json`), `scripts/score.ts` (tried only with --pretend).
 
-**State at 14:48, Dec 22** (5-hour limit at 98%, resets 16:10)
-1. Research is finished and fact-checked: 17 claims corrected in the research files, nothing in the frozen test list has to change.
-2. Model: both versions agree (commit `6d177ed`). The economist's review (run wf_965c9e99-8b8) was stopped on purpose until the rule below is fixed.
-3. Site base: finished and committed. The designer's review was stopped as it started: resume run wf_16e1feb5-025 with its script (the builder's result is kept) once the limit has reset.
-
-**Before scoring, fix these in MODEL.md, then in both versions**
-- Section 7: with a heavy per-kilo duty already there, `C_ij` falls to 1 and a one-cent rise closes the route. It needs a floor above 1 that comes from evidence, not from a score.
-- Section 9 and 10.6 say no published estimate of epsilon exists. Wrong: Kee, Nicita and Olarreaga 2008 has 630900 for 111 countries (median 0.98) and wiiw for 75 (median 0.86). Say so. The number does not change.
-- Section 9: a fourth source for sigma, UN ESCAP 2020, has a median of 2.19. Say so. The range does not change.
-- Section 2: the repair rule misses US to Pakistan 2017 to 2023 ($187 million a year at $4.52 a kilo, usually $0.45). Compare a route with its own other years.
-- Sections 3, 7, 11, 12 and the opening: the wording fixes listed in the cross-checker's result (journal of wf_965c9e99-8b8, agent a3e3).
+**State at 16:40, Dec 22**
+1. The rules are settled and in both versions: bad weights are compared with the route's own history, and choke prices never fall below 1.5. The list of 12 tariff changes found by rule kept the same countries.
+2. Running: wf_16e1feb5-025 (the designer reviews and edits `src/site`), wf_6d79a173-e17 (an economist tries to break the model; a second scorer in Python), and `node scripts/fetch-special-rates.mjs --lab` (slow, about 90 minutes, safe to restart).
+3. Nothing has been scored yet.
 
 **Next, in this order**
-4. **Score**, only after the two versions agree: `node scripts/score.ts`. Write `docs/SCORECARD.md` with whatever it says.
-5. An independent Python copy of the scoring, and the epsilon estimate (MODEL.md 10.6).
-6. Today's duties for the lab: `public/data/duties.json` from `data/duties.csv` plus the per-kilo rates in `policy-events.md` sections 4 and 11.
-7. Rwanda story: rewrite the steps in `design-references.md` 1.10. The real story is that Rwanda became a road to DR Congo (`data/rwanda-own-records.csv`: 1,391 tonnes sent there in 2015, 15,427 in 2017). "Imports recovered by 2022" is true only for goods passing through.
-8. Site, second half: lab, Rwanda story, scorecard, method, on the shared parts in `src/site/README.md`.
-9. Review rounds: economist, designer, code reviewer, first-time visitor. Then README, license, citation, Pages workflow.
+1. Read the economist's and the second scorer's results. Fix, rerun everything, commit. Section 10.4 of MODEL.md still needs the rule for the one-word verdict (`verdict` in `src/data/scorecard.ts`), and `scripts/score.ts` should import its types from there.
+2. Set `FROZEN` in `scripts/score.ts` to that commit, commit, run `node scripts/score.ts`, then `node scripts/write-scorecard.ts`.
+3. The lab's starting duties: `scripts/build-lab-duties.mjs` from `data/duties.csv`, `data/duties-by-hand.csv` and the special rates. Suppliers with a trade deal start from their own rate, and by default keep it when the general duty changes (a third choice beside "all" and a list for a duty's exporters). Write it in MODEL.md section 4, then in both versions.
+4. A forecast on the record: Uganda's levy went from 15% to 30% on July 1, 2026, so its total from 50% to 65%. Say now what the model expects for 2027 to 2029.
+5. Site: lab, Rwanda story, scorecard, method. The lab opens on "Kenya does what Rwanda did, $2.50 a kilo". Its base is 2021 to 2023, so it cannot replay Rwanda 2016. The story is about DR Congo: `public/data/rwanda.json`.
+6. `yearly.json` is a fifth of the first load. Move population, income and new clothing to a second file.
 
 ## For the owner
-- Nothing yet.
+- Is "Bale" the final name?
+- Should the site open on Rwanda or on the whole world?
+- Two sources in `docs/research/policy-events.md` are US embassy cables that were leaked. Keep the links?
+- `CITATION.cff` and `LICENSE` carry your name. The repository's address goes into the citation once it exists.

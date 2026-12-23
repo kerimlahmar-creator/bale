@@ -31,7 +31,7 @@ function sizeable() {
   ];
 }
 const wanted = process.argv.includes("--lab")
-  ? sizeable().flatMap((country) => [2017, 2018, 2019, 2020, 2021, 2022, 2023].map((year) => ({ country, year })))
+  ? sizeable().flatMap((country) => [2023, 2022, 2021, 2020, 2019, 2018, 2017].map((year) => ({ country, year })))
   : candidates.flatMap((e) => [-1, 0, 1, 2].map((k) => ({ country: e.country, year: e.year + k })));
 const missing = wanted.filter((e) => !existsSync(`${dir}/${e.country}-${e.year}.json`));
 const jobs = [];
@@ -70,7 +70,7 @@ function part(answer, country) {
 let done = 0;
 const total = jobs.length;
 await Promise.all(
-  Array.from({ length: 5 }, async () => {
+  Array.from({ length: 4 }, async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const answer = await ask(job);
       if (answer !== undefined)

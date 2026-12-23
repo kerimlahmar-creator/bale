@@ -1,0 +1,78 @@
+// The scorecard's shape, shared by scripts/score.ts, which makes it, and the page and document that show it.
+
+/** Changes are ln(new tonnes / base tonnes), so 0 is no change and -0.69 is half. */
+export type Row = {
+  id: string;
+  /** "known" was found in laws and news, "record" by rule in the tariff database. */
+  set: "known" | "record";
+  title: string;
+  country: string;
+  year: number;
+  /** The first full year with the policy. */
+  first: number;
+  until?: number;
+  caution: string;
+  /** True when its trade figures had been seen before the model's numbers were set. It is in no score. */
+  seen: boolean;
+  /** True for a row that counts imports minus exports from the country's own records. */
+  kept: boolean;
+  /** A ban is shown but not scored: the model says all trade stops, which only tests how well it is enforced. */
+  ban: boolean;
+  model: number;
+  low: number;
+  high: number;
+  /** Compared with similar countries over the same years. */
+  happened: number;
+  /** The same for the first full year alone. */
+  firstYear: number;
+  /** The country's own change, before similar countries are taken off. */
+  raw: number;
+  /** Nine in ten similar countries moved less than this. */
+  normal: number;
+  clear: boolean;
+  inRange: boolean;
+  controls: string[];
+  /** True when the region had fewer than five similar countries, so the whole world was used. */
+  wholeWorld: boolean;
+  baseTonnes: number;
+  baseYears: number[];
+  windowYears: number[];
+  /** How well the model guessed which suppliers would gain and lose share, -1 to 1. */
+  shares: number | null;
+};
+
+export type Fit = {
+  tests: number;
+  inRange: number;
+  /** Tests where the model was closer than guessing that nothing would happen. */
+  closer: number;
+  /** Average misses, in logs. */
+  modelMiss: number;
+  nothingMiss: number;
+  skill: number;
+  slope: number;
+  /** The middle 90% of slopes that luck alone gives, and the share of them at least as large as the real one. */
+  luck: { low: number; high: number; share: number };
+};
+
+export type Scorecard = {
+  /** The commit that fixed the tests and the model's numbers. */
+  rules: string;
+  rows: Row[];
+  notScored: { id: string; title: string; countries: string[]; effective: string; why: string }[];
+  fits: Record<"all" | "known" | "record", Fit | null>;
+};
+
+export type Verdict = "In range" | "Too weak" | "Too strong" | "Wrong way" | "Can't tell";
+
+/**
+ * One word for a row, by the rule in docs/MODEL.md section 10.4. It was fixed before any score was seen, so that
+ * nobody chooses the words.
+ */
+export function verdict(row: Pick<Row, "model" | "happened" | "normal" | "clear" | "inRange">): Verdict {
+  const gap = Math.abs(row.happened - row.model);
+  if (!row.clear && (row.inRange || gap <= row.normal)) return "Can't tell";
+  if (row.inRange) return "In range";
+  if (row.happened * row.model < 0) return "Wrong way";
+  return Math.abs(row.happened) > Math.abs(row.model) ? "Too weak" : "Too strong";
+}
