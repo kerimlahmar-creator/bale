@@ -48,7 +48,7 @@ export function groupsOf(countries: Country[]): Group[] {
       name: "East African Community",
       said: "the East African Community",
       ids: EAST_AFRICA.filter((id) => known.has(id)),
-      about: `The ${EAST_AFRICA.length} members in the World Bank’s tariff records.`,
+      about: "Burundi, Kenya, Rwanda, Tanzania and Uganda, the members in the World Bank’s tariff records. South Sudan, DR Congo and Somalia joined later.",
     },
     {
       id: "group:EU",

@@ -218,7 +218,7 @@ test("says so when there is nothing to compare, or no tariff to start from", asy
   await expect(page.locator(".bale")).toHaveCount(1);
   await lab(page, "?v=1&do=IRQ.duty.40p-0kg.sum.general");
   await expect(page.getByText("We could not find a tariff for Iraq, so the model starts from zero.")).toBeVisible();
-  await expect(page.locator(".rule-part").getByText("Today")).toHaveCount(0); // nobody knows where it would be
+  await expect(page.locator(".rule-part").getByText("Before")).toHaveCount(0); // nobody knows where it would be
 });
 
 test("the new answer is read out once it has settled, and nothing on arrival", async ({ page }) => {

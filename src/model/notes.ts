@@ -1,4 +1,4 @@
-// What a reader should know beside a result: what a country charges today, and why part of a policy does nothing.
+// What a reader should know beside a result: what a country charges before the change, and why part of a policy does nothing.
 // Shared by the command line and the policy lab.
 import type { DutyRecord } from "../data/format.ts";
 import { describeDuty } from "./scenario.ts";
@@ -24,12 +24,12 @@ export function exceptions(base: Base, { changes }: Scenario): string[] {
   ];
 }
 
-/** Today's duty in words. `where` is " in Kenya" when more than one country changes its policy. */
-export function todaysDuty(duty: (Partial<DutyRecord> & Pick<DutyRecord, "percent" | "perKg" | "rule">) | undefined, where = ""): string {
-  if (!duty) return `Today's duty${where}: not known, so it counts as zero.`;
+/** The duty a scenario starts from. `where` is " in Kenya" when more than one country changes its policy. */
+export function dutyOnRecord(duty: (Partial<DutyRecord> & Pick<DutyRecord, "percent" | "perKg" | "rule">) | undefined, where = ""): string {
+  if (!duty) return `Duty${where}: not known, so it counts as zero.`;
   const deals = Object.keys(duty.deals ?? {}).length;
   return [
-    `Today's duty${where}: ${describeDuty(duty).replace(/,$/, "")}.`,
+    `Duty${where}${duty.year ? ` in ${duty.year}` : ""}: ${describeDuty(duty).replace(/,$/, "")}.`,
     ...(deals ? [`${deals} ${deals === 1 ? "country has" : "countries have"} a trade deal and may pay less.`] : []),
     ...(duty.ban ? [`On paper: ${duty.ban}`] : []),
   ].join(" ");

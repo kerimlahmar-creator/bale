@@ -87,7 +87,7 @@ A duty has a percentage part `a`, a per-kilo part `s`, and a rule for combining 
 
 **Trade deals.** A supplier with a trade deal may pay less than the general duty. The policy lab starts such a route from the supplier's own rate, a plain percentage. When a scenario changes a country's general duty, a supplier with a deal keeps its rate, unless the new duty is a plain percentage below it, which it then pays. A scenario can also name suppliers, or say every country, and then the new duty replaces the deal.
 
-**What counts as today's duty in the lab** is the latest duty on record in the lab's base years, 2021 to 2023, because the trade in the base happened under it. Without a record in those years it is the nearest one since 2015, and the site shows its year. General rates and deals come from the World Bank's WITS / UNCTAD TRAINS records (deals from the latest year, 2017 to 2021, that has any, and three countries' from treaties and official lists, in `data/lab-deals-by-hand.csv`), and duties per kilo, which those records cannot value, from the laws and lists named in `data/duties-by-hand.csv`. The whole table is `public/data/duties.json`. The tests in section 10 do not use it: their duties are in the list of events.
+**What counts as today's duty in the lab** is the latest duty on record in the lab's base years, 2021 to 2023, because the trade in the base happened under it. Without a record in those years it is the nearest one since 2015, and the site shows its year. General rates and deals come from the World Bank's WITS / UNCTAD TRAINS records (deals from the latest year, 2017 to 2021, that has any, and three countries' from treaties and official lists, in `data/lab-deals-by-hand.csv`), and duties per kilo, which those records cannot value, from the laws and lists named in `data/duties-by-hand.csv`. Since 2018 some of the recorded deals are with groups whose members the World Bank does not list. A year with such a group cannot show that a deal has ended, so the deals of the years before it are kept. A deal waives the tariff but not a levy on top of it, as in Uganda. The whole table is `public/data/duties.json`. The tests in section 10 do not use it: their duties are in the list of events.
 
 **When a country's present duty is not known** it is set to zero and the site says so.
 
@@ -180,7 +180,7 @@ The gains and losses do not add up to a total for the world. When prices at the 
 
 Draw `sigma` and `epsilon` together, and draw both again if `sigma < 1.05` or `epsilon > sigma`. (Another country's used clothes are a closer swap than new clothes.) That trims the ranges really used to about 1.2 to 2.7 for `sigma` and 0.5 to 1.6 for `epsilon`.
 
-**`epsilon` matters most and is known least.** When one small country taxes every origin alike, its imports change by about (duty-paid price change)^(-epsilon), and the other numbers matter little. They matter more for a country that is its suppliers' main buyer.
+**`epsilon` matters most, and no estimate of it is good enough to rely on.** When one small country taxes every origin alike, its imports change by about (duty-paid price change)^(-epsilon), and the other numbers matter little. They matter more for a country that is its suppliers' main buyer.
 
 The range covers doubt about these six numbers. It does not cover wars, currency crises or anything else that moves trade.
 
@@ -201,7 +201,7 @@ The range covers doubt about these six numbers. It does not cover wars, currency
 
 The old rate is the one in the law. Where the rate on record changed inside the base years, it is their average. If something else happened at the same time (a recession, a currency crash, a political crisis), the country is still scored and the scorecard says so beside it. Countries that fail are listed with the rule they failed.
 
-**B. Every big tariff change on record.** A program picks these. Only rule 9 needs a person's judgment. `scripts/find-changes.ts` reads every country's general duty on HS 630900 since 1995 from the World Bank's WITS / UNCTAD TRAINS database (`data/duties.csv`) and keeps a change when all of this holds. `Y` is the first year at the new rate.
+**B. Big tariff changes on record.** A program picks these. Only rule 9 needs a person's judgment. `scripts/find-changes.ts` reads every country's general duty on HS 630900 since 1995 from the World Bank's WITS / UNCTAD TRAINS database (`data/duties.csv`) and keeps a change when all of this holds. `Y` is the first year at the new rate.
 
 1. The rate moved by 10 points or more between `Y-1` and `Y`, both years are on record, and `Y` is 1998 to 2021.
 2. Every rate on record from `Y-3` to `Y+2` is a pure percentage. The database cannot value a duty per kilo.
@@ -370,3 +370,4 @@ The tests above look back, so a reader has only our word that nobody looked firs
 | Dec 22, 2026 | Section 4: a supplier with a trade deal keeps its own rate when only the general duty changes, and what counts as today's duty in the policy lab | Today's duties needed a rule for deals. Guatemala charges 15% in general but nothing on American clothes, which are 98% of its imports. No test uses it: every change on the list covers all suppliers or names the ones it covers | No |
 | Dec 22, 2026 | Section 10.7: a forecast on the record. Section 9: how a total for a group of countries gets its range | A forecast made before the facts needs no trust. The policy lab shows groups | No |
 | Dec 22, 2026 | Section 10.3: when doubt rules out a control country, and leaving the European Union. Section 10.1: the size rule says 9% instead of "about 10%", which changes no event. Section 10.6: least squares is the main estimate. Sections 10.1 to 10.4: small gaps filled in | Found by writing the scoring a second time from this file. It also found mistakes in the first version, which had picked other control countries than this file says for 18 of 28 rows. They are fixed, and the two now agree on made-up tests | No |
+| Dec 22, 2026 | Section 4: which trade deals the policy lab counts, and that no deal waives a levy. Sections 9 and 10.1: two headings claim less | More of the World Bank's records arrived, and some name groups without saying who is in them. 0.7% of the trade gets another rate, and the lab's ready-made cases stay the same. No test uses the lab's duties | Yes |

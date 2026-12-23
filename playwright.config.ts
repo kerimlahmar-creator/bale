@@ -12,6 +12,8 @@ const chrome = { channel: "chrome", launchOptions: { args } };
 
 export default defineConfig({
   testDir: "tests/e2e",
+  // Each run empties this folder first, so a second one needs its own.
+  outputDir: PORT === 5187 ? "test-results" : `node_modules/.cache/results-${PORT}`,
   timeout: 45_000,
   expect: { timeout: 15_000 },
   // Drawing in software is heavy work, and tests that wait for each other fail for no reason.

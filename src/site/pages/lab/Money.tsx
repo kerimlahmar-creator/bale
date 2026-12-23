@@ -9,7 +9,7 @@ import { moneyRow } from "./tables.ts";
 export const Money = memo(function Money({ answer, subject }: { answer: Answer; subject: Subject }) {
   const { side } = subject;
   const { money, rough } = moneyOf(subject, answer.outcome, answer.ranges);
-  const rows = (lines: typeof money) => lines.map((line) => moneyRow(line, side, answer.ranges !== undefined));
+  const rows = (lines: typeof money) => lines.map((line) => moneyRow(line, side));
   const given = answer.ask.changes.some((c) => c.kind === "supply");
   return (
     <>

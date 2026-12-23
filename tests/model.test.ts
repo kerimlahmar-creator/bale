@@ -613,11 +613,11 @@ describe("the command line", () => {
   it("prints a table, or everything for another program", () => {
     const table = sim("--country", "KEN", "--duty", "50%").stdout;
     expect(table).toMatch(/^Kenya charges 50% on used clothes from every country without a trade deal\./);
-    expect(table).toMatch(/Today's duty: 35% or \$0\.20 per kg, whichever is higher\. 4 countries have a trade deal/);
+    expect(table).toMatch(/Duty in 2023: 35% or \$0\.20 per kg, whichever is higher\. 4 countries have a trade deal/);
     expect(table).toMatch(/Imports, tonnes +186,199/);
     const everyone = sim("--country", "IRQ", "--duty", "50%", "--from", "all").stdout;
     expect(everyone).toMatch(/^Iraq charges 50% on used clothes from every country\./);
-    expect(everyone).toMatch(/Today's duty: not known, so it counts as zero\.$/m);
+    expect(everyone).toMatch(/Duty: not known, so it counts as zero\.$/m);
     const policy = ["--country", "ken", "--duty", "35%|0.9/kg", "--from", "usa, gbr", "--now", "10%"];
     const json = JSON.parse(sim(...policy, "--years", "2019-2021", "--json").stdout);
     expect(json.code).toBe("KEN.duty.35p-0.9kg.max.USA-GBR");
@@ -651,6 +651,6 @@ describe("the command line", () => {
     expect(whollyEuropean).toMatch(nothing);
     expect(noTrade).not.toMatch(left);
     expect(noTrade).toMatch(nothing);
-    expect(noTrade).toMatch(/Today's duty: 35% or \$0\.20 per kg, whichever is higher\.$/m);
+    expect(noTrade).toMatch(/^Duty: 35% or \$0\.20 per kg, whichever is higher\.$/m);
   }, 60_000);
 });

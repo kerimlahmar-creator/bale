@@ -1,7 +1,7 @@
 // What the page says beside an answer, and only when it applies. Every note is one or two whole sentences.
 import type { RwandaRecords } from "../../../data/format.ts";
 import { LAB_YEARS } from "../../../model/base.ts";
-import { todaysDuty } from "../../../model/notes.ts";
+import { dutyOnRecord } from "../../../model/notes.ts";
 import type { Change, Outcome } from "../../../model/types.ts";
 import { amount, share } from "../../numbers.ts";
 import { alsoResells, nameInSentence, sentOn, startSentence } from "../../places.ts";
@@ -12,24 +12,23 @@ import { ruleInWords } from "./say.ts";
 
 /** The model and the command line write for any screen. This is the page's own type, and its own words for the same things. */
 export const onPage = (text: string): string =>
-  text.replaceAll("'", "’").replaceAll(" per kg", " a kilo").replaceAll("Today’s duty", "Today’s tariff");
+  text.replaceAll("'", "’").replaceAll(" per kg", " a kilo").replace(/^Duty/, "Tariff");
 
 const nameOf = ({ byId }: Naming, id: string) => (byId.has(id) ? nameInSentence(byId.get(id)!) : id);
 
-/** Under the tariff: what they charge today, what that rests on, and what is not known. */
+/** Under the tariff: what they charged and in which year, what that rests on, and what is not known. */
 export function todayNotes(who: string[], duties: Duties, naming: Naming): string[] {
   const { duty, same, unknown } = today(who, duties);
   if (who.length === 1) {
     const record = duties[who[0]!];
     if (!record) return [`We could not find a tariff for ${nameOf(naming, who[0]!)}, so the model starts from zero.`];
-    const old = record.year < LAB_YEARS[0]! ? ` The newest record is from ${record.year}.` : "";
-    return [`${onPage(todaysDuty(record))}${old}`, ...(record.note ? [onPage(record.note)] : [])];
+    return [onPage(dutyOnRecord(record)), ...(record.note ? [onPage(record.note)] : [])];
   }
   const missing = unknown ? [`We could not find a tariff for ${unknown} of them, so the model starts those from zero.`] : [];
-  if (same) return [`Today they all charge the same: ${ruleInWords(duty)}.`, ...(haveDeals(who, duties) ? ["Countries with a trade deal may pay less."] : []), ...missing];
-  if (who.length > 5) return [`Today they charge different tariffs. The most common is ${ruleInWords(duty)}, and the slider starts there.`, ...missing];
+  if (same) return [`They all charge the same: ${ruleInWords(duty)}.`, ...(haveDeals(who, duties) ? ["Countries with a trade deal may pay less."] : []), ...missing];
+  if (who.length > 5) return [`They charge different tariffs. The most common is ${ruleInWords(duty)}, and the slider starts there.`, ...missing];
   const each = who.filter((id) => duties[id]).map((id) => `${ruleInWords(duties[id]!)} in ${nameOf(naming, id)}`);
-  return [`Today they charge different tariffs: ${inARow(each.map((text) => text.replace(" of the price", "").replace(", whichever is higher", "")))}.`, ...missing];
+  return [`They charge different tariffs: ${inARow(each.map((text) => text.replace(" of the price", "").replace(", whichever is higher", "")))}.`, ...missing];
 }
 
 /** An EU member can't set a tariff by itself. */

@@ -18,6 +18,9 @@ test("has a large name, and the top of the globe on the first screen", async ({ 
   await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("font-size", isMobile ? "68px" : "104px");
   const top = (await page.locator(".globe").boundingBox())!.y + 28; // names have the room above it
   expect(top).toBeLessThan(page.viewportSize()!.height - 24);
+  if (isMobile) return;
+  const years = (await page.locator(".strip-years").first().boundingBox())!;
+  expect(years.y + years.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 });
 
 test("has no accessibility faults, also with its menus open", async ({ page }) => {

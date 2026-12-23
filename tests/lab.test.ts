@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { countries, labDuties, loadBase } from "../src/model/node.ts";
 import { drawRanges, MIDDLE, NUMBERS } from "../src/model/draws.ts";
-import { exceptions, todaysDuty } from "../src/model/notes.ts";
+import { exceptions, dutyOnRecord } from "../src/model/notes.ts";
 import { outcomeOf } from "../src/model/outcome.ts";
 import { LAB_YEARS } from "../src/model/base.ts";
 import { actorsOf, decode, encode } from "../src/model/scenario.ts";
@@ -68,11 +68,11 @@ describe("what is said beside a result", () => {
     expect(said("FRA.exportBan.DEU_KEN.ban")).not.toMatch(nothing); // one of the two does something
   });
 
-  it("states today's duty, its trade deals and any ban on paper", () => {
-    expect(todaysDuty(undefined, " in Chad")).toBe("Today's duty in Chad: not known, so it counts as zero.");
-    expect(todaysDuty(labDuties.KEN)).toMatch(/^Today's duty: 35% or \$0\.20 per kg, whichever is higher\. \d+ countries have a trade deal/);
+  it("states the duty on record, its trade deals and any ban on paper", () => {
+    expect(dutyOnRecord(undefined, " in Chad")).toBe("Duty in Chad: not known, so it counts as zero.");
+    expect(dutyOnRecord(labDuties.KEN)).toMatch(/^Duty in 2023: 35% or \$0\.20 per kg, whichever is higher\. \d+ countries have a trade deal/);
     const banned = Object.values(labDuties).find((d) => d.ban)!;
-    expect(todaysDuty(banned)).toContain(`On paper: ${banned.ban}`);
+    expect(dutyOnRecord(banned)).toContain(`On paper: ${banned.ban}`);
   });
 });
 
@@ -353,6 +353,7 @@ describe("the numbers under the sentence", () => {
     const subject = subjectOf(changes, o);
     const { money, rough } = moneyOf(subject, o, all);
     expect(money.find((l) => l.id === "value")!.range!.low).toBe(all.together.buyers.value.low * 1000);
+    expect(money.find((l) => l.id === "sellers")!.range!.low).toBe(all.worldSellers.low * 1000); // everyone who sells
     expect([...money, ...rough].some((l) => l.unit === "times")).toBe(false); // prices don't add up
     expect(membersOf("buys", subject.ids, o, all).map((m) => m.id)).toEqual(["KEN", "UGA"]);
     const one = outcome("KEN.duty.0p-2.5kg.sum.general");
@@ -371,28 +372,22 @@ describe("the numbers under the sentence", () => {
 
 describe("the tables", () => {
   it("write recorded amounts in full, and the model's with three digits", () => {
-    expect(moneyRow({ id: "value", unit: "dollars", before: 168_791_234, after: 64_412_345, range: { low: 38_201_000, high: 102_712_000 } }, "buys", true)).toEqual({
+    expect(moneyRow({ id: "value", unit: "dollars", before: 168_791_234, after: 64_412_345, range: { low: 38_201_000, high: 102_712_000 } }, "buys")).toEqual({
       id: "value",
       name: "Value of imports, before freight",
       before: "$169m",
       after: "$64.4m",
       range: "$38.2m to $103m",
     });
-    expect(moneyRow({ id: "price", unit: "times", after: 2.561, range: { low: 2.532, high: 2.584 } }, "buys", true)).toMatchObject({ before: "", after: "+156%", range: "+153% to +158%" });
-    expect(moneyRow({ id: "price", unit: "times", after: 0.9971 }, "ships", true)).toMatchObject({ name: "Price at their ports", after: "−0.3%" });
-    expect(moneyRow({ id: "buyers", unit: "dollars", after: -236_123_456, range: { low: -301_000_000, high: 2_000 } }, "buys", true)).toMatchObject({ after: "−$236m", range: "−$301m to +$0.002m" });
-  });
-
-  it("tell a range that is on its way from one that doesn't exist", () => {
-    const sellers = { id: "sellers", unit: "dollars", after: -75_100_000 } as const;
-    expect(moneyRow(sellers, "buys", false).range).toBeUndefined();
-    expect(moneyRow(sellers, "buys", true)).toMatchObject({ name: "Sellers’ gain or loss, worldwide", range: "not worked out" });
+    expect(moneyRow({ id: "price", unit: "times", after: 2.561, range: { low: 2.532, high: 2.584 } }, "buys")).toMatchObject({ before: "", after: "+156%", range: "+153% to +158%" });
+    expect(moneyRow({ id: "price", unit: "times", after: 0.9971 }, "ships")).toMatchObject({ name: "Price at their ports", after: "−0.3%" });
+    expect(moneyRow({ id: "buyers", unit: "dollars", after: -236_123_456, range: { low: -301_000_000, high: 2_000 } }, "buys")).toMatchObject({ after: "−$236m", range: "−$301m to +$0.002m" });
   });
 
   it("say it the other way around when shoppers buy fewer new clothes", () => {
-    expect(moneyRow({ id: "newClothes", unit: "tonnes", after: 51_412, range: { low: 20_100, high: 81_400 } }, "buys", true)).toMatchObject({ name: "New clothes bought instead", after: "51,400\u00A0t", range: "20,100 to 81,400\u00A0t" });
-    expect(moneyRow({ id: "newClothes", unit: "tonnes", after: -4_120, range: { low: -8_140, high: -2_010 } }, "buys", true)).toMatchObject({ name: "New clothes no longer bought", after: "4,120\u00A0t", range: "2,010 to 8,140\u00A0t" });
-    expect(moneyRow({ id: "newClothes", unit: "tonnes", after: 410, range: { low: -120, high: 900 } }, "buys", true).range).toBe("−120\u00A0t to +900\u00A0t"); // it may only wrap after "to"
+    expect(moneyRow({ id: "newClothes", unit: "tonnes", after: 51_412, range: { low: 20_100, high: 81_400 } }, "buys")).toMatchObject({ name: "New clothes bought instead", after: "51,400\u00A0t", range: "20,100 to 81,400\u00A0t" });
+    expect(moneyRow({ id: "newClothes", unit: "tonnes", after: -4_120, range: { low: -8_140, high: -2_010 } }, "buys")).toMatchObject({ name: "New clothes no longer bought", after: "4,120\u00A0t", range: "2,010 to 8,140\u00A0t" });
+    expect(moneyRow({ id: "newClothes", unit: "tonnes", after: 410, range: { low: -120, high: 900 } }, "buys").range).toBe("−120\u00A0t to +900\u00A0t"); // it may only wrap after "to"
   });
 
   it("give a change its direction, unless it is next to nothing", () => {
@@ -422,16 +417,16 @@ describe("the tables", () => {
 
 describe("notes appear only when they apply", () => {
   it("today's tariff: its year if old, its note, its ban on paper, and when it is not known", () => {
-    expect(todayNotes(["KEN"], labDuties, naming)).toEqual(["Today’s tariff: 35% or $0.20 a kilo, whichever is higher. 4 countries have a trade deal and may pay less."]);
-    expect(todayNotes(["RWA"], labDuties, naming)).toEqual(["Today’s tariff: $2.50 a kilo.", "Used shoes pay $5.00 a kilo."]);
+    expect(todayNotes(["KEN"], labDuties, naming)).toEqual(["Tariff in 2023: 35% or $0.20 a kilo, whichever is higher. 4 countries have a trade deal and may pay less."]);
+    expect(todayNotes(["RWA"], labDuties, naming)).toEqual(["Tariff in 2023: $2.50 a kilo. 4 countries have a trade deal and may pay less.", "Used shoes pay $5.00 a kilo."]);
     const old = Object.entries(labDuties).find(([, d]) => d.year < 2021)!;
-    expect(todayNotes([old[0]], labDuties, naming)[0]).toMatch(new RegExp(`The newest record is from ${old[1].year}\\.$`));
+    expect(todayNotes([old[0]], labDuties, naming)[0]).toMatch(new RegExp(`^Tariff in ${old[1].year}: `));
     const banned = Object.entries(labDuties).find(([, d]) => d.ban)!;
     expect(todayNotes([banned[0]], labDuties, naming)[0]).toContain(`On paper: ${onPage(banned[1].ban!)}`);
     const missing = ids.find((id) => !labDuties[id] && base.ids.includes(id))!;
     expect(todayNotes([missing], labDuties, naming)[0]).toMatch(/^We could not find a tariff for .*, so the model starts from zero\.$/);
-    expect(todayNotes(["DEU", "FRA"], labDuties, naming)[0]).toBe("Today they all charge the same: 5.3% of the price.");
-    expect(todayNotes(["KEN", "UGA"], labDuties, naming)).toEqual(["Today they charge different tariffs: 35% or $0.20 a kilo in Kenya and 50% in Uganda."]);
+    expect(todayNotes(["DEU", "FRA"], labDuties, naming)[0]).toBe("They all charge the same: 5.3% of the price.");
+    expect(todayNotes(["KEN", "UGA"], labDuties, naming)).toEqual(["They charge different tariffs: 35% or $0.20 a kilo in Kenya and 50% in Uganda."]);
   });
 
   it("a member of the European Union can't act alone", () => {

@@ -116,6 +116,12 @@ describe("today's duties", () => {
     }
   });
 
+  it("keeps a deal until the records show that it ended, and never lets one waive a levy", () => {
+    // Canada's deal with the Union began in 2017. Pakistan's lower rate is on file for a group nobody lists after 2017.
+    expect(duties.DEU!.deals).toMatchObject({ CAN: 0, PAK: 0 });
+    expect(duties.UGA!.deals!.KEN).toBe(0.15); // no tariff between neighbors, but Uganda's levy is for everyone
+  });
+
   it("covers nearly all of the trade", () => {
     const { from, to, tonnes } = year(2023);
     let known = 0;

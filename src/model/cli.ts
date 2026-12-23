@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import { LAB_YEARS } from "./base.ts";
 import { drawRanges, MIDDLE } from "./draws.ts";
 import { countries, labDuties, loadBase } from "./node.ts";
-import { exceptions, todaysDuty } from "./notes.ts";
+import { exceptions, dutyOnRecord } from "./notes.ts";
 import { outcomeOf } from "./outcome.ts";
 import { describe, encode, validate } from "./scenario.ts";
 import { policyFor, solve } from "./solve.ts";
@@ -159,7 +159,7 @@ function main(): void {
         describe(scenario, nameOf),
         ...exceptions(base, scenario),
         `Starting from the yearly average of ${years}.`,
-        ...importers.map((id) => todaysDuty(present[id], importers.length > 1 ? ` in ${nameOf(id)}` : "")),
+        ...importers.map((id) => dutyOnRecord(present[id], importers.length > 1 ? ` in ${nameOf(id)}` : "")),
       ].join("\n"),
       ...importers.map((id) => countryTables(id, outcome, ranges)),
       worldTable(importers, outcome),

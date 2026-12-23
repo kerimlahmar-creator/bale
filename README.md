@@ -38,7 +38,7 @@ It is a version of GSIM, which trade economists use to study one product at a ti
 
 - **It was written twice**, in TypeScript for the site and in Python. The Python version was first written from the document alone. The two agree to six digits on 50 made-up scenarios.
 - **Ranges come from 400 runs**, each with other values for the six numbers nobody knows exactly.
-- **The number that matters most is known least:** how much less people buy when used clothes cost more. It is why most ranges are wide.
+- **The number that matters most is a guess:** how much less people buy when used clothes cost more. It is why most ranges are wide.
 
 ## What it can't tell you
 

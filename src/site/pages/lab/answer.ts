@@ -168,7 +168,7 @@ export function moneyOf({ side, ids, tonnes }: Subject, outcome: Outcome, ranges
       { id: "revenue", unit: "dollars", before: revenue.before * THOUSAND, after: revenue.after * THOUSAND, range: times(spread?.revenue, THOUSAND) },
       ...(single ? [{ id: "price", unit: "times", after: single.borderPrice, range: own?.borderPrice } as const] : []),
       { id: "buyers", unit: "dollars", after: sum(all.map((c) => c.buyers)) * THOUSAND, range: times(spread?.buyers, THOUSAND) },
-      { id: "sellers", unit: "dollars", after: sum(outcome.exporters.map((c) => c.sellers)) * THOUSAND },
+      { id: "sellers", unit: "dollars", after: sum(outcome.exporters.map((c) => c.sellers)) * THOUSAND, range: times(ranges?.worldSellers, THOUSAND) },
     ],
     rough: [
       { id: "newClothes", unit: "tonnes", after: sum(all.map((c) => c.newClothes)), range: spread?.newClothes },

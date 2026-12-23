@@ -2,8 +2,11 @@
 //
 //   node scripts/build-lab-deals.mjs    reads data-raw/wits-special/, writes data/lab-deals.csv
 //
-// One row per importer and rate. For each importer it takes the latest year, 2017 to 2021, in which WITS has any
-// rate below the general one. WITS has none at all for 2022 and 2023, only the general duties.
+// One row per importer, year and rate. For each importer it takes the latest year, 2017 to 2021, in which WITS has
+// any rate below the general one. WITS has none at all for 2022 and 2023, only the general duties.
+//
+// Since 2018 some rates are for groups whose members the World Bank doesn't list. A year with such a group can't show
+// that a deal has ended, so the deals of the years before it are kept.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { members } from "../src/model/eu.ts";
@@ -30,7 +33,7 @@ function countriesIn(code, year, importer) {
   const listed = groups.get(code) ?? [OWN_CODES[code] ?? iso.numericToAlpha3(code)];
   if (listed[0] === undefined) {
     unknown.set(code, [...(unknown.get(code) ?? []), `${importer} ${year}`]);
-    return [];
+    return undefined;
   }
   return listed.flatMap((c) => (c === "EU" ? [...members(year)] : [c])).filter((c) => ids.has(c) && c !== importer);
 }
@@ -38,10 +41,11 @@ function countriesIn(code, year, importer) {
 /** WITS stores its rates in a form that turns 5.3 into 5.30000019073486. */
 const round = (rate) => (rate === null ? null : +rate.toFixed(3));
 
-const YEARS = [2021, 2020, 2019, 2018, 2017];
+const YEARS = [2017, 2018, 2019, 2020, 2021];
 const importers = [...new Set(["EU", ...ids])].filter((c) => YEARS.some((y) => existsSync(`${dir}/${c}-${y}.json`)));
 const out = [];
 for (const importer of importers.sort()) {
+  let deals = new Map(); // each supplier's year, general duty and own rate
   for (const year of YEARS) {
     const file = `${dir}/${importer}-${year}.json`;
     const answer = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
@@ -53,18 +57,24 @@ for (const importer of importers.sort()) {
       rate: round(Object.values(s.observations)[0][0]),
     }));
     const general = rates.find((r) => r.code === "000")?.rate;
-    const lowest = new Map(); // a supplier in two groups can use the better deal
-    for (const { code, rate } of rates) {
-      if (code === "000" || rate === null) continue;
-      for (const c of countriesIn(code, year, importer)) lowest.set(c, Math.min(rate, lowest.get(c) ?? Infinity));
-    }
     // A general duty of zero can stand for a duty per kilo, so deals are kept then too and sorted out later.
-    const lower = [...lowest].filter(([, rate]) => general === undefined || general === 0 || rate < general);
+    const lower = rates.filter(
+      ({ code, rate }) => code !== "000" && rate !== null && (general === undefined || general === 0 || rate < general),
+    );
     if (lower.length === 0) continue;
-    for (const [rate, list] of [...Map.groupBy(lower, ([, r]) => r)].sort(([a], [b]) => a - b))
-      out.push([importer, year, general ?? "", rate, list.map(([c]) => c).sort().join(" ")]);
-    break;
+    const found = new Map();
+    let unlisted = false;
+    for (const { code, rate } of lower) {
+      const suppliers = countriesIn(code, year, importer);
+      if (!suppliers) unlisted = true;
+      // A supplier in two groups can use the better deal.
+      for (const c of suppliers ?? []) found.set(c, [year, general ?? "", Math.min(rate, found.get(c)?.[2] ?? Infinity)]);
+    }
+    deals = unlisted ? new Map([...deals, ...found]) : found;
   }
+  const rows = Map.groupBy(deals.keys(), (c) => deals.get(c).join(","));
+  for (const [row, suppliers] of [...rows].sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })))
+    out.push([importer, row, suppliers.sort().join(" ")]);
 }
 writeFileSync("data/lab-deals.csv", "iso3,year,general,rate,suppliers\n" + out.map((r) => r.join(",")).join("\n") + "\n");
 console.log(`${new Set(out.map((r) => r[0])).size} of ${importers.length} importers have a deal on record`);

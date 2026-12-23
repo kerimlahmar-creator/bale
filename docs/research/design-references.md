@@ -2,6 +2,8 @@
 
 Research for how the site looks and behaves. Written December 22, 2026.
 
+**This was the plan.** The finished site differs in places. [Its own guide](../../src/site/README.md) describes what was built.
+
 **How to read this**
 - **Part 1** is the design. **Part 2** answers eight practical questions, such as how to stop arcs from tangling. **Part 3** lists every reference with what to copy and what to avoid. **Part 4** says what has no proven reference, what was tested and what could not be opened.
 - Every link was opened on December 22, 2026. Websites were looked at twice, at 1280 and 375 pixels wide. Carbon Brief, NBER, Flexport and gciatl.com refuse automated link checkers, so open those in a browser.

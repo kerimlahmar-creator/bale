@@ -21,13 +21,15 @@ export function presentDuties(ids: string[]): Record<string, DutyRecord> {
     if (rank < 0 || perKilo !== "0" || (best && YEARS.indexOf(best.year) < rank)) continue;
     records.set(id!, { percent: share(Number(rate)), perKg: 0, rule: "sum", year: Number(year) });
   }
-  // Duties per kilo, and charges that come on top of the duty, from laws and lists.
-  for (const [id, percent, perKilo, , perDollar, rule, note] of read("duties-by-hand.csv") as string[][]) {
+  // Duties per kilo, and levies that come on top of the duty, from laws and lists. No trade deal waives a levy.
+  const levies = new Map<string, number>();
+  for (const [id, year, percent, perKilo, , perDollar, rule, levy, note] of read("duties-by-hand.csv") as string[][]) {
+    levies.set(id!, Number(levy));
     records.set(id!, {
       percent: share(Number(percent)),
       perKg: +(Number(perKilo) / Number(perDollar)).toFixed(3),
       rule: rule === "max" ? "max" : "sum",
-      year: 2023,
+      year: Number(year),
       ...(note && { note }),
     });
   }
@@ -37,11 +39,12 @@ export function presentDuties(ids: string[]): Record<string, DutyRecord> {
   ];
   for (const [id, year, rate, suppliers] of deals as string[][]) {
     const record = records.get(id!);
+    const own = Number(rate) + (levies.get(id!) ?? 0);
     // A deal struck when the general duty was higher may not be lower than today's. Next to a duty per kilo, only a
     // deal at zero is sure to be.
-    if (!record || (record.perKg > 0 ? Number(rate) > 0 : share(Number(rate)) >= record.percent)) continue;
+    if (!record || (record.perKg > 0 ? own > 0 : share(own) >= record.percent)) continue;
     record.dealsYear = Number(year);
-    record.deals = { ...record.deals, ...Object.fromEntries(suppliers!.split(" ").map((s) => [s, share(Number(rate))])) };
+    record.deals = { ...record.deals, ...Object.fromEntries(suppliers!.split(" ").map((s) => [s, share(own)])) };
   }
   for (const [id, note] of read("bans.csv") as string[][]) {
     const record = records.get(id!);

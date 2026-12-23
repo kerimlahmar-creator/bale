@@ -44,15 +44,14 @@ const NAMES: Record<Line["id"], [buys: string, ships: string]> = {
 
 /** Without a `range`, it is still being worked out. */
 export type MoneyRow = { id: Line["id"]; name: string; before: string; after: string; range?: string };
-export function moneyRow(line: Line, side: "buys" | "ships", done: boolean): MoneyRow {
+export function moneyRow(line: Line, side: "buys" | "ships"): MoneyRow {
   const fewer = line.unit === "tonnes" && line.after < 0;
   return {
     id: line.id,
     name: fewer ? "New clothes no longer bought" : NAMES[line.id][side === "buys" ? 0 : 1],
     before: line.before === undefined ? "" : dollars(line.before),
     after: written(line, line.after),
-    // The model has no range for every seller in the world together, and adding theirs up would make it too wide.
-    range: line.range ? spread(line, line.range) : done ? "not worked out" : undefined,
+    range: line.range && spread(line, line.range),
   };
 }
 

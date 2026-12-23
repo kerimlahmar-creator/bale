@@ -66,7 +66,7 @@ export function Rule({ duty, now, price, onSet }: Props) {
           step={step}
           large={large}
           say={ruleInWords(write({ percent: 0, perKg: 0, rule: "sum" }, part, value))}
-          mark={marked ? { at: today, text: "Today" } : undefined}
+          mark={marked ? { at: today, text: "Before" } : undefined}
           onSlide={(x) => set(write(duty, part, x))}
         />
       </div>

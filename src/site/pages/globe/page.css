@@ -87,6 +87,15 @@
     max-height: max(380px, 100vh - 238px);
   }
 }
+/* On a small laptop the years still fit on the first screen. */
+@media (min-width: 900px) and (max-height: 820px) {
+  .numbers .lead {
+    margin: 6px 0 14px;
+  }
+  .numbers .bales + .titled {
+    margin-top: 14px;
+  }
+}
 @media (max-width: 699px) {
   /* Tight, so that the top of the globe shows on the first screen. */
   .page {
