@@ -14,9 +14,15 @@ export const RWANDA = "RWA";
 export const BEFORE = [2013, 2014, 2015];
 export const AFTER = [2017, 2018, 2019];
 
+/** When the new tariff began. */
+export const STARTS = { year: 2016, month: 7 };
+export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
 const SOURCES = {
   imports: { title: "Rwanda’s own reports of imports", url: "https://wits.worldbank.org/trade/comtrade/en/country/RWA/year/2017/tradeflow/Imports/partner/ALL/product/630900" },
   exports: { title: "Rwanda’s own reports of exports", url: "https://wits.worldbank.org/trade/comtrade/en/country/RWA/year/2017/tradeflow/Exports/partner/ALL/product/630900" },
+  june: { title: "UN Comtrade, June 2016", url: "https://comtrade.un.org/en/trade-statistics?freq=M&flow=M,X&cmd=6309&partner=0&reporter=646&period=201606" },
+  july: { title: "UN Comtrade, July 2016", url: "https://comtrade.un.org/en/trade-statistics?freq=M&flow=M,X&cmd=6309&partner=0&reporter=646&period=201607" },
   people: { title: "World Bank, population", url: "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=RW" },
   law: { title: "East African Community gazette, June 30, 2016 (a charity’s copy)", url: "https://www.africanewlife.org/wp-content/uploads/2017/02/GazetteTariffReport.pdf" },
   congress: { title: "Library of Congress, October 2024, pages 21 and 22", url: "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf" },
@@ -32,9 +38,11 @@ const SOURCES = {
 
 /** One year of Rwanda's own reports, in tonnes. */
 export type Year = { year: number; came: number; out: number; toCongo: number; stayed: number };
+export type Month = { year: number; month: number; came: number; out: number };
 /** What the picture shows. `look` is what to look at first. */
 export type Shown =
   | { kind: "year"; year: Year; look?: "came" | "out" }
+  | { kind: "months"; months: Month[] }
   | { kind: "counts"; counted: { name: string; change: number }[] }
   | { kind: "similar"; row: Row }
   | { kind: "model"; rows: Row[] };
@@ -59,6 +67,8 @@ export function yearsOf(records: RwandaRecords): Year[] {
     return doubtfulYears(RWANDA).includes(year) ? [] : [{ year, came, out, toCongo: records.toCongo[n]!, stayed: stayedIn(records, year) }];
   });
 }
+export const monthsOf = ({ months: { from, imports, exports } }: RwandaRecords): Month[] =>
+  imports.map((came, n) => ({ year: from + Math.floor(n / 12), month: (n % 12) + 1, came, out: exports[n]! }));
 const sayYear = ({ year, came, out, stayed }: Year) =>
   `Picture: in ${year}, ${amount(came, "tonnes")} came in, ${bare(out, "tonnes")} went out again and ${bare(stayed, "tonnes")} stayed.`;
 
@@ -82,6 +92,12 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
   const by = (x: number) => change(x).replace(/^[−+]/, "");
   const share = (part: number, whole: number) => `${Math.round((100 * part) / whole)}%`;
 
+  const months = monthsOf(records);
+  const starts = months.findIndex((m) => m.year === STARTS.year && m.month === STARTS.month);
+  const [june, july] = [months[starts - 1]!, months[starts]!];
+  const cameIn = (from: number) => months.slice(from, from + 12).reduce((sum, m) => sum + m.came, 0);
+  const [before, after] = [cameIn(starts - 12), cameIn(starts)];
+
   const steps: Step[] = [
     {
       id: "2015",
@@ -98,6 +114,16 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
       sources: [SOURCES.law, SOURCES.congress, SOURCES.oldLaw],
       shown: { kind: "year", year: in2016 },
       picture: sayYear(in2016),
+    },
+    {
+      id: "month",
+      text: `Imports fell that very month, from ${amount(june.came, "tonnes")} in June to ${bare(july.came, "tonnes")} in July.`,
+      so: `In the twelve months from July, ${amount(after, "tonnes")} came in, ${against(changeFrom(before, after)).much} than in the twelve before.`,
+      // Half of a peak is a smaller fall than it sounds.
+      note: `Those twelve were a peak: ${bare(before / 12, "tonnes")} tonnes a month, against ${bare(cameIn(0) / 12, "tonnes")} in ${months[0]!.year}. Traders may have hurried to bring clothes in under the old tariff.`,
+      sources: [SOURCES.june, SOURCES.july],
+      shown: { kind: "months", months },
+      picture: `Picture: what came in each month drops in July 2016. What went out again climbs from ${bare(june.out, "tonnes")} tonnes in June to ${bare(months[starts + 5]!.out, "tonnes")} in December.`,
     },
     {
       id: "half",

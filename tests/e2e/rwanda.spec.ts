@@ -26,11 +26,11 @@ test.describe("with made-up scores", () => {
     await open(page, "rwanda/");
     await expect(page).toHaveTitle("Bale: Rwanda’s 2016 tariff");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Did Rwanda’s tariff keep used clothes out?");
-    await expect(steps(page)).toHaveCount(9);
+    await expect(steps(page)).toHaveCount(10);
     const heard = await page.locator("main").ariaSnapshot();
     const order = [
       'heading "Did Rwanda’s tariff keep used clothes out?" [level=1]', "In 2016 Rwanda raised its tariff on them", "In 2015 Rwanda brought in 37,384 tonnes", "in 2015, 37,384 tonnes came in, 1,583 went out again and 35,801 stayed",
-      "On July 1, 2016 it raised the tariff to $2.50 a kilo", "about half as much as in 2015", "Against 2014, imports in 2017 were 20% lower", "But 17,400 tonnes went out again", "So almost nothing stayed: 625 tonnes",
+      "On July 1, 2016 it raised the tariff to $2.50 a kilo", "Imports fell that very month", "about half as much as in 2015", "Against 2014, imports in 2017 were 20% lower", "But 17,400 tonnes went out again", "So almost nothing stayed: 625 tonnes",
       "Did the trade fall by 27% or by 99%?", "In 2019, 2,350 tonnes more went out than came in", "imports −27%, what stayed −99%", "In July 2018 the US answered", "Was it the tariff?", "Nine in ten of them stayed within 2.5 times", "For a tariff like this, the model says that trade falls by 55%",
       'link "What if Kenya did the same?"', 'heading "What these records can’t say" [level=2]', "How much was smuggled", "Rwanda’s figures for 2023 and 2024 disagree with its partners’",
     ].map((words) => heard.indexOf(words));
@@ -51,24 +51,28 @@ test.describe("with made-up scores", () => {
     await readStep(page, 1);
     await expect(heads).toHaveText(bales(2016, "35,990", "5,082"));
     await readStep(page, 2);
+    await expect(shown(page)).toHaveClass(/layer-months/);
+    await expect(shown(page).locator("rect")).toHaveCount(2 * 48);
+    await expect(shown(page)).toContainText("New tariff, July 2016");
+    await readStep(page, 3);
     await expect(heads).toHaveText(bales(2017, "18,024", "17,400"));
     await expect(faded(0)).toHaveCount(0);
     await expect(faded(1)).toHaveCount(2);
-    await readStep(page, 3);
+    await readStep(page, 4);
     await expect(faded(0)).toHaveCount(1);
     await expect(faded(1)).toHaveCount(0);
-    await readStep(page, 4);
+    await readStep(page, 5);
     await expect(shown(page).locator(".fold[data-faded]")).toHaveCount(0);
     await expect(shown(page)).toContainText("Stayed: 625 tonnes");
-    await readStep(page, 5);
+    await readStep(page, 6);
     await expect(shown(page)).toHaveClass(/layer-counts/);
     await expect(shown(page).locator(".doubling text")).toHaveText(["−27%", "−99%"]);
     await expect(shown(page)).toHaveCount(1);
-    await readStep(page, 6);
-    await expect(heads).toHaveText(bales(2018, "19,688", "16,967"));
     await readStep(page, 7);
-    await expect(shown(page).locator(".similar .key")).toHaveText("Rwanda28 similar countries");
+    await expect(heads).toHaveText(bales(2018, "19,688", "16,967"));
     await readStep(page, 8);
+    await expect(shown(page).locator(".similar .key")).toHaveText("Rwanda28 similar countries");
+    await readStep(page, 9);
     await expect(shown(page).locator(".doubling text")).toHaveText(["−55%", "−99%", "−55%", "−30%"]);
     await accessible(page);
     await readStep(page, 1);
@@ -79,7 +83,7 @@ test.describe("with made-up scores", () => {
     await open(page, "rwanda/");
     const picture = page.locator(".picture");
     const height = page.viewportSize()!.height;
-    for (let n = 1; n < 9; n++) {
+    for (let n = 1; n < 10; n++) {
       await readStep(page, n);
       const box = (await picture.boundingBox())!;
       expect(box.y).toBe(isMobile ? 0 : 24);
@@ -119,7 +123,7 @@ test.describe("with made-up scores", () => {
   test("nothing slides when someone asks for less motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page, "rwanda/");
-    for (const [n, year, came, out] of [[1, 2016, "35,990", "5,082"], [2, 2017, "18,024", "17,400"]] as const) {
+    for (const [n, year, came, out] of [[1, 2016, "35,990", "5,082"], [3, 2017, "18,024", "17,400"]] as const) {
       await readStep(page, n);
       expect(await shown(page).locator(".bale-head").allTextContents()).toEqual(bales(year, came, out));
       expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
@@ -129,7 +133,7 @@ test.describe("with made-up scores", () => {
   test("a low window has the picture first and then the text", async ({ page }) => {
     await page.setViewportSize({ width: 667, height: 375 });
     await open(page, "rwanda/");
-    await steps(page).nth(4).scrollIntoViewIfNeeded();
+    await steps(page).nth(5).scrollIntoViewIfNeeded();
     await expect(page.locator(".picture")).not.toBeInViewport();
     await noSideways(page);
   });
@@ -138,10 +142,10 @@ test.describe("with made-up scores", () => {
 test("does without the last two steps while there are no scores, and still leads to the lab", async ({ page }) => {
   await serve(page, null);
   await open(page, "rwanda/");
-  await expect(steps(page)).toHaveCount(7);
+  await expect(steps(page)).toHaveCount(8);
   await expect(steps(page).last()).toContainText("In July 2018 the US answered");
   await expect(page.getByRole("link", { name: "What if Kenya did the same?" })).toHaveAttribute("href", "../lab/");
-  await readStep(page, 6);
+  await readStep(page, 7);
   await expect(shown(page).locator(".bale-head").first()).toContainText("Came in, 2018");
   await accessible(page);
 });
@@ -164,9 +168,9 @@ test("says when the records did not load, and tries again", async ({ page, quiet
 test("works with the real scores", async ({ page }) => {
   test.skip(!existsSync("public/data/scorecard.json"), "The tests have not been run yet.");
   await open(page, "rwanda/");
-  await expect(steps(page)).toHaveCount(9);
+  await expect(steps(page)).toHaveCount(10);
   await expect(page.locator("main")).not.toContainText(/NaN|undefined|Infinity/);
-  await readStep(page, 8);
+  await readStep(page, 9);
   await expect(shown(page).locator(".doubling")).toHaveCount(2);
   await noSideways(page);
   await accessible(page);

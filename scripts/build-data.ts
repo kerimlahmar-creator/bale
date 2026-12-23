@@ -152,7 +152,11 @@ for (const table of Object.values(yearly)) {
 // into the country (trade ministry paper of December 2022, page 51 of the PDF; it stops in 2021).
 const cleared = new Map(read("rwanda-customs-count.csv").map((line) => line.split(",").map(Number) as [number, number]));
 const people = new Map(read("world-bank.csv").map((l) => l.split(",")).filter(([id]) => id === "RWA").map(([, year, n]) => [Number(year), Number(n)]));
-const rwanda: RwandaRecords = { years: [], imports: [], exports: [], toCongo: [], cleared: [], people: [] };
+const months = read("rwanda-by-month.csv").map((line) => line.split(","));
+const rwanda: RwandaRecords = {
+  years: [], imports: [], exports: [], toCongo: [], cleared: [], people: [],
+  months: { from: parseInt(months[0]![0]!), imports: months.map((m) => Number(m[1])), exports: months.map((m) => Number(m[2])) },
+};
 for (const line of read("rwanda-own-records.csv")) {
   const [year = 0, imports = 0, exports = 0, toCongo = 0] = line.split(",").map(Number);
   rwanda.years.push(year);

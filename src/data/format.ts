@@ -44,6 +44,8 @@ export type RwandaRecords = {
   cleared: (number | null)[];
   /** How many people lived there, from the World Bank. */
   people: number[];
+  /** The years around the tariff again, by month. The first is a January. */
+  months: { from: number; imports: number[]; exports: number[] };
 };
 
 /**

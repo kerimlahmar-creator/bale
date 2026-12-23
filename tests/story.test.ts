@@ -6,7 +6,7 @@ import type { Country, RwandaRecords, Yearly } from "../src/data/format.ts";
 import { verdict, type Fit, type Forecast, type Row, type Scorecard } from "../src/data/scorecard.ts";
 import { against, change, changeFrom, moved, REACH, span, spot } from "../src/site/changes.ts";
 import type { Atlas } from "../src/site/data.ts";
-import { leftOut, storyOf, unknowns, yearsOf } from "../src/site/pages/rwanda/story.ts";
+import { leftOut, monthsOf, storyOf, unknowns, yearsOf } from "../src/site/pages/rwanda/story.ts";
 import { estimated, repaired, tested } from "../src/site/pages/method/words.ts";
 import { average, linesOf, stayedIn } from "../src/site/pages/scorecard/lines.ts";
 import {
@@ -257,6 +257,7 @@ describe("the Rwanda story", () => {
     expect(steps.map((s) => s.text)).toEqual([
       "In 2015 Rwanda brought in 37,384 tonnes of used clothes, about 3 kilos for every person.",
       "On July 1, 2016 it raised the tariff to $2.50 a kilo, on clothes that cost about 84 cents a kilo. Before, it was 35% or $0.20 a kilo, whichever was higher.",
+      "Imports fell that very month, from 5,673 tonnes in June to 1,547 in July.",
       "In 2017 it brought in 18,024 tonnes, about half as much as in 2015.",
       "But 17,400 tonnes went out again, 11 times as much as in 2015. Of that, 89% went to DR Congo. Goods that only pass through don’t pay the tariff.",
       "So almost nothing stayed: 625 tonnes, against 35,801 in 2015. Customs’ own count of used clothes cleared into the country fell from 28,900 tonnes to 700.",
@@ -266,9 +267,31 @@ describe("the Rwanda story", () => {
       "Was it the tariff? What stayed in Rwanda fell by 99%. Over the same years, the middle one of 28 similar countries imported 4% more.",
       "For a tariff like this, the model says that trade falls by 55%, with a range from 36% to 73%.",
     ]);
-    expect(steps.map((s) => s.so).filter(Boolean)).toEqual([
+    expect(steps.filter((s) => s.id !== "month").map((s) => s.so).filter(Boolean)).toEqual([
       "Nine in ten of them stayed within 2.5 times of that one, up or down. So normal ups and downs don’t explain what happened in Rwanda, which points to the tariff.",
     ]);
+  });
+  it("has Rwanda's months right, and says what they show", () => {
+    const months = monthsOf(records);
+    expect([months[0], months.at(-1)].map((m) => [m!.year, m!.month])).toEqual([[2014, 1], [2017, 12]]);
+    // The months were fetched apart from the years, so this checks both.
+    for (const [n, year] of records.years.entries()) {
+      const of = months.filter((m) => m.year === year);
+      if (!of.length) continue;
+      expect(of).toHaveLength(12);
+      for (const [mine, yearly] of [["came", records.imports], ["out", records.exports]] as const) {
+        expect(Math.abs(of.reduce((sum, m) => sum + m[mine], 0) - yearly[n]!), `${mine} in ${year}`).toBeLessThan(1);
+      }
+    }
+    const step = steps.find((s) => s.id === "month")!;
+    expect(step.so).toBe("In the twelve months from July, 19,187 tonnes came in, 60% less than in the twelve before.");
+    expect(step.note).toBe("Those twelve were a peak: 4,010 tonnes a month, against 1,876 in 2014. Traders may have hurried to bring clothes in under the old tariff.");
+    expect(step.picture).toBe("Picture: what came in each month drops in July 2016. What went out again climbs from 131 tonnes in June to 1,043 in December.");
+    const july = months.findIndex((m) => m.year === 2016 && m.month === 7);
+    const came = months.map((m) => m.came);
+    expect(Math.max(...came)).toBe(came[july - 1]); // the last month of the old tariff was the highest
+    // "Imports fell": one month later was above the lowest of the twelve before.
+    expect(came.slice(july).filter((x) => x > Math.min(...came.slice(july - 12, july)))).toHaveLength(1);
   });
   it("rests on numbers that bear out its words", () => {
     const at = (year: number) => yearsOf(records).find((y) => y.year === year)!;
@@ -282,13 +305,13 @@ describe("the Rwanda story", () => {
   });
   it("has a sentence for every picture, and sources for what the records don't say", () => {
     expect(steps[0]!.picture).toBe("Picture: in 2015, 37,384 tonnes came in, 1,583 went out again and 35,801 stayed.");
-    expect(steps[5]!.picture).toBe("Picture: imports −27%, what stayed −99%.");
+    expect(steps.find((s) => s.id === "counts")!.picture).toBe("Picture: imports −27%, what stayed −99%.");
     for (const s of steps) expect(s.picture).toMatch(/^Picture: .+\.$/);
-    for (const id of ["2015", "duty", "out", "stayed", "us"]) expect(steps.find((s) => s.id === id)!.sources!.length).toBeGreaterThan(0);
+    for (const id of ["2015", "duty", "month", "out", "stayed", "us"]) expect(steps.find((s) => s.id === id)!.sources!.length).toBeGreaterThan(0);
     for (const s of steps) for (const source of s.sources ?? []) expect(source.url).toMatch(/^https:\/\//);
   });
   it("leaves out the last two steps while there are no scores", () => {
-    expect(storyOf(records, yearly, []).map((s) => s.id)).toEqual(["2015", "duty", "half", "out", "stayed", "counts", "us"]);
+    expect(storyOf(records, yearly, []).map((s) => s.id)).toEqual(["2015", "duty", "month", "half", "out", "stayed", "counts", "us"]);
   });
   it("uses the scorecard's own words for the model", () => {
     const [kept, imports] = [like("eac-2016-rwanda-kept"), like("eac-2016-rwanda")];
@@ -303,7 +326,7 @@ describe("the Rwanda story", () => {
     expect(storyOf(records, yearly, [like("eac-2016-rwanda-kept")]).at(-1)!.note).toMatch(/^Rwanda’s figures were known/);
   });
   it("does not blame the tariff when it can't tell", () => {
-    const { text, so } = storyOf(records, yearly, [like("eac-2016-rwanda-kept", { clear: false })])[7]!;
+    const { text, so } = storyOf(records, yearly, [like("eac-2016-rwanda-kept", { clear: false })])[8]!;
     expect(so).toContain("What happened in Rwanda is no bigger than those normal ups and downs, so this can’t tell.");
     expect(text + so).not.toContain("points to the tariff");
   });

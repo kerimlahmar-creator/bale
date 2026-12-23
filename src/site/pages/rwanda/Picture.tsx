@@ -15,6 +15,7 @@ import { YearStrip } from "../../parts/YearStrip.tsx";
 import { linesOf } from "../scorecard/lines.ts";
 import { Drawn } from "../scorecard/Rows.tsx";
 import { counts, others } from "../scorecard/words.ts";
+import { Months } from "./Months.tsx";
 import { AFTER, BEFORE, yearsOf, type Step, type Year } from "./story.ts";
 
 export function Picture({ steps, now, records, atlas }: { steps: Step[]; now: number; records: RwandaRecords; atlas: Atlas }) {
@@ -24,12 +25,17 @@ export function Picture({ steps, now, records, atlas }: { steps: Step[]; now: nu
   const last = steps.slice(0, now + 1).findLast((s) => s.shown.kind === "year")!.shown;
   const layer = (kind: Step["shown"]["kind"]) => ({ className: `layer layer-${kind}`, "data-on": shown.kind === kind || undefined });
   const find = <K extends Step["shown"]["kind"]>(kind: K) => steps.map((s) => s.shown).find((s): s is Extract<Step["shown"], { kind: K }> => s.kind === kind);
-  const [counted, similar, model] = [find("counts"), find("similar"), find("model")];
+  const [monthly, counted, similar, model] = [find("months"), find("counts"), find("similar"), find("model")];
   return (
     <div className="layers">
       {last.kind === "year" && (
         <div {...layer("year")}>
           <InYear year={last.year} look={last.look} all={yearsOf(records)} phone={phone} />
+        </div>
+      )}
+      {monthly && (
+        <div {...layer("months")}>
+          <Months all={monthly.months} high={phone ? 84 : 180} />
         </div>
       )}
       {counted && (

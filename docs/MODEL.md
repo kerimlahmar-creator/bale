@@ -242,7 +242,7 @@ If a region has fewer than five controls, use every country in the world that pa
 
 **A control has to be a country where nothing happened, so doubt counts against it.** A move on record counts as the database prints it, also across years without a record, and also into or out of a duty per kilo. The database cannot value those, so nobody can tell from it whether the duty itself moved.
 
-**What stayed in the country.** After its 2016 tariff Rwanda became a road to DR Congo: by its own records it sent 17,400 tonnes abroad in 2017, against 1,600 in 2015. World trade records (BACI) miss most of that. A tariff on clothes sold in Rwanda should be judged on clothes that stayed in Rwanda, so Rwanda gets two rows: imports minus exports from its own customs records (`data/rwanda-own-records.csv`), which is the main one, and imports alone from BACI.
+**What stayed in the country.** After its 2016 tariff Rwanda became a road to DR Congo: by its own records it sent 17,400 tonnes abroad in 2017, against 1,600 in 2015. World trade records (BACI) miss most of that. A tariff on clothes sold in Rwanda should be judged on clothes that stayed in Rwanda, so Rwanda gets two rows: imports minus exports from its own customs records (`data/rwanda-own-records.csv`), which is the main one, and imports alone from BACI. The site also shows those records by month (`data/rwanda-by-month.csv`), where the break falls in July 2016. No score uses the months.
 
 **Placebo.** Do the same sum for each control country against the other controls. That shows how far a country wanders when nothing happened. An effect counts as **clear** when it is bigger than 90% of the placebos in size.
 
