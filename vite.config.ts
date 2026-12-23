@@ -7,6 +7,13 @@ const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll('"', "
 /** GitHub names the repository while it builds the site, so its links need no setting up. */
 const { GITHUB_REPOSITORY } = process.env;
 const repository = GITHUB_REPOSITORY ? `https://github.com/${GITHUB_REPOSITORY}` : "";
+/** The picture that shows when someone shares a link. It has to be a whole address, so only GitHub's build has one. */
+const preview = GITHUB_REPOSITORY?.replace(/^([^/]+)\/(.+)$/, (_, owner: string, name: string) => `https://${owner.toLowerCase()}.github.io/${name}/preview.png`);
+const shared = preview && [
+  `<meta property="og:image" content="${preview}" />`,
+  `<meta property="og:image:alt" content="Rwanda’s used-clothing imports in 2015 and 2017, on a globe and as two bales" />`,
+  `<meta name="twitter:card" content="summary_large_image" />`,
+].join("\n    ");
 
 /** Fills in the template for one page. Links are relative, so the site works in any folder. */
 function fill(template: string, page: Page): string {
@@ -20,6 +27,7 @@ function fill(template: string, page: Page): string {
     .replaceAll("{{root}}", root)
     .replaceAll("{{title}}", escape(page.title))
     .replaceAll("{{description}}", escape(page.description))
+    .replaceAll("{{preview}}", shared ?? "")
     .replaceAll("{{links}}", links.join("\n        "))
     .replaceAll("{{code}}", repository && `<p><a href="${repository}">The code, the data and the tests</a> are on GitHub.</p>`)
     .replaceAll('"./assets/', `"${root}assets/`);
