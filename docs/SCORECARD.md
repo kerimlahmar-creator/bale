@@ -43,9 +43,9 @@ The person who sorted these had already seen how imports moved, so they count fo
 | Angola | 2020 | 10% to 20% | -8% (-13% to -4%) | -1% | within 2.1 times | Can't tell | The kwanza lost much of its value from 2018 to 2020, the economy shrank, and then came the pandemic. |
 | Costa Rica | 2009 | US used clothes made duty-free, from 15% | +15% (+8% to +24%) | -14% | within 10.1 times | Can't tell | It began in the world recession of 2009. |
 
-## Every big tariff change on record
+## Big tariff changes on record
 
-A program picked these from tariffs and earlier trade alone.
+A program picked these from tariffs and earlier trade alone. By its rules it left out [168 others](../data/changes-left-out.csv).
 
 | Country | Year | Policy | Model said (range) | What happened | Normal ups and downs | Verdict | What else was going on |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -64,6 +64,9 @@ A program picked these from tariffs and earlier trade alone.
 ## Rwanda, already seen
 
 Its figures were known before the model's numbers were set, so it is in no score.
+
+- **What stayed** is an average of three years, and in 2019 Rwanda's records have more going out than coming in. Without that year the fall is 94%, still outside the model's range.
+- **DR Congo is one of the similar countries**, though it received most of what Rwanda sent on. Without it, imports fell by 39% and not 40%.
 
 | Country | Year | Policy | Model said (range) | What happened | Normal ups and downs | Verdict | What else was going on |
 | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -8,7 +8,7 @@ A 3D globe and trade model of the world's used clothes. See who has shipped them
 
 ## What happened in Rwanda
 
-In July 2016 Rwanda raised its tariff on used clothes from 35% to $2.50 a kilo, nearly three times what they cost at the border. World trade records say its imports then fell by 27%. Rwanda's own customs records say more. Of what still came in, 98% was sent on, almost all of it to DR Congo. What stayed in the country fell by 99%.
+In July 2016 Rwanda raised its tariff on used clothes from 35% to $2.50 a kilo, nearly three times what they cost at the border. World trade records say its imports then fell by 27%. Rwanda's own customs records say more. Of what still came in, 98% was sent on, almost all of it to DR Congo. What stayed in the country fell by 99%, or by 94% without 2019, a year when the records have more going out than coming in.
 
 (Yearly averages for 2017 to 2019 against 2013 to 2015. [The records](data/rwanda-own-records.csv).)
 

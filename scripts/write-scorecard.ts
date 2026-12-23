@@ -61,6 +61,7 @@ const estimates = readFileSync("data/epsilon.csv", "utf8").trim().split("\n").sl
   const [value, , low, high, countries, rows] = numbers.map(Number) as [number, number, number, number, number, number];
   return { today: tariff === "today", method: method === "logs" ? "least squares" : "Poisson", value, low, high, countries, rows };
 });
+const leftOut = readFileSync("data/changes-left-out.csv", "utf8").trim().split("\n").length - 1;
 const all = (x: number) => estimates.every((e) => !e.today || (e.low <= x && x <= e.high));
 if (!all(0) || !all(1)) throw new Error("The sentence below about epsilon no longer fits the estimates.");
 
@@ -118,15 +119,18 @@ The person who sorted these had already seen how imports moved, so they count fo
 
 ${show(inSet("known"))}
 
-## Every big tariff change on record
+## Big tariff changes on record
 
-A program picked these from tariffs and earlier trade alone.
+A program picked these from tariffs and earlier trade alone. By its rules it left out [${leftOut} others](../data/changes-left-out.csv).
 
 ${show(inSet("record"))}
 
 ## Rwanda, already seen
 
 Its figures were known before the model's numbers were set, so it is in no score.
+
+- **What stayed** is an average of three years, and in 2019 Rwanda's records have more going out than coming in. Without that year the fall is 94%, still outside the model's range.
+- **DR Congo is one of the similar countries**, though it received most of what Rwanda sent on. Without it, imports fell by 39% and not 40%.
 
 ${show(card.rows.filter((r) => r.seen))}
 
