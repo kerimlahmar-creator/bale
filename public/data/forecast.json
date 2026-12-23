@@ -1,0 +1,36 @@
+{
+ "made": "2026-12-22",
+ "rules": "ff1a32d",
+ "title": "Uganda raises its levy on used clothes",
+ "about": "On July 1, 2026 Uganda raised its environmental levy on used clothes from 15% to 30%. With the 35% tariff, that makes 65% instead of 50%.",
+ "country": "UGA",
+ "since": "2026-07-01",
+ "baseYears": [
+  2023,
+  2024,
+  2025
+ ],
+ "windowYears": [
+  2027,
+  2028,
+  2029
+ ],
+ "model": -0.0925298,
+ "low": -0.147946,
+ "high": -0.0461651,
+ "normal": 0.730041,
+ "sources": [
+  {
+   "title": "Uganda Revenue Authority, tax changes for 2026/27",
+   "url": "https://ura.go.ug/en/download/tax-amendments-fy-2026-2027/"
+  },
+  {
+   "title": "EY, June 11, 2026",
+   "url": "https://globaltaxnews.ey.com/news/2026-1253-uganda-issues-tax-amendment-acts-for-2026"
+  },
+  {
+   "title": "Uganda’s Finance Act 2014, for the old levy",
+   "url": "https://www.bills.parliament.ug/attachments/Laws%20of%20Uganda%20%28Acts%29%20-%20THE%20FINANCE%20ACT,%202014.pdf"
+  }
+ ]
+}
