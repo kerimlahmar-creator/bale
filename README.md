@@ -12,6 +12,8 @@ In July 2016 Rwanda raised its tariff on used clothes from 35% to $2.50 a kilo, 
 
 (Yearly averages for 2017 to 2019 against 2013 to 2015. [The records](data/rwanda-own-records.csv).)
 
+![What stayed in Rwanda, against the imports of 29 similar countries, from 2010 to 2022](docs/pictures/rwanda.png)
+
 ## What you can do with it
 
 - **Globe:** pick any of 231 places and any year from 1995 to 2024, or compare two years.
@@ -19,16 +21,20 @@ In July 2016 Rwanda raised its tariff on used clothes from 35% to $2.50 a kilo, 
 - **Rwanda:** the 2016 tariff step by step, from customs records.
 - **Scorecard:** every policy change the model was tested on, what it said, and what happened, plus a forecast for Uganda.
 
+![The policy lab: Kenya with Rwanda's tariff buys 61% less, with a range](docs/pictures/lab.png)
+
 ## How good is the model?
 
 The rules, the numbers and the list of tests were fixed before the model ran on any of them. Then it was scored on 21 real tariff changes, 11 of them picked by a program.
 
 - **The tests can't show that it is right.** Most tariffs are too small to see in yearly trade data. In 19 of the 21 cases trade moved no more than it moves by itself.
+- **Its score is about what a perfect model would get.** That is 0.06, where guessing "nothing happens" gets 0. A model that was exactly right would get between -0.04 and 0.11 on these tests, because trade moves for so many other reasons.
 - **It missed the other two.** Compared with similar countries, Algeria's imports quadrupled after a tariff cut that the model said would add 7%. Madagascar's rose 3.7 times after a tariff rise that should have cut them by 14%. Luck alone would make about two in 21 stand out.
-- **It did as well as a perfect model could expect to.** Its skill is 0.06. Guessing "nothing happens" scores 0, and a model that was exactly right would get between -0.04 and 0.11, because trade moves for so many other reasons.
 - **Rwanda is not in the score,** because its result was known first. The model says a tariff like that cuts purchases by 63% (39% to 79%). What stayed in the country fell by 99%, so the model was too weak.
 
 On December 22, 2026 it also made a forecast that can't be known yet: Uganda's new levy will cut its imports by 9% (5% to 14%) in 2027 to 2029. [The whole scorecard](docs/SCORECARD.md)
+
+![The scorecard: for each policy change, what the model said and what happened](docs/pictures/scorecard.png)
 
 ## How it works
 
