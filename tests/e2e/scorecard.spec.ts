@@ -35,7 +35,7 @@ test.describe("with made-up scores", () => {
   test("has every row in its own group, with one word, and the reason if it says more than that", async ({ page }) => {
     await open(page, "scorecard/");
     const known = group(page, "Policy changes found in laws and news");
-    await expect(known).toContainText("The person who sorted these had already seen how imports moved");
+    await expect(known).toContainText("How imports moved was already known when these were sorted");
     await expect(known.locator(".test")).toHaveCount(8);
     const [good, unclear] = ["Tunisia", "Chile"].map((name) => known.locator(".test", { hasText: name })) as [Locator, Locator];
     await expect(good.locator(".test-word")).toHaveText("In range");

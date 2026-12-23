@@ -115,7 +115,7 @@ In the tables below, **what happened** is the change in tonnes compared with sim
 
 ## Policy changes found in laws and news
 
-The person who sorted these had already seen how imports moved, so they count for less.
+How imports moved was already known when these were sorted, so they count for less.
 
 ${show(inSet("known"))}
 

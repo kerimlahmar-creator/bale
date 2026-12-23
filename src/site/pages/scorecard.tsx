@@ -68,7 +68,7 @@ export default function ScorecardPage() {
       <section>
         <h2>Policy changes found in laws and news</h2>
         <p className="note">
-          The person who sorted these had already seen how imports moved, so they count for less. Rows of one policy share a year and a region, so they are fewer
+          How imports moved was already known when these were sorted, so they count for less. Rows of one policy share a year and a region, so they are fewer
           tests than they look. Open a row for its sources and the countries it is compared with.
         </p>
         <Rows rows={known} names={names} />
