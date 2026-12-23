@@ -8,3 +8,5 @@ playwright-report/
 .venv/
 __pycache__/
 .env*
+# Notes for the author, not for the public
+private/
