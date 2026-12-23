@@ -2,6 +2,8 @@
 
 Research for how the site looks and behaves. Written December 22, 2026.
 
+Written and checked by AI agents (Claude, by Anthropic). “I” is one of them, and no person has checked every line.
+
 **This was the plan.** The finished site differs in places. [Its own guide](../../src/site/README.md) describes what was built.
 
 **How to read this**

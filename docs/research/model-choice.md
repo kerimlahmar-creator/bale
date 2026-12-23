@@ -1,5 +1,7 @@
 # Model choice: the economics
 
+Written and checked by AI agents (Claude, by Anthropic). “I” is one of them, and no person has checked every line.
+
 Written Dec 22, 2026. "My calculation" marks numbers worked out from downloaded data. "Prototype" marks numbers from a small test solver written to check these equations; it is not in the repo. Page numbers are PDF pages unless a table or section is named. For MPRA 82175, Ghodsi and others, and Norup they are the printed ones.
 
 ## 1. The short version
@@ -81,7 +83,7 @@ Repeat until the largest gap is under 1e-8:
 
 - Skip exporters with no base exports. If an exporter loses every buyer, set its exports to zero and drop its equation.
 - Weights are values, not kilos, because BACI weights are noisy. Get tonnes afterwards as base tonnes x Mhat_ij.
-- The equilibrium is unique for positive sigma, epsilon and eta: demand is the slope of a convex consumer surplus and supply always rises with price. This is my own argument, not a citation. Have an economist check it.
+- The equilibrium is unique for positive sigma, epsilon and eta: demand is the slope of a convex consumer surplus and supply always rises with price. This is my own argument, not a citation, and no economist has checked it.
 - Prototype speed: 221 exporters x 222 importers x 11,258 routes (2021-2023 average), about 13 ms per solve, at most 61 steps in 500 random draws, no failures. A 500-draw range therefore takes about 6 seconds, so run it in a web worker.
 
 ### 2.6 Bans
@@ -425,7 +427,7 @@ For scale: at Rwanda's 2013-2015 value of $0.87/kg, going from 35% to $2.50/kg m
 
 ## Checked
 
-December 22, 2026, by a second reader who opened the sources again and tried to prove the notes wrong. **No parameter was changed.**
+December 22, 2026, by a second agent, which opened the sources again and tried to prove the notes wrong. **No parameter was changed.**
 
 **Changed:**
 

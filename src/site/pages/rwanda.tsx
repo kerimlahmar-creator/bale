@@ -7,7 +7,7 @@ import { useNarrow } from "../parts/measure.ts";
 import { Failed, PlaceName, Waiting } from "../parts/small.tsx";
 import "./rwanda/page.css";
 import { Picture } from "./rwanda/Picture.tsx";
-import { leftOut, storyOf, unknowns } from "./rwanda/story.ts";
+import { FOUND, shortAnswer, storyOf, unknowns, whyOwn, type Item } from "./rwanda/story.ts";
 import { loadCard, loadRwanda, useLoaded } from "./scorecard/files.ts";
 
 const load = async () => {
@@ -24,24 +24,37 @@ export default function RwandaPage() {
       </div>
     );
   }
+  const why = whyOwn(got.records, got.atlas.yearly);
   return (
     <div className="frame">
       <Story {...got} />
       <section className="unknown">
         <h2>What these records can’t say</h2>
-        <ul>
-          {unknowns(got.records).map(({ text, sources }) => (
-            <li key={text}>
-              {text}
-              {sources && <Sources of={sources} />}
-            </li>
-          ))}
-        </ul>
-        <p className="note">{leftOut(got.records, got.atlas.yearly)}</p>
+        <Items of={unknowns(got.records)} />
+      </section>
+      <section className="unknown" id="found">
+        <h2>What others have found</h2>
+        <Items of={FOUND} />
+      </section>
+      <section className="unknown">
+        <h2>Why the globe has other numbers</h2>
+        <p>{why.text}</p>
+        <Sources of={why.sources!} />
       </section>
     </div>
   );
 }
+
+const Items = ({ of }: { of: Item[] }) => (
+  <ul>
+    {of.map(({ text, sources }) => (
+      <li key={text}>
+        {text}
+        {sources && <Sources of={sources} />}
+      </li>
+    ))}
+  </ul>
+);
 
 /** The name with the picture under it, and beside them the text. On a phone the text goes below. */
 function Layout({ picture, children }: { picture?: ReactNode; children: ReactNode }) {
@@ -69,7 +82,7 @@ function Story({ records, atlas, rows }: Awaited<ReturnType<typeof load>>) {
   const [list, now] = useStep(steps.length, phone ? 0.68 : 0.55);
   return (
     <Layout picture={<Picture steps={steps} now={now} records={records} atlas={atlas} />}>
-      <p>In 2016 Rwanda raised its tariff on them. This is what its own records show.</p>
+      <p>{shortAnswer(records)}</p>
       <ol ref={list}>
         {steps.map((step, n) => (
           <li key={step.id} data-now={n === now || undefined}>

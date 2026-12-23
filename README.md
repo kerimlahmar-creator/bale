@@ -10,11 +10,13 @@ A 3D globe and trade model of the world's used clothes. See who has shipped them
 
 ## What happened in Rwanda
 
-In July 2016 Rwanda raised its tariff on used clothes from 35% to $2.50 a kilo, nearly three times what they cost at the border. Its customs records show imports falling that very month, from 5,673 tonnes in June to 1,547 in July. June was a peak, though: over the years, imports fell by 27%. And of what still came in, 98% was sent on, almost all of it to DR Congo. What stayed in the country fell by 99%, or by 94% without 2019, a year when the records have more going out than coming in.
+In July 2016 Rwanda raised its tariff on used clothes from 35% to $2.50 a kilo, about three times what the clothes cost before freight. Its customs records show imports falling that very month, from 5,673 tonnes in June to 1,547 in July. June was a peak, though: over the years, imports fell by 27%. And of what still came in, 98% was sent on, almost all of it to DR Congo. What stayed in the country fell by 99%, or by 94% without 2019, a year when the records have more going out than coming in.
 
-(Yearly averages for 2017 to 2019 against 2013 to 2015. The records [by year](data/rwanda-own-records.csv) and [by month](data/rwanda-by-month.csv).)
+It did not last. In 2022 and 2023 about half as much as before the tariff was staying again, and over all eight years to 2024 the fall was 84%. These are records, so they leave out what was smuggled.
 
-![What stayed in Rwanda, against the imports of 29 similar countries, from 2010 to 2022](docs/pictures/rwanda.png)
+(Yearly averages for 2017 to 2019 against 2013 to 2015, unless other years are named. The records [by year](data/rwanda-own-records.csv) and [by month](data/rwanda-by-month.csv).)
+
+![What stayed in Rwanda, against the imports of 29 similar countries, from 2011 to 2024](docs/pictures/rwanda.png)
 
 ## What you can do with it
 
@@ -103,4 +105,4 @@ The question comes from my research on donated clothes and Rwanda's tariff. I as
 - **Map:** [Natural Earth](https://www.naturalearthdata.com/), public domain.
 - **Code:** [MIT](LICENSE). To cite it, use [CITATION.cff](CITATION.cff).
 
-UNCTAD has [a map of the same trade](https://unctad-ted.github.io/SHC-trade-visualization/) from 2015 on.
+UNCTAD has [a map of the same trade](https://unctad-ted.github.io/SHC-trade-visualization/) from 2015 on. It adjusts figures that look odd, so its numbers can be far from Bale's: for Rwanda in 2015 it has half as much.

@@ -1,6 +1,7 @@
 // Thirty years as thirty columns, which are also the slider for the year. The picked years are in ink.
 import { Slider } from "@base-ui/react/slider";
 import { useEffect, useState, type PointerEvent } from "react";
+import type { Side } from "../link.ts";
 import { amount as inWords, type Unit } from "../numbers.ts";
 import { LAST_FINAL_YEAR, yearLabel } from "../places.ts";
 import { Play, Stop } from "./icons.tsx";
@@ -15,12 +16,17 @@ type Props = {
   /** What the columns are: "Used clothing Rwanda bought". */
   label: string;
   place?: string;
+  side?: Side;
+  /** Years in which most of the amount is an estimate. Their columns are hollow. */
+  estimated?: number[];
   /** Leave it out and the strip is only a picture. */
   onPick?: (years: number[]) => void;
   /** The data for the years picked is on the page. Playing waits for it. */
   ready?: boolean;
   /** Of the tallest column, in a picture that has little room. */
   high?: number;
+  /** The year with its warning, if it has one. Leave it out for world trade records. */
+  labelOf?: (year: number) => string;
 };
 
 const HEIGHT = 56;
@@ -30,7 +36,7 @@ const HANDLE = 8;
 const PAUSE = 120;
 const BEAT = 700;
 
-export function YearStrip({ history, years, unit, label, place, onPick, ready = true, high = HEIGHT }: Props) {
+export function YearStrip({ history, years, unit, label, place, side, estimated = [], onPick, ready = true, high = HEIGHT, labelOf = (year) => yearLabel(year, place, side) }: Props) {
   const [box, { width }] = useSize();
   const first = history[0]?.year ?? 0;
   const last = history.at(-1)?.year ?? 0;
@@ -72,7 +78,8 @@ export function YearStrip({ history, years, unit, label, place, onPick, ready = 
     setOver(Math.min(history.length - 1, Math.max(0, Math.floor(x / step))));
   };
   const at = (year: number) => (year - first) * step;
-  const say = (year: number) => `${yearLabel(year, place)}: ${inWords(history.find((h) => h.year === year)?.amount ?? 0, unit)}`;
+  const rough = (year: number) => (estimated.includes(year) ? ", mostly estimated" : "");
+  const say = (year: number) => `${labelOf(year)}: ${inWords(history.find((h) => h.year === year)?.amount ?? 0, unit)}${rough(year)}`;
   /** The handle someone has reached with the Tab key. Its tooltip shows without a mouse. */
   const [focused, setFocused] = useState<number>();
   const n = focused === undefined ? over : (shown[focused] ?? now) - first;
@@ -84,16 +91,21 @@ export function YearStrip({ history, years, unit, label, place, onPick, ready = 
         <svg width={width} height={high} aria-hidden="true">
           {history.map((h) => {
             const tall = most ? Math.max(h.amount > 0 ? 1.5 : 0, (h.amount / most) * (high - 2)) : 0;
-            const picked = shown.includes(h.year);
-            return <rect key={h.year} x={at(h.year) + 1} y={high - tall} width={step - 2} height={tall} fill={picked ? "var(--ink)" : "var(--offcut)"} />;
+            const color = shown.includes(h.year) ? "var(--ink)" : "var(--offcut)";
+            // An outline is drawn over its own edge, so it stands half its width further in.
+            return estimated.includes(h.year) && tall > 4 ? (
+              <rect key={h.year} x={at(h.year) + 1.75} y={high - tall + 0.75} width={step - 3.5} height={tall - 0.75} fill="none" stroke={color} strokeWidth="1.5" />
+            ) : (
+              <rect key={h.year} x={at(h.year) + 1} y={high - tall} width={step - 2} height={tall} fill={color} />
+            );
           })}
           <path d={`M0,${high - 0.5}H${width}`} stroke="var(--ink)" />
         </svg>
       )}
       {tip && width > 0 && (
         <div className="tip" style={{ bottom: "calc(100% + 8px)", ...(n! < 15 ? { left: at(tip.year) } : { right: width - at(tip.year) - step }) }}>
-          <b>{yearLabel(tip.year, place)}</b>
-          {tip.amount > 0 ? inWords(tip.amount, unit) : "no record"}
+          <b>{labelOf(tip.year)}</b>
+          {tip.amount > 0 ? inWords(tip.amount, unit) + rough(tip.year) : "no record"}
         </div>
       )}
     </>
@@ -143,14 +155,14 @@ export function YearStrip({ history, years, unit, label, place, onPick, ready = 
             {columns}
           </div>
         )}
-        {width > 0 && <Labels {...{ shown, first, last, step, width }} />}
+        {width > 0 && <Labels {...{ shown, first, last, step, width }} end={last > LAST_FINAL_YEAR ? labelOf(last) : String(last)} />}
       </div>
     </div>
   );
 }
 
 /** The picked years under their columns, and the two ends wherever they don't touch those. */
-function Labels({ shown, first, last, step, width }: { shown: number[]; first: number; last: number; step: number; width: number }) {
+function Labels({ shown, first, last, step, width, end }: { shown: number[]; first: number; last: number; step: number; width: number; end: string }) {
   const WORD = 36;
   const middle = (year: number) => (year - first + 0.5) * step;
   // Two years close together lean away from each other.
@@ -161,8 +173,7 @@ function Labels({ shown, first, last, step, width }: { shown: number[]; first: n
   };
   const taken = shown.map(left);
   const free = (from: number, to: number) => taken.every((x) => x > to + 8 || x + WORD < from - 8);
-  const end = last > LAST_FINAL_YEAR ? `${last}, not final` : String(last);
-  const wide = last > LAST_FINAL_YEAR ? 96 : WORD;
+  const wide = end === String(last) ? WORD : 112;
   return (
     <p className="strip-years" aria-hidden="true">
       {free(0, WORD) && <span style={{ left: 0 }}>{first}</span>}

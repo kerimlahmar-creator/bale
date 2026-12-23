@@ -14,6 +14,7 @@ import "./method/page.css";
 
 /** The parts of the page, in order. The list beside the text links to them. */
 const PARTS = {
+  made: "Who made it",
   model: "How the model works",
   numbers: "Six numbers it can’t be sure of",
   data: "Where the data come from",
@@ -38,7 +39,8 @@ const ROWS: Unsure[] = [
     term: "Elasticity of demand, ε",
     from: (
       <>
-        A guess. Two published estimates, found after it was set, back the middle but say little about the range:{" "}
+        A guess. Two published estimates came out near the middle, and were found after it was set. They are weak support, because their method pulls
+        countries that buy a lot toward 1. They are by{" "}
         <Source to="https://datacatalogfiles.worldbank.org/ddh-published/0039585/1/DR0049179/elasticities.zip">Kee, Nicita and Olarreaga (a ZIP file)</Source> and{" "}
         <Source to="https://wiiw.ac.at/wiiw-import-demand-elasticities-ds-3.html">Ghodsi, Grübler and Stehrer</Source>.
       </>
@@ -63,7 +65,7 @@ const ROWS: Unsure[] = [
     from: (
       <>
         A guess, from what happened in Britain when <Source to="https://www.letsrecycle.com/news/wrap-finds-textiles-export-value-remains-high/">prices</Source> fell and{" "}
-        <Source to="https://www.letsrecycle.com/news/falling-export-demand-sees-textile-collections-drop/">collections</Source> did not.
+        <Source to="https://www.letsrecycle.com/news/falling-export-demand-sees-textile-collections-drop/">collections</Source> hardly did.
       </>
     ),
   },
@@ -141,6 +143,19 @@ export default function MethodPage() {
           ))}
         </ul>
       </nav>
+
+      <Part id="made" />
+      <p>
+        Bale is Kerim Lahmar’s project. Kerim chose the question, which comes from research on donated clothes and Rwanda’s tariff, and{" "}
+        <a href="../#film">explains it in a film</a>. Claude, an AI model made by Anthropic, wrote the code, the model and these pages. Its reviewers were AI too, so no human
+        economist has checked Bale yet.
+        {REPOSITORY && (
+          <>
+            {" "}
+            If you find a mistake, please <a href={`${REPOSITORY}/issues`}>report it</a>.
+          </>
+        )}
+      </p>
 
       <Part id="model" />
       <ol>
@@ -261,7 +276,8 @@ export default function MethodPage() {
         lists for rates charged per kilo.
       </p>
       <p>
-        <b>Rwanda.</b> Its own customs records, because BACI misses most of what Rwanda sends on to DR Congo.
+        <b>Rwanda.</b> The <a href="../rwanda/">story of its tariff</a> uses Rwanda’s own reports to the United Nations. BACI leaves out most of what Rwanda sends on to DR Congo,
+        and most of what it bought in 2023 and 2024.
       </p>
 
       <Part id="tests" />
@@ -273,7 +289,8 @@ export default function MethodPage() {
         <b>Against the data.</b> The first of the six numbers was also estimated here from trade and tariffs alone. {estimated(epsilon)} That settles nothing, so the guess stays a guess.
       </p>
       <p>
-        <b>Against itself.</b> The model was written twice, in two programming languages, the second time from the rules alone. The two versions give the same answers.
+        <b>Against itself.</b> The model was written twice, in two programming languages. The second version was first written from the rules alone, without a look at the first. A
+        few rules came later and were added to both. The two give the same answers.
       </p>
 
       <Part id="limits" />
@@ -302,8 +319,11 @@ export default function MethodPage() {
           <b>2024 is “not final”.</b> CEPII says the latest year is often incomplete, so the model does not use it.
         </li>
         <li>
-          <b>“Looks incomplete”</b> marks Rwanda in 2023 and 2024, when it has about a third of its usual suppliers, and trade from the United States to
-          Pakistan in 2024, when most of it is missing.
+          <b>“Incomplete”</b> marks years for which BACI leaves out most of a trade. That is what Rwanda bought in 2023 and 2024 and what it has shipped since 2015, next to its own
+          reports, and what the United States shipped to Pakistan in 2024.
+        </li>
+        <li>
+          <b>Hollow columns</b> mark years in which at least half of a country’s weight is an estimate from the price, by the rule for weights above.
         </li>
         <li>
           <b>“Also resells”</b> marks a place that buys and ships at least 1% of the world’s tonnes, and buys at least a third as much as it ships.
@@ -312,11 +332,14 @@ export default function MethodPage() {
 
       <Part id="others" />
       <p>
-        UNCTAD has <Source to="https://unctad-ted.github.io/SHC-trade-visualization/">a map of the same trade</Source> from 2015 on. The{" "}
-        <Source to="https://oec.world/en/blog/oec-tariff-simulator">OEC</Source> has a tariff simulator for wider groups of goods. Bale adds the years back to
-        1995, a model for this one product, and a public record of where it was wrong.
+        UNCTAD, the United Nations’ trade body, has <Source to="https://unctad-ted.github.io/SHC-trade-visualization/">a map of the same trade</Source> from 2015 on. It also starts
+        from BACI, and adjusts figures that look odd, so its numbers can be far from these. For 2021 to 2023 Bale has about a fifth more tonnes for the whole world and half as much
+        again for Pakistan, but almost the same for Kenya. For Rwanda in 2015 Bale has twice as much.
       </p>
-      <p>The code and these pages were written with Claude, an AI model. The facts about tariffs come from the laws and records linked in the data.</p>
+      <p>
+        The <Source to="https://oec.world/en/blog/oec-tariff-simulator">OEC</Source> has a tariff simulator for wider groups of goods. Bale adds the years back to 1995, a model for
+        this one product, and a public record of where it was wrong. What economists have found about Rwanda’s tariff is on <a href="../rwanda/#found">the Rwanda page</a>.
+      </p>
 
       <Part id="licenses" />
       <p>

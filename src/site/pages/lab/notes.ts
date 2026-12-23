@@ -117,6 +117,6 @@ export function rwandaNote({ side, ids, tonnes }: Subject, outcome: Pick<Outcome
     aside,
     text:
       `By Rwanda’s own records, ${most} of the used clothes it brought in from ${LAB_YEARS[0]} to ${LAB_YEARS.at(-1)} went on to ${on.to}, and those need not pay its tariff. ` +
-      `The model does not know that. The world’s records of what Rwanda bought in 2023 also look incomplete.`,
+      `The model does not know that. World trade records also leave out most of what Rwanda bought in 2023.`,
   };
 }

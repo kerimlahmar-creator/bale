@@ -26,13 +26,13 @@ test.describe("with made-up scores", () => {
     await open(page, "rwanda/");
     await expect(page).toHaveTitle("Bale: Rwanda’s 2016 tariff");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Did Rwanda’s tariff keep used clothes out?");
-    await expect(steps(page)).toHaveCount(10);
+    await expect(steps(page)).toHaveCount(11);
     const heard = await page.locator("main").ariaSnapshot();
     const order = [
-      'heading "Did Rwanda’s tariff keep used clothes out?" [level=1]', "In 2016 Rwanda raised its tariff on them", "In 2015 Rwanda brought in 37,384 tonnes", "in 2015, 37,384 tonnes came in, 1,583 went out again and 35,801 stayed",
-      "On July 1, 2016 it raised the tariff to $2.50 a kilo", "Imports fell that very month", "about half as much as in 2015", "Against 2014, imports in 2017 were 20% lower", "But 17,400 tonnes went out again", "So almost nothing stayed: 625 tonnes",
-      "Did the trade fall by 27% or by 99%?", "In 2019, 2,350 tonnes more went out than came in", "imports −27%, what stayed −99%", "In July 2018 the US answered", "Was it the tariff?", "Nine in ten of them stayed within 2.5 times", "For a tariff like this, the model says that trade falls by 55%",
-      'link "What if Kenya did the same?"', 'heading "What these records can’t say" [level=2]', "How much was smuggled", "Rwanda’s figures for 2023 and 2024 disagree with its partners’",
+      'heading "Did Rwanda’s tariff keep used clothes out?" [level=1]', "On paper, yes, for three years", "In 2015 Rwanda brought in 37,384 tonnes", "in 2015, 37,384 tonnes came in, 1,583 went out again and 35,801 stayed",
+      "On July 1, 2016 it raised the tariff to $2.50 a kilo", "Imports fell that very month", "about half as much as in 2015", "Against 2014, imports in 2017 were 20% lower", "But 17,400 tonnes went out again", "So on paper almost nothing stayed: 625 tonnes", "about $1.8 million in 2017, against about $9.3 million",
+      "Did the trade fall by 27% or by 99%?", "In 2019, 2,350 tonnes more went out than came in", "imports −27%, what stayed −99%", "In July 2018 the US answered", "The fall did not last", "2024: −3,546 tonnes", "Was it the tariff?", "Nine in ten of them stayed within 2.5 times", "For a tariff like this, the model says that trade falls by 55%",
+      'link "What if Kenya did the same?"', 'heading "What these records can’t say" [level=2]', "How much was smuggled back", 'heading "What others have found" [level=2]', 'heading "Why the globe has other numbers" [level=2]', "what Rwanda itself reported",
     ].map((words) => heard.indexOf(words));
     expect(order).not.toContain(-1);
     expect(order).toEqual(order.toSorted((a, b) => a - b));
@@ -78,8 +78,11 @@ test.describe("with made-up scores", () => {
     await readStep(page, 7);
     await expect(heads).toHaveText(bales(2018, "19,688", "16,967"));
     await readStep(page, 8);
-    await expect(shown(page).locator(".similar .key")).toHaveText("Rwanda28 similar countries");
+    await expect(shown(page)).toHaveClass(/layer-every/);
+    await expect(shown(page)).toContainText("−3,546");
     await readStep(page, 9);
+    await expect(shown(page).locator(".similar .key")).toHaveText("Rwanda28 similar countries");
+    await readStep(page, 10);
     await expect(shown(page).locator(".doubling text")).toHaveText(["−55%", "−99%", "−55%", "−30%"]);
     await accessible(page);
     await readStep(page, 1);
@@ -92,7 +95,7 @@ test.describe("with made-up scores", () => {
     await open(page, "rwanda/");
     const picture = page.locator(".picture");
     const height = page.viewportSize()!.height;
-    for (let n = 1; n < 10; n++) {
+    for (let n = 1; n < 11; n++) {
       await readStep(page, n);
       const box = (await picture.boundingBox())!;
       expect(box.y).toBe(isMobile ? 0 : 24);
@@ -154,8 +157,8 @@ test.describe("with made-up scores", () => {
 test("does without the last two steps while there are no scores, and still leads to the lab", async ({ page }) => {
   await serve(page, null);
   await open(page, "rwanda/");
-  await expect(steps(page)).toHaveCount(8);
-  await expect(steps(page).last()).toContainText("In July 2018 the US answered");
+  await expect(steps(page)).toHaveCount(9);
+  await expect(steps(page).last()).toContainText("The fall did not last");
   await expect(page.getByRole("link", { name: "What if Kenya did the same?" })).toHaveAttribute("href", "../lab/");
   await readStep(page, 7);
   await expect(shown(page).locator(".bale-head").first()).toContainText("Came in, 2018");
@@ -180,9 +183,9 @@ test("says when the records did not load, and tries again", async ({ page, quiet
 test("works with the real scores", async ({ page }) => {
   test.skip(!existsSync("public/data/scorecard.json"), "The tests have not been run yet.");
   await open(page, "rwanda/");
-  await expect(steps(page)).toHaveCount(10);
+  await expect(steps(page)).toHaveCount(11);
   await expect(page.locator("main")).not.toContainText(/NaN|undefined|Infinity/);
-  await readStep(page, 9);
+  await readStep(page, 10);
   await expect(shown(page).locator(".doubling")).toHaveCount(2);
   await noSideways(page);
   await accessible(page);

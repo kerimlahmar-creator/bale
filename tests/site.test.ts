@@ -17,7 +17,7 @@ import { amount, bare, brief, onScale, percent, share } from "../src/site/number
 import { placeOnGlobe, worldOnGlobe } from "../src/site/pages/globe/onGlobe.ts";
 import { everyone, placeCsv, rowsOf } from "../src/site/pages/globe/tables.ts";
 import { search } from "../src/site/parts/search.ts";
-import { alsoResells, doubtfulNote, doubtfulYears, LAST_YEAR, nameInSentence, regionOf, REGIONS, sentOn, yearLabel } from "../src/site/places.ts";
+import { alsoResells, LAST_YEAR, missingNote, missingYears, nameInSentence, regionOf, REGIONS, sentOn, yearLabel } from "../src/site/places.ts";
 import { toCsv, toRows } from "../src/site/rows.ts";
 import { sentence, worldSentence, type Facts } from "../src/site/words.ts";
 
@@ -100,7 +100,7 @@ describe("the sentence", () => {
     ["only the earlier year", { 2015: 300 }, "There is no record of Kenya buying used clothing in 2017. In 2015 it bought 300 tonnes."],
     ["neither year", { 1999: 300 }, "There is no record of Kenya buying used clothing in 2015 or 2017. The last record is from 1999: 300 tonnes."],
     ["no year at all", {}, "There is no record of Kenya buying used clothing in any year since 1995."],
-  ])("%s", (_, amounts, words) => expect(say({ history: history(amounts), doubtful: [2018, 2019, 2020, 2021, 2022, 2023] })).toBe(words));
+  ])("%s", (_, amounts, words) => expect(say({ history: history(amounts), missing: { years: [2018, 2019, 2020, 2021, 2022, 2023], what: "most of it" } })).toBe(words));
 
   it("says where things stand now", () => {
     const last = (now: number) => say({ history: history({ 2015: 1000, 2017: 500, 2023: now }) }).split(". ")[1];
@@ -110,14 +110,22 @@ describe("the sentence", () => {
     expect(say({ history: history({ 2015: 500, 2017: 1000, 2023: 510 }) })).toMatch(/ By 2023 it was back to 510\.$/);
   });
   it("says so when a fall is measured from a peak", () => {
-    const fall = (peak: number, before: number[], later = 500) =>
-      say({ doubtful: [2018, 2019, 2020, 2021, 2022, 2023], history: history({ ...Object.fromEntries(before.map((x, n) => [2015 - before.length + n, x])), 2015: peak, 2017: later }) });
+    const fall = (peak: number, before: number[], later = 500, estimated: number[] = []) =>
+      say({ missing: { years: [2018, 2019, 2020, 2021, 2022, 2023], what: "most of it" }, estimated, history: history({ ...Object.fromEntries(before.map((x, n) => [2015 - before.length + n, x])), 2015: peak, 2017: later }) });
     expect(fall(1000, [600, 700, 500])).toBe("Kenya bought 500 tonnes of used clothing in 2017, about half what it bought at its 2015 peak.");
     expect(fall(1000, [600, 700, 500], 750)).toMatch(/2017, 25% less than at its 2015 peak\.$/);
     expect(fall(1000, [900, 950, 900])).toMatch(/two years before\.$/); // no odd year
     expect(fall(1000, [1200, 600, 700, 500])).toMatch(/two years before\.$/); // not the highest
     expect(fall(1000, [700, 500])).toMatch(/two years before\.$/); // too little to compare it with
     expect(fall(1000, [600, 700, 500], 950)).toMatch(/two years before\.$/); // hardly a fall
+    expect(fall(1000, [600, 700, 500], 500, [2015])).toBe(
+      "Kenya bought 500 tonnes of used clothing in 2017, about half what it bought two years before. At least half of the weight for 2015 is an estimate from the price.",
+    ); // a peak that is only an estimate
+  });
+  it("says so when most of the weight is an estimate", () => {
+    const one = (estimated: number[]) => say({ years: [2023], history: history({ 2023: 100 }), top: { name: "China", share: 0.17 }, estimated });
+    expect(one([2023])).toBe("Kenya bought 100 tonnes of used clothing in 2023. The largest supplier was China, with 17%. At least half of that weight is an estimate from the price.");
+    expect(one([2015])).not.toContain("estimate");
   });
   it("names the largest partner when there is one year", () => {
     const one = (part: number, side: "buys" | "ships" = "buys") => say({ years: [2023], side, history: history({ 2023: 100 }), top: { name: "China", share: part } });
@@ -133,14 +141,14 @@ describe("the sentence", () => {
   it("says so when a place only ships", () => {
     expect(say({ years: [2023], history: history({}, { 2023: 12 }) })).toBe("There is no record of Kenya buying used clothing in 2023. It shipped 12 tonnes that year.");
   });
-  it("warns about the newest year, and rests nothing on doubtful ones", () => {
+  it("warns about the newest year, and rests nothing on years with most of it missing", () => {
     expect(say({ years: [2024], history: history({ 2024: 100 }) })).toContain("in 2024 (not final)");
-    const doubt = say({ years: [2015, 2023], doubtful: [2023, 2024], history: history({ 2015: 1000, 2022: 900, 2023: 300 }) });
-    expect(doubt).toBe("Records for Kenya in 2023 look incomplete, so nothing here should rest on them. In 2022 it bought 900 tonnes.");
+    const doubt = say({ years: [2015, 2023], missing: { years: [2023, 2024], what: "most of what Kenya bought" }, history: history({ 2015: 1000, 2022: 900, 2023: 300 }) });
+    expect(doubt).toBe("World trade records for 2023 leave out most of what Kenya bought, so nothing here should rest on them. In 2022 it bought 900 tonnes.");
   });
   it("says so when most of it went on to another country", () => {
     const transit = (facts: Partial<Facts>) =>
-      say({ history: history({ 2010: 50, 2015: 1000, 2017: 500, 2022: 600 }), doubtful: [2023, 2024], sentOn: { since: 2017, to: "DR Congo" }, ...facts });
+      say({ history: history({ 2010: 50, 2015: 1000, 2017: 500, 2022: 600 }), missing: { years: [2023, 2024], what: "most of it" }, sentOn: { since: 2017, to: "DR Congo" }, ...facts });
     const on = / Since 2017 most of it has gone on to DR Congo\.$/;
     expect(transit({})).toMatch(on);
     expect(transit({ years: [2017] })).toMatch(on);
@@ -156,6 +164,13 @@ describe("the sentence", () => {
       expect(own.exports[n]! / own.imports[n]!).toBeGreaterThan(0.5);
       expect(own.toCongo[n]! / own.exports[n]!).toBeGreaterThan(0.85);
     });
+  });
+  it("rests nothing on the years for which the world has less than half of what Rwanda itself reported", () => {
+    const own = read<RwandaRecords>("rwanda.json");
+    for (const [side, world, mine] of [["buys", atlas.yearly.usedInTonnes, own.imports], ["ships", atlas.yearly.usedOutTonnes, own.exports]] as const) {
+      const half = own.years.filter((year, n) => world.RWA![atlas.yearly.years.indexOf(year)]! < mine[n]! / 2);
+      expect(missingYears("RWA", side), side).toEqual(half);
+    }
   });
   it("explains places that were counted under another name", () => {
     expect(say({ name: "South Sudan", years: [2005], countedIn: { until: 2011, name: "Sudan" } })).toMatch(/ Until 2011 it was counted in Sudan\.$/);
@@ -202,7 +217,11 @@ describe("answers from the real files", () => {
     expect(placeFacts(trade(2023), "USA", "tonnes").side).toBe("ships");
     expect(placeFacts(trade(2023), "KEN", "tonnes").side).toBe("buys");
   });
-  it("tells Rwanda's story without the years that look incomplete", () => {
+  it("marks years in which most of the weight is an estimate", () => {
+    expect(placeFacts(both, "JPN", "tonnes", "buys").sentence).toContain("At least half of the weight for 2015 and 2017 is an estimate from the price.");
+    expect(placeFacts(both, "JPN", "dollars", "buys").sentence).not.toContain("estimate"); // dollars are as recorded
+  });
+  it("tells Rwanda's story without the years that are incomplete", () => {
     const words = placeFacts(both, "RWA", "tonnes").sentence;
     expect(words).toMatch(/^Rwanda bought 1\d,\d{3} tonnes of used clothing in 2017, about half what it bought at its 2015 peak\. By 2022 it was buying 3\d,\d{3} again\. Since 2017 most of it has gone on to DR Congo\.$/);
   });
@@ -287,9 +306,13 @@ describe("rows and files", () => {
     const say = (id: string) => nameInSentence(atlas.byId.get(id)!);
     expect([say("USA"), say("RWA"), say("NLD"), say("CAF")]).toEqual(["the United States", "Rwanda", "the Netherlands", "the Central African Republic"]);
     expect(say("SCG")).not.toMatch(/\(/);
-    expect([yearLabel(2023), yearLabel(2024), yearLabel(2023, "RWA")]).toEqual(["2023", "2024, not final", "2023, looks incomplete"]);
-    expect([doubtfulYears("USA", "ships"), doubtfulYears("USA", "buys"), doubtfulYears("RWA", "buys")]).toEqual([[2024], [], [2023, 2024]]);
-    expect(doubtfulNote("PAK", "buys")).toMatch(/missing from the records for 2024/);
+    expect([yearLabel(2023), yearLabel(2024), yearLabel(2023, "RWA", "buys")]).toEqual(["2023", "2024, not final", "2023, incomplete"]);
+    expect([yearLabel(2017, "RWA", "buys"), yearLabel(2017, "RWA", "ships")]).toEqual(["2017", "2017, incomplete"]);
+    expect([missingYears("USA", "ships"), missingYears("USA", "buys"), missingYears("RWA", "buys")]).toEqual([[2024], [], [2023, 2024]]);
+    expect(missingNote("PAK", "buys")).toBe("World trade records for 2024 leave out most of what the United States shipped to Pakistan.");
+    expect(missingNote("RWA", "ships")).toBe(
+      "World trade records for 2015 to 2024 leave out most of what Rwanda sent on to DR Congo. Rwanda’s own reports have it, and the Rwanda page uses them.",
+    );
   });
   it("has a color for every country", () => {
     for (const c of countries) expect(regionOf(c).color, c.id).toBeTruthy();

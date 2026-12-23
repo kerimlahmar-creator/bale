@@ -14,7 +14,7 @@ import { Download, Failed, PlaceName, Said, Waiting } from "../parts/small.tsx";
 import { Table } from "../parts/Table.tsx";
 import { YearPicker } from "../parts/YearPicker.tsx";
 import { YearStrip } from "../parts/YearStrip.tsx";
-import { countedIn, doubtfulNote, nameInSentence, plainName, regionOf, REGIONS, startSentence, WORLD, yearLabel } from "../places.ts";
+import { countedIn, missingNote, nameInSentence, plainName, regionOf, REGIONS, startSentence, WORLD, yearLabel } from "../places.ts";
 import { NAMED } from "../rows.ts";
 import { Film } from "./globe/Film.tsx";
 import "./globe/page.css";
@@ -117,7 +117,8 @@ export default function GlobePage() {
     return `Bought ${amount(bought, "tonnes")}, shipped ${amount(shipped, "tonnes")}`;
   }
 
-  const doubtful = doubtfulNote(place, at?.side);
+  const missing = missingNote(place, at?.side);
+  const hollow = facts.history.some((h) => h.amount > 0 && at?.estimated.includes(h.year));
   const before = countedIn(place);
   const rings = onGlobe.names.some((g) => g.ring);
   const switches = (
@@ -139,7 +140,7 @@ export default function GlobePage() {
       <div className="frame page">
         <div className="controls">
           <PlacePicker label="Country" places={places} value={place} onPick={open} />
-          <YearPicker years={view.years} place={place} onPick={setYears} />
+          <YearPicker years={view.years} place={place} side={at?.side} onPick={setYears} />
         </div>
 
         <div className="numbers" data-waiting={waiting || undefined}>
@@ -153,13 +154,10 @@ export default function GlobePage() {
           <p className="titled">
             <b>Every year</b> in {unit === "tonnes" ? "tonnes" : "US dollars"}
           </p>
-          <YearStrip history={facts.history} years={view.years} unit={unit} label={startSentence(doing)} place={place} onPick={setYears} ready={!waiting} />
-          {(doubtful || before) && (
-            <p className="note">
-              {doubtful}
-              {before && `Until ${before.until}, ${name} was counted in ${nameInSentence(atlas.byId.get(before.as)!)}.`}
-            </p>
-          )}
+          <YearStrip history={facts.history} years={view.years} unit={unit} label={startSentence(doing)} place={place} side={at?.side} estimated={at?.estimated} onPick={setYears} ready={!waiting} />
+          {missing && <p className="note">{missing}</p>}
+          {hollow && <p className="note">Hollow columns: at least half of that year’s weight is an estimate from the price, because the one on record can’t be right.</p>}
+          {before && <p className="note">Until {`${before.until}, ${name} was counted in ${nameInSentence(atlas.byId.get(before.as)!)}.`}</p>}
         </div>
 
         <div className="side" data-waiting={waiting || undefined}>

@@ -1,18 +1,19 @@
 // The Rwanda story, step by step. The tonnes come from Rwanda's own reports (public/data/rwanda.json), and the last two
-// steps from its rows on the scorecard. What the law says is typed in here, with its source beside it. All of it was
-// checked in docs/research/policy-events.md, section 3.
+// steps from its rows on the scorecard. What the law says and what others found are typed in here, with the source
+// beside them. The law was checked in docs/research/policy-events.md, section 3.
 import type { RwandaRecords, Yearly } from "../../../data/format.ts";
 import type { Row, Source } from "../../../data/scorecard.ts";
 import { against, change, changeFrom, moved, span, times } from "../../changes.ts";
 import { amount, bare } from "../../numbers.ts";
-import { doubtfulYears } from "../../places.ts";
-import { average, stayedIn } from "../scorecard/lines.ts";
+import { average, middleOfOthers, stayedIn } from "../scorecard/lines.ts";
 import { counts, drawn, moreOut, says } from "../scorecard/words.ts";
 
 export const RWANDA = "RWA";
 /** The years the scorecard compares: section 10.2 of docs/MODEL.md. */
 export const BEFORE = [2013, 2014, 2015];
 export const AFTER = [2017, 2018, 2019];
+/** The years in which much of it stayed again. */
+export const AGAIN = [2022, 2023];
 
 /** When the new tariff began. */
 export const STARTS = { year: 2016, month: 7 };
@@ -28,12 +29,18 @@ const SOURCES = {
   congress: { title: "Library of Congress, October 2024, pages 21 and 22", url: "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf" },
   oldLaw: { title: "Rwanda Revenue Authority, for the old tariff", url: "https://www.rra.gov.rw/fileadmin/user_upload/amendments.pdf" },
   transit: { title: "East African customs act, section 85", url: "https://www.rra.gov.rw/fileadmin/user_upload/eac_customs_management_act___2011.pdf" },
-  bales: { title: "Rwanda Dispatch, April 14, 2025", url: "https://rwandadispatch.com/smuggled-to-sell-the-hidden-trade-behind-rwandas-used-clothes-market/" },
+  dispatch: { title: "Rwanda Dispatch, April 14, 2025", url: "https://rwandadispatch.com/smuggled-to-sell-the-hidden-trade-behind-rwandas-used-clothes-market/" },
   customs: { title: "Rwanda’s trade ministry, December 2022, PDF page 51", url: "https://www.minicom.gov.rw/fileadmin/user_upload/Minicom/Publications/Policies/Rwanda_Strategy_for_Textile_Apparel_and_Leather_Strategy__December_2022.pdf" },
   us: { title: "US Trade Representative, July 30, 2018", url: "https://ustr.gov/about-us/policy-offices/press-office/press-releases/2018/july/president-donald-j-trump-upholds-agoa" },
   now: { title: "East African Community gazette, June 30, 2026", url: "https://assets.kpmg.com/content/dam/kpmgsites/ke/pdf/thought_leaderships/tax/2026/EAC%20Vol.%20AT%201%20NO.%2016%20JUNE%202026.pdf" },
   smuggled: { title: "International Growth Centre, October 2017, page 7", url: "https://www.theigc.org/sites/default/files/2018/08/Frazer-and-Steenbergen-2017-policy-brief-Rwanda.pdf" },
   seized: { title: "The EastAfrican, February 3, 2018", url: "https://www.theeastafrican.co.ke/tea/business-tech/rwanda-fights-secondhand-clothes--10801472" },
+  sellers: { title: "Romaine Loubes, working paper, page 3", url: "https://rloubes.github.io/Website/files/WP_TradeStuck.pdf" },
+  makers: { title: "The same paper, page 6", url: "https://rloubes.github.io/Website/files/WP_TradeStuck.pdf#page=6" },
+  advice: { title: "Garth Frazer and Victor Steenbergen, October 2017, page 1", url: "https://www.theigc.org/sites/default/files/2018/08/Frazer-and-Steenbergen-2017-policy-brief-Rwanda.pdf" },
+  frazer: { title: "Garth Frazer, 2008", url: "https://www.jstor.org/stable/20108883" },
+  brooks: { title: "Andrew Brooks and David Simon, 2012", url: "https://www.academia.edu/1984174/Unravelling_the_Relationships_between_Used_Clothing_Imports_and_the_Decline_of_African_Clothing_Industries" },
+  unctad: { title: "UNCTAD’s map", url: "https://unctad-ted.github.io/SHC-trade-visualization/" },
 } satisfies Record<string, Source>;
 
 /** One year of Rwanda's own reports, in tonnes. */
@@ -45,6 +52,7 @@ export type Shown =
   /** In dollars a kilo. */
   | { kind: "kilo"; price: number; duties: { when: string; words: string; duty: number }[] }
   | { kind: "months"; months: Month[] }
+  | { kind: "every"; years: Year[]; about: number[]; named: number[] }
   | { kind: "counts"; counted: { name: string; change: number }[] }
   | { kind: "similar"; row: Row }
   | { kind: "model"; rows: Row[] };
@@ -62,16 +70,26 @@ export type Step = {
   picture: string;
 };
 
-/** Every year that can be shown. Rwanda's reports for the last two disagree with its partners', so they are left out. */
-export function yearsOf(records: RwandaRecords): Year[] {
-  return records.years.flatMap((year, n) => {
-    const [came, out] = [records.imports[n]!, records.exports[n]!];
-    return doubtfulYears(RWANDA).includes(year) ? [] : [{ year, came, out, toCongo: records.toCongo[n]!, stayed: stayedIn(records, year) }];
-  });
+export const yearsOf = (records: RwandaRecords): Year[] =>
+  records.years.map((year, n) => ({ year, came: records.imports[n]!, out: records.exports[n]!, toCongo: records.toCongo[n]!, stayed: stayedIn(records, year) }));
+/** What stayed, in tonnes a year. */
+const stayedOver = (records: RwandaRecords, list: number[]) => average(list.map((year) => stayedIn(records, year)));
+/** In whole percent, as the text gives it: "99%". */
+const lost = (before: number, after: number) => change(changeFrom(before, after)).replace(/^[−+]/, "");
+
+/** The answer to the heading, for those who read no further. "Half" is checked in the tests. */
+export function shortAnswer(records: RwandaRecords): string {
+  const before = stayedOver(records, BEFORE);
+  return (
+    `On paper, yes, for three years. From ${span(AFTER)}, ${lost(before, stayedOver(records, AFTER))} less stayed in the country than before. ` +
+    `But most of what still came in was sent on to DR Congo, nobody knows how much was smuggled back, and in ${span(AGAIN)} about half as much as before was staying again.`
+  );
 }
 export const monthsOf = ({ months: { from, imports, exports } }: RwandaRecords): Month[] =>
   imports.map((came, n) => ({ year: from + Math.floor(n / 12), month: (n % 12) + 1, came, out: exports[n]! }));
 export const dollars = (x: number) => `$${x.toFixed(2)}`;
+/** With a minus sign where more went out than came in: "−3,546". */
+export const signed = (tonnes: number): string => (tonnes < 0 ? `−${bare(-tonnes, "tonnes")}` : bare(tonnes, "tonnes"));
 const sayYear = ({ year, came, out, stayed }: Year) =>
   `Picture: in ${year}, ${amount(came, "tonnes")} came in, ${bare(out, "tonnes")} went out again and ${bare(stayed, "tonnes")} stayed.`;
 
@@ -84,7 +102,10 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
   const price = yearly.usedInValue[RWANDA]![paid]! / yearly.usedInTonnes[RWANDA]![paid]!;
   const cents = Math.round(100 * price);
   const duty = { old: Math.max(0.35 * price, 0.2), new: 2.5 };
-  const cleared = (year: number) => bare(records.cleared[records.years.indexOf(year)]!, "tonnes");
+  const clearedIn = (year: number) => records.cleared[records.years.indexOf(year)]!;
+  const cleared = (year: number) => bare(clearedIn(year), "tonnes");
+  /** What the tariff brings in on the tonnes customs cleared. The percentage is of the price with freight, a tenth more. */
+  const paidIn = (year: number, aKilo: number) => `$${((clearedIn(year) * 1000 * aKilo) / 1e6).toFixed(1)} million`;
 
   const during = (list: number[]) => years.filter((i) => list.includes(i.year));
   const mean = (list: number[], of: "came" | "stayed") => average(during(list).map((i) => i[of]));
@@ -102,6 +123,9 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
   const [june, july] = [months[starts - 1]!, months[starts]!];
   const cameIn = (from: number) => months.slice(from, from + 12).reduce((sum, m) => sum + m.came, 0);
   const [before, after] = [cameIn(starts - 12), cameIn(starts)];
+
+  const since = years.filter((y) => y.year > STARTS.year);
+  const lastYear = since.at(-1)!;
 
   const steps: Step[] = [
     {
@@ -148,14 +172,15 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
     {
       id: "out",
       text: `But ${amount(in2017.out, "tonnes")} went out again, ${Math.round(in2017.out / in2015.out)} times as much as in 2015. Of that, ${share(in2017.toCongo, in2017.out)} went to DR Congo. Goods that only pass through don’t pay the tariff.`,
-      sources: [SOURCES.transit, SOURCES.bales],
+      sources: [SOURCES.transit, SOURCES.dispatch],
       shown: { kind: "year", year: in2017, look: "out" },
       picture: sayYear(in2017),
     },
     {
       id: "stayed",
-      text: `So almost nothing stayed: ${amount(in2017.stayed, "tonnes")}, against ${bare(in2015.stayed, "tonnes")} in 2015. Customs’ own count of used clothes cleared into the country fell from ${cleared(2015)} tonnes to ${cleared(2017)}.`,
-      note: "What stayed is what came in less what went out.",
+      text: `So on paper almost nothing stayed: ${amount(in2017.stayed, "tonnes")}, against ${bare(in2015.stayed, "tonnes")} in 2015. Customs’ own count of used clothes cleared into the country fell from ${cleared(2015)} tonnes to ${cleared(2017)}.`,
+      so: `By that count the higher tariff brought in less money: about ${paidIn(2017, duty.new)} in 2017, against about ${paidIn(2015, Math.max(0.35 * 1.1 * price, 0.2))} in 2015.`,
+      note: "What stayed is what came in less what went out. The money is our own sum: the tonnes cleared times the tariff, with a tenth added to the price in 2015 for freight.",
       sources: [SOURCES.customs],
       shown: { kind: "year", year: in2017 },
       picture: sayYear(in2017),
@@ -174,6 +199,15 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
       shown: { kind: "year", year: in2018 },
       picture: sayYear(in2018),
     },
+    {
+      id: "since",
+      text: `The fall did not last. In ${span(AGAIN)}, ${amount(Math.round(stayedOver(records, AGAIN) / 100) * 100, "tonnes")} a year stayed, about half as much as before the tariff. In ${lastYear.year} more went out than came in.`,
+      so: `Over all ${since.length} full years so far, ${span(since.map((y) => y.year))}, what stayed was ${lost(mean(BEFORE, "stayed"), stayedOver(records, since.map((y) => y.year)))} lower than before.`,
+      note: `We found nothing that explains these ups and downs. The next two steps compare only ${span(AFTER)}, by a rule that was fixed before the model was run.`,
+      sources: [SOURCES.imports, SOURCES.exports, SOURCES.now],
+      shown: { kind: "every", years, about: [...AGAIN, lastYear.year], named: [2015, 2017, AGAIN[0]!, lastYear.year] },
+      picture: `Picture: what stayed in each year. ${[in2015, in2017, ...years.filter((y) => y.year >= AGAIN[0]!)].map((y) => `${y.year}: ${signed(y.stayed)} tonnes`).join(". ")}.`,
+    },
   ];
 
   const kept = rows.find((r) => r.country === RWANDA && r.kept);
@@ -190,7 +224,9 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
           ? "So normal ups and downs don’t explain what happened in Rwanda, which points to the tariff."
           : "What happened in Rwanda is no bigger than those normal ups and downs, so this can’t tell."
       }`,
-      note: `Each line is one country’s imports against its own average in ${span(kept.baseYears)}. For Rwanda it is what stayed.`,
+      note:
+        `Each line is one country’s imports against its own average in ${span(kept.baseYears)}. For Rwanda it is what stayed. The others are the countries south of the Sahara that bought at least 500 tonnes a year and did not change their tariff much themselves. ` +
+        `DR Congo is one, and part of what it bought came through Rwanda. Without it the middle one imported ${against(middleOfOthers(kept, yearly, ["COD"])).much}.`,
       shown: { kind: "similar", row: kept },
       picture: `Picture: a line for what stayed in Rwanda and one for the imports of each similar country. Compared with them, what stayed ${moved(kept.happened)}.`,
     },
@@ -206,30 +242,54 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
   return steps;
 }
 
+export type Item = { text: string; sources?: Source[] };
 /** What is still open. */
-export function unknowns(records: RwandaRecords): { text: string; sources?: Source[] }[] {
+export function unknowns(records: RwandaRecords): Item[] {
   const years = yearsOf(records);
   const in2015 = years.find((y) => y.year === 2015)!;
+  const again = years.find((y) => y.year === AGAIN[0])!;
   const last = years.at(-1)!;
-  const rounded = Math.round(last.stayed / 1000) * 1000;
   return [
     {
-      text: "How much was smuggled. From March to May 2017, 80 tonnes of smuggled clothes were found, and from July to December 230 tonnes were seized.",
-      sources: [SOURCES.smuggled, SOURCES.seized],
+      text: "How much was smuggled back. From March to May 2017, 80 tonnes of smuggled clothes were found, and from July to December 230 tonnes were seized. In January 2025 the police caught 35 bales coming in from DR Congo.",
+      sources: [SOURCES.smuggled, SOURCES.seized, SOURCES.dispatch],
+    },
+    {
+      text: "Whether every bale that was written down for DR Congo got there. Goods that only pass through pay no tariff, so a bale that stayed behind saved its owner $2.50 a kilo.",
     },
     {
       text: "How much already went to DR Congo before 2016 without being recorded. If it was a lot, less stayed in Rwanda before the tariff than these records say, and the real fall was smaller.",
     },
     { text: `Why customs cleared ${amount(records.cleared[records.years.indexOf(2015)]!, "tonnes")} in 2015, when by the trade reports ${bare(in2015.stayed, "tonnes")} stayed.` },
-    { text: `Why what stayed was back at about ${amount(rounded, "tonnes")} in ${last.year}.` },
-    { text: "What the tariff did for Rwanda’s own clothing makers." },
+    { text: `Why about ${amount(Math.round(again.stayed / 1000) * 1000, "tonnes")} stayed in ${again.year}, under the same tariff, and why more went out than came in in ${last.year}.` },
   ];
 }
 
-/** Why the story ends where it does. */
-export function leftOut(records: RwandaRecords, yearly: Yearly): string {
-  const [first, second] = doubtfulYears(RWANDA) as [number, number];
-  const own = records.imports[records.years.indexOf(first)]!;
-  const world = yearly.usedInTonnes[RWANDA]![yearly.years.indexOf(first)]!;
-  return `Rwanda’s figures for ${first} and ${second} disagree with its partners’, so they are left out. For ${first} Rwanda reported ${amount(own, "tonnes")} coming in. World trade records, which also use what its partners reported, have ${bare(world, "tonnes")}.`;
+/** What economists have found about this tariff and about used clothes in Africa. None of it comes from Bale. */
+export const FOUND: Item[] = [
+  {
+    text: "Sellers earned less. In the areas where the tariff hit hardest, the hourly earnings of self-employed shopkeepers grew 10% more slowly than elsewhere. They kept their jobs and worked as many hours as before.",
+    sources: [SOURCES.sellers],
+  },
+  { text: "Clothes made in Rwanda did not take the place of the imports to any real extent.", sources: [SOURCES.makers] },
+  {
+    text: "In 2017 two economists advised Rwanda to go back to the old tariff. They saw little to gain, and a risk that clothing factories would move to Kenya.",
+    sources: [SOURCES.advice],
+  },
+  {
+    text: "Do used clothes hurt clothing makers in Africa? One study blames them for about 40% of the fall in output from 1981 to 2000. Another says the figures can’t show which caused which.",
+    sources: [SOURCES.frazer, SOURCES.brooks],
+  },
+];
+
+/** Why this page has other numbers than the globe and than the United Nations' own map. */
+export function whyOwn(records: RwandaRecords, yearly: Yearly): Item {
+  const own = (of: "imports" | "exports", year: number) => bare(records[of][records.years.indexOf(year)]!, "tonnes");
+  const world = (table: "usedInTonnes" | "usedOutTonnes", year: number) => bare(yearly[table][RWANDA]![yearly.years.indexOf(year)]!, "tonnes");
+  return {
+    text:
+      `The numbers on this page are what Rwanda itself reported to the United Nations. The globe uses world trade records, which leave much of this out. For 2017 they have ${world("usedOutTonnes", 2017)} tonnes going out, and Rwanda has ${own("exports", 2017)}. ` +
+      `For 2023 they have ${world("usedInTonnes", 2023)} coming in, and Rwanda has ${own("imports", 2023)}. The United Nations’ trade body adjusts odd figures in its map of this trade. It has 17,700 coming in in 2015 and 15,300 in 2017.`,
+    sources: [SOURCES.unctad],
+  };
 }

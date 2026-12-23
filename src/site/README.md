@@ -66,7 +66,7 @@ length is in the heading and in a link, and a test compares them with the file. 
   drawing by its `currentColor`. A bar that shows what is on is a border there, because shadows are taken away.
 - Safari's canvas gives narrow letters the width of normal ones. `textWidth` in `parts/measure.ts` corrects it.
 - "Also resells" is one rule for every country (`alsoResells` in `places.ts`), and the method page states it.
-- Some records look incomplete: Rwanda's for 2023 and 2024, and US shipments to Pakistan in 2024 (`doubtfulYears`). No
+- World trade records leave out most of some trades: what Rwanda bought in 2023 and 2024 and shipped since 2015, and US shipments to Pakistan in 2024 (`missingFrom`). No
   sentence rests on them.
 
 ## Checks

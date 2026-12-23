@@ -1,5 +1,6 @@
 // What the site knows about places beyond the data files: colors, short names, and years to be careful with.
 import type { Country } from "../data/format.ts";
+import { span } from "./changes.ts";
 import type { Side } from "./link.ts";
 
 /** The id used in links and menus for the whole world. */
@@ -65,25 +66,29 @@ export function nameInSentence(country: Country): string {
 }
 export const startSentence = (text: string): string => text[0]!.toUpperCase() + text.slice(1);
 
+/** Years for which world trade records leave out most of what a place bought or shipped. No sentence may rest on them. */
+export type Missing = { years: number[]; side: Side; what: string; more?: string };
+const OWN = "Rwanda’s own reports have it, and the Rwanda page uses them.";
+const TO_PAKISTAN = "most of what the United States shipped to Pakistan";
 /**
- * Years whose records look incomplete, for one side of a place's trade or for both. No sentence may rest on them.
- * Rwanda: 58 suppliers in 2022, then about 20 in 2023 and in 2024, and tonnes down by three quarters. Nobody has
- * explained it yet (docs/research/design-references.md, part 4).
- * US to Pakistan: 335,000 tonnes in 2023 and 52,000 in 2024, when Pakistan's own reports show many times more
- * (docs/research/trade-facts.md, section 4).
+ * Rwanda: every year in which its own reports to the United Nations (public/data/rwanda.json) have more than twice as
+ * much. The tests check that rule. US to Pakistan: 335,000 tonnes in 2023 and 52,000 in 2024, when Pakistan's own
+ * reports show many times more (docs/research/trade-facts.md, section 4).
  */
-const MISSING = "Most of what the United States shipped to Pakistan is missing from the records for 2024.";
-const DOUBTFUL: Record<string, { years: number[]; side?: Side; note: string }> = {
-  RWA: { years: [2023, 2024], note: "Rwanda’s records for 2023 and 2024 look incomplete." },
-  USA: { years: [2024], side: "ships", note: MISSING },
-  PAK: { years: [2024], side: "buys", note: MISSING },
+const MISSING: Record<string, Missing[]> = {
+  RWA: [
+    { years: [2023, 2024], side: "buys", what: "most of what Rwanda bought", more: OWN },
+    { years: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024], side: "ships", what: "most of what Rwanda sent on to DR Congo", more: OWN },
+  ],
+  USA: [{ years: [2024], side: "ships", what: TO_PAKISTAN }],
+  PAK: [{ years: [2024], side: "buys", what: TO_PAKISTAN }],
 };
-const doubt = (place: string, side?: Side) => {
-  const found = DOUBTFUL[place];
-  return found && (!side || !found.side || found.side === side) ? found : undefined;
-};
-export const doubtfulYears = (place: string, side?: Side): number[] => doubt(place, side)?.years ?? [];
-export const doubtfulNote = (place: string, side?: Side): string | undefined => doubt(place, side)?.note;
+export const missingFrom = (place: string, side?: Side): Missing | undefined => MISSING[place]?.find((m) => m.side === side);
+export const missingYears = (place: string, side?: Side): number[] => missingFrom(place, side)?.years ?? [];
+export function missingNote(place: string, side?: Side): string | undefined {
+  const found = missingFrom(place, side);
+  return found && `World trade records for ${span(found.years)} leave out ${found.what}.${found.more ? ` ${found.more}` : ""}`;
+}
 
 /**
  * Places that send on most of what they buy. Rwanda's own reports (public/data/rwanda.json) have more than half of
@@ -93,8 +98,8 @@ const SENT_ON: Record<string, { since: number; to: string }> = { RWA: { since: 2
 export const sentOn = (place: string) => SENT_ON[place];
 
 /** "2024, not final". A year is never shown without its warning. */
-export function yearLabel(year: number, place = ""): string {
-  if (doubtfulYears(place).includes(year)) return `${year}, looks incomplete`;
+export function yearLabel(year: number, place = "", side?: Side): string {
+  if (missingYears(place, side).includes(year)) return `${year}, incomplete`;
   return year > LAST_FINAL_YEAR ? `${year}, not final` : String(year);
 }
 

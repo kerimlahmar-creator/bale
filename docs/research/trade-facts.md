@@ -2,6 +2,8 @@
 
 Research notes for the site's explanations. Written December 22, 2026.
 
+Written and checked by AI agents (Claude, by Anthropic). “I” is one of them, and no person has checked every line.
+
 **How to read this**
 - Every source with a link was opened. "Not confirmed" means it was not.
 - PDF pages are pages of the file, not the printed numbers.
@@ -372,7 +374,7 @@ GitHub searches for "secondhand clothing trade simulation" and "used clothing ex
 
 ## Checked
 
-December 22, 2026, by a second reader who opened the sources again and tried to prove the notes wrong.
+December 22, 2026, by a second agent, which opened the sources again and tried to prove the notes wrong.
 
 **Changed:**
 

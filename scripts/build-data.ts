@@ -116,7 +116,7 @@ const index = new Map(ids.map((c, n) => [c, n]));
 
 // ---- Yearly numbers -----------------------------------------------------------------------------
 const row = () => years.map(() => 0);
-const yearly: Yearly = { years, usedInValue: {}, usedInTonnes: {}, usedOutValue: {}, usedOutTonnes: {} };
+const yearly: Yearly = { years, usedInValue: {}, usedInTonnes: {}, usedOutValue: {}, usedOutTonnes: {}, estimated: { usedIn: {}, usedOut: {} } };
 const at = new Map(years.map((y, n) => [y, n]));
 
 mkdirSync("public/data/flows", { recursive: true });
@@ -135,6 +135,11 @@ for (const year of years) {
   const replaced = flows.filter((f) => f.replaced);
   report.push([year, flows.length, sum(raw, "value").toFixed(0), sum(raw, "tonnes").toFixed(0), sum(flows, "tonnes").toFixed(0),
     replaced.length, (sum(replaced, "value") / sum(flows, "value")).toFixed(4)].join(","));
+  for (const [way, side] of [["usedIn", "to"], ["usedOut", "from"]] as const) {
+    const guessed = Map.groupBy(replaced, (f) => f[side]);
+    const all = way === "usedIn" ? yearly.usedInTonnes : yearly.usedOutTonnes;
+    for (const [id, list] of guessed) if (sum(list, "tonnes") >= all[id]![n]! / 2) (yearly.estimated[way][id] ??= []).push(year);
+  }
   writeFileSync(`public/data/flows/${year}.bin`, new Uint8Array(encodeFlows({
     year,
     from: Uint8Array.from(flows, (f) => index.get(f.from)!),
@@ -143,8 +148,7 @@ for (const year of years) {
     tonnes: Float32Array.from(flows, (f) => f.tonnes),
   })));
 }
-for (const table of Object.values(yearly)) {
-  if (Array.isArray(table)) continue;
+for (const table of [yearly.usedInValue, yearly.usedInTonnes, yearly.usedOutValue, yearly.usedOutTonnes]) {
   for (const list of Object.values(table)) list.forEach((x, n) => (list[n] = Math.round(x * 10) / 10));
 }
 

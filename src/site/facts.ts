@@ -1,9 +1,9 @@
 // Everything the page says about one place, or about the world, worked out from the data in one go.
 import type { Country } from "../data/format.ts";
-import { history, largerSide, partners, routes, type Partner, type Trade, type WorldRoute } from "./data.ts";
+import { estimatedYears, history, largerSide, partners, routes, type Partner, type Trade, type WorldRoute } from "./data.ts";
 import type { Side } from "./link.ts";
 import type { Unit } from "./numbers.ts";
-import { countedIn, doubtfulYears, nameInSentence, regionOf, sentOn, WORLD } from "./places.ts";
+import { countedIn, missingFrom, nameInSentence, regionOf, sentOn, WORLD } from "./places.ts";
 import { sumOf, toRegions, toRows, type Row } from "./rows.ts";
 import { sentence, worldSentence } from "./words.ts";
 
@@ -17,7 +17,13 @@ type Common = {
   history: { year: number; amount: number; other: number }[];
   sentence: string;
 };
-export type PlaceFacts = Common & { country: Country; side: Side; partners: Partner[] };
+export type PlaceFacts = Common & {
+  country: Country;
+  side: Side;
+  partners: Partner[];
+  /** Years in which at least half of the tonnes are estimates. None in dollars, which are always as recorded. */
+  estimated: number[];
+};
 export type WorldFacts = Common & { routes: WorldRoute[] };
 
 /** The years on screen come from the flows, which are exact. The yearly file rounds to a tenth of a tonne. */
@@ -36,14 +42,16 @@ export function placeFacts(trade: Trade, id: string, unit: Unit, asked?: Side): 
   const last = years.length - 1;
   const top = list.reduce<Partner | undefined>((a, b) => (!a || b.amounts[last]! > a.amounts[last]! ? b : a), undefined);
   const before = countedIn(id);
+  const estimated = unit === "tonnes" ? estimatedYears(atlas, id, side) : [];
   return {
-    country, side, years, unit, partners: list, totals, history: all,
+    country, side, years, unit, partners: list, totals, history: all, estimated,
     rows: toRows(list, side, regionOf(country).color),
     sentence: sentence({
       name: nameInSentence(country),
       side, unit, years, history: all,
       top: top && totals[last]! > 0 ? { name: nameInSentence(top.country), share: top.amounts[last]! / totals[last]! } : undefined,
-      doubtful: doubtfulYears(id, side),
+      missing: missingFrom(id, side),
+      estimated,
       sentOn: sentOn(id),
       countedIn: before && { until: before.until, name: nameInSentence(atlas.byId.get(before.as)!) },
     }),

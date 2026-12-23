@@ -2,6 +2,8 @@
 
 The dated changes behind `src/model/events/known.json`, and the per-kilo rates for the policy lab. They cover HS 6309, worn clothing and other worn articles, shoes included, from 1998 to 2026.
 
+Written and checked by AI agents (Claude, by Anthropic). “I” is one of them, and no person has checked every line.
+
 Checked December 22, 2026. Every link was opened. "Not confirmed" means I looked and could not settle it. "My arithmetic" and "my reading" mark what is mine and not the source's.
 
 - "35% or $0.20/kg" always means whichever is higher.
@@ -38,7 +40,7 @@ Checked December 22, 2026. Every link was opened. "Not confirmed" means I looked
 - **Re-routing only (2):** bans that show where goods go when a door closes. Vietnam 2014 and Algeria 2009.
 - **Show only:** all the rest.
 
-Which events are scored is decided by the rules in MODEL.md section 10.1 A and recorded in `known.json`. The sorting above is only a note on how cleanly each can be read. An economist's review before any score moved three of them:
+Which events are scored is decided by the rules in MODEL.md section 10.1 A and recorded in `known.json`. The sorting above is only a note on how cleanly each can be read. A review before any score, by an agent told to read as an economist, moved three of them:
 
 - **Burundi 2016 is scored.** It passes every written rule, and a political crisis is a caution, not a reason to leave it out.
 - **Costa Rica 2009 is scored.** So is a recession.
@@ -635,7 +637,7 @@ The reasons can go straight into `why` in `known.json`.
 
 ## Checked
 
-December 22, 2026, by a second reader who opened the sources again and tried to prove the notes wrong.
+December 22, 2026, by a second agent, which opened the sources again and tried to prove the notes wrong.
 
 **Changed:**
 

@@ -1,7 +1,7 @@
 // The sentence at the top of the page. Written by rule from the data, so it can never disagree with the drawing.
 import type { Side } from "./link.ts";
 import { amount, bare, percent, type Unit } from "./numbers.ts";
-import { LAST_FINAL_YEAR, startSentence } from "./places.ts";
+import { LAST_FINAL_YEAR, startSentence, type Missing } from "./places.ts";
 
 export type Facts = {
   /** As it reads inside a sentence: "Rwanda", "the United States". */
@@ -14,8 +14,10 @@ export type Facts = {
   history: { year: number; amount: number; other: number }[];
   /** The largest partner in the later year, and its share. */
   top?: { name: string; share: number };
-  /** Years whose records look incomplete. The sentence never rests on them. */
-  doubtful?: number[];
+  /** What the records leave out, and in which years. The sentence never rests on those. */
+  missing?: Pick<Missing, "years" | "what">;
+  /** Years in which at least half of the tonnes are estimates (`Yearly.estimated`). */
+  estimated?: number[];
   /** The place was counted under another name up to this year. */
   countedIn?: { until: number; name: string };
   /** Since this year, most of what it bought went on to another country. */
@@ -63,7 +65,8 @@ const list = (years: number[]) => years.join(" and ");
 const said = (year: number) => (year > LAST_FINAL_YEAR ? `${year} (not final)` : String(year));
 
 export function sentence(facts: Facts): string {
-  const { name, side, unit, history, top, doubtful = [], countedIn, sentOn } = facts;
+  const { name, side, unit, history, top, missing, estimated = [], countedIn, sentOn } = facts;
+  const without = missing?.years ?? [];
   const years = [...new Set(facts.years)].sort((a, b) => a - b); // a year against itself is just that year
   const last = years.at(-1)!;
   const first = years[0]!;
@@ -72,17 +75,19 @@ export function sentence(facts: Facts): string {
   const now = at(last).amount;
 
   /** The newest year that is final and complete: where things ended up. */
-  const sound = history.filter((h) => h.year <= LAST_FINAL_YEAR && !doubtful.includes(h.year)).at(-1);
+  const sound = history.filter((h) => h.year <= LAST_FINAL_YEAR && !without.includes(h.year)).at(-1);
   const under = countedIn && first <= countedIn.until ? ` Until ${countedIn.until} it was counted in ${countedIn.name}.` : "";
 
   /** "Bought" sounds like "wore", so say when it was not. Two years are always followed up to the newest sound one. */
   const onward = sentOn && side === "buys" && Math.max(last, years.length > 1 ? (sound?.year ?? 0) : 0) >= sentOn.since
     ? ` Since ${sentOn.since} most of it has gone on to ${sentOn.to}.`
     : "";
+  const guessed = years.filter((y) => estimated.includes(y) && at(y).amount > 0);
+  const roughly = guessed.length ? ` At least half of ${years.length > 1 ? `the weight for ${list(guessed)}` : "that weight"} is an estimate from the price.` : "";
 
-  const unsure = years.filter((y) => doubtful.includes(y));
+  const unsure = years.filter((y) => without.includes(y));
   if (unsure.length) {
-    const start = `Records for ${name} in ${list(unsure)} look incomplete, so nothing here should rest on them.`;
+    const start = `World trade records for ${list(unsure)} leave out ${missing!.what}, so nothing here should rest on them.`;
     return sound ? `${start} In ${sound.year} it ${past} ${amount(sound.amount, unit)}.${onward}` : start;
   }
 
@@ -98,16 +103,16 @@ export function sentence(facts: Facts): string {
   }
   if (recorded.length < years.length) {
     if (recorded[0] === last) {
-      return `${startSentence(name)} ${past} ${amount(now, unit)} of used clothing in ${said(last)}. There is no record of any in ${first}.${under}`;
+      return `${startSentence(name)} ${past} ${amount(now, unit)} of used clothing in ${said(last)}. There is no record of any in ${first}.${roughly}${under}`;
     }
-    return `There is no record of ${name} ${ing} used clothing in ${last}. In ${first} it ${past} ${amount(at(first).amount, unit)}.`;
+    return `There is no record of ${name} ${ing} used clothing in ${last}. In ${first} it ${past} ${amount(at(first).amount, unit)}.${roughly}`;
   }
 
   const opening = `${startSentence(name)} ${past} ${amount(now, unit)} of used clothing in ${said(last)}`;
   if (years.length === 1) {
-    if (!top) return `${opening}.${onward}`;
-    if (top.share >= 0.3) return `${opening}, ${part(top.share)} ${side === "buys" ? "shipped from" : "to"} ${top.name}.${onward}`;
-    return `${opening}. The largest ${side === "buys" ? "supplier" : "buyer"} was ${top.name}, with ${percent(top.share)}.${onward}`;
+    if (!top) return `${opening}.${roughly}${onward}`;
+    if (top.share >= 0.3) return `${opening}, ${part(top.share)} ${side === "buys" ? "shipped from" : "to"} ${top.name}.${roughly}${onward}`;
+    return `${opening}. The largest ${side === "buys" ? "supplier" : "buyer"} was ${top.name}, with ${percent(top.share)}.${roughly}${onward}`;
   }
 
   const was = at(first).amount;
@@ -116,11 +121,12 @@ export function sentence(facts: Facts): string {
   const compared = tiny
     ? `${now > was ? "up" : "down"} from ${amount(was, unit)} ${when(first, last)}`
     : change(was, now, peak() ? `at its ${first} peak` : when(first, last), past);
-  return `${opening}, ${compared}.${since()}${onward}`;
+  return `${opening}, ${compared}.${since()}${roughly}${onward}`;
 
   /** A fall looks larger when it starts from an odd year: the highest of all, and well above the three before it. */
   function peak(): boolean {
-    const rest = history.filter((h) => h.year !== first && !doubtful.includes(h.year));
+    if (estimated.includes(first)) return false;
+    const rest = history.filter((h) => h.year !== first && !without.includes(h.year));
     const three = rest.filter((h) => h.year < first).slice(-3).map((h) => h.amount);
     if (three.length < 3 || Math.min(...three) === 0) return false;
     return now < was * 0.9 && rest.every((h) => h.amount < was) && was > 1.25 * (three.reduce((a, b) => a + b) / 3);

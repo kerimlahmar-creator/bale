@@ -111,6 +111,10 @@ export function history({ yearly }: Atlas, place: string, side: Side, unit: Unit
   return yearly.years.map((year, n) => ({ year, amount: scale * total(rows.map((row) => row[n]!)) }));
 }
 
+/** The years in which at least half of a place's tonnes are estimates, because the recorded weights can't be right. */
+export const estimatedYears = ({ yearly }: Atlas, place: string, side: Side): number[] =>
+  yearly.estimated[side === "buys" ? "usedIn" : "usedOut"][place] ?? [];
+
 /** The side a place opens on: whichever is larger in the years shown. */
 export function largerSide(atlas: Atlas, place: string, years: number[]): Side {
   const sum = (side: Side) => total(history(atlas, place, side, "tonnes").filter((h) => years.includes(h.year)).map((h) => h.amount));

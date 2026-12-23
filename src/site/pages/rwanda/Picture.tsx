@@ -16,6 +16,7 @@ import { linesOf } from "../scorecard/lines.ts";
 import { Drawn } from "../scorecard/Rows.tsx";
 import { counts, others } from "../scorecard/words.ts";
 import { Months } from "./Months.tsx";
+import { Stayed } from "./Stayed.tsx";
 import { AFTER, BEFORE, dollars, yearsOf, type Shown, type Step, type Year } from "./story.ts";
 
 export function Picture({ steps, now, records, atlas }: { steps: Step[]; now: number; records: RwandaRecords; atlas: Atlas }) {
@@ -25,7 +26,7 @@ export function Picture({ steps, now, records, atlas }: { steps: Step[]; now: nu
   const last = steps.slice(0, now + 1).findLast((s) => s.shown.kind === "year")!.shown;
   const layer = (kind: Step["shown"]["kind"]) => ({ className: `layer layer-${kind}`, "data-on": shown.kind === kind || undefined });
   const find = <K extends Step["shown"]["kind"]>(kind: K) => steps.map((s) => s.shown).find((s): s is Extract<Step["shown"], { kind: K }> => s.kind === kind);
-  const [kilo, monthly, counted, similar, model] = [find("kilo"), find("months"), find("counts"), find("similar"), find("model")];
+  const [kilo, monthly, every, counted, similar, model] = [find("kilo"), find("months"), find("every"), find("counts"), find("similar"), find("model")];
   return (
     <div className="layers">
       {last.kind === "year" && (
@@ -41,6 +42,11 @@ export function Picture({ steps, now, records, atlas }: { steps: Step[]; now: nu
       {monthly && (
         <div {...layer("months")}>
           <Months all={monthly.months} high={phone ? 84 : 180} />
+        </div>
+      )}
+      {every && (
+        <div {...layer("every")}>
+          <Stayed all={every.years} about={every.about} named={every.named} high={phone ? 130 : 250} />
         </div>
       )}
       {counted && (
@@ -133,7 +139,7 @@ function InYear({ year, look, all, phone }: { year: Year; look?: "came" | "out";
           <b>Came in, every year</b> in tonnes
         </p>
       )}
-      <YearStrip history={all.map((y) => ({ year: y.year, amount: y.came }))} years={[year.year]} unit="tonnes" label="" high={phone ? 36 : undefined} />
+      <YearStrip history={all.map((y) => ({ year: y.year, amount: y.came }))} years={[year.year]} unit="tonnes" label="" high={phone ? 36 : undefined} labelOf={String} />
     </>
   );
 }
