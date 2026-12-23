@@ -61,6 +61,18 @@ test("keeps the old numbers when one year does not load", async ({ page, quiet }
   quiet.length = 0;
 });
 
+// Windows paints over backgrounds and shadows then, on black or on white.
+test("keeps its drawings, and which choice is on, in high contrast", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+  const css = (selector: string, name: string) => page.locator(selector).first().evaluate((e, n) => getComputedStyle(e).getPropertyValue(n), name);
+  await open(page, "lab/");
+  for (const drawing of [".bale svg", ".globe svg, .globe canvas", ".key .wire"]) expect(await css(drawing, "forced-color-adjust")).toBe("none");
+  for (const drawing of [".bale svg", ".key .wire"]) expect(await css(drawing, "background-color")).toBe("rgb(255, 255, 255)");
+  for (const on of [".either [data-pressed]", "nav [aria-current]"]) expect(await css(on, "border-bottom-width")).toBe("5px");
+  await open(page, "scorecard/");
+  expect(await css(".doubling svg", "background-color")).toBe("rgb(255, 255, 255)");
+});
+
 test("moves nothing by itself when someone asks for less motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);

@@ -1,0 +1,104 @@
+// The new tariff: a number to type, % or $ a kilo, and a line to drag along. A rule can have two parts.
+import { useState } from "react";
+import type { Duty } from "../../../model/types.ts";
+import { Either } from "../../parts/Either.tsx";
+import { percent } from "../../numbers.ts";
+import { inOnePart, mainPart, partsOf, sameDuty, type Part } from "./form.ts";
+import { ruleInWords } from "./say.ts";
+import { NumberBox, Slide } from "./Slide.tsx";
+
+type Props = {
+  duty: Duty;
+  /** What they charge today, if they all charge the same. */
+  now?: Duty;
+  /** What a kilo costs them at the border on average, in dollars. */
+  price?: number;
+  onSet: (duty: Duty) => void;
+};
+
+const UNITS: { value: Part; text: string }[] = [
+  { value: "percent", text: "%" },
+  { value: "perKg", text: "$ a kilo" },
+];
+const RULES: { value: Duty["rule"]; text: string }[] = [
+  { value: "max", text: "The higher one" },
+  { value: "sum", text: "Both added up" },
+];
+/** `line` is as far as the slider goes, and `typed` as far as the box does. */
+const SCALE = {
+  percent: { name: "% of the price", line: 100, typed: 1000, step: 1, large: 10, format: { maximumFractionDigits: 2 } },
+  perKg: { name: "dollars a kilo", line: 5, typed: 100, step: 0.05, large: 0.5, format: { minimumFractionDigits: 2, maximumFractionDigits: 3 } },
+} satisfies Record<Part, { format: Intl.NumberFormatOptions } & Record<string, unknown>>;
+
+const read = (duty: Duty, part: Part) => (part === "percent" ? +(duty.percent * 100).toFixed(4) : duty.perKg);
+/** "e-2" and not "/ 100", so that it is the very number that a link gives back. */
+const write = (duty: Duty, part: Part, x: number): Duty => ({ ...duty, [part]: part === "percent" ? Number(`${x}e-2`) : x });
+
+export function Rule({ duty, now, price, onSet }: Props) {
+  // A part that is dragged down to nothing keeps its line, so what is shown can't be read off the tariff alone.
+  const [mine, setMine] = useState<{ duty: Duty; parts: Part[] }>();
+  const parts = mine && sameDuty(mine.duty, duty) ? mine.parts : partsOf(duty);
+  const set = (next: Duty, shown = parts) => {
+    setMine({ duty: next, parts: shown });
+    onSet(next);
+  };
+  const only = parts.length === 1 ? parts[0]! : undefined;
+  const main = now && mainPart(now, price);
+
+  const field = (part: Part) => {
+    const { name, line, typed, step, large, format } = SCALE[part];
+    const [value, today] = [read(duty, part), now && read(now, part)];
+    const marked = today !== undefined && (only ? main === part || sameDuty(now!, { percent: 0, perKg: 0, rule: "sum" }) : partsOf(now!).includes(part));
+    return (
+      <div key={part} className="rule-part">
+        <div className="rule-row">
+          <NumberBox label={`New tariff, ${name}`} value={value} most={typed} step={step} large={large} format={format} onType={(x) => set(write(duty, part, x))} />
+          {only ? (
+            <Either label="Measured in" value={part} choices={UNITS} onPick={(unit) => unit !== part && set(inOnePart(duty, unit, price), [unit])} />
+          ) : (
+            <span>{part === "percent" ? "% of the price" : "$ a kilo"}</span>
+          )}
+        </div>
+        <Slide
+          label={`New tariff, ${name}`}
+          value={value}
+          most={Math.max(line, Math.ceil(today ?? 0))}
+          step={step}
+          large={large}
+          say={ruleInWords(write({ percent: 0, perKg: 0, rule: "sum" }, part, value))}
+          mark={marked ? { at: today, text: "Today" } : undefined}
+          onSlide={(x) => set(write(duty, part, x))}
+        />
+      </div>
+    );
+  };
+
+  return (
+    <div className="field">
+      <div className="field-top">
+        <span className="label">New tariff</span>
+        {only ? (
+          <button type="button" className="textlink" onClick={() => set({ ...duty, rule: "max" }, ["percent", "perKg"])}>
+            Add a second part
+          </button>
+        ) : (
+          <button type="button" className="textlink" onClick={() => onePart(inOnePart(duty, mainPart(duty, price) ?? "percent", undefined))}>
+            Use one part
+          </button>
+        )}
+      </div>
+      {parts.map(field)}
+      {!only && <Either label="Which part counts" value={duty.rule} choices={RULES} onPick={(rule) => set({ ...duty, rule })} />}
+      <p className="note">{note()}</p>
+    </div>
+  );
+
+  function onePart(next: Duty) {
+    set(next, partsOf(next));
+  }
+  function note(): string {
+    if (!only) return `They pay ${ruleInWords(duty)}.`;
+    if (only === "percent" || !price || !duty.perKg) return "";
+    return `About ${percent(duty.perKg / price)} of the average price at the border.`;
+  }
+}

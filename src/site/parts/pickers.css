@@ -44,6 +44,11 @@
 .places-none {
   padding: 12px;
 }
+.places-under {
+  padding: 14px 12px 4px;
+  font-size: 14px;
+  font-weight: 700;
+}
 
 .years {
   display: grid;
@@ -91,6 +96,9 @@
   }
   .places-search:focus-visible {
     outline-offset: 2px;
+  }
+  .places-under {
+    padding-inline: var(--edge);
   }
   .places-list .choice {
     padding-inline: var(--edge);

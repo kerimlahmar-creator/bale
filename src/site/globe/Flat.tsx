@@ -51,9 +51,10 @@ const dot = (d: Dot, n: number) => (
   />
 );
 
-type Props = { picture: Picture; land?: Land; focus?: string; width: number; height: number };
+/** `inked`: the outlines to fill with ink. */
+type Props = { picture: Picture; land?: Land; inked: string[]; width: number; height: number };
 
-export function Flat({ picture, land, focus, width, height }: Props) {
+export function Flat({ picture, land, inked, width, height }: Props) {
   const { turn, radius, ball, arrows, dots } = picture;
   const id = useId();
   const shapes = useMemo(() => land?.shapes.map((s) => ({ id: s.id, rings: s.rings.map(toBall) })), [land]);
@@ -67,7 +68,7 @@ export function Flat({ picture, land, focus, width, height }: Props) {
       <circle r={radius} fill="var(--sacking)" />
       <g clipPath={ball > radius ? inside : undefined}>
         <path d={ground(shapes)} fill="var(--cotton)" fillRule="evenodd" />
-        {focus && <path d={ground(shapes?.filter((s) => s.id === focus))} fill="var(--ink)" fillRule="evenodd" />}
+        {inked.length > 0 && <path d={ground(shapes?.filter((s) => inked.includes(s.id)))} fill="var(--ink)" fillRule="evenodd" />}
         <path d={land?.lines.map((l) => strokes(l, turn, ball)).join("")} fill="none" stroke="var(--seam)" />
       </g>
       <circle r={radius} fill="none" stroke="var(--ink)" strokeWidth="2" />

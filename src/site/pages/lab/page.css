@@ -1,0 +1,441 @@
+.lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px 40px;
+}
+.trouble {
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+.trouble + .pinned {
+  margin-top: 0;
+  border-top: 2px solid var(--ink);
+}
+
+/* ---- The answer in one line, at the top of a small screen while the form is in use ---- */
+
+.pinned {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: calc(100% + 2 * var(--edge));
+  min-height: 46px;
+  margin: -16px calc(-1 * var(--edge)) 0;
+  padding: 8px var(--edge);
+  border: 0;
+  border-bottom: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--cotton);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+.pinned:focus-visible {
+  outline-offset: -5px;
+}
+.pinned svg {
+  flex: none;
+}
+
+/* ---- The form ---- */
+
+.panel {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+  margin-inline: calc(-1 * var(--edge));
+  padding: 16px var(--edge) 20px;
+  background: var(--sacking);
+}
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.label {
+  font-weight: 600;
+  line-height: 24px;
+}
+.field-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.lab .textlink {
+  justify-self: start;
+  line-height: 24px;
+  text-align: left;
+}
+.lab .textlink:disabled {
+  color: var(--soft-ink);
+  text-decoration: none;
+  cursor: default;
+}
+.lab .button:disabled {
+  border-color: var(--soft-ink);
+  color: var(--soft-ink);
+  cursor: default;
+}
+.panel .pick {
+  width: 100%;
+}
+.cases {
+  width: max(var(--anchor-width), 274px);
+}
+
+/* The names of a group, on tags like the ones on a bale. */
+.picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+.picked button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 0;
+  background: var(--cotton);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Four kinds of change fit in two rows. */
+.kinds[data-all] .either {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 88px;
+}
+.kinds button {
+  padding-inline: 6px;
+}
+
+/* Several changes stand under each other, each under a line. */
+.change {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.change:not(.only) {
+  gap: 12px;
+}
+.change:not(.only):has(b) {
+  padding-top: 12px;
+  border-top: 2px solid var(--ink);
+}
+
+.rule-part {
+  display: grid;
+}
+.rule-part + .rule-part {
+  margin-top: 8px;
+}
+.rule-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rule-row .either {
+  flex: 1;
+}
+.number-box {
+  flex: none;
+  width: 104px;
+}
+.number-box input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--cotton);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.slide-control {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  touch-action: pan-y;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.slide-line {
+  width: 100%;
+  height: 2px;
+  background: var(--ink);
+}
+.slide-moved {
+  position: absolute;
+  top: -2px;
+  height: 6px;
+  background: var(--ink);
+}
+/* Wider than it looks, so that a finger can take hold of it. */
+.slide-thumb {
+  width: 24px;
+  height: 40px;
+}
+.slide-thumb::before {
+  content: "";
+  position: absolute;
+  inset: 7px 6px;
+  background: var(--ink);
+}
+.slide-thumb:has(:focus-visible)::before {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.slide-marks {
+  position: relative;
+  height: 18px;
+  margin-top: -8px;
+  font-size: 14px;
+  line-height: 18px;
+}
+.slide-marks > * {
+  position: absolute;
+  top: 0;
+}
+.slide-marks i {
+  top: -12px;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+/* High contrast on Windows paints over every background, and the slider is drawn with nothing else. */
+@media (forced-colors: active) {
+  .slide-line,
+  .slide-moved,
+  .slide-marks i,
+  .slide-thumb::before {
+    background: CanvasText;
+  }
+}
+.ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -14px;
+  font-size: 14px;
+}
+
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  cursor: pointer;
+}
+.tick-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--cotton);
+  cursor: pointer;
+}
+.tick-box[data-checked] {
+  background: var(--ink);
+  color: var(--cotton);
+}
+.tick-box > span {
+  display: grid;
+}
+/* As wide as "Link copied", so that nothing moves when it says so. */
+.copy {
+  min-width: 122px;
+}
+
+/* ---- The results ---- */
+
+.results {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  outline: none;
+  /* Below the line that stays on top. */
+  scroll-margin-top: 58px;
+}
+.results > .lead {
+  max-width: 62ch;
+  margin: 8px 0 6px;
+  text-wrap: balance;
+}
+.results > .note + .bales {
+  margin-top: 16px;
+}
+.results > .bales ~ :is(p, button) {
+  margin-top: 10px;
+}
+.results > .bales ~ .note {
+  margin-top: 6px;
+}
+.results section {
+  margin-top: 36px;
+}
+.results section > h2 {
+  margin-bottom: 8px;
+}
+.results section > .note {
+  margin-top: 8px;
+}
+.results > .bales ~ .last,
+.results > .last {
+  margin-top: 36px;
+}
+.warning {
+  max-width: 72ch;
+  margin: 10px 0 8px;
+  padding: 12px 16px;
+  background: var(--ink);
+  color: var(--cotton);
+  text-wrap: pretty;
+}
+.spread {
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.spread p[data-working] {
+  color: var(--soft-ink);
+}
+.spread .note {
+  margin-top: 4px;
+}
+.results .buttons {
+  margin-top: 12px;
+}
+
+.elsewhere {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px 32px;
+}
+.elsewhere .globe {
+  height: 310px;
+}
+.gains {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+/* The model's tonnes as a dashed box beside each name, drawn to one scale. */
+.adds {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.adds > :first-child {
+  align-self: center;
+  width: 96px;
+}
+/* One width for all, so that the boxes start on one line. */
+.adds > :last-child {
+  min-width: 5.4em;
+}
+.adds i {
+  display: block;
+  min-width: 3px;
+  height: 14px;
+  border: 1.5px dashed var(--ink);
+}
+/* A range may break after "to" where there is no room, and nowhere else. */
+.members td:last-child,
+.money td:last-child {
+  white-space: normal;
+}
+.end {
+  white-space: nowrap;
+}
+/* Two tables, one above the other: their last two columns line up. */
+@media (min-width: 700px) {
+  .money th:last-child {
+    width: 28%;
+  }
+  .money th:nth-last-child(2) {
+    width: 18%;
+  }
+}
+
+/* The old numbers stay, a little faded, if the new ones take a while. */
+.results,
+.pinned {
+  transition: opacity 0.15s;
+}
+.lab [data-waiting],
+.pinned[data-waiting] span {
+  opacity: 0.55;
+  transition-delay: 0.25s;
+}
+
+@media (min-width: 700px) {
+  .elsewhere {
+    grid-template-columns: minmax(0, 1.25fr) minmax(270px, 1fr);
+  }
+  .elsewhere > :is(h2, .whole) {
+    grid-column: 1 / -1;
+  }
+  .elsewhere .globe {
+    height: 400px;
+  }
+}
+@media (min-width: 900px) {
+  .pinned {
+    display: none;
+  }
+  .lab {
+    grid-template-columns: 352px minmax(0, 1fr);
+  }
+  /* It stays in view, with a scroll bar of its own on a low screen. */
+  .panel {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    /* A Mac hides its scroll bars, and then nothing says that there is more below. */
+    scrollbar-gutter: stable;
+    margin-inline: 0;
+    padding: 16px 12px 20px 20px;
+  }
+  .panel::-webkit-scrollbar {
+    width: 8px;
+  }
+  .panel::-webkit-scrollbar-thumb {
+    border-left: 4px solid transparent;
+    background: var(--ink) padding-box;
+  }
+}
+@media (max-width: 699px) {
+  .pinned {
+    min-height: 44px;
+    font-stretch: 88%;
+  }
+  /* The range needs two lines here, and the words before it only one. */
+  .spread p:first-of-type {
+    min-height: 2lh;
+    text-wrap: balance;
+  }
+}

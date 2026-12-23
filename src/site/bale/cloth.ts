@@ -67,7 +67,7 @@ export function wrap(text: string, room: number, widthOf: (text: string) => numb
 
 export type Tag<T> = T & { x: number; width: number };
 /** Space inside a tag on each side of its name, and between a tag and the edge of its fold. */
-export const TAG_PAD = 6;
+const TAG_PAD = 6;
 const TAG_GAP = 4;
 
 /**

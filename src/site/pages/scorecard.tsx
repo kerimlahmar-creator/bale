@@ -1,8 +1,119 @@
-export default function Page() {
+// Every real policy change the model was tested on: what it said, what happened, and what that says about the model.
+// docs/research/design-references.md, part 1.9. The words are in scorecard/words.ts, and the rules in docs/MODEL.md, section 10.
+import { loadCountries } from "../data.ts";
+import { DoublingKey } from "../parts/Doubling.tsx";
+import { Failed, Waiting } from "../parts/small.tsx";
+import { nameInSentence, plainName } from "../places.ts";
+import { REPOSITORY } from "../repository.ts";
+import { loadCard, loadForecast, useLoaded } from "./scorecard/files.ts";
+import "./scorecard/page.css";
+import { Record } from "./scorecard/Record.tsx";
+import { Forecast, NotTested, Numbers } from "./scorecard/Rest.tsx";
+import { Rows } from "./scorecard/Rows.tsx";
+import { Scores } from "./scorecard/Scores.tsx";
+import { answer, byLuck, MEANS, QUESTION, WEAK } from "./scorecard/words.ts";
+
+const load = async () => {
+  const [card, countries, forecast] = await Promise.all([loadCard(), loadCountries(), loadForecast()]);
+  return { card, forecast, byId: new Map(countries.map((c) => [c.id, c])) };
+};
+
+export default function ScorecardPage() {
+  const { got, failed, retry } = useLoaded(load);
+  if (!got) {
+    return (
+      <div className="frame">
+        <h1 className="heading">{QUESTION}</h1>
+        {failed ? <Failed what="The scores" onRetry={retry} /> : <Waiting>Loading the scores.</Waiting>}
+      </div>
+    );
+  }
+  const { card, forecast, byId } = got;
+  const names = (id: string) => plainName(byId.get(id)!);
+  const promise = forecast && <Forecast of={forecast} names={names} name={nameInSentence(byId.get(forecast.country)!)} />;
+  if (!card) {
+    return (
+      <div className="frame card">
+        <h1 className="heading">{QUESTION}</h1>
+        <p className="lead">The tests have not been run yet.</p>
+        {promise}
+      </div>
+    );
+  }
+
+  const inOrder = card.rows.toSorted((a, b) => a.year - b.year);
+  const known = inOrder.filter((r) => r.set === "known" && !r.ban && !r.seen);
+  // What stayed is the main one of Rwanda's two: section 10.3.
+  const seen = inOrder.filter((r) => r.seen).sort((a, b) => Number(b.kept) - Number(a.kept));
+  const record = inOrder.filter((r) => r.set === "record");
+  const bans = inOrder.filter((r) => r.ban);
+  const seenNames = [...new Set(seen.map((r) => names(r.country)))].join(" and ");
   return (
-    <div className="frame">
-      <h1 className="heading">Scorecard</h1>
-      <p style={{ marginTop: 12, maxWidth: "66ch" }}>This page is not built yet. It will compare what the model says with what happened after real policy changes.</p>
+    <div className="frame card">
+      <h1 className="heading">{QUESTION}</h1>
+      <div className="card-top">
+        <div>
+          <p className="lead">{answer(card.rows)}</p>
+          <p>
+            {WEAK} {byLuck(card.rows)}
+          </p>
+          <p>
+            The tests, the rules for scoring them and the model’s numbers were all fixed before the first run, in commit{" "}
+            {REPOSITORY ? <a href={`${REPOSITORY}/commit/${card.rules}`}>{card.rules}</a> : card.rules}.
+          </p>
+        </div>
+        <DoublingKey means={MEANS} />
+      </div>
+
+      <section>
+        <h2>Policy changes found in laws and news</h2>
+        <p className="note">
+          The person who sorted these had already seen how imports moved, so they count for less. Rows of one policy share a year and a region, so they are fewer
+          tests than they look. Open a row for its sources and the countries it is compared with.
+        </p>
+        <Rows rows={known} names={names} />
+      </section>
+      {seen.length > 0 && (
+        <section>
+          <h2>A case already seen: {seenNames}</h2>
+          <p className="note">Its trade figures were known before the model’s numbers were set, so it is in no score.</p>
+          <Rows rows={seen} names={names} />
+        </section>
+      )}
+      {record.length > 0 && (
+        <section>
+          <h2>Big tariff changes on record</h2>
+          <p className="note">A program picked these from tariffs and earlier trade alone, so they count for more.</p>
+          <Record rows={record} names={names} />
+        </section>
+      )}
+      <section>
+        <h2>The scores</h2>
+        <Scores fits={card.fits} />
+      </section>
+      {promise}
+      {bans.length > 0 && (
+        <section>
+          <h2>Import bans, not scored</h2>
+          <p className="note">
+            The model says that a ban stops all trade, so only what happened is drawn. It shows how well each ban was enforced, not whether the model is right.
+          </p>
+          <Rows rows={bans} names={names} />
+        </section>
+      )}
+      <section className="numbers-table">
+        <h2>All the numbers</h2>
+        <p className="note">
+          “First year” is what happened in the first full year alone. “Factor off” is the factor between what the model said and what happened, so 1.0 is exactly
+          right. “Normal” is how far nine in ten similar countries moved, up or down.
+        </p>
+        <Numbers rows={inOrder} names={names} />
+      </section>
+      <section>
+        <h2>Not tested</h2>
+        <p className="note">Policy changes that broke one of the rules for a fair test, and why.</p>
+        <NotTested card={card} names={names} />
+      </section>
     </div>
   );
 }

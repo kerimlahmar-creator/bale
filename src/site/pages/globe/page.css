@@ -90,14 +90,17 @@
 @media (max-width: 699px) {
   /* Tight, so that the top of the globe shows on the first screen. */
   .page {
-    gap: 12px;
-    padding-top: 12px;
+    gap: 8px;
+    padding-top: 10px;
   }
   .numbers .lead {
-    margin: 4px 0 10px;
+    margin: 4px 0 8px;
   }
   .numbers .bales + .titled {
-    margin-top: 8px;
+    margin-top: 6px;
+  }
+  .numbers .note {
+    margin-top: 2px;
   }
   .controls {
     gap: 8px;

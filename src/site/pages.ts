@@ -31,6 +31,7 @@ export const PAGES: Page[] = [
     short: "Lab",
     title: "Bale: policy lab",
     description: "Change a country’s tariff on used clothes, or ban them, and see what a trade model says would happen.",
+    early: ["countries.json", "duties.json"],
   },
   {
     id: "rwanda",
@@ -38,6 +39,7 @@ export const PAGES: Page[] = [
     link: "Rwanda",
     title: "Bale: Rwanda’s 2016 tariff",
     description: "What happened to used clothes after Rwanda raised its tariff in 2016, step by step.",
+    early: ["rwanda.json", "yearly.json", "countries.json", "scorecard.json"],
   },
   {
     id: "scorecard",
@@ -45,6 +47,7 @@ export const PAGES: Page[] = [
     link: "Scorecard",
     title: "Bale: scorecard",
     description: "Real policy changes, what the model said about each one, and what happened.",
+    early: ["scorecard.json", "countries.json"],
   },
   {
     id: "method",

@@ -16,3 +16,13 @@ export const Stop = () => (
     <path d="M3 2h4v12H3zM9 2h4v12H9z" />
   </svg>
 );
+export const Cross = () => (
+  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" {...line}>
+    <path d="M2 2l8 8M10 2l-8 8" />
+  </svg>
+);
+export const Check = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" {...line} strokeWidth={2.5}>
+    <path d="M2.5 8.5l3.5 3.5 7.5-8" />
+  </svg>
+);

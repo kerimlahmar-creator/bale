@@ -1,0 +1,21 @@
+{
+ "madeUp": "Invented, to test the scorecard page. The real one is public/data/forecast.json.",
+ "made": "2026-12-31",
+ "rules": "0000000",
+ "title": "A made-up tariff",
+ "about": "On July 1, 2026 Kenya made up a tariff of 40%. It was 25% before.",
+ "country": "KEN",
+ "since": "2026-07-01",
+ "baseYears": [2023, 2024, 2025],
+ "windowYears": [2027, 2028, 2029],
+ "model": -0.12,
+ "low": -0.2,
+ "high": -0.06,
+ "normal": 0.9,
+ "sources": [
+  {
+   "title": "A made-up source",
+   "url": "https://example.com/made-up"
+  }
+ ]
+}

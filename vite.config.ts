@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { PAGES, type Page } from "./src/site/pages.ts";
@@ -71,11 +72,32 @@ function pages(): Plugin {
   };
 }
 
+/**
+ * scripts/score.ts and scripts/forecast.ts write these once, late. While one is missing the site gets `null` in its
+ * place, so that a page can say "not yet" without a failed request.
+ */
+const missing = () => ["scorecard.json", "forecast.json"].filter((file) => !existsSync(`public/data/${file}`));
+function later(): Plugin {
+  return {
+    name: "bale-later",
+    configureServer(server) {
+      server.middlewares.use((ask, reply, next) => {
+        if (!missing().some((file) => ask.url?.replace(/\?.*/, "") === `/data/${file}`)) return next();
+        reply.setHeader("content-type", "application/json");
+        reply.end("null");
+      });
+    },
+    generateBundle() {
+      for (const file of missing()) this.emitFile({ type: "asset", fileName: `data/${file}`, source: "null" });
+    },
+  };
+}
+
 // Relative paths, so the built site works at any address, GitHub Pages included.
 export default defineConfig({
   base: "./",
   define: { __REPOSITORY__: JSON.stringify(repository) },
-  plugins: [react(), pages()],
+  plugins: [react(), pages(), later()],
   worker: { format: "es" },
   // three.js is one piece of 530 kB. It has a chunk to itself, which only loads once the page can be read.
   build: { chunkSizeWarningLimit: 600 },

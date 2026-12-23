@@ -1,0 +1,123 @@
+// What the page says beside an answer, and only when it applies. Every note is one or two whole sentences.
+import type { RwandaRecords } from "../../../data/format.ts";
+import { LAB_YEARS } from "../../../model/base.ts";
+import { todaysDuty } from "../../../model/notes.ts";
+import type { Change, Outcome } from "../../../model/types.ts";
+import { amount, share } from "../../numbers.ts";
+import { alsoResells, nameInSentence, sentOn, startSentence } from "../../places.ts";
+import { closedTo, type Subject } from "./answer.ts";
+import { haveDeals, today, type Duties } from "./form.ts";
+import { EU, inARow, type Naming } from "./groups.ts";
+import { ruleInWords } from "./say.ts";
+
+/** The model and the command line write for any screen. This is the page's own type, and its own words for the same things. */
+export const onPage = (text: string): string =>
+  text.replaceAll("'", "’").replaceAll(" per kg", " a kilo").replaceAll("Today’s duty", "Today’s tariff");
+
+const nameOf = ({ byId }: Naming, id: string) => (byId.has(id) ? nameInSentence(byId.get(id)!) : id);
+
+/** Under the tariff: what they charge today, what that rests on, and what is not known. */
+export function todayNotes(who: string[], duties: Duties, naming: Naming): string[] {
+  const { duty, same, unknown } = today(who, duties);
+  if (who.length === 1) {
+    const record = duties[who[0]!];
+    if (!record) return [`We could not find a tariff for ${nameOf(naming, who[0]!)}, so the model starts from zero.`];
+    const old = record.year < LAB_YEARS[0]! ? ` The newest record is from ${record.year}.` : "";
+    return [`${onPage(todaysDuty(record))}${old}`, ...(record.note ? [onPage(record.note)] : [])];
+  }
+  const missing = unknown ? [`We could not find a tariff for ${unknown} of them, so the model starts those from zero.`] : [];
+  if (same) return [`Today they all charge the same: ${ruleInWords(duty)}.`, ...(haveDeals(who, duties) ? ["Countries with a trade deal may pay less."] : []), ...missing];
+  if (who.length > 5) return [`Today they charge different tariffs. The most common is ${ruleInWords(duty)}, and the slider starts there.`, ...missing];
+  const each = who.filter((id) => duties[id]).map((id) => `${ruleInWords(duties[id]!)} in ${nameOf(naming, id)}`);
+  return [`Today they charge different tariffs: ${inARow(each.map((text) => text.replace(" of the price", "").replace(", whichever is higher", "")))}.`, ...missing];
+}
+
+/** An EU member can't set a tariff by itself. */
+export function unionNote(who: string[], kind: Change["kind"], naming: Naming): string | undefined {
+  const inside = who.filter((id) => EU.has(id));
+  if (!inside.length || inside.length === EU.size || kind === "supply" || kind === "exportBan") return undefined;
+  const free = "EU countries don’t tax each other’s goods. This changes imports from outside the EU.";
+  if (kind === "ban") return free;
+  return `${free} They also share one tariff, so ${inside.length === 1 ? nameOf(naming, inside[0]!) : "a few of them"} could not change it alone.`;
+}
+
+const whose = (name: string) => `${name}${name.endsWith("s") ? "’" : "’s"}`;
+const listed = (names: string[]) => (names.length > 3 ? `${names.length} of these countries` : inARow(names));
+
+/** A tariff so high that new clothes would be cheaper, on some routes or on all of them. */
+export function closedNotes(outcome: Outcome, who: string[], naming: Naming): string[] {
+  const dear = outcome.pricedOut.filter((id) => who.includes(id)).map((id) => ({ name: nameOf(naming, id), ...closedTo(id, outcome) }));
+  const alone = who.length === 1;
+  const notes: string[] = [];
+
+  const all = dear.filter((c) => c.closed === c.of).map((c) => c.name);
+  if (all.length) {
+    const [where, border] = alone ? ["", "the border"] : [` in ${listed(all)}`, all.length > 1 ? "their borders" : "its border"];
+    notes.push(`At this tariff, used clothes would cost more than new ones${where}. The model treats ${border} as closed.`);
+  }
+  const some = dear.filter((c) => c.closed < c.of);
+  if (some.length) {
+    const each = some.map((c, n) => `${c.closed} of ${alone ? "its" : whose(c.name)} ${c.of}${n ? "" : " suppliers"}`);
+    const from = some.length > 3 ? `some suppliers of ${some.length} of these countries` : inARow(each);
+    notes.push(`At this tariff, used clothes from ${from} would cost more than new ones. The model treats those routes as closed.`);
+  }
+  return notes;
+}
+
+/** Places that buy to sell. The model takes what they buy as worn there. */
+export function resellNote(outcome: Outcome, ids: string[], naming: Naming): string | undefined {
+  const world = outcome.worldTonnes.before;
+  const found = ids.flatMap((id) => {
+    const bought = outcome.importers.find((c) => c.id === id)?.tonnes.before ?? 0;
+    const shipped = outcome.exporters.find((c) => c.id === id)?.tonnes.before ?? 0;
+    return alsoResells(bought, shipped, world) ? [{ id, bought, shipped }] : [];
+  });
+  const first = found[0];
+  if (!first) return undefined;
+  const rest = "The model does not know that a place can buy to sell. It treats everything bought as worn there.";
+  if (ids.length === 1) {
+    return `${startSentence(nameOf(naming, first.id))} also resells: it bought ${amount(first.bought, "tonnes")} a year and shipped ${amount(first.shipped, "tonnes")}. ${rest}`;
+  }
+  const names = found.length > 4 ? `${found.length} of these countries` : inARow(found.map((c) => nameOf(naming, c.id)));
+  return `${startSentence(names)} also ${found.length === 1 ? "resells" : "resell"}. ${rest}`;
+}
+
+/** How much of a group's total never leaves the group. */
+export function insideNote({ ids, tonnes }: Subject, outcome: Outcome): string | undefined {
+  if (ids.length < 2 || !tonnes.before) return undefined;
+  const mine = new Set(ids);
+  const within = outcome.routes.reduce((sum, r) => sum + (mine.has(r.from) && mine.has(r.to) ? r.tonnes.before : 0), 0) / tonnes.before;
+  return within > 0.01 ? `Before, ${share(within)} of this was trade between them.` : undefined;
+}
+
+/** In the model a ban is perfect. In the records it isn't. */
+export const banNote = (changes: Change[]): string | undefined =>
+  changes.some((c) => c.kind === "ban" || c.kind === "exportBan") ? "The model takes a ban at its word: nothing gets through. In countries that ban used clothes today, some still does." : undefined;
+
+/** The one time the boxes after the bale and the list of countries don't add up. docs/MODEL.md, section 11: dollars are balanced. */
+export function heavierNote({ side, ids, tonnes }: Subject, { worldTonnes }: Pick<Outcome, "worldTonnes">, naming: Naming): string | undefined {
+  const lost = tonnes.before - tonnes.after;
+  if (!(lost > 0 && worldTonnes.after - worldTonnes.before > lost / 100)) return undefined;
+  const who = ids.length === 1 ? `${nameOf(naming, ids[0]!)} loses` : "these countries lose";
+  return `Other countries ${side === "buys" ? "gain" : "ship"} more tonnes than ${who}. The model balances dollars, not tonnes, and their bales cost less a kilo.`;
+}
+
+export type Warning = { bold: string; text: string; /** Rwanda is so little of a large group that a black box would say too much. */ aside: boolean };
+/** Rwanda's answer can't be trusted. This stands above it, so it says why with Rwanda's own figures. */
+export function rwandaNote({ side, ids, tonnes }: Subject, outcome: Pick<Outcome, "importers" | "exporters">, records?: RwandaRecords): Warning | undefined {
+  const on = sentOn("RWA");
+  if (!on || !ids.includes("RWA")) return undefined;
+  const bold = ids.length > 1 ? "Don’t trust Rwanda’s part of this answer." : "Don’t trust this answer.";
+  const own = outcome[side === "buys" ? "importers" : "exporters"].find((c) => c.id === "RWA")?.tonnes.before ?? 0;
+  const aside = ids.length > 1 && own < 0.05 * tonnes.before;
+  if (side === "ships") return { bold, aside, text: `World trade records miss most of what Rwanda sends on to ${on.to}, and the model starts from those records.` };
+  const over = (list: number[]) => LAB_YEARS.reduce((sum, year) => sum + (list[records!.years.indexOf(year)] ?? 0), 0);
+  const most = records ? share(over(records.toCongo) / over(records.imports)) : "most";
+  return {
+    bold,
+    aside,
+    text:
+      `By Rwanda’s own records, ${most} of the used clothes it brought in from ${LAB_YEARS[0]} to ${LAB_YEARS.at(-1)} went on to ${on.to}, and those need not pay its tariff. ` +
+      `The model does not know that. The world’s records of what Rwanda bought in 2023 also look incomplete.`,
+  };
+}

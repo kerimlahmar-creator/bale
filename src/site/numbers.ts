@@ -34,6 +34,9 @@ export function brief(x: number, unit: Unit): string {
   return x < 1 ? bare(x, unit) : `${x < 9.95 ? x.toFixed(1) : whole(x)} t`;
 }
 
+/** The model's numbers deserve no more than three digits: 72,068 becomes 72,100. */
+export const threeDigits = (x: number): number => Number(x.toPrecision(3));
+
 /** For scales and keys, where every amount is a round one: "5,000 t", "2 t", "$500,000". */
 export const onScale = (x: number, unit: Unit): string => (unit === "tonnes" && x >= 1 ? `${bare(x, unit)} t` : bare(x, unit));
 

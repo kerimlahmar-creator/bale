@@ -26,7 +26,7 @@ export { expect };
 /** Opens a page and waits until its numbers are there. */
 export async function open(page: Page, link = ""): Promise<void> {
   await page.goto(`./${link}`);
-  await expect(page.locator(".lead")).toBeVisible();
+  await expect(page.locator(".lead, .step").first()).toBeVisible();
 }
 export const globe = (page: Page, how: "live" | "flat" = "live") => page.locator(`.globe[data-drawn=${how}]`);
 

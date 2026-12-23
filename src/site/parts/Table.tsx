@@ -7,7 +7,7 @@ export type TableRow = {
   name: string;
   color?: Color;
   /** One for each heading after the first. */
-  cells: string[];
+  cells: ReactNode[];
 };
 
 type Props = {

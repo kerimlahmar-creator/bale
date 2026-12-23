@@ -19,14 +19,18 @@ type Props = {
   onPick?: (years: number[]) => void;
   /** The data for the years picked is on the page. Playing waits for it. */
   ready?: boolean;
+  /** Of the tallest column, in a picture that has little room. */
+  high?: number;
 };
 
 const HEIGHT = 56;
+/** Under the columns, for the handle. */
+const HANDLE = 8;
 /** How long a dragged year has to stay put before its data is asked for. */
 const PAUSE = 120;
 const BEAT = 700;
 
-export function YearStrip({ history, years, unit, label, place, onPick, ready = true }: Props) {
+export function YearStrip({ history, years, unit, label, place, onPick, ready = true, high = HEIGHT }: Props) {
   const [box, { width }] = useSize();
   const first = history[0]?.year ?? 0;
   const last = history.at(-1)?.year ?? 0;
@@ -77,13 +81,13 @@ export function YearStrip({ history, years, unit, label, place, onPick, ready = 
   const columns = (
     <>
       {width > 0 && (
-        <svg width={width} height={HEIGHT} aria-hidden="true">
+        <svg width={width} height={high} aria-hidden="true">
           {history.map((h) => {
-            const tall = most ? Math.max(h.amount > 0 ? 1.5 : 0, (h.amount / most) * (HEIGHT - 2)) : 0;
+            const tall = most ? Math.max(h.amount > 0 ? 1.5 : 0, (h.amount / most) * (high - 2)) : 0;
             const picked = shown.includes(h.year);
-            return <rect key={h.year} x={at(h.year) + 1} y={HEIGHT - tall} width={step - 2} height={tall} fill={picked ? "var(--ink)" : "var(--offcut)"} />;
+            return <rect key={h.year} x={at(h.year) + 1} y={high - tall} width={step - 2} height={tall} fill={picked ? "var(--ink)" : "var(--offcut)"} />;
           })}
-          <path d={`M0,${HEIGHT - 0.5}H${width}`} stroke="var(--ink)" />
+          <path d={`M0,${high - 0.5}H${width}`} stroke="var(--ink)" />
         </svg>
       )}
       {tip && width > 0 && (
@@ -135,7 +139,9 @@ export function YearStrip({ history, years, unit, label, place, onPick, ready = 
             </Slider.Control>
           </Slider.Root>
         ) : (
-          <div className="strip-control">{columns}</div>
+          <div className="strip-control" style={{ height: high + HANDLE }}>
+            {columns}
+          </div>
         )}
         {width > 0 && <Labels {...{ shown, first, last, step, width }} />}
       </div>

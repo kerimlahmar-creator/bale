@@ -32,7 +32,7 @@ function when(year: number, from: number): string {
   return SMALL[gap] ? `${SMALL[gap]} years before` : `in ${year}`;
 }
 
-/** The change in words: "about half what it bought two years before", "38% more than in 1995". The world has no `past`. */
+/** The change in words: "about half what it bought at its 2015 peak", "38% more than in 1995". The world has no `past`. */
 function change(before: number, after: number, time: string, past?: string): string {
   const ratio = after / before;
   const near = (target: number, by: number) => Math.abs(ratio - target) <= by;
@@ -115,8 +115,16 @@ export function sentence(facts: Facts): string {
   const tiny = Math.min(was, now) < (unit === "tonnes" ? 10 : 10_000);
   const compared = tiny
     ? `${now > was ? "up" : "down"} from ${amount(was, unit)} ${when(first, last)}`
-    : change(was, now, when(first, last), past);
+    : change(was, now, peak() ? `at its ${first} peak` : when(first, last), past);
   return `${opening}, ${compared}.${since()}${onward}`;
+
+  /** A fall looks larger when it starts from an odd year: the highest of all, and well above the three before it. */
+  function peak(): boolean {
+    const rest = history.filter((h) => h.year !== first && !doubtful.includes(h.year));
+    const three = rest.filter((h) => h.year < first).slice(-3).map((h) => h.amount);
+    if (three.length < 3 || Math.min(...three) === 0) return false;
+    return now < was * 0.9 && rest.every((h) => h.amount < was) && was > 1.25 * (three.reduce((a, b) => a + b) / 3);
+  }
 
   /** Two years alone can mislead, so say where things stand now. "Again" means it came back to where it was. */
   function since(): string {

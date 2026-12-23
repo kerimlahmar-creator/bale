@@ -109,6 +109,16 @@ describe("the sentence", () => {
     expect(last(0)).toBe("There is no record of any in 2023.");
     expect(say({ history: history({ 2015: 500, 2017: 1000, 2023: 510 }) })).toMatch(/ By 2023 it was back to 510\.$/);
   });
+  it("says so when a fall is measured from a peak", () => {
+    const fall = (peak: number, before: number[], later = 500) =>
+      say({ doubtful: [2018, 2019, 2020, 2021, 2022, 2023], history: history({ ...Object.fromEntries(before.map((x, n) => [2015 - before.length + n, x])), 2015: peak, 2017: later }) });
+    expect(fall(1000, [600, 700, 500])).toBe("Kenya bought 500 tonnes of used clothing in 2017, about half what it bought at its 2015 peak.");
+    expect(fall(1000, [600, 700, 500], 750)).toMatch(/2017, 25% less than at its 2015 peak\.$/);
+    expect(fall(1000, [900, 950, 900])).toMatch(/two years before\.$/); // no odd year
+    expect(fall(1000, [1200, 600, 700, 500])).toMatch(/two years before\.$/); // not the highest
+    expect(fall(1000, [700, 500])).toMatch(/two years before\.$/); // too little to compare it with
+    expect(fall(1000, [600, 700, 500], 950)).toMatch(/two years before\.$/); // hardly a fall
+  });
   it("names the largest partner when there is one year", () => {
     const one = (part: number, side: "buys" | "ships" = "buys") => say({ years: [2023], side, history: history({ 2023: 100 }), top: { name: "China", share: part } });
     expect(one(0.54)).toBe("Kenya bought 100 tonnes of used clothing in 2023, more than half of it shipped from China.");
@@ -194,7 +204,7 @@ describe("answers from the real files", () => {
   });
   it("tells Rwanda's story without the years that look incomplete", () => {
     const words = placeFacts(both, "RWA", "tonnes").sentence;
-    expect(words).toMatch(/^Rwanda bought 1\d,\d{3} tonnes of used clothing in 2017, about half what it bought two years before\. By 2022 it was buying 3\d,\d{3} again\. Since 2017 most of it has gone on to DR Congo\.$/);
+    expect(words).toMatch(/^Rwanda bought 1\d,\d{3} tonnes of used clothing in 2017, about half what it bought at its 2015 peak\. By 2022 it was buying 3\d,\d{3} again\. Since 2017 most of it has gone on to DR Congo\.$/);
   });
 
   it("writes a whole sentence for every place, side, unit and choice of years", () => {

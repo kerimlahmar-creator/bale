@@ -1,0 +1,123 @@
+// The three scores. Beside each one stands what a model that is exactly right would get, because that is not a perfect
+// score: docs/MODEL.md, section 10.4, point 6.
+import type { Fit, Scorecard } from "../../../data/scorecard.ts";
+import { useSize } from "../../parts/measure.ts";
+import { misses, overall, two, type Score } from "./words.ts";
+
+const GROUPS = [
+  { key: "all", name: (n: number) => `All ${n} changes` },
+  { key: "known", name: (n: number) => `${n} from laws and news` },
+  { key: "record", name: (n: number) => `${n} picked by a program` },
+] as const;
+type Found = { name: string; fit: Fit };
+
+const SCORES: { score: Score; name: string; about: string; show: (x: number) => string; marks: number[] }[] = [
+  {
+    score: "skill",
+    name: "Skill",
+    about: "0 is no better than guessing that nothing happens. 1 would be perfect if nothing but tariffs moved trade.",
+    show: two,
+    marks: [0],
+  },
+  {
+    score: "slope",
+    name: "Slope",
+    about: "1 means that trade moved as much as the model said, and 2 twice as much. 0 means that the model’s numbers say nothing.",
+    show: two,
+    marks: [0, 1],
+  },
+  {
+    score: "inRange",
+    name: "In range",
+    about: "How many of the changes ended inside the range that the model gave.",
+    // The ends of a range can fall between two whole numbers.
+    show: (x) => String(Math.round(x)),
+    marks: [0],
+  },
+];
+
+export function Scores({ fits }: { fits: Scorecard["fits"] }) {
+  const found = GROUPS.flatMap(({ key, name }): Found[] => (fits[key] ? [{ name: name(fits[key].tests), fit: fits[key] }] : []));
+  const all = fits.all;
+  if (!all) return <p>There are too few tests to give a score.</p>;
+  return (
+    <>
+      <p>
+        {misses(all)} {overall(all)}
+      </p>
+      <p className="note">
+        Trade moves for many reasons, so even a model that was exactly right would score badly. A score inside the line can’t be told apart from a perfect one.
+      </p>
+      <ul className="key score-key">
+        <li>
+          <svg width="13" height="16" aria-hidden="true">
+            <circle cx="6.5" cy="8" r="6.5" fill="var(--ink)" />
+          </svg>
+          The score
+        </li>
+        <li>
+          <svg width="42" height="16" aria-hidden="true">
+            <path d="M1,8H41M1,3V13M41,3V13" stroke="var(--ink)" strokeWidth="2" />
+          </svg>
+          Where 90% of models that were exactly right would land
+        </li>
+      </ul>
+      {SCORES.map(({ score, name, about, show, marks }) => {
+        const ends = found.flatMap(({ fit }) => [fit[score], fit.perfect[score].low, fit.perfect[score].high]).concat(marks);
+        const [low, high] = [Math.min(...ends), Math.max(...ends)];
+        return (
+          <section key={score} className="score">
+            <div>
+              <h3>{name}</h3>
+              <p className="note">{about}</p>
+            </div>
+            <ul>
+              <li className="score-axis" aria-hidden="true">
+                <span>
+                  {marks.map((m) => (
+                    <i key={m} style={{ left: `calc(${SIDE}px + ${(m - low) / (high - low || 1)} * (100% - ${2 * SIDE}px))` }}>
+                      {m}
+                    </i>
+                  ))}
+                </span>
+              </li>
+              {found.map(({ name: group, fit }) => (
+                <li key={group}>
+                  <span>{group}</span>
+                  <b>{show(fit[score])}</b>
+                  <Line value={fit[score]} {...fit.perfect[score]} from={low} to={high} marks={marks} />
+                  <span className="note">
+                    <span className="unseen">A model that was exactly right would get </span>
+                    {show(fit.perfect[score].low)} to {show(fit.perfect[score].high)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
+/** Room for half a dot at each end. */
+const SIDE = 9;
+type LineProps = { value: number; low: number; high: number; from: number; to: number; marks: number[] };
+function Line({ value, low, high, from, to, marks }: LineProps) {
+  const [box, { width, height }] = useSize();
+  const at = (x: number) => SIDE + ((x - from) / (to - from || 1)) * (width - 2 * SIDE);
+  const y = height / 2;
+  return (
+    <div ref={box} className="score-line" aria-hidden="true">
+      {width > 0 && (
+        <svg width={width} height={height}>
+          {marks.map((m) => (
+            <path key={m} d={`M${at(m)},0V${height}`} stroke="var(--seam)" />
+          ))}
+          <path d={`M${at(low)},${y}H${at(high)}M${at(low)},${y - 5}v10M${at(high)},${y - 5}v10`} stroke="var(--ink)" strokeWidth="2" />
+          <circle cx={at(value)} cy={y} r="6.5" fill="var(--ink)" stroke="var(--cotton)" strokeWidth="1.5" />
+        </svg>
+      )}
+    </div>
+  );
+}

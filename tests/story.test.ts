@@ -1,0 +1,363 @@
+// The words and the arithmetic of the scorecard and the Rwanda story. The scores here are made up
+// (tests/fixtures/scorecard-made-up.json), so these tests say nothing about how good the model is. Rwanda's tonnes are real.
+import { existsSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import type { Country, RwandaRecords, Yearly } from "../src/data/format.ts";
+import { verdict, type Fit, type Forecast, type Row, type Scorecard } from "../src/data/scorecard.ts";
+import { against, change, changeFrom, moved, REACH, span, spot } from "../src/site/changes.ts";
+import type { Atlas } from "../src/site/data.ts";
+import { leftOut, storyOf, unknowns, yearsOf } from "../src/site/pages/rwanda/story.ts";
+import { estimated, repaired, tested } from "../src/site/pages/method/words.ts";
+import { average, linesOf, stayedIn } from "../src/site/pages/scorecard/lines.ts";
+import {
+  answer, byLuck, compared, curl, drawn, enforced, forecast, isScored, list, miss, misses, MEANS, month, moreOut, others, overall, policy, QUESTION, range, said, says, two, UNCLEAR, untested, WEAK,
+} from "../src/site/pages/scorecard/words.ts";
+
+const read = <T>(file: string) => JSON.parse(readFileSync(file, "utf8")) as T;
+const card = read<Scorecard>("tests/fixtures/scorecard-made-up.json");
+const madeUp = read<Forecast>("tests/fixtures/forecast-made-up.json");
+const records = read<RwandaRecords>("public/data/rwanda.json");
+const countries = read<Country[]>("public/data/countries.json");
+const yearly = read<Yearly>("public/data/yearly.json");
+const atlas: Atlas = { countries, yearly, byId: new Map(countries.map((c) => [c.id, c])) };
+
+const like = (id: string, part: Partial<Row> = {}): Row => ({ ...card.rows.find((r) => r.id === id)!, ...part });
+/** A row that gets the word asked for. */
+const ROWS: Record<string, Row> = {
+  unclear: like("made-up-raised"),
+  good: like("made-up-per-kilo"),
+  weak: like("made-up-cut"),
+  strong: like("made-up-undone"),
+  wrong: like("made-up-one-origin"),
+};
+const rows = (...names: (keyof typeof ROWS)[]) => names.map((n) => ROWS[n]!);
+
+describe("how a change is written", () => {
+  const ln = Math.log;
+  it.each([
+    [ln(0.52), "−48%"], [ln(1.14), "+14%"], [ln(2.31), "2.3 times"], [ln(2), "2.0 times"], [ln(1.994), "+99%"], [0.001, "0%"], [-0.001, "0%"],
+    // Under 1% counts as 1%, so nothing is ever down by 100%.
+    [ln(0.01), "−99%"], [ln(0.0001), "−99%"],
+  ])("%f is %s", (x, words) => expect(change(x)).toBe(words));
+  it("goes into sentences", () => {
+    expect([ln(0.52), ln(1.14), ln(2.31), 0].map(against)).toEqual([
+      { much: "48% less", than: "than" }, { much: "14% more", than: "than" }, { much: "2.3 times as much", than: "as" }, { much: "about as much", than: "as" },
+    ]);
+    expect([ln(0.52), ln(1.14), ln(2.31), 0].map(moved)).toEqual(["fell by 48%", "rose by 14%", "rose to 2.3 times as much", "hardly changed"]);
+    expect([[2017], [2022, 2023], [2017, 2018, 2019]].map(span)).toEqual(["2017", "2022 and 2023", "2017 to 2019"]);
+    expect([["a"], ["a", "b"], ["a", "b", "c"]].map(list)).toEqual(["a", "a and b", "a, b and c"]);
+  });
+  it("puts half and double equally far from no change", () => {
+    expect(spot(0, 470)).toBe(235);
+    expect(spot(ln(2), 470) - 235).toBeCloseTo(100);
+    expect(235 - spot(ln(0.5), 470)).toBeCloseTo(100);
+    expect(spot(REACH * ln(2), 470)).toBeCloseTo(470);
+  });
+  it("counts less than 1% as 1%, and less than nothing too", () => {
+    expect(changeFrom(200, 100)).toBeCloseTo(-ln(2));
+    expect(changeFrom(200, 0)).toBeCloseTo(ln(0.01));
+    expect(changeFrom(200, -50)).toBeCloseTo(ln(0.01));
+  });
+});
+
+describe("the answer at the top of the scorecard", () => {
+  it("has a row for every word", () => {
+    expect(Object.values(ROWS).map(verdict)).toEqual(["Can't tell", "In range", "Too weak", "Too strong", "Wrong way"]);
+  });
+  it.each([
+    ["unclear", rows("unclear", "unclear", "unclear"), "These tests can’t tell. All 3 changes were too small to judge."],
+    ["good", rows("unclear", "good", "good", "good"), "1 of 4 changes was too small to judge. Of the other 3, the model was in range for all 3."],
+    ["mixed", rows("unclear", "unclear", "good", "weak", "strong", "wrong", "weak"), "2 of 7 changes were too small to judge. Of the other 5, the model was in range for 1, too weak for 2, too strong for 1 and wrong about the direction for 1."],
+    ["bad", rows("unclear", "unclear", "weak", "weak", "wrong"), "2 of 5 changes were too small to judge. Of the other 3, the model was in range for none, too weak for 2 and wrong about the direction for 1."],
+    ["bad and clear", rows("strong", "strong"), "Of 2 changes, the model was in range for none and too strong for 2."],
+    ["one judged", rows("unclear", "unclear", "wrong"), "2 of 3 changes were too small to judge. For the other one, the model was wrong about the direction."],
+    ["only one", rows("weak"), "For the only one, the model was too weak."],
+    ["only one, unclear", rows("unclear"), "The only change was too small to judge."],
+    ["nothing scored", [], "None of the changes could be scored."],
+  ])("is honest when the result is %s", (_, list, words) => expect(answer(list)).toBe(words));
+  it("counts neither Rwanda nor the bans", () => {
+    const out = card.rows.filter((r) => !isScored(r));
+    expect(out.map((r) => r.id)).toEqual(["made-up-ban", "eac-2016-rwanda", "eac-2016-rwanda-kept"]);
+    expect(answer([...rows("weak"), ...out])).toBe(answer(rows("weak")));
+  });
+  it("says how many would stand out by luck alone, once there are enough to say it", () => {
+    const some = (all: number, clear: number) => Array.from({ length: all }, (_, n) => like("made-up-raised", { clear: n < clear }));
+    expect(byLuck(some(21, 2))).toBe("By luck alone, about 2 of 21 changes would be bigger than normal ups and downs, and 2 were.");
+    expect(byLuck(some(12, 1))).toBe("By luck alone, about 1 of 12 changes would be bigger than normal ups and downs, and 1 was.");
+    expect(byLuck(some(14, 0))).toBe("By luck alone, about 1 of 14 changes would be bigger than normal ups and downs, and none were.");
+    expect(byLuck(some(9, 4))).toBe("");
+    expect(byLuck([...some(9, 4), like("made-up-ban"), like("eac-2016-rwanda-kept")])).toBe("");
+  });
+  it("asks before it answers, and says that the tests are weak whatever they show", () => {
+    expect(QUESTION).toMatch(/\?$/);
+    expect(WEAK).toContain("They can’t show that it is right.");
+  });
+});
+
+describe("the words for a row", () => {
+  it("has one word, what it means, and nothing to score for a ban", () => {
+    expect(Object.values(ROWS).map(says)).toEqual([
+      { word: "Can’t tell", because: "The change was no bigger than normal ups and downs." },
+      { word: "In range", because: "What happened is inside the model’s range." },
+      { word: "Too weak", because: "Trade moved more than the model said." },
+      { word: "Too strong", because: "Trade moved less than the model said." },
+      { word: "Wrong way", because: "Trade moved in the other direction." },
+    ]);
+    const ban = like("made-up-ban");
+    expect(says(ban).word).toBe("Not scored");
+    expect([said(ban), range(ban), miss(ban)]).toEqual(["−100%", "none", "not scored"]);
+    expect(enforced(ban)).toEqual({ word: UNCLEAR, because: "That is no bigger than normal ups and downs." });
+    expect(enforced(like("made-up-ban", { happened: 0.9, clear: true }))).toEqual({ word: "Imports rose", because: "That is more than normal ups and downs." });
+    expect(enforced(like("made-up-ban", { happened: -2, clear: true })).word).toBe("Imports fell");
+    expect(says(ROWS.unclear!).word).toBe(UNCLEAR);
+  });
+  it("never says more than the numbers do", () => {
+    // Whatever the numbers are, the reason has to be true of them.
+    for (const model of [-1.2, -0.2, 0.2, 1.2]) {
+      for (const happened of [-2, -0.7, -0.2, 0, 0.2, 0.7, 2]) {
+        for (const normal of [0.1, 0.5, 1.5]) {
+          const [low, high] = [model - 0.15, model + 0.15];
+          const row = like("made-up-raised", { model, low, high, happened, normal, clear: Math.abs(happened) > normal, inRange: happened >= low && happened <= high });
+          const { word } = says(row);
+          if (word === "Can’t tell") expect(Math.abs(happened)).toBeLessThanOrEqual(normal);
+          if (word === "In range") expect(row.inRange).toBe(true);
+          if (word === "Too weak") expect(Math.abs(happened)).toBeGreaterThan(Math.abs(model));
+          if (word === "Too strong") expect(Math.abs(happened)).toBeLessThanOrEqual(Math.abs(model));
+          if (word === "Wrong way") expect(happened * model).toBeLessThan(0);
+        }
+      }
+    }
+  });
+  it("names the policy by its numbers", () => {
+    expect(policy({ title: "Tariff cut, 25% to 15%" })).toBe("25% to 15%");
+    expect(policy({ title: "East Africa's $0.40 a kilo dropped" })).toBe("East Africa’s $0.40 a kilo dropped");
+  });
+  it("gives the model's number, its range and how far off it was", () => {
+    const row = ROWS.good!;
+    expect([said(row), range(row), miss(row)]).toEqual(["−61%", "−78% to −39%", "1.2"]);
+    expect(Number.parseFloat(miss(row))).toBeCloseTo(Math.exp(Math.abs(-0.8 - -0.95)), 1);
+    expect(drawn(row)).toBe("The model said −61%, with a range from −78% to −39%. What happened: −55%. Normal ups and downs: up to 1.6 times, up or down.");
+    expect(drawn(like("made-up-ban"))).toBe("What happened: −30%. Normal ups and downs: up to 1.8 times, up or down.");
+  });
+  it("shows how what happened was worked out", () => {
+    const row = like("made-up-per-kilo", { raw: Math.log(0.5), happened: Math.log(0.4) });
+    // Half as much, when the middle one of the others imported 25% more: 0.5 / 1.25 = 0.4.
+    expect(compared(row, "Tunisia")).toBe(
+      "On average, Tunisia imported 50% less in 2010 to 2012 than in 2006 to 2008. The middle one of 14 similar countries imported 25% more over the same years. Compared with that, Tunisia’s imports fell by 60%.",
+    );
+    expect(compared(like("eac-2016-rwanda-kept"), "Rwanda")).toBe(
+      "On average, 99% less stayed in Rwanda in 2017 to 2019 than in 2013 to 2015. The middle one of 28 similar countries imported 4% more over the same years. Compared with that, what stayed in Rwanda fell by 99%.",
+    );
+    expect(compared(like("made-up-small-region"), "Sri Lanka")).toContain("The middle one of 109 countries around the world imported");
+    expect([others(row), others(like("made-up-small-region"))]).toEqual(["14 similar countries", "109 countries around the world"]);
+  });
+  it("names the countries that a shared policy was not tested on", () => {
+    const [short, shared] = card.notScored as [Scorecard["notScored"][number], Scorecard["notScored"][number]];
+    expect(untested(shared, card.rows)).toEqual(["TGO"]);
+    expect(untested(short, card.rows)).toEqual(["NGA"]);
+  });
+  it("gives months, not days that a source may not have", () => expect(month("2022-04-01")).toBe("April 2022"));
+});
+
+describe("the scores together", () => {
+  const fit = (part: Partial<Fit>, share = 0.41): Fit => ({ ...card.fits.all!, luck: { low: -1.5, high: 2, share }, ...part });
+  it("counts a score below the line against the model", () => {
+    expect(overall(fit({ skill: -0.2 }))).toBe(
+      "The model’s skill is lower than 95% of models that were exactly right would get. That counts against it. Luck alone gives a slope at least this high 41% of the time.",
+    );
+    expect(overall(fit({ skill: -0.2, slope: -1, inRange: 0 }))).toContain("The model’s skill, slope and number in range are lower than 95% of models");
+  });
+  it("claims little when luck does as well, and not much more when it doesn't", () => {
+    expect(overall(fit({}))).toBe(
+      "All three scores are where a model that was exactly right could land. But luck alone gives a slope at least this high 41% of the time, so that says little.",
+    );
+    expect(overall(fit({}, 0.004))).toBe(
+      "All three scores are where a model that was exactly right could land, and luck alone gives a slope at least this high less than 1% of the time. That still does not show that it is right.",
+    );
+  });
+  it("does not make a score above the line sound like praise", () => {
+    expect(overall(fit({ skill: 0.9 }))).toBe(
+      "No score is lower than a model that was exactly right could get. But luck alone gives a slope at least this high 41% of the time, so that says little.",
+    );
+  });
+  it("says how far off it was next to guessing nothing", () => {
+    expect(misses(fit({ modelMiss: Math.log(1.35), nothingMiss: Math.log(1.4), closer: 8, tests: 14 }))).toBe(
+      "On average the model was off by a factor of 1.35, and guessing that nothing happens by 1.40. The model was closer in 8 of 14 tests.",
+    );
+  });
+  it("writes scores with a real minus sign", () => expect([0.074, -0.271, -0.001, 1].map(two)).toEqual(["0.07", "−0.27", "0.00", "1.00"]));
+});
+
+describe("the forecast", () => {
+  it("says what, when, how it will be checked, and how small it is", () => {
+    expect(forecast(madeUp, "Kenya")).toEqual({
+      expects: "The model expects Kenya to buy 11% less in 2027 to 2029 than in 2023 to 2025, compared with similar countries. Its range runs from −18% to −6%.",
+      made: "This was written down on December 31, 2026, before anyone could know, and it won’t be changed.",
+      checked: "The trade records for 2027 to 2029 come first. Then it will be checked by the same rules as the tests above.",
+      small:
+        "Nine in ten similar countries moved by up to 2.5 times, up or down, over as many years when their tariffs stayed the same. That is more than the model expects here, so one country can’t settle much either way.",
+    });
+    expect(forecast({ ...madeUp, normal: 0.05 }, "Kenya").small).toContain("The model expects more than that here.");
+  });
+});
+
+describe("the lines of “Was it the tariff?”", () => {
+  const { years, me, others, starts } = linesOf(ROWS.good!, atlas, records);
+  it("shows two years on each side of the ones compared", () => {
+    expect([years[0], years.at(-1)]).toEqual([2004, 2014]);
+    expect(linesOf(like("TUN-2002", { year: 1998, baseYears: [1995, 1996, 1997], windowYears: [1998, 1999, 2000] }), atlas, records).years[0]).toBe(1995);
+    expect(linesOf(ROWS.unclear!, atlas, records).years.at(-1)).toBe(2023); // 2024 is not final
+  });
+  it("measures every country against its own average before the change", () => {
+    expect(others.map((l) => l.id)).toEqual(ROWS.good!.controls);
+    for (const line of [me, ...others]) expect(average([2006, 2007, 2008].map((y) => Math.exp(line.changes[years.indexOf(y)]!)))).toBeCloseTo(1);
+    const tonnes = (y: number) => yearly.usedInTonnes.TUN![yearly.years.indexOf(y)]!;
+    expect(Math.exp(me.changes[years.indexOf(2011)]!)).toBeCloseTo(tonnes(2011) / average([2006, 2007, 2008].map(tonnes)));
+  });
+  it("starts in January, or else during the year before the first full one", () => {
+    expect(ROWS.good!.first).toBe(2010);
+    expect(starts).toBe(2009); // a year's point is its middle
+    expect(linesOf(like("TUN-2002"), atlas, records).starts).toBe(2001.5);
+  });
+  it("counts what stayed in Rwanda from its own records, and nothing from the years they can't be trusted in", () => {
+    const kept = linesOf(like("eac-2016-rwanda-kept"), atlas, records);
+    const at = (year: number) => kept.me.changes[kept.years.indexOf(year)]!;
+    const stayed = (y: number) => stayedIn(records, y);
+    expect(stayed(2017)).toBeCloseTo(18024.4 - 17399.8);
+    expect(Math.exp(at(2017))).toBeCloseTo(stayed(2017) / average([2013, 2014, 2015].map(stayed)));
+    expect(stayed(2019)).toBeLessThan(0);
+    expect(at(2019)).toBeCloseTo(Math.log(0.01));
+    const later = linesOf(like("eac-2016-rwanda", { windowYears: [2020, 2021, 2022] }), atlas, records);
+    expect([later.years.at(-1), later.me.changes.at(-1)]).toEqual([2023, undefined]);
+  });
+});
+
+describe("a year in which more went out than came in", () => {
+  const after = (...stayed: number[]) => stayed.map((t, n) => ({ year: 2017 + n, stayed: t }));
+  it.each([
+    // 50 and 30 are 40 on average, which is 60% less than 100.
+    [after(50, 30, -20), "In 2019, 20 tonnes more went out than came in, by these records. Without that year, what stayed fell by 60%."],
+    [after(-20, 30, -10), "In 2017, 20 tonnes more went out than came in, by these records. In 2019, 10 tonnes more went out than came in, by these records. Without those years, what stayed fell by 70%."],
+    [after(-20), "In 2017, 20 tonnes more went out than came in, by these records."],
+    [after(50, 30, 0), ""],
+  ])("%j", (years, words) => expect(moreOut(years, 100)).toBe(words));
+});
+
+describe("the Rwanda story", () => {
+  const steps = storyOf(records, yearly, card.rows);
+  it("says that 2015 was a peak, and what the fall is against the year before", () => {
+    expect(steps.find((s) => s.id === "half")!.note).toBe("2015 was the highest year in these records. Against 2014, imports in 2017 were 20% lower.");
+    const came = yearsOf(records).map((y) => y.came);
+    expect(Math.max(...came)).toBe(came[yearsOf(records).findIndex((y) => y.year === 2015)]);
+  });
+  it("says that the fall of what stayed rests on a year below zero, and what it is without that year", () => {
+    expect(steps.find((s) => s.id === "counts")!.note).toBe("In 2019, 2,350 tonnes more went out than came in, by these records. Without that year, what stayed fell by 94%.");
+  });
+  it("says exactly this", () => {
+    expect(steps.map((s) => s.text)).toEqual([
+      "In 2015 Rwanda brought in 37,384 tonnes of used clothes, about 3 kilos for every person.",
+      "On July 1, 2016 it raised the tariff to $2.50 a kilo, on clothes that cost about 84 cents a kilo. Before, it was 35% or $0.20 a kilo, whichever was higher.",
+      "In 2017 it brought in 18,024 tonnes, about half as much as in 2015.",
+      "But 17,400 tonnes went out again, 11 times as much as in 2015. Of that, 89% went to DR Congo. Goods that only pass through don’t pay the tariff.",
+      "So almost nothing stayed: 625 tonnes, against 35,801 in 2015. Customs’ own count of used clothes cleared into the country fell from 28,900 tonnes to 700.",
+      "Did the trade fall by 27% or by 99%? It depends on what you count. Imports were 27% lower in 2017 to 2019 than in 2013 to 2015. What stayed in Rwanda was 99% lower.",
+      "In July 2018 the US answered by suspending duty-free entry for clothes made in Rwanda, about $1.5 million of trade in 2017. Rwanda kept its tariff, and it still has it.",
+      // The scores in these two are made up.
+      "Was it the tariff? What stayed in Rwanda fell by 99%. Over the same years, the middle one of 28 similar countries imported 4% more.",
+      "For a tariff like this, the model says that trade falls by 55%, with a range from 36% to 73%.",
+    ]);
+    expect(steps.map((s) => s.so).filter(Boolean)).toEqual([
+      "Nine in ten of them stayed within 2.5 times of that one, up or down. So normal ups and downs don’t explain what happened in Rwanda, which points to the tariff.",
+    ]);
+  });
+  it("rests on numbers that bear out its words", () => {
+    const at = (year: number) => yearsOf(records).find((y) => y.year === year)!;
+    const [in2015, in2017] = [at(2015), at(2017)];
+    expect(in2017.came / in2015.came).toBeGreaterThan(0.46); // "about half"
+    expect(in2017.came / in2015.came).toBeLessThan(0.54);
+    expect(in2017.stayed / in2017.came).toBeLessThan(0.05); // "almost nothing"
+    expect(in2015.came - in2015.out).toBeCloseTo(in2015.stayed);
+    expect(yearsOf(records).at(-1)!.year).toBe(2022);
+    expect(Math.max(...records.imports.slice(0, 13))).toBe(in2015.came); // the longest bale
+  });
+  it("has a sentence for every picture, and sources for what the records don't say", () => {
+    expect(steps[0]!.picture).toBe("Picture: in 2015, 37,384 tonnes came in, 1,583 went out again and 35,801 stayed.");
+    expect(steps[5]!.picture).toBe("Picture: imports −27%, what stayed −99%.");
+    for (const s of steps) expect(s.picture).toMatch(/^Picture: .+\.$/);
+    for (const id of ["2015", "duty", "out", "stayed", "us"]) expect(steps.find((s) => s.id === id)!.sources!.length).toBeGreaterThan(0);
+    for (const s of steps) for (const source of s.sources ?? []) expect(source.url).toMatch(/^https:\/\//);
+  });
+  it("leaves out the last two steps while there are no scores", () => {
+    expect(storyOf(records, yearly, []).map((s) => s.id)).toEqual(["2015", "duty", "half", "out", "stayed", "counts", "us"]);
+  });
+  it("uses the scorecard's own words for the model", () => {
+    const [kept, imports] = [like("eac-2016-rwanda-kept"), like("eac-2016-rwanda")];
+    expect(steps.at(-1)!.verdicts).toEqual([{ of: "What stayed in the country", ...says(kept) }, { of: "Imports", ...says(imports) }]);
+  });
+  it("says why its two numbers for imports differ", () => {
+    // 27% less is 0.73 as much, and next to others that had 4% more that is 0.73 / 1.04 = 0.70.
+    expect(steps.at(-1)!.note).toBe(
+      "Here, what happened is measured against the similar countries. So imports fell by 30%, not 27%. Rwanda’s figures were known before the model’s numbers were set, so this is not a test of the model.",
+    );
+    expect(steps.find((s) => s.id === "counts")!.text).toContain("Imports were 27% lower");
+    expect(storyOf(records, yearly, [like("eac-2016-rwanda-kept")]).at(-1)!.note).toMatch(/^Rwanda’s figures were known/);
+  });
+  it("does not blame the tariff when it can't tell", () => {
+    const { text, so } = storyOf(records, yearly, [like("eac-2016-rwanda-kept", { clear: false })])[7]!;
+    expect(so).toContain("What happened in Rwanda is no bigger than those normal ups and downs, so this can’t tell.");
+    expect(text + so).not.toContain("points to the tariff");
+  });
+  it("says what is not known, and which years are left out", () => {
+    expect(unknowns(records).map((u) => u.text)).toEqual([
+      "How much was smuggled. From March to May 2017, 80 tonnes of smuggled clothes were found, and from July to December 230 tonnes were seized.",
+      "How much already went to DR Congo before 2016 without being recorded. If it was a lot, less stayed in Rwanda before the tariff than these records say, and the real fall was smaller.",
+      "Why customs cleared 28,900 tonnes in 2015, when by the trade reports 35,801 stayed.",
+      "Why what stayed was back at about 14,000 tonnes in 2022.",
+      "What the tariff did for Rwanda’s own clothing makers.",
+    ]);
+    expect(leftOut(records, yearly)).toBe(
+      "Rwanda’s figures for 2023 and 2024 disagree with its partners’, so they are left out. For 2023 Rwanda reported 32,172 tonnes coming in. World trade records, which also use what its partners reported, have 8,836.",
+    );
+  });
+});
+
+describe("the method page's figures", () => {
+  const file = (name: string) => readFileSync(`data/${name}`, "utf8");
+  it("weigh each year's share by its dollars", () => {
+    expect(repaired("year,value_kusd,share_of_value_replaced\n1995,100,0.2\n1996,300,0.04\n")).toBe("8%"); // (20 + 12) / 400
+    expect(repaired(file("cleaning-report.csv"))).toMatch(/^\d+%$/);
+  });
+  it("give the main estimate with its interval, and a real minus sign", () => {
+    const csv = "tariff,method,epsilon,low,high,countries\nlater,logs,9,9,9,9\ntoday,poisson,9,9,9,9\ntoday,logs,0.534,-1.158,2.213,106";
+    expect(estimated(csv)).toBe("The tariffs and imports of 106 countries from 1996 to 2023 give 0.53, but anything from −1.16 to 2.21 would fit them too (the 95% confidence interval).");
+    expect(estimated(file("epsilon.csv"))).toMatch(/^The tariffs and imports of \d+ countries from 1996 to 2023 give −?\d\.\d\d, but anything from −?\d+\.\d\d to −?\d+\.\d\d would fit/);
+  });
+  it("repeat the scorecard's answer, and say how small the changes are that it tests", () => {
+    const two = [like("made-up-raised", { model: Math.log(0.96) }), like("made-up-raised", { model: Math.log(1.2) }), like("made-up-ban"), like("eac-2016-rwanda-kept")];
+    expect(tested(two)).toBe(`${answer(two)} The tests are weak: by the model these changes move trade by 4% to 20%, and trade often moves more than that for other reasons.`);
+    expect(tested()).toBe("The tests are weak: a tariff should move trade a little, and trade often moves more than that for other reasons.");
+  });
+});
+
+/** Everything the pages say about a card. */
+function everything({ rows, notScored, fits }: Scorecard): string[] {
+  const names = (id: string) => atlas.byId.get(id)!.name;
+  return [
+    QUESTION, WEAK, ...Object.values(MEANS), answer(rows), byLuck(rows), leftOut(records, yearly), tested(rows), tested(),
+    ...rows.flatMap((r) => [policy(r), curl(r.caution), said(r), range(r), miss(r), drawn(r), others(r), compared(r, curl(names(r.country))), ...Object.values(says(r)), ...Object.values(enforced(r))]),
+    ...notScored.flatMap((e) => [curl(e.title), curl(e.why), month(e.effective), list(untested(e, rows).map(names))]),
+    ...Object.values(fits).flatMap((f) => (f ? [overall(f), misses(f), two(f.skill), two(f.slope)] : [])),
+    ...storyOf(records, yearly, rows).flatMap((s) => [s.text, s.so ?? "", s.note ?? "", s.picture, ...(s.verdicts ?? []).flatMap((v) => Object.values(v))]),
+    ...unknowns(records).map((u) => u.text),
+    ...Object.values(forecast(madeUp, "Kenya")),
+  ];
+}
+const REAL = "public/data/scorecard.json";
+describe.each([["the made-up scores", "tests/fixtures/scorecard-made-up.json"], ...(existsSync(REAL) ? [["the real scores", REAL]] : [])])("the words for %s", (_, file) => {
+  it("are plain, and have a number wherever one belongs", () => {
+    for (const text of everything(read<Scorecard>(file!))) {
+      expect(text).not.toMatch(/NaN|undefined|null|Infinity|\d-\d|—|·|'|donated|\p{Extended_Pictographic}/u);
+      expect(text).not.toMatch(/ {2}|\.\./);
+    }
+  });
+});

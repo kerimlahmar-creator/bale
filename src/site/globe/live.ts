@@ -21,7 +21,8 @@ import type { Dot, Picture } from "./picture.ts";
 import { grow, type Line } from "./routes.ts";
 
 export type Live = {
-  draw(picture: Picture, size: { width: number; height: number }, look: { focus?: string; moving: boolean }): void;
+  /** `inked`: the outlines to fill with ink. */
+  draw(picture: Picture, size: { width: number; height: number }, look: { inked: string[]; moving: boolean }): void;
   /** Gives back all the memory it took from the graphics chip. */
   end(): void;
 };
@@ -196,7 +197,7 @@ export function startLive(holder: HTMLElement, land: Land, lost: () => void): Li
     new ShaderMaterial({ vertexShader, fragmentShader, uniforms, side: DoubleSide, depthTest: false, depthWrite: false, transparent: true });
 
   const ground = new BufferGeometry().setAttribute("position", new BufferAttribute(land.points, 3)).setIndex(new BufferAttribute(land.faces, 1));
-  // The picked country is the same shape again, with only its own triangles.
+  // The picked countries are the same shape again, with only their own triangles.
   const own = new BufferGeometry().setAttribute("position", ground.getAttribute("position")).setIndex(ground.getIndex());
   const borders = ribbons(land.borders);
   const sheet = new Sheet();
@@ -207,7 +208,7 @@ export function startLive(holder: HTMLElement, land: Land, lost: () => void): Li
   const layers = [
     new Mesh(square, layer(SPREAD, ROUND, { color: { value: colorOf("sacking") }, inner: { value: -9 }, outer: radius })),
     new Mesh(ground, layer(LAND, PLAIN, { turn, ball, inner, color: { value: colorOf("cotton") } })),
-    new Mesh(own, layer(LAND, PLAIN, { turn, ball, inner, color: { value: colorOf("ink") } })),
+    new Mesh(own, [layer(LAND, PLAIN, { turn, ball, inner, color: { value: colorOf("ink") } })]), // a list, so that it draws its groups
     new Mesh(borders, layer(BORDER, PLAIN, { turn, ball, inner, wide, color: { value: colorOf("seam") } })),
     new Mesh(square, layer(SPREAD, ROUND, { color: { value: colorOf("ink") }, inner, outer })),
     new Mesh(sheet.shape, layer(TOP, TINT, { inner })),
@@ -234,7 +235,7 @@ export function startLive(holder: HTMLElement, land: Land, lost: () => void): Li
   }
 
   return {
-    draw(picture, { width, height }, { focus, moving }) {
+    draw(picture, { width, height }, { inked, moving }) {
       if (moving) {
         times = [...times.slice(-FRAMES), performance.now()];
         const frames = times.length - 1;
@@ -257,8 +258,8 @@ export function startLive(holder: HTMLElement, land: Land, lost: () => void): Li
       inner.value = picture.radius - 1;
       outer.value = picture.radius + 1;
 
-      const shape = land.shapes.find((s) => s.id && s.id === focus);
-      own.setDrawRange(shape?.start ?? 0, shape?.count ?? 0);
+      own.clearGroups();
+      for (const s of land.shapes) if (s.id && inked.includes(s.id)) own.addGroup(s.start, s.count, 0);
 
       sheet.begin();
       const white = colorOf("cotton");
@@ -282,7 +283,7 @@ export function startLive(holder: HTMLElement, land: Land, lost: () => void): Li
       canvas.removeEventListener("webglcontextlost", lost);
       for (const mesh of layers) {
         mesh.geometry.dispose();
-        mesh.material.dispose();
+        for (const material of [mesh.material].flat()) material.dispose();
       }
       renderer.dispose();
       renderer.forceContextLoss();

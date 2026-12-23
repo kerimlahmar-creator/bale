@@ -558,6 +558,24 @@ main:empty::before {
   display: block;
 }
 
+/* High contrast on Windows takes away backgrounds and shadows. The drawings keep their colors, so they keep the white
+   that those are made for, and a bar becomes a border. Icons take the color of the words beside them. */
+@media (forced-colors: active) {
+  main svg:not([fill="currentColor"], [stroke="currentColor"]),
+  .key .wire {
+    background-color: var(--cotton);
+    forced-color-adjust: none;
+  }
+  .header nav a[aria-current] {
+    padding-bottom: 8px;
+    border-bottom: 5px solid;
+  }
+  .either button[data-pressed] {
+    padding-top: 5px;
+    border-bottom: 5px solid;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

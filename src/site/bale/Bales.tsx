@@ -1,11 +1,11 @@
 // The bale: a country's trade drawn as pressed cloth. Length is the amount, folds are the partners, wires are the scale.
 // docs/research/design-references.md, parts 1.1 and 1.2.
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { amount as inWords, onScale, percent, type Unit } from "../numbers.ts";
+import { amount as inWords, onScale, percent, threeDigits, type Unit } from "../numbers.ts";
 import { textWidth, useFont, useSize } from "../parts/measure.ts";
 import { useSliding } from "../parts/motion.ts";
 import { paint, type Color } from "../places.ts";
-import { cloth, endToEnd, placeTag, TAG_PAD, threads, wireEvery, wrap } from "./cloth.ts";
+import { cloth, endToEnd, placeTag, threads, wireEvery, wrap } from "./cloth.ts";
 import "./bale.css";
 
 export type Fold = { id: string; name: string; short?: string; amount: number; color: Color; faded?: boolean };
@@ -17,8 +17,10 @@ export type Bale = {
   id: string;
   /** Above the bale: "2017", "What the model says". */
   title: string;
+  /** After the amount: "a year". */
+  per?: string;
   folds: Fold[];
-  /** Hatched, with a dashed outline: what the model says, not what happened. */
+  /** Hatched, with a dashed outline: what the model says, not what happened. Its amounts are written with three digits. */
   model?: boolean;
   /** Dashed empty boxes after the cloth: trade that is gone. Policy lab only. */
   gone?: Gone[];
@@ -153,11 +155,12 @@ function OneBale({ bale, amounts, total, unit, width, height, px, every, marked,
     onMark?.(fold);
   };
   const tip = folds.find((f) => f.id === at && f.id === (marked ?? at));
+  const write = (amount: number) => inWords(bale.model ? threeDigits(amount) : amount, unit);
 
   return (
     <div className="bale" onPointerLeave={(e) => e.pointerType === "mouse" && point(undefined)}>
       <p className="titled bale-head">
-        <b>{bale.title}</b> {inWords(total, unit)}
+        <b>{bale.title}</b> {[write(total), bale.per].filter(Boolean).join(" ")}
       </p>
       <svg width={width} height={height + 2 * AIR} viewBox={`0 ${-AIR} ${width} ${height + 2 * AIR}`} aria-hidden="true">
         <defs>
@@ -197,7 +200,7 @@ function OneBale({ bale, amounts, total, unit, width, height, px, every, marked,
           </>
         )}
         {gone.map((g) => {
-          const text = fonts ? writeIn(g, g.width - 18, height > 60 ? 3 : 2, unit) : undefined;
+          const text = fonts ? writeIn({ ...g, amount: threeDigits(g.amount) }, g.width - 18, height > 60 ? 3 : 2, unit) : undefined;
           const lines = [...(text?.lines ?? []), ...(text?.last ? [text.last] : [])];
           return (
             <g key={g.name}>
@@ -215,7 +218,7 @@ function OneBale({ bale, amounts, total, unit, width, height, px, every, marked,
             tag && (
               <g key={folds[n]!.id} data-faded={folds[n]!.faded || undefined} className="tag">
                 <rect x={tag.x} y={height / 2 - 12} width={tag.width} height="24" />
-                <text x={tag.x + TAG_PAD} y={height / 2 + 5} style={{ fontStretch: tag.stretch }}>
+                <text x={tag.x + tag.width / 2} y={height / 2 + 5} textAnchor="middle" style={{ fontStretch: tag.stretch }}>
                   {tag.text}
                 </text>
               </g>
@@ -237,7 +240,7 @@ function OneBale({ bale, amounts, total, unit, width, height, px, every, marked,
       </svg>
       {tip && (
         <Tip x={tip.x + tip.width / 2} width={width} text={tip.name}>
-          {inWords(tip.amount, unit)}, {percent(tip.amount / total)}
+          {write(tip.amount)}, {percent(tip.amount / total)}
         </Tip>
       )}
       {bale.below?.({ px, width })}

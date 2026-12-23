@@ -27,7 +27,14 @@ function measure(text: string, font: string): TextMetrics | undefined {
   pen.font = font;
   return pen.measureText(text);
 }
-export const textWidth = (text: string, font: string): number => measure(text, font)?.width ?? text.length * 9;
+/** How wide Archivo's narrower letters are next to its normal ones, at most. */
+const NARROWER = [["semi-condensed", 0.92], ["condensed", 0.84]] as const;
+export function textWidth(text: string, font: string): number {
+  const width = measure(text, font)?.width ?? text.length * 9;
+  const narrower = NARROWER.find(([name]) => font.includes(name));
+  // Safari's canvas gives narrower letters the width of normal ones.
+  return narrower && measure(text, font.replace(narrower[0], "normal"))?.width === width ? width * narrower[1] : width;
+}
 /** The empty strip that a typeface leaves before the first letter. In large type it looks like a mistake. */
 export const textStart = (text: string, font: string): number => -(measure(text, font)?.actualBoundingBoxLeft ?? 0);
 

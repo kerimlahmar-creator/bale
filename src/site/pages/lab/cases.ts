@@ -17,14 +17,14 @@ export const CASES: Case[] = [
   {
     name: "Kenya does what Rwanda did",
     code: "KEN.duty.0p-2.5kg.sum.general",
-    about: "Rwanda has charged $2.50 a kilo since July 2016. Kenya, its neighbors’ largest market for used clothes, charges 35%.",
+    about: "Rwanda has charged $2.50 a kilo since July 2016. Kenya, East Africa’s largest buyer of used clothes, charges 35% or $0.20 a kilo, whichever is higher.",
     source: {
       title: "East African Community tariff notice, June 2026",
       url: "https://assets.kpmg.com/content/dam/kpmgsites/ke/pdf/thought_leaderships/tax/2026/EAC%20Vol.%20AT%201%20NO.%2016%20JUNE%202026.pdf",
     },
   },
   {
-    name: "Four more East African countries do it too",
+    name: "Four more countries do it too",
     code: "KEN-UGA-TZA-BDI.duty.0p-2.5kg.sum.general",
     about: "In March 2016 East Africa’s leaders talked about phasing out used clothes within three years. Only Rwanda went ahead with a tariff this high.",
     source: {
@@ -45,7 +45,7 @@ export const CASES: Case[] = [
     source: { title: "Library of Congress, 2024", url: "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf" },
   },
   {
-    name: "The EU stops shipping to the Emirates",
+    name: "The EU stops shipping to the UAE",
     code: `${EU}.exportBan.ARE`,
     about: "From May 21, 2027 the EU bans waste shipments to countries that are not on its list, and the United Arab Emirates isn’t on it. Sorted clothes may still go. This is the extreme case, where nothing does.",
     source: { title: "European Commission, December 2026", url: "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2848" },

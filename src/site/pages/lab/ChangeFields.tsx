@@ -1,0 +1,118 @@
+// The fields for one change: who does it, to whose clothes, and what it is.
+import { Checkbox } from "@base-ui/react/checkbox";
+import { useState } from "react";
+import type { Country } from "../../../data/format.ts";
+import type { Change, Outcome } from "../../../model/types.ts";
+import { Either } from "../../parts/Either.tsx";
+import { Check } from "../../parts/icons.tsx";
+import { priceOf } from "./answer.ts";
+import { endDeals, haveDeals, partnersOf, setDuty, setFactor, setKind, setPartners, setWho, today, whoOf, type Duties, type Kind } from "./form.ts";
+import type { Naming } from "./groups.ts";
+import { todayNotes, unionNote } from "./notes.ts";
+import { Rule } from "./Rule.tsx";
+import { NumberBox, Slide } from "./Slide.tsx";
+import { Who } from "./Who.tsx";
+
+/** What stays the same whatever the reader asks. `base` is any answer of the model: the trade before is the same in all. */
+export type Known = { duties: Duties; naming: Naming; ids: string[]; base?: Outcome };
+type Props = Known & { change: Change; onSet: (change: Change) => void };
+
+const KINDS: { value: Kind; text: string }[] = [
+  { value: "duty", text: "Tariff" },
+  { value: "ban", text: "Ban" },
+  { value: "exportBan", text: "Stop exports" },
+  { value: "supply", text: "Give more or less" },
+];
+const ASKS: Record<Kind, { who: string; partners?: string }> = {
+  duty: { who: "Who changes the rules?", partners: "On clothes from" },
+  ban: { who: "Who changes the rules?", partners: "On clothes from" },
+  exportBan: { who: "Who stops shipping?", partners: "To" },
+  supply: { who: "Who gives more or less?" },
+};
+
+export function ChangeFields({ change, onSet, duties, naming, ids, base }: Props) {
+  const { kind } = change;
+  const who = whoOf(change);
+  const rare = kind === "exportBan" || kind === "supply";
+  const [more, setMore] = useState(false);
+  const all = [...naming.byId.values()];
+  const trading = (side: "importers" | "exporters"): Country[] => base?.[side].flatMap((c) => naming.byId.get(c.id) ?? []) ?? all;
+  const [mine, theirs] = rare ? (["exporters", "importers"] as const) : (["importers", "exporters"] as const);
+  const asks = ASKS[kind];
+  const charge = today(who, duties);
+  const union = unionNote(who, kind, naming);
+
+  return (
+    <>
+      <Who
+        label={asks.who}
+        places={trading(mine)}
+        naming={naming}
+        value={who}
+        onPick={(ids) => ids !== "all" && onSet(setWho(change, ids, duties))}
+      />
+      {union && <p className="note">{union}</p>}
+      {asks.partners && (
+        <Who
+          label={asks.partners}
+          places={trading(theirs).filter((c) => who.length > 1 || c.id !== who[0])}
+          naming={naming}
+          value={partnersOf(change)}
+          everyone="Everywhere"
+          onPick={(ids) => onSet(setPartners(change, ids))}
+        />
+      )}
+      <div className="field">
+        <div className="field-top">
+          <span className="label">What changes?</span>
+          {!rare && (
+            <button type="button" className="textlink" aria-expanded={more} onClick={() => setMore(!more)}>
+              {more ? "Less" : "More"}
+            </button>
+          )}
+        </div>
+        <div className="kinds" data-all={more || rare || undefined}>
+          <Either label="What changes?" value={kind} choices={more || rare ? KINDS : KINDS.slice(0, 2)} onPick={(next) => onSet(setKind(change, next, duties))} />
+        </div>
+      </div>
+      {change.kind === "duty" && (
+        <Rule
+          key={who.join()}
+          duty={change.duty}
+          now={charge.same && !charge.unknown ? charge.duty : undefined}
+          price={base && priceOf(who, base)}
+          onSet={(duty) => onSet(setDuty(change, duty, ids))}
+        />
+      )}
+      {change.kind === "duty" && typeof change.exporters === "string" && haveDeals(who, duties) && (
+        <label className="tick">
+          <Checkbox.Root checked={change.exporters === "all"} onCheckedChange={(end) => onSet(endDeals(change, end))} className="tick-box">
+            <Checkbox.Indicator>
+              <Check />
+            </Checkbox.Indicator>
+          </Checkbox.Root>
+          End trade deals too
+        </label>
+      )}
+      {!rare && <p className="note">{todayNotes(who, duties, naming).join(" ")}</p>}
+      {change.kind === "supply" && <Giving factor={change.factor} onSet={(factor) => onSet(setFactor(change, factor, ids))} />}
+    </>
+  );
+}
+
+function Giving({ factor, onSet }: { factor: number; onSet: (factor: number) => void }) {
+  const percent = +((factor - 1) * 100).toFixed(4);
+  const set = (x: number) => onSet(+(1 + x / 100).toFixed(6));
+  const words = percent ? `${Math.abs(percent)}% ${percent > 0 ? "more" : "less"}` : "as much as now";
+  return (
+    <div className="field">
+      <span className="label">How much more or less?</span>
+      <div className="rule-row">
+        <NumberBox label="Percent more or less" value={percent} least={-90} most={400} step={1} large={10} format={{ maximumFractionDigits: 2, signDisplay: "exceptZero" }} onType={set} />
+        <span>% of what they give now</span>
+      </div>
+      <Slide label="Percent more or less" value={percent} least={-50} most={100} step={1} large={10} say={words} mark={{ at: 0, text: "Now" }} onSlide={set} />
+      {percent !== 0 && <p className="note">{`At today’s prices they would ship ${words}. Prices then move, so shipments change by less than that.`}</p>}
+    </div>
+  );
+}

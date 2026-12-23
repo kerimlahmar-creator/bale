@@ -1,53 +1,102 @@
 // How it works, in plain words. docs/MODEL.md has every rule. This page only shortens it.
 import type { ReactNode } from "react";
+import cleaning from "../../../data/cleaning-report.csv?raw";
+import epsilon from "../../../data/epsilon.csv?raw";
 import { NUMBERS } from "../../model/draws.ts";
 import { dataAddress } from "../data.ts";
 import { percent } from "../numbers.ts";
+import { Doubling, DoublingAxis } from "../parts/Doubling.tsx";
 import { fileOnGitHub, REPOSITORY } from "../repository.ts";
+import { BUYERS } from "./lab/form.ts";
+import { estimated, repaired, tested } from "./method/words.ts";
+import { loadCard, useLoaded } from "./scorecard/files.ts";
 import "./method/page.css";
+
+/** The parts of the page, in order. The list beside the text links to them. */
+const PARTS = {
+  model: "How the model works",
+  numbers: "Six numbers it can’t be sure of",
+  data: "Where the data come from",
+  tests: "How it was tested",
+  limits: "What it leaves out",
+  rules: "Rules this site follows",
+  others: "Others who work on this",
+  licenses: "Licenses",
+};
+const Part = ({ id }: { id: keyof typeof PARTS }) => <h2 id={id}>{PARTS[id]}</h2>;
+const Source = ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>;
 
 const share = (x: number) => (x < 0.1 ? `${+(x * 100).toFixed(1)}%` : percent(x));
 
+/** `term` is what an economist calls it, with its letter if the equations above have one. */
+type Unsure = { key: keyof typeof NUMBERS; name: string; term: string; from: ReactNode; show?: (x: number) => string };
 /** Section 9 of MODEL.md. The numbers themselves come from the model. */
-const ROWS: { key: keyof typeof NUMBERS; letter: string; name: string; term: string; from: string; show?: (x: number) => string }[] = [
+const ROWS: Unsure[] = [
   {
     key: "epsilon",
-    letter: "ε",
     name: "How fast buyers give up used clothes when they get dearer",
-    term: "Elasticity of demand",
-    from: "A guess. Two published estimates, found after it was set, fit the middle.",
+    term: "Elasticity of demand, ε",
+    from: (
+      <>
+        A guess. Two published estimates, found after it was set, back the middle but say little about the range:{" "}
+        <Source to="https://datacatalogfiles.worldbank.org/ddh-published/0039585/1/DR0049179/elasticities.zip">Kee, Nicita and Olarreaga (a ZIP file)</Source> and{" "}
+        <Source to="https://wiiw.ac.at/wiiw-import-demand-elasticities-ds-3.html">Ghodsi, Grübler and Stehrer</Source>.
+      </>
+    ),
   },
   {
     key: "sigma",
-    letter: "σ",
     name: "How easily buyers swap one country’s clothes for another’s",
-    term: "Elasticity of substitution",
-    from: "Three published estimates for this product.",
+    term: "Elasticity of substitution, σ",
+    from: (
+      <>
+        Three estimates for this product, one by <Source to="https://sites.google.com/view/product-level-trade-elasticity">Fontagné, Guimbard and Orefice</Source> and two by{" "}
+        <Source to="http://www.columbia.edu/~dew35/TradeElasticities/TradeElasticities.html">Broda and Weinstein</Source>. A fourth, by{" "}
+        <Source to="https://www.unescap.org/resources/new-global-estimates-import-demand-elasticities-technical-note">UN ESCAP</Source>, was found after the range was set. It is higher.
+      </>
+    ),
   },
   {
     key: "eta",
-    letter: "η",
     name: "How much less is sent when the price falls",
-    term: "Elasticity of export supply",
-    from: "A guess, from British prices and collections.",
+    term: "Elasticity of export supply, η",
+    from: (
+      <>
+        A guess, from what happened in Britain when <Source to="https://www.letsrecycle.com/news/wrap-finds-textiles-export-value-remains-high/">prices</Source> fell and{" "}
+        <Source to="https://www.letsrecycle.com/news/falling-export-demand-sees-textile-collections-drop/">collections</Source> did not.
+      </>
+    ),
   },
   {
     key: "choke",
-    letter: "C",
-    name: "How many times as much new clothes cost",
+    name: "New clothes cost this many times as much as used ones",
     term: "Choke price",
-    from: "Prices of new and used imports in Tanzania.",
+    from: (
+      <>
+        Prices of new and used imports in Tanzania, in <Source to="https://mpra.ub.uni-muenchen.de/82175/1/MPRA_paper_82175.pdf">Calabrese, Balchin and Mendez-Parra</Source>, 2017, table&nbsp;5.
+      </>
+    ),
   },
-  { key: "freight", letter: "f", name: "Freight, as a share of the price", term: "", from: "A guess.", show: share },
+  { key: "freight", name: "How much shipping adds to the price", term: "Freight and insurance", from: "A guess.", show: share },
   {
     key: "newPerUsed",
-    letter: "D",
     name: "New clothes bought for each used one given up",
-    term: "",
-    from: "Shopper surveys in Angola, Malawi and Mozambique.",
+    term: "Replacement rate",
+    from: (
+      <>
+        Surveys of shoppers in Angola, Malawi and Mozambique, in <Source to="https://backend.orbit.dtu.dk/ws/files/178411162/Thesis_online_version_Nynne_N_rup.pdf">Nørup’s thesis</Source>, 2019.
+      </>
+    ),
     show: (x) => x.toFixed(2),
   },
 ];
+/** The ranges drawn beside the numbers are measured from the middle, so that six different things share one scale. */
+const TICKS = [
+  { at: -2, name: "¼" },
+  { at: 0, name: "Middle" },
+  { at: 2, name: "4 times" },
+];
+const drawn = ({ middle, low, high }: (typeof NUMBERS)[keyof typeof NUMBERS]) => ({ value: 0, low: Math.log(low / middle), high: Math.log(high / middle), text: "" });
 
 const Equation = ({ says, children }: { says: string; children: ReactNode }) => (
   <div className="equation">
@@ -55,15 +104,14 @@ const Equation = ({ says, children }: { says: string; children: ReactNode }) => 
     <dd>{children}</dd>
   </div>
 );
-const Source = ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>;
 
 export default function MethodPage() {
+  const { got: card } = useLoaded(loadCard);
   return (
     <article className="frame reading">
       <h1 className="heading">How it works</h1>
       <p className="lead">
-        Bale is a model of one product. It answers one question: if a country taxes or bans used clothes, how much will it buy a few years
-        later, what will it pay, and where will the clothes go instead?
+        Bale is a model of one product. If a country taxes or bans used clothes, how much will it buy a few years later, what will it pay, and where will the clothes go instead?
       </p>
       <p className="note">Trade data: BACI version 202601. Model: version 1, December 2026.</p>
       <ul className="files">
@@ -84,8 +132,17 @@ export default function MethodPage() {
           <a href={dataAddress("duties.json")}>Tariffs by country (JSON)</a>
         </li>
       </ul>
+      <nav className="contents" aria-label="On this page">
+        <ul>
+          {Object.entries(PARTS).map(([id, name]) => (
+            <li key={id}>
+              <a href={`#${id}`}>{name}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
-      <h2>How the model works</h2>
+      <Part id="model" />
       <ol>
         <li>It starts from real trade: who shipped how much to whom, on average, from 2021 to 2023.</li>
         <li>A tariff makes clothes dearer. Buyers switch to suppliers that pay less, and buy less in total.</li>
@@ -99,9 +156,9 @@ export default function MethodPage() {
 
       <h3>The equations</h3>
       <p>
-        Each letter is a new value divided by the old one, so 1 means no change. Clothes go from country <var>i</var> to country <var>j</var>.
-        <var> X</var> is the trade the model starts from, <var>w</var> is a supplier’s share of what a country spends, and <var>T</var> is 1 plus the
-        tariff.
+        Clothes go from country <var>i</var> to country <var>j</var>. <var>P</var>, <var>p</var> and <var>M</var> are new values divided by old ones, so 1 means no
+        change, and <var>p</var> is the price at the port they leave from. <var>X</var> is the trade the model starts from, <var>w</var> is a supplier’s share of what a
+        country spends, and <var>T</var> is 1 plus the tariff, as a share of the price.
       </p>
       <dl className="equations">
         <Equation says="The price on one route">
@@ -136,10 +193,10 @@ export default function MethodPage() {
         </Equation>
       </dl>
 
-      <h2>Six numbers it can’t be sure of</h2>
+      <Part id="numbers" />
       <p>
-        The main answer uses the middle values. The range beside it comes from running the model 400 times, with all six drawn at random. The first one
-        matters most and is known least.
+        The main answer uses the middle values. The range beside it comes from running the model 400 times, with all six drawn at random. Under a tariff the first one matters far
+        more than the others, so the <a href="../lab/">policy lab</a> has a slider for it.
       </p>
       <table className="table six">
         <caption className="unseen">The model’s six numbers, their ranges and where they come from</caption>
@@ -152,26 +209,43 @@ export default function MethodPage() {
             <th scope="col" className="number">
               Range
             </th>
-            <th scope="col">Where it comes from</th>
+            <th scope="col" className="six-drawn">
+              <span className="unseen">The range, next to the middle</span>
+              <DoublingAxis ticks={TICKS} />
+            </th>
           </tr>
         </thead>
-        <tbody>
-          {ROWS.map(({ key, letter, name, term, from, show = (x) => x.toFixed(1) }) => (
-            <tr key={key}>
+        {ROWS.map(({ key, name, term, from, show = (x) => x.toFixed(1) }) => (
+          <tbody key={key}>
+            <tr>
               <th scope="row">
-                {name} <span className="term">{term ? `${term}, ${letter}` : letter}</span>
+                {name} <span className="term">{term}</span>
               </th>
               <td className="number">{show(NUMBERS[key].middle)}</td>
               <td className="number">
                 {show(NUMBERS[key].low)} to {show(NUMBERS[key].high)}
               </td>
-              <td>{from}</td>
+              <td className="six-drawn">
+                <Doubling
+                  model={drawn(NUMBERS[key])}
+                  label={`From ${(NUMBERS[key].low / NUMBERS[key].middle).toFixed(1)} to ${(NUMBERS[key].high / NUMBERS[key].middle).toFixed(1)} times the middle`}
+                />
+              </td>
             </tr>
-          ))}
-        </tbody>
+            <tr>
+              <td colSpan={4} className="six-from">
+                {from}
+              </td>
+            </tr>
+          </tbody>
+        ))}
       </table>
+      <p className="note">
+        Nine in ten draws of a number fall inside its range. If the first comes out higher than the second, both are drawn again, because other countries’ used clothes are a closer
+        swap than new ones. In practice that keeps the first between about {BUYERS.low} and {BUYERS.high}.
+      </p>
 
-      <h2>Where the data come from</h2>
+      <Part id="data" />
       <p>
         <b>Trade.</b> <Source to="https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37">BACI</Source>, from the French research center
         CEPII. It compares what exporters and importers told the United Nations and settles on one figure. Customs code 6309 covers worn clothes, and
@@ -179,27 +253,30 @@ export default function MethodPage() {
       </p>
       <p>
         <b>Weights.</b> Some are impossible. In 2016 Switzerland is down as sending Mozambique 2.4 million tonnes for $2.6 million. One rule finds
-        weights like that and replaces them, using the usual price per kilo on that route. It touches 7% of the dollars. The dollars never change.
+        weights like that and replaces them, using the usual price per kilo on that route. It touches {repaired(cleaning)} of the dollars. The dollars
+        never change.
       </p>
       <p>
         <b>Tariffs.</b> The World Bank’s <Source to="https://wits.worldbank.org/">WITS</Source> for general rates and trade deals, and laws and tariff
-        lists for duties charged per kilo.
+        lists for rates charged per kilo.
       </p>
       <p>
         <b>Rwanda.</b> Its own customs records, because BACI misses most of what Rwanda sends on to DR Congo.
       </p>
 
-      <h2>How it was tested</h2>
+      <Part id="tests" />
       <p>
-        The list of tests, the rules for scoring and the six numbers were all fixed before the model was run on any real policy.{" "}
-        <a href="../scorecard/">The scorecard</a> shows every result, good or bad. The tests are weak: most tariffs should move trade by 5% to 20%, and
-        trade often moves more than that for other reasons.
+        <b>Against real policy changes.</b> The list of tests, the rules for scoring and the six numbers were all fixed before the model was run on any of them. {tested(card?.rows)}{" "}
+        <a href="../scorecard/">The scorecard</a> shows every result, good or bad.
       </p>
       <p>
-        The model was also written twice, in two programming languages, the second time from the rules alone. The two versions give the same answers.
+        <b>Against the data.</b> The first of the six numbers was also estimated here from trade and tariffs alone. {estimated(epsilon)} That settles nothing, so the guess stays a guess.
+      </p>
+      <p>
+        <b>Against itself.</b> The model was written twice, in two programming languages, the second time from the rules alone. The two versions give the same answers.
       </p>
 
-      <h2>What it leaves out</h2>
+      <Part id="limits" />
       <ul>
         <li>
           <b>Smuggling.</b> A high tariff rewards hiding bales or sending them through a neighbor. Records show only what was declared.
@@ -219,20 +296,21 @@ export default function MethodPage() {
         </li>
       </ul>
 
-      <h2>Rules this site follows</h2>
+      <Part id="rules" />
       <ul>
         <li>
           <b>2024 is “not final”.</b> CEPII says the latest year is often incomplete, so the model does not use it.
         </li>
         <li>
-          <b>“Looks incomplete”</b> marks Rwanda in 2023 and 2024, when it has a third of its usual suppliers.
+          <b>“Looks incomplete”</b> marks Rwanda in 2023 and 2024, when it has about a third of its usual suppliers, and trade from the United States to
+          Pakistan in 2024, when most of it is missing.
         </li>
         <li>
           <b>“Also resells”</b> marks a place that buys and ships at least 1% of the world’s tonnes, and buys at least a third as much as it ships.
         </li>
       </ul>
 
-      <h2>Others who work on this</h2>
+      <Part id="others" />
       <p>
         UNCTAD has <Source to="https://unctad-ted.github.io/SHC-trade-visualization/">a map of the same trade</Source> from 2015 on. The{" "}
         <Source to="https://oec.world/en/blog/oec-tariff-simulator">OEC</Source> has a tariff simulator for wider groups of goods. Bale adds the years back to
@@ -240,7 +318,7 @@ export default function MethodPage() {
       </p>
       <p>The code and these pages were written with Claude, an AI model. The facts about tariffs come from the laws and records linked in the data.</p>
 
-      <h2>Licenses</h2>
+      <Part id="licenses" />
       <p>
         BACI is published under the{" "}
         <Source to="https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf">Etalab 2.0</Source> license, and World Bank data under{" "}

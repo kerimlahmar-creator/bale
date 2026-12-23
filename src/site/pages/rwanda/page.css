@@ -1,0 +1,217 @@
+/* The picture stays, and the steps scroll beside it. */
+.story {
+  display: grid;
+  grid-template-columns: min(400px, 38%) minmax(0, 1fr);
+  column-gap: clamp(40px, 5vw, 72px);
+}
+.picture {
+  grid-area: 1 / 2;
+  align-self: start;
+  position: sticky;
+  top: 24px;
+}
+.telling {
+  grid-area: 1 / 1;
+}
+.picture .place {
+  margin-bottom: 18px;
+}
+.layers {
+  display: grid;
+}
+.layer {
+  grid-area: 1 / 1;
+  min-width: 0;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.25s,
+    visibility 0.25s;
+}
+.layer[data-on] {
+  visibility: visible;
+  opacity: 1;
+}
+.layer .bales + .titled {
+  margin: 14px 0 4px;
+}
+.layer .strip-control {
+  cursor: auto;
+}
+.layer .titled + .doubling {
+  height: 60px;
+  margin: 2px 0 14px;
+}
+.layer .doubling:has(+ .doubling-axis) {
+  margin-bottom: 0;
+}
+.layer .doubling-key {
+  margin-top: 14px;
+}
+.layer-counts > :first-child {
+  margin-bottom: 8px;
+}
+
+/* Between the end of what went out and the end of what came in, halfway up the cloth, which has 24px of title above it. */
+.stayed {
+  position: absolute;
+  bottom: calc(50% - 12px);
+  height: 2px;
+  translate: 0 50%;
+  background: var(--ink);
+  /* It stands on the drawing, which keeps its colors too. */
+  forced-color-adjust: none;
+}
+.stayed::before,
+.stayed::after {
+  content: "";
+  position: absolute;
+  top: -7px;
+  width: 2px;
+  height: 16px;
+  background: var(--ink);
+}
+.stayed::before {
+  left: 0;
+}
+.stayed::after {
+  right: 0;
+}
+.stayed span {
+  position: absolute;
+  top: 1px;
+  left: calc(100% + 8px);
+  padding: 0 8px;
+  translate: 0 -50%;
+  background: var(--cotton);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 22px;
+  white-space: nowrap;
+}
+.stayed[data-inside] span {
+  left: 50%;
+  translate: -50% -50%;
+}
+
+.telling ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.telling li {
+  margin-top: 40vh;
+}
+.telling ol > li:first-child {
+  margin-top: 28px;
+}
+.telling .heading + * {
+  margin-top: 10px;
+}
+.telling li > * + * {
+  margin-top: 10px;
+}
+.step {
+  font-size: var(--lead);
+  font-weight: 500;
+  line-height: 1.38;
+  text-wrap: pretty;
+  transition: color 0.25s;
+}
+/* The one in full ink is the one that the picture shows. */
+.telling li:not([data-now]) > .step {
+  color: var(--soft-ink);
+}
+.telling > .button {
+  margin: 40px 0 30vh;
+}
+.sources {
+  padding: 0;
+  font-size: 14px;
+  list-style: none;
+}
+.telling .sources li {
+  margin-top: 0;
+}
+.sources a {
+  display: inline-block;
+  padding: 2px 0;
+}
+
+.unknown {
+  max-width: 66ch;
+}
+.unknown > ul {
+  margin-top: 10px;
+  padding-left: 1.2em;
+}
+.unknown > ul > li + li {
+  margin-top: 10px;
+}
+.unknown > .note {
+  margin-top: 20px;
+}
+
+@media (max-width: 699px) {
+  .story {
+    display: block;
+  }
+  /* From edge to edge, so that nothing shows beside it. */
+  .picture {
+    top: 0;
+    z-index: 2;
+    min-height: 316px;
+    margin: 0 calc(-1 * var(--edge));
+    padding: 10px var(--edge) 0;
+    border-bottom: 2px solid var(--ink);
+    background: var(--cotton);
+  }
+  .picture .place {
+    margin-bottom: 6px;
+  }
+  /* What a wire stands for, in two lines beside the name, where there is room for it. */
+  .layer-year .key {
+    position: absolute;
+    top: 14px;
+    right: var(--edge);
+    width: 110px;
+    padding: 0;
+    line-height: 18px;
+  }
+  .layer-year .wire {
+    height: 32px;
+  }
+  .stayed {
+    bottom: calc(50% - 11px);
+  }
+  .telling {
+    padding-top: 20px;
+  }
+  /* Close enough that the next step shows under the one being read. */
+  .telling li {
+    margin-top: 30vh;
+  }
+  .telling > .button {
+    margin-bottom: 72px;
+  }
+  .layer .titled + .doubling {
+    height: 50px;
+    margin: 0 0 6px;
+  }
+  .layer .doubling-key {
+    margin-top: 4px;
+  }
+}
+@media (max-width: 699px) and (min-height: 520px) {
+  /* What is reached with the Tab key stops below the picture, not behind it. */
+  :root:has(.story) {
+    scroll-padding-top: 350px;
+  }
+}
+/* Too little height for a picture and a text: they follow each other, as on any page. */
+@media (max-height: 519px) {
+  .picture {
+    position: relative;
+    top: 0;
+  }
+}

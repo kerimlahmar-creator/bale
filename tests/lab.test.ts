@@ -1,17 +1,40 @@
-// The policy lab: its ready-made cases, and what it says beside a result.
+// The policy lab: its ready-made cases, its form and link, and what it says beside a result.
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { countries, labDuties, loadBase } from "../src/model/node.ts";
-import { drawRanges, MIDDLE } from "../src/model/draws.ts";
+import { drawRanges, MIDDLE, NUMBERS } from "../src/model/draws.ts";
 import { exceptions, todaysDuty } from "../src/model/notes.ts";
 import { outcomeOf } from "../src/model/outcome.ts";
 import { LAB_YEARS } from "../src/model/base.ts";
 import { actorsOf, decode, encode } from "../src/model/scenario.ts";
 import { policyFor, solve } from "../src/model/solve.ts";
-import type { Range } from "../src/model/types.ts";
+import type { Change, Outcome, Range, Ranges } from "../src/model/types.ts";
+import { closedTo, cutOff, lostBy, membersOf, moneyOf, movedBy, partnersIn, priceOf, subjectOf } from "../src/site/pages/lab/answer.ts";
 import { CASES } from "../src/site/pages/lab/cases.ts";
+import { fileFor, toLines } from "../src/site/pages/lab/csv.ts";
+import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, partsOf, reset, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
+import { groupOf, groupsOf, said, titled } from "../src/site/pages/lab/groups.ts";
+import { readLink, start, writeLink } from "../src/site/pages/lab/link.ts";
+import { banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, rwandaNote, todayNotes, unionNote } from "../src/site/pages/lab/notes.ts";
+import { cutOffLine, headline, inShort, lostInWords, rangeInWords, ruleInWords } from "../src/site/pages/lab/say.ts";
+import { moneyRow, movedWords, shifted, spreadInTable } from "../src/site/pages/lab/tables.ts";
 
 const base = loadBase(LAB_YEARS, labDuties);
 const ids = countries.map((c) => c.id);
+const byId = new Map(countries.map((c) => [c.id, c]));
+const naming = { byId, groups: groupsOf(countries) };
+
+/** The model's middle answer to a scenario code, as the worker gives it. */
+function outcome(code: string): { changes: Change[]; outcome: Outcome } {
+  const scenario = decode(code, ids);
+  const policy = policyFor(base, scenario);
+  return { changes: scenario.changes, outcome: outcomeOf(base, policy, solve(base, policy, MIDDLE), MIDDLE) };
+}
+function ranges(code: string, draws = 30): Ranges {
+  const scenario = decode(code, ids);
+  return drawRanges(base, policyFor(base, scenario), draws, 1, actorsOf(scenario));
+}
+const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 
 describe("the ready-made cases", () => {
   it.each(CASES.map((c) => [c.name, c] as const))("%s: can be read, solved and shared", (_, { code, source }) => {
@@ -82,4 +105,420 @@ describe("whose rules change", () => {
     const giver = ranges("USA.supply.1.2x");
     expect(giver.together.sellers.tonnes).toEqual(giver.exporters.find((c) => c.id === "USA")!.tonnes);
   }, 60_000);
+});
+
+describe("the form", () => {
+  const change = (code: string) => decode(code, ids).changes[0]!;
+
+  it("starts a tariff nobody has touched at what the next country charges today", () => {
+    const kenya = setKind(change("KEN.ban"), "duty", labDuties);
+    expect(kenya).toMatchObject({ exporters: "general", duty: { percent: 0.35, perKg: 0.2, rule: "max" } });
+    expect(setWho(kenya, ["UGA"], labDuties)).toMatchObject({ importers: ["UGA"], duty: { percent: 0.5, perKg: 0 } });
+    const mine = change("KEN.duty.0p-2.5kg.sum.general");
+    expect(setWho(mine, ["UGA"], labDuties)).toMatchObject({ importers: ["UGA"], duty: { percent: 0, perKg: 2.5 } }); // the reader's own stays
+  });
+
+  it("takes a group's most common tariff, and counts those not on record", () => {
+    expect(today(["DEU", "FRA"], labDuties)).toMatchObject({ same: true, unknown: 0 });
+    expect(today(["BDI", "KEN", "RWA", "TZA", "UGA"], labDuties)).toMatchObject({ duty: { percent: 0.35, perKg: 0 }, same: false });
+    const missing = ids.find((id) => !labDuties[id])!;
+    expect(today([missing], labDuties)).toEqual({ duty: { percent: 0, perKg: 0, rule: "sum" }, same: true, unknown: 1 });
+  });
+
+  it("keeps who and whose clothes when the kind changes, as far as that makes sense", () => {
+    const part = change("KEN-UGA.duty.60p-0kg.sum.USA-GBR");
+    expect(setKind(part, "ban", labDuties)).toEqual(change("KEN-UGA.ban.USA-GBR"));
+    expect(setKind(part, "exportBan", labDuties)).toEqual(change("KEN-UGA.exportBan"));
+    expect(setKind(change("USA.exportBan.KEN"), "supply", labDuties)).toEqual(change("USA.supply.1.2x"));
+    expect(setPartners(change("KEN.duty.60p-0kg.sum.USA"), "all")).toMatchObject({ exporters: "general" });
+    expect(setPartners(change("KEN.ban.USA"), "all")).toMatchObject({ exporters: "all" });
+  });
+
+  it("turns a tariff into about the same one in the other unit", () => {
+    const kenya = { percent: 0.35, perKg: 0.2, rule: "max" } as const;
+    expect(partsOf(kenya)).toEqual(["percent", "perKg"]);
+    expect(partsOf({ percent: 0, perKg: 0, rule: "sum" })).toEqual(["percent"]);
+    expect(inOnePart({ percent: 0, perKg: 2.5, rule: "sum" }, "percent", 1.25)).toEqual({ percent: 2, perKg: 0, rule: "sum" });
+    expect(inOnePart({ percent: 0.5, perKg: 0, rule: "sum" }, "perKg", 1.25)).toEqual({ percent: 0, perKg: 0.63, rule: "sum" });
+    expect(inOnePart(kenya, "percent", 1)).toEqual({ percent: 0.35, perKg: 0, rule: "sum" }); // the higher part stays
+    expect(inOnePart(kenya, "percent", undefined)).toEqual({ percent: 0.35, perKg: 0, rule: "sum" });
+    expect([mainPart(kenya, 1), mainPart(kenya, 0.5), mainPart(kenya, undefined), mainPart({ ...kenya, rule: "sum" }, 1)]).toEqual(["percent", "perKg", undefined, undefined]);
+  });
+
+  it("can go back to today's rules, and knows when it is there", () => {
+    const ask: Ask = { changes: decode("KEN.ban_UGA.ban", ids).changes, buyers: 1.4 };
+    const back = reset(ask, labDuties);
+    expect(isUnchanged(ask, labDuties)).toBe(false);
+    expect(isUnchanged(back, labDuties)).toBe(true);
+    expect(back.buyers).toBe(1);
+    expect(whoOf(back.changes[0]!)).toEqual(["KEN"]);
+    expect(isUnchanged({ changes: [endDeals(back.changes[0]!, true)] }, labDuties)).toBe(false); // its deals end
+    expect(isUnchanged(addChange(back, "UGA", labDuties), labDuties)).toBe(true);
+    expect(isUnchanged(reset({ changes: decode("USA.exportBan.KEN", ids).changes, buyers: 1 }, labDuties), labDuties)).toBe(true);
+  });
+});
+
+describe("the link", () => {
+  const read = (search: string) => readLink(search, ids);
+  const same = (ask: Ask) => expect(read(writeLink(ask))).toEqual({ ask });
+
+  it("gives back exactly the same scenario", () => {
+    for (const { code } of CASES) same({ changes: decode(code, ids).changes, buyers: 1 });
+    const kenya = decode("KEN.duty.0p-0kg.sum.general", ids).changes[0]!;
+    for (const percent of [0.12345, 0.07, 0.29, 0.57, 1.1, 2.675]) same({ changes: [setDuty(kenya, { percent, perKg: 0, rule: "sum" }, ids)], buyers: 1 });
+    same({ changes: [setDuty(kenya, { percent: 0.35, perKg: 0.2, rule: "max" }, ids)], buyers: 0.5 });
+    same({ changes: [endDeals(kenya, true), setPartners(kenya, ["USA", "CHN"]), setKind(kenya, "supply", labDuties)], buyers: 1.6 });
+  });
+
+  it("holds only what differs from the start", () => {
+    expect(writeLink(start(ids))).toBe("");
+    expect(read("")).toEqual({ ask: start(ids) });
+    expect(writeLink({ ...start(ids), buyers: 1.4 })).toBe("?v=1&buyers=1.4");
+    expect(writeLink({ changes: decode("KEN.ban", ids).changes, buyers: 1 })).toBe("?v=1&do=KEN.ban");
+  });
+
+  it("opens the start, and says why, when it is damaged or from another version", () => {
+    for (const bad of ["?do=KEN.bann", "?v=1&do=XXX.ban", "?do=KEN.ban&buyers=7", "?buyers=fast", "?do=KEN.ban_UGA.ban_TZA.ban_BDI.ban", "?do=KEN.duty.900000p-0kg.sum"]) {
+      expect(read(bad)).toEqual({ ask: start(ids), trouble: "damaged" });
+    }
+    expect(read("?v=2&do=KEN.ban")).toEqual({ ask: start(ids), trouble: "outdated" });
+  });
+});
+
+describe("groups", () => {
+  it("are known by their members, in any order", () => {
+    const eu = CASES.find((c) => c.code.includes("exportBan"))!.code.split(".")[0]!.split("-");
+    expect(groupOf(eu.toReversed(), naming.groups)?.name).toBe("European Union");
+    expect(groupOf(eu.slice(1), naming.groups)).toBeUndefined();
+    expect(said(eu, naming)).toBe("the European Union");
+    expect(titled(["KEN", "UGA", "TZA", "BDI"], naming)).toBe("Kenya and 3 others");
+    expect(said(["KEN", "USA"], naming)).toBe("Kenya and the United States");
+    expect(said(["KEN", "UGA", "TZA", "BDI", "USA"], naming)).toBe("Kenya and 4 other countries");
+  });
+
+  it("follow the lists they name", () => {
+    const list = readFileSync(new URL("../data/trade-groups.csv", import.meta.url), "utf8").split("\n").find((line) => line.startsWith("P21,"))!;
+    expect(naming.groups.find((g) => g.id === "group:EAC")!.ids.join(" ")).toBe(list.split(",").at(-1)!.trim());
+    for (const group of naming.groups) {
+      expect(group.ids.length).toBeGreaterThan(1);
+      expect(decode(`${group.ids.join("-")}.ban`, ids).changes).toHaveLength(1);
+    }
+  });
+});
+
+describe("the sentence", () => {
+  const says = (code: string, more: { unchanged?: boolean; still?: boolean } = {}) => {
+    const answer = outcome(code);
+    const subject = subjectOf(answer.changes, answer.outcome);
+    return headline({ name: said(subject.ids, naming), side: subject.side, tonnes: subject.tonnes, changes: answer.changes, ...more });
+  };
+  const N = String.raw`[\d,.]+(?: million)?`;
+
+  it.each([
+    ["falls", "KEN.duty.0p-2.5kg.sum.general", `At this tariff, the model says Kenya would buy ${N} tonnes a year, down \\d+% from ${N}\\.`],
+    ["rises", "UGA.duty.0p-0kg.sum", `Without a tariff, the model says Uganda would buy ${N} tonnes a year, up \\d+% from ${N}\\.`],
+    ["hardly changes", "GTM.duty.40p-0kg.sum.general", `At this tariff, the model says Guatemala would buy about as much as before, which was ${N} tonnes a year\\.`],
+    ["stops altogether", "KEN.ban", `With this ban, the model says Kenya would buy no used clothes, instead of ${N} tonnes a year\\.`],
+    ["is about two", "KEN-UGA.duty.60p-0kg.sum.general", `If both charged this tariff, the model says Kenya and Uganda would buy ${N} tonnes a year, down \\d+% from ${N}\\.`],
+    ["is about four", "KEN-UGA-TZA-BDI.duty.0p-2.5kg.sum.general", `If all 4 charged this tariff, the model says Kenya, Uganda, Tanzania and Burundi would buy ${N} .*`],
+    ["is about a seller", "USA.supply.1.2x", `With 20% more given away, the model says the United States would ship ${N} tonnes a year, up \\d+% from ${N}\\.`],
+    ["is about sellers", CASES.find((c) => c.code.includes("exportBan"))!.code, `If these shipments stopped, the model says the European Union would ship ${N} tonnes a year, down \\d+% from ${N}\\.`],
+    ["has two causes", "KEN.ban.USA_UGA.ban", `With these changes, the model says Kenya and Uganda would buy ${N} .*`],
+    ["has nothing to change", "PCN.ban", `Pitcairn(?: Islands)? bought no used clothes from 2021 to 2023, so the model has nothing to change\\.`],
+  ])("%s", (_, code, sentence) => {
+    expect(says(code)).toMatch(new RegExp(`^${sentence}$`));
+  });
+
+  it("says when nothing is changed, or nothing moves", () => {
+    expect(says("KEN.duty.35p-0.2kg.max.general", { unchanged: true })).toMatch(/^Kenya bought [\d,]+ tonnes a year\. Nothing is changed yet\.$/);
+    expect(says("CHL.ban.TUV", { still: true })).toMatch(/^With this ban, the model says Chile would still buy [\d,]+ tonnes a year\. Nothing changes\.$/);
+  });
+
+  it("gives the model's numbers three digits, and the recorded ones all of theirs", () => {
+    const tonnes = { before: 186_199.4, after: 72_068 };
+    const [change] = decode("KEN.duty.0p-2.5kg.sum.general", ids).changes;
+    const kenya = (before: number, after: number) => headline({ name: "Kenya", side: "buys", tonnes: { before, after }, changes: [change!] });
+    expect(kenya(tonnes.before, tonnes.after)).toBe("At this tariff, the model says Kenya would buy 72,100 tonnes a year, down 61% from 186,199.");
+    expect(kenya(100, 243)).toBe("At this tariff, the model says Kenya would buy 243 tonnes a year. That is 2.4 times as much as the 100 before.");
+    expect(kenya(100_000, 100)).toMatch(/ would buy 100 tonnes a year, down more than 99% from 100,000\.$/);
+  });
+
+  it("has a short form that says who, if that fits on one line of a phone", () => {
+    const short = (name: string, side: "buys" | "ships", before: number, after: number, more: { unchanged?: boolean } = {}, trusted = true) =>
+      inShort({ name, side, tonnes: { before, after }, ...more }, trusted);
+    expect(short("Kenya", "buys", 186_199, 72_068)).toBe("Model: Kenya buys 72,100 tonnes, down 61%");
+    expect(short("the European Union", "ships", 1_150_314, 1_325_826)).toBe("Model: 1.33 million tonnes, up 15%");
+    expect(short("Rwanda", "buys", 13_500, 5_010, {}, false)).toBe("Not to be trusted: 5,010 tonnes, down 63%");
+    expect(short("Pitcairn", "buys", 500, 0)).toBe("Model: none, down from 500 tonnes");
+    expect(short("Kenya", "buys", 500, 501)).toBe("Model: hardly any change from 500 tonnes");
+    expect(short("Kenya", "buys", 500, 500, { unchanged: true })).toBe("No change yet: 500 tonnes a year");
+    for (const { name } of countries) expect(short(name, "buys", 186_199, 172_068).length, name).toBeLessThanOrEqual(42);
+  });
+
+  it("puts the range in words", () => {
+    expect(rangeInWords({ low: 42_563, high: 111_756 }, false)).toBe("With other plausible numbers: 42,600 to 112,000 tonnes.");
+    expect(rangeInWords({ low: 42_563, high: 111_756 }, true)).toBe("With other plausible numbers beside your own guess: 42,600 to 112,000 tonnes.");
+    expect(rangeInWords({ low: 0, high: 0 }, false)).toBe("Other plausible numbers give the same answer.");
+    expect(rangeInWords({ low: 162_011, high: 162_049 }, false)).toBe("Other plausible numbers give about the same answer."); // to three digits
+    expect(rangeInWords({ low: 162_011, high: 162_049 }, true)).toBe("Beside your own guess, other plausible numbers give about the same answer.");
+  });
+
+  it("says where the lost tonnes go, for screens too small for the boxes", () => {
+    const lost = { elsewhere: 74_212, unshipped: 39_919 };
+    expect(lostInWords(lost, "Kenya", "buys")).toBe("Of the 114,000 tonnes Kenya would no longer buy, 74,200 would go to other countries and 39,900 would not be shipped.");
+    expect(lostInWords(lost, "the European Union", "ships")).toBe("Of the 114,000 tonnes the European Union would no longer ship, others would ship 74,200 and nobody would ship 39,900.");
+    expect(lostInWords({ elsewhere: 34_811, unshipped: 0 }, "Guatemala", "buys")).toBe("The 34,800 tonnes Guatemala would no longer buy would all go to other countries.");
+    expect(lostInWords({ elsewhere: 0, unshipped: 0.25 }, "Pitcairn", "buys")).toBe("Nobody would ship the 250 kg Pitcairn would no longer buy.");
+    expect(lostInWords({ elsewhere: 900, unshipped: 0 }, "Chile", "ships")).toBe("Others would ship all of the 900 tonnes Chile would no longer ship.");
+  });
+
+  it("writes a rule with two parts out", () => {
+    expect(ruleInWords({ percent: 0.35, perKg: 0.2, rule: "max" })).toBe("35% of the price or $0.20 a kilo, whichever is higher");
+    expect(ruleInWords({ percent: 0.1, perKg: 5.5, rule: "sum" })).toBe("10% of the price plus $5.50 a kilo");
+    expect(ruleInWords({ percent: 0.053, perKg: 0, rule: "sum" })).toBe("5.3% of the price");
+    expect(ruleInWords({ percent: 0, perKg: 0, rule: "sum" })).toBe("no tariff");
+  });
+});
+
+describe("the slider for buyers", () => {
+  // The page says that under a tariff no other number in the model matters as much. What-ifs only.
+  it.each(["KEN.duty.0p-2.5kg.sum.general", "KEN-UGA-TZA-BDI.duty.0p-2.5kg.sum.general", "PAK.duty.30p-0kg.sum", "CHL.duty.25p-0kg.sum"])("is the number that matters most: %s", (code) => {
+    const scenario = decode(code, ids);
+    const policy = policyFor(base, scenario);
+    const buyers = new Set(actorsOf(scenario).buyers);
+    const bought = (one: Partial<typeof MIDDLE>) => {
+      const params = { ...MIDDLE, ...one };
+      return sum(outcomeOf(base, policy, solve(base, policy, params), params).importers.filter((i) => buyers.has(i.id)).map((i) => i.tonnes.after));
+    };
+    const moves = (name: keyof typeof NUMBERS, low: number, high: number) => Math.abs(bought({ [name]: high }) - bought({ [name]: low }));
+    const rest = (Object.keys(NUMBERS) as (keyof typeof NUMBERS)[]).filter((name) => name !== "epsilon");
+    expect(rest).toHaveLength(5);
+    const most = Math.max(...rest.map((name) => moves(name, NUMBERS[name].low, NUMBERS[name].high)));
+    expect(moves("epsilon", BUYERS.low, BUYERS.high)).toBeGreaterThan(most);
+  });
+});
+
+describe("the numbers under the sentence", () => {
+  it("split what a buyer loses into two boxes that add up", () => {
+    const { changes, outcome: o } = outcome("KEN.duty.0p-2.5kg.sum.general");
+    const subject = subjectOf(changes, o);
+    const { elsewhere, unshipped } = lostBy(subject, changes, o)!;
+    expect(elsewhere + unshipped).toBeCloseTo(subject.tonnes.before - subject.tonnes.after, 6);
+    expect(unshipped).toBeCloseTo(o.worldTonnes.before - o.worldTonnes.after, 6);
+    const folds = partnersIn(o, subject, byId);
+    expect(sum(folds.map((p) => p.amounts[0]!))).toBeCloseTo(subject.tonnes.before, 6);
+    expect(sum(folds.map((p) => p.amounts[1]!))).toBeCloseTo(subject.tonnes.after, 6);
+
+    // Those who buy more and the box "goes to other countries" are the same tonnes, but for a few who buy a little less.
+    const moved = movedBy(changes, subject, o, 12);
+    expect(moved).toMatchObject({ way: "more", arrows: "elsewhere" });
+    expect(moved.routes).toHaveLength(12);
+    expect(moved.countries).toHaveLength(8);
+    expect((sum(moved.countries.map((c) => c.tonnes)) + moved.others.tonnes) / elsewhere).toBeCloseTo(1, 3);
+    expect(moved.countries.some((c) => c.id === "KEN") || moved.routes.some((r) => r.to === "KEN")).toBe(false);
+    expect(moved.drawn).toBeLessThan(moved.all);
+  });
+
+  it("have no boxes when trade grows, or when both sides change", () => {
+    for (const code of ["UGA.duty.0p-0kg.sum", "USA.supply.1.2x", "KEN.ban.USA_USA.supply.1.2x"]) {
+      const { changes, outcome: o } = outcome(code);
+      expect(lostBy(subjectOf(changes, o), changes, o)).toBeUndefined();
+    }
+  });
+
+  it("show who pays for a tariff cut, and who gets less when a seller stops", () => {
+    const cut = outcome("KEN.duty.0p-0kg.sum");
+    expect(movedBy(cut.changes, subjectOf(cut.changes, cut.outcome), cut.outcome, 12)).toMatchObject({ way: "less", arrows: "here" });
+    const stop = outcome("USA.exportBan");
+    const lost = movedBy(stop.changes, subjectOf(stop.changes, stop.outcome), stop.outcome, 12);
+    expect(lost).toMatchObject({ way: "less", arrows: "lost" });
+    expect(lost.routes.every((r) => r.from === "USA" && r.tonnes < 0)).toBe(true);
+  });
+
+  it("give a cut-off buyer a line of its own", () => {
+    const { changes, outcome: o } = outcome("USA-CAN.exportBan.KEN");
+    expect(cutOff(changes)).toEqual(["KEN"]);
+    const kenya = o.importers.find((c) => c.id === "KEN")!.tonnes;
+    const gap = sum(o.routes.filter((r) => r.to === "KEN" && ["USA", "CAN"].includes(r.from)).map((r) => r.tonnes.before));
+    expect(cutOffLine("Kenya", kenya, gap)).toMatch(/^Kenya would buy [\d,]+ tonnes a year instead of [\d,]+\. Other sellers would make up \d+% of the [\d,]+ tonnes it would lose\.$/);
+    expect(cutOffLine("Kenya", { before: 10, after: 0 }, 10)).toBe("Kenya would buy none, instead of 10 tonnes a year.");
+    // The buyer that is cut off is not one of those who gain.
+    expect(movedBy(changes, subjectOf(changes, o), o, 12).countries.some((c) => c.id === "KEN")).toBe(false);
+  });
+
+  it("take a group's range from the model, never from its members", () => {
+    const code = "KEN-UGA.duty.0p-2.5kg.sum.general";
+    const { changes, outcome: o } = outcome(code);
+    const all = ranges(code);
+    const subject = subjectOf(changes, o);
+    const { money, rough } = moneyOf(subject, o, all);
+    expect(money.find((l) => l.id === "value")!.range!.low).toBe(all.together.buyers.value.low * 1000);
+    expect([...money, ...rough].some((l) => l.unit === "times")).toBe(false); // prices don't add up
+    expect(membersOf("buys", subject.ids, o, all).map((m) => m.id)).toEqual(["KEN", "UGA"]);
+    const one = outcome("KEN.duty.0p-2.5kg.sum.general");
+    expect(moneyOf(subjectOf(one.changes, one.outcome), one.outcome).money.map((l) => l.id)).toEqual(["value", "revenue", "price", "buyers", "sellers"]);
+    const ban = outcome("KEN.ban");
+    expect(moneyOf(subjectOf(ban.changes, ban.outcome), ban.outcome).money.map((l) => l.id)).not.toContain("price"); // nobody pays one
+  });
+
+  it("know what a kilo costs at the border", () => {
+    const { outcome: o } = outcome("KEN.ban");
+    const { value, tonnes } = o.importers.find((c) => c.id === "KEN")!;
+    expect(priceOf(["KEN"], o)).toBeCloseTo((value.before / tonnes.before) * 1.1, 9);
+    expect(priceOf(["PCN"], o)).toBeUndefined();
+  });
+});
+
+describe("the tables", () => {
+  it("write recorded amounts in full, and the model's with three digits", () => {
+    expect(moneyRow({ id: "value", unit: "dollars", before: 168_791_234, after: 64_412_345, range: { low: 38_201_000, high: 102_712_000 } }, "buys", true)).toEqual({
+      id: "value",
+      name: "Value of imports, before freight",
+      before: "$169m",
+      after: "$64.4m",
+      range: "$38.2m to $103m",
+    });
+    expect(moneyRow({ id: "price", unit: "times", after: 2.561, range: { low: 2.532, high: 2.584 } }, "buys", true)).toMatchObject({ before: "", after: "+156%", range: "+153% to +158%" });
+    expect(moneyRow({ id: "price", unit: "times", after: 0.9971 }, "ships", true)).toMatchObject({ name: "Price at their ports", after: "−0.3%" });
+    expect(moneyRow({ id: "buyers", unit: "dollars", after: -236_123_456, range: { low: -301_000_000, high: 2_000 } }, "buys", true)).toMatchObject({ after: "−$236m", range: "−$301m to +$0.002m" });
+  });
+
+  it("tell a range that is on its way from one that doesn't exist", () => {
+    const sellers = { id: "sellers", unit: "dollars", after: -75_100_000 } as const;
+    expect(moneyRow(sellers, "buys", false).range).toBeUndefined();
+    expect(moneyRow(sellers, "buys", true)).toMatchObject({ name: "Sellers’ gain or loss, worldwide", range: "not worked out" });
+  });
+
+  it("say it the other way around when shoppers buy fewer new clothes", () => {
+    expect(moneyRow({ id: "newClothes", unit: "tonnes", after: 51_412, range: { low: 20_100, high: 81_400 } }, "buys", true)).toMatchObject({ name: "New clothes bought instead", after: "51,400\u00A0t", range: "20,100 to 81,400\u00A0t" });
+    expect(moneyRow({ id: "newClothes", unit: "tonnes", after: -4_120, range: { low: -8_140, high: -2_010 } }, "buys", true)).toMatchObject({ name: "New clothes no longer bought", after: "4,120\u00A0t", range: "2,010 to 8,140\u00A0t" });
+    expect(moneyRow({ id: "newClothes", unit: "tonnes", after: 410, range: { low: -120, high: 900 } }, "buys", true).range).toBe("−120\u00A0t to +900\u00A0t"); // it may only wrap after "to"
+  });
+
+  it("give a change its direction, unless it is next to nothing", () => {
+    const plain = (text: string) => text.replaceAll("\u00A0", " ");
+    expect([7_712, -7_712, 0.25, 0.0004, 0].map((x) => plain(shifted(x)))).toEqual(["+7,710 t", "−7,710 t", "+250 kg", "under 1 kg", "none"]);
+    expect(plain(spreadInTable({ low: 41_234, high: 115_678 }))).toBe("41,200 to 116,000 t");
+    expect(spreadInTable({ low: 0, high: 0 })).toBe("none");
+    expect(plain(spreadInTable({ low: 162_011, high: 162_049 }))).toBe("162,000 t");
+  });
+
+  it("name what the globe shows, and how much of it", () => {
+    const words = (code: string, name: string, routes = 12) => {
+      const { changes, outcome: o } = outcome(code);
+      return movedWords(movedBy(changes, subjectOf(changes, o), o, routes), name, changes[0]!);
+    };
+    expect(words("KEN.ban", "Kenya")).toEqual({
+      title: "Where it would go instead",
+      head: ["Buys more", "Model adds"],
+      filled: "In black: Kenya.",
+      under: expect.stringMatching(/^Arrows point to the buyer\. These 12 routes grow most, with \d+% of all the growth\.$/),
+    });
+    expect(words("USA.supply.1.2x", "the United States").title).toBe("Where the extra would go");
+    expect(words("KEN.duty.0p-0kg.sum", "Kenya")).toMatchObject({ title: "Where the extra would come from", head: ["Buys less", "Model takes away"], under: expect.stringContaining("These 12 routes to Kenya grow most") });
+    expect(words("USA.exportBan", "the United States", 1)).toMatchObject({ title: "Who would get less", under: expect.stringMatching(/^Arrows point to the buyer\. This route shrinks most, with \d+% of all the loss\.$/) });
+  });
+});
+
+describe("notes appear only when they apply", () => {
+  it("today's tariff: its year if old, its note, its ban on paper, and when it is not known", () => {
+    expect(todayNotes(["KEN"], labDuties, naming)).toEqual(["Today’s tariff: 35% or $0.20 a kilo, whichever is higher. 4 countries have a trade deal and may pay less."]);
+    expect(todayNotes(["RWA"], labDuties, naming)).toEqual(["Today’s tariff: $2.50 a kilo.", "Used shoes pay $5.00 a kilo."]);
+    const old = Object.entries(labDuties).find(([, d]) => d.year < 2021)!;
+    expect(todayNotes([old[0]], labDuties, naming)[0]).toMatch(new RegExp(`The newest record is from ${old[1].year}\\.$`));
+    const banned = Object.entries(labDuties).find(([, d]) => d.ban)!;
+    expect(todayNotes([banned[0]], labDuties, naming)[0]).toContain(`On paper: ${onPage(banned[1].ban!)}`);
+    const missing = ids.find((id) => !labDuties[id] && base.ids.includes(id))!;
+    expect(todayNotes([missing], labDuties, naming)[0]).toMatch(/^We could not find a tariff for .*, so the model starts from zero\.$/);
+    expect(todayNotes(["DEU", "FRA"], labDuties, naming)[0]).toBe("Today they all charge the same: 5.3% of the price.");
+    expect(todayNotes(["KEN", "UGA"], labDuties, naming)).toEqual(["Today they charge different tariffs: 35% or $0.20 a kilo in Kenya and 50% in Uganda."]);
+  });
+
+  it("a member of the European Union can't act alone", () => {
+    expect(unionNote(["DEU"], "duty", naming)).toBe("EU countries don’t tax each other’s goods. This changes imports from outside the EU. They also share one tariff, so Germany could not change it alone.");
+    expect(unionNote(["DEU"], "ban", naming)).not.toContain("alone");
+    expect(unionNote(["KEN"], "duty", naming)).toBeUndefined();
+    expect(unionNote(naming.groups.find((g) => g.name === "European Union")!.ids, "duty", naming)).toBeUndefined();
+  });
+
+  it("a tariff that works like a ban, on some suppliers or on all", () => {
+    const some = outcome("KEN.duty.0p-2.5kg.sum.general").outcome;
+    const { closed, of } = closedTo("KEN", some);
+    expect(closed).toBeGreaterThan(0);
+    expect(closed).toBeLessThan(of);
+    expect(closedNotes(some, ["KEN"], naming)).toEqual([`At this tariff, used clothes from ${closed} of its ${of} suppliers would cost more than new ones. The model treats those routes as closed.`]);
+    expect(closedNotes(outcome("KEN.duty.0p-900kg.sum").outcome, ["KEN"], naming)).toEqual(["At this tariff, used clothes would cost more than new ones. The model treats the border as closed."]);
+    expect(closedNotes(outcome("UGA.duty.65p-0kg.sum.general").outcome, ["UGA"], naming)).toEqual([]);
+  });
+
+  it("places that also resell, and trade inside a group", () => {
+    const { changes, outcome: o } = outcome("ARE.duty.50p-0kg.sum.general");
+    expect(resellNote(o, ["ARE"], naming)).toMatch(/^The United Arab Emirates also resells: it bought [\d,]+ tonnes a year and shipped [\d,]+ tonnes\. The model does not know/);
+    expect(resellNote(o, ["KEN"], naming)).toBeUndefined();
+    expect(insideNote(subjectOf(changes, o), o)).toBeUndefined();
+    const eu = outcome(CASES.find((c) => c.code.includes("exportBan"))!.code);
+    expect(insideNote(subjectOf(eu.changes, eu.outcome), eu.outcome)).toMatch(/^Before, \d+% of this was trade between them\.$/);
+  });
+
+  it("a ban, which the model takes at its word", () => {
+    const { changes } = decode("KEN.ban", ids);
+    expect(banNote(changes)).toMatch(/^The model takes a ban at its word: nothing gets through\./);
+    expect(banNote(decode("KEN.duty.60p-0kg.sum_USA.exportBan.KEN", ids).changes)).toBe(banNote(changes));
+    expect(banNote(decode("KEN.duty.60p-0kg.sum", ids).changes)).toBeUndefined();
+    // Its second sentence: countries with a ban on paper are still sold used clothes.
+    const { importers } = outcome("KEN.ban").outcome;
+    const banned = Object.keys(labDuties).filter((id) => labDuties[id]!.ban);
+    expect(banned.filter((id) => (importers.find((c) => c.id === id)?.tonnes.before ?? 0) > 100).length).toBeGreaterThan(5);
+  });
+
+  it("the others gaining more tonnes than one country loses", () => {
+    const note = (code: string) => {
+      const { changes, outcome: o } = outcome(code);
+      return heavierNote(subjectOf(changes, o), o, naming);
+    };
+    expect(note("GTM.ban")).toMatch(/^Other countries gain more tonnes than Guatemala loses\. The model balances dollars, not tonnes,/);
+    expect(note("KEN.ban")).toBeUndefined();
+    expect(note("UGA.duty.0p-0kg.sum")).toBeUndefined();
+  });
+
+  it("Rwanda, above its answer", () => {
+    const records = JSON.parse(readFileSync(new URL("../public/data/rwanda.json", import.meta.url), "utf8"));
+    const note = (code: string, known = true) => {
+      const { changes, outcome: o } = outcome(code);
+      return rwandaNote(subjectOf(changes, o), o, known ? records : undefined);
+    };
+    expect(note("KEN.ban")).toBeUndefined();
+    expect(note("RWA.duty.0p-1kg.sum.general")).toMatchObject({
+      bold: "Don’t trust this answer.",
+      aside: false,
+      text: expect.stringMatching(/^By Rwanda’s own records, 66% of the used clothes it brought in from 2021 to 2023 went on to DR Congo/),
+    });
+    expect(note("RWA.ban", false)!.text).toContain("most of the used clothes"); // before its records arrive
+    expect(note("BDI-KEN-RWA-TZA-UGA.ban")).toMatchObject({ bold: "Don’t trust Rwanda’s part of this answer.", aside: false });
+    expect(note(`${naming.groups.find((g) => g.name === "Sub-Saharan Africa")!.ids.join("-")}.ban`)).toMatchObject({ aside: true });
+    expect(note("RWA.exportBan")!.text).toContain("miss most of what Rwanda sends on");
+  });
+});
+
+describe("the CSV file", () => {
+  it("is named after whoever it is about", () => {
+    expect(["Kenya", "Kenya and 3 others", "Türkiye", "Côte d’Ivoire"].map(fileFor)).toEqual(["bale-lab-kenya.csv", "bale-lab-kenya-and-3-others.csv", "bale-lab-turkiye.csv", "bale-lab-cote-divoire.csv"]);
+  });
+
+  it("holds the question, the link, the settings, and every country in both roles", () => {
+    const code = "KEN.ban";
+    const { changes, outcome: o } = outcome(code);
+    const all = ranges(code, 5);
+    const lines = toLines({ ask: { changes, buyers: 1 }, link: "https://example.org/lab/?v=1&do=KEN.ban", outcome: o, ranges: all }, naming);
+    expect(lines[1]).toEqual(["What was asked", "Kenya bans used clothes from every country."]);
+    expect(lines[2]![1]).toMatch(/do=KEN\.ban$/);
+    const top = lines.findIndex((l) => l[0] === "country");
+    const rows = lines.slice(top + 1);
+    expect(rows).toHaveLength(o.importers.length + o.exporters.length);
+    expect(rows.every((r) => r.length === lines[top]!.length && typeof r[3] === "number" && typeof r[6] === "number")).toBe(true);
+    expect(rows.find((r) => r[1] === "KEN" && r[2] === "buyer")!.slice(4)).toEqual([0, 0, 0]);
+    const early = toLines({ ask: { changes, buyers: 1.4 }, link: "", outcome: o }, naming);
+    expect(early.find((l) => l[0] === "Low and high")![1]).toContain("not worked out yet");
+    expect(early.find((l) => String(l[0]).includes("epsilon"))![2]).toContain("set by the reader");
+  });
 });

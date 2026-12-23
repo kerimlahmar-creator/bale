@@ -8,7 +8,6 @@
 .bale svg {
   display: block;
   overflow: visible;
-  forced-color-adjust: none;
 }
 .fold,
 .tag {
@@ -46,5 +45,8 @@
 @media (max-width: 699px) {
   .bales-drawn {
     gap: 4px;
+  }
+  .bales .key {
+    padding-top: 4px;
   }
 }

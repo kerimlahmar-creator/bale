@@ -29,6 +29,10 @@ type Props = {
   routes: Route[];
   /** The country in the middle, filled with ink. */
   focus?: string;
+  /** Countries that act together, instead of a focus. They are filled with ink too, and kept in sight. */
+  group?: string[];
+  /** The globe turns and draws its arrows again when this changes. Left out: when the focus or its side does. */
+  scene?: string;
   /** All of that country's trade, so that a width is a share of it. Without it, the largest route sets the scale. */
   total?: number;
   /** Most important first. A name is left out when there is no room for it. */
@@ -53,7 +57,7 @@ const TURNING = 700;
 const RAD = Math.PI / 180;
 
 export function Globe(props: Props) {
-  const { countries, routes, focus, total, names, unit, label, marked, onMark, onPick, canPick, about } = props;
+  const { countries, routes, focus, group, total, names, unit, label, marked, onMark, onPick, canPick, about } = props;
   const holder = useRef<HTMLDivElement>(null);
   const [box, { width, height }] = useSize();
   const phone = width < PHONE;
@@ -89,14 +93,16 @@ export function Globe(props: Props) {
 
   // ---- Turning ----
   /** A new country, or its other side, turns the globe and draws the arrows once. Other changes leave it where it is. */
-  const scene = `${focus ?? "world"}/${routes[0]?.from === focus}/${routes.length > 0}`;
+  const scene = props.scene ?? `${focus ?? "world"}/${routes[0]?.from === focus}/${routes.length > 0}`;
   const aim = (): Look => {
     const at = (id: string) => {
       const c = countries.get(id);
       return c ? [onBall(c)] : [];
     };
     const ends = routes.flatMap((r) => [r.from, r.to].filter((id) => id !== focus).flatMap((id) => at(id).map((v) => ({ at: v, weight: r.amount }))));
-    return bestLook(focus ? at(focus)[0] : undefined, ends);
+    const all = routes.reduce((sum, r) => sum + r.amount, 0);
+    const together = (group ?? []).flatMap((id) => at(id).map((v) => ({ at: v, weight: all / group!.length })));
+    return bestLook(focus ? at(focus)[0] : undefined, [...ends, ...together]);
   };
   const [trip, setTrip] = useState(() => ({ scene, to: aim() }));
   if (trip.scene !== scene) setTrip({ scene, to: aim() });
@@ -120,10 +126,10 @@ export function Globe(props: Props) {
   }
 
   const [dragging, setDragging] = useState(false);
-  const shape = countries.get(focus ?? "")?.shape ?? undefined;
+  const inked = useMemo(() => [...(focus ? [focus] : []), ...(group ?? [])].flatMap((id) => countries.get(id)?.shape ?? []), [countries, focus, group]);
   useLayoutEffect(() => {
-    if (width > 0) live?.draw(picture, { width, height }, { focus: shape, moving: moving || dragging });
-  }, [live, picture, width, height, shape, moving, dragging]);
+    if (width > 0) live?.draw(picture, { width, height }, { inked, moving: moving || dragging });
+  }, [live, picture, width, height, inked, moving, dragging]);
 
   // ---- Pointing, picking and dragging ----
   const places = useMemo(
@@ -198,7 +204,7 @@ export function Globe(props: Props) {
         onPointerCancel={cancel}
         onPointerLeave={() => !drag.current?.far && cancel()}
       >
-        {!live && width > 0 && <Flat picture={picture} land={land} focus={shape} width={width} height={height} />}
+        {!live && width > 0 && <Flat picture={picture} land={land} inked={inked} width={width} height={height} />}
         <div ref={holder} className="globe-live" />
         {part > 0.5 &&
           picture.names.map((n) => {

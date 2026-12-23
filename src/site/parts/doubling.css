@@ -1,0 +1,59 @@
+.doubling {
+  position: relative;
+  min-height: 54px;
+}
+/* Out of the flow, so that it can follow the height of its row without setting it. */
+.doubling svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.doubling text {
+  fill: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.doubling-axis {
+  position: relative;
+  height: 24px;
+  color: var(--soft-ink);
+  font-size: 14px;
+  line-height: 22px;
+}
+.doubling-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.doubling-key {
+  gap: 4px 24px;
+}
+.doubling-key svg {
+  flex: none;
+  margin-right: 8px;
+}
+/* With a sentence for each: the marks in a column of their own, the sentences beside them. */
+.doubling-key[data-told] {
+  display: grid;
+  row-gap: 10px;
+  font-stretch: 100%;
+  line-height: 1.45;
+}
+.doubling-key[data-told] li {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+}
+.doubling-key[data-told] svg {
+  justify-self: center;
+  margin: 2px 0 0;
+}
+.doubling-key[data-told] b {
+  font-weight: 600;
+}

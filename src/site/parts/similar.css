@@ -1,0 +1,32 @@
+.similar .key {
+  gap: 2px 20px;
+}
+.similar .key svg {
+  flex: none;
+  margin-right: 8px;
+}
+.similar-drawn {
+  position: relative;
+  touch-action: pan-y;
+}
+.similar-drawn svg {
+  display: block;
+  overflow: visible;
+}
+.similar-drawn text {
+  fill: var(--ink);
+  font: 400 14px var(--body);
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--cotton);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.similar-drawn .bold {
+  font-weight: 700;
+}
+@media (max-width: 699px) {
+  .similar-drawn text {
+    font-stretch: 88%;
+  }
+}

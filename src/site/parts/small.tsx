@@ -61,9 +61,9 @@ export function Download({ file, lines, children = "Download CSV" }: { file: str
 const STENCIL = '800 100px "Stick No Bills"';
 /**
  * The big stencil name. It takes the largest of `sizes` that fits on one line, or wraps at the smallest. Its first
- * letter lines up with the left edge of what is under it.
+ * letter lines up with the left edge of what is under it. It is the page's heading, unless `as` says otherwise.
  */
-export function PlaceName({ children, sizes }: { children: string; sizes: number[] }) {
+export function PlaceName({ children, sizes, as: Tag = "h1" }: { children: string; sizes: number[]; as?: "h1" | "p" }) {
   const [box, { width }] = useSize();
   const fonts = useFont(STENCIL);
   const { at100, start } = useMemo(() => {
@@ -72,8 +72,8 @@ export function PlaceName({ children, sizes }: { children: string; sizes: number
   }, [children, fonts]);
   const size = sizes.find((s) => (at100 * s) / 100 <= width) ?? sizes.at(-1);
   return (
-    <h1 ref={box} className="place" style={{ "--place": `${size}px`, textIndent: `${-start}em` }}>
+    <Tag ref={box} className="place" style={{ "--place": `${size}px`, textIndent: `${-start}em` }}>
       {children}
-    </h1>
+    </Tag>
   );
 }

@@ -1,5 +1,6 @@
 /* One column to read. */
 .reading {
+  position: relative;
   max-width: calc(66ch + 2 * var(--edge));
   margin-left: max(0px, (100% - 1280px) / 2);
 }
@@ -20,7 +21,7 @@
 .reading :is(h2, h3) + * {
   margin-top: 10px;
 }
-.reading :is(p, li) {
+.reading :is(p, li):not(.lead, .note) {
   line-height: 1.55;
   text-wrap: pretty;
 }
@@ -42,6 +43,39 @@
 }
 .files li + li {
   margin-top: 0;
+}
+
+/* The parts of the page, beside the column where there is room, and in view all the way down. */
+.contents {
+  display: none;
+}
+@media (min-width: 1040px) {
+  .contents {
+    display: block;
+    position: absolute;
+    top: 16px;
+    bottom: 48px;
+    left: calc(100% + 64px);
+    width: 260px;
+    margin: 0;
+  }
+  .reading .contents ul {
+    position: sticky;
+    top: 24px;
+    padding: 0;
+    list-style: none;
+  }
+  .contents li + li {
+    margin-top: 0;
+  }
+  .contents a {
+    display: block;
+    padding: 4px 0;
+    text-decoration: none;
+  }
+  .contents a:hover {
+    text-decoration: underline;
+  }
 }
 
 /* What each line says on the left, and the line itself on the right. */
@@ -67,35 +101,48 @@
   line-height: 0;
 }
 
+/* Each number has two rows: what it is and its range, and under them where it comes from. */
 .six .term {
   display: block;
+  margin-top: 2px;
   color: var(--soft-ink);
   font-size: 14px;
+  font-weight: 400;
+}
+.six tbody tr:first-child > * {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.six tbody th {
+  font-weight: 600;
+}
+.six .six-from {
+  padding: 4px 0 10px;
+  color: var(--soft-ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.six .six-drawn {
+  width: 200px;
+  padding-right: 12px;
+  vertical-align: top;
+}
+.six .doubling {
+  min-height: 40px;
+}
+/* On the same line as the other headings. */
+.six .doubling-axis {
+  margin-bottom: -3px;
+  font-weight: 400;
+}
+.six thead th {
+  vertical-align: bottom;
 }
 @media (max-width: 699px) {
   .equation {
     grid-template-columns: 1fr;
   }
-  /* Four columns do not fit, so the source goes under the numbers. */
-  .six thead th:last-child {
+  .six .six-drawn {
     display: none;
-  }
-  .six tbody tr {
-    display: grid;
-    grid-template-columns: 1fr auto 6.6em;
-    border-bottom: 1px solid var(--seam);
-  }
-  .six thead tr {
-    display: grid;
-    grid-template-columns: 1fr auto 6.6em;
-  }
-  .six tbody :is(th, td) {
-    border-bottom: 0;
-  }
-  .six tbody td:last-child {
-    grid-column: 1 / -1;
-    padding: 0 0 8px;
-    color: var(--soft-ink);
-    font-size: 14px;
   }
 }
