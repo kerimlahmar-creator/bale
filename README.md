@@ -1,0 +1,97 @@
+# Bale
+
+A 3D globe and trade model of the world's used clothes. See who has shipped them to whom since 1995, then change a country's tariff and see what a trade model says would happen. The model was tested on real tariff changes, and every result is shown, good or bad.
+
+**[Open the site](https://kerimlahmar-creator.github.io/bale/)**
+
+![Rwanda's used-clothing imports in 2015 and 2017, on a globe and as two bales](docs/pictures/globe.png)
+
+## What happened in Rwanda
+
+In July 2016 Rwanda raised its tariff on used clothes from 35% to $2.50 a kilo, nearly three times what they cost at the border. World trade records say its imports then fell by 27%. Rwanda's own customs records say more. Of what still came in, 98% was sent on, almost all of it to DR Congo. What stayed in the country fell by 99%.
+
+(Yearly averages for 2017 to 2019 against 2013 to 2015. [The records](data/rwanda-own-records.csv).)
+
+## What you can do with it
+
+- **Globe:** pick any of 231 places and any year from 1995 to 2024, or compare two years.
+- **Policy lab:** set a tariff in percent or dollars per kilo, or ban the trade, for one country or several. Every answer has a range. Scenarios are links, and results download as CSV.
+- **Rwanda:** the 2016 tariff step by step, from customs records.
+- **Scorecard:** every policy change the model was tested on, what it said, and what happened, plus a forecast for Uganda.
+
+## How good is the model?
+
+The rules, the numbers and the list of tests were fixed before the model ran on any of them. Then it was scored on 21 real tariff changes, 11 of them picked by a program.
+
+- **The tests can't show that it is right.** Most tariffs are too small to see in yearly trade data. In 19 of the 21 cases trade moved no more than it moves by itself.
+- **It missed the other two.** Compared with similar countries, Algeria's imports quadrupled after a tariff cut that the model said would add 7%. Madagascar's rose 3.7 times after a tariff rise that should have cut them by 14%. Luck alone would make about two in 21 stand out.
+- **It did as well as a perfect model could expect to.** Its skill is 0.06. Guessing "nothing happens" scores 0, and a model that was exactly right would get between -0.04 and 0.11, because trade moves for so many other reasons.
+- **Rwanda is not in the score,** because its result was known first. The model says a tariff like that cuts purchases by 63% (39% to 79%). What stayed in the country fell by 99%, so the model was too weak.
+
+On December 22, 2026 it also made a forecast that can't be known yet: Uganda's new levy will cut its imports by 9% (5% to 14%) in 2027 to 2029. [The whole scorecard](docs/SCORECARD.md)
+
+## How it works
+
+There is one product and about 230 places. What each country ships has to equal what the rest of the world wants to buy from it. When a country taxes used clothes, they cost more there, its buyers want fewer, and its suppliers cut their prices a little and send more elsewhere. The model finds the prices at which everything adds up again.
+
+It is a version of GSIM, which trade economists use to study one product at a time. Every equation, number and source is in [docs/MODEL.md](docs/MODEL.md).
+
+- **It was written twice**, in TypeScript for the site and in Python. The Python version was first written from the document alone. The two agree to six digits on 50 made-up scenarios.
+- **Ranges come from 400 runs**, each with other values for the six numbers nobody knows exactly.
+- **The number that matters most is known least:** how much less people buy when used clothes cost more. It is why most ranges are wide.
+
+## What it can't tell you
+
+- **Whether a tariff is a good idea.** Factories, market traders, jobs and waste are not in it.
+- **What is smuggled.** Records show only what was declared, and a high tariff rewards hiding it.
+- **Who wore the clothes.** The UAE, Pakistan and others buy, sort and sell on. The model treats what they buy as worn there.
+- **Clothes apart from shoes.** Customs code 6309 counts used clothes, shoes and blankets together.
+
+[All the limits](docs/MODEL.md#11-limits)
+
+## Run it yourself
+
+You need [Node.js](https://nodejs.org) 26.
+
+```sh
+npm install
+npm run dev     # the site
+npm test        # the model's and the data's tests
+npm run data    # rebuilds the site's files from the tables in data/
+```
+
+The model also runs without the site. This is Kenya copying Rwanda:
+
+```sh
+npm run sim -- --country KEN --duty 2.5/kg
+```
+
+```
+Kenya                                 before      after        low       high    change
+Imports, tonnes                      186,199     72,068     41,171    115,531    -61.3%
+```
+
+The Python version has [its own page](python/README.md).
+
+| Folder | What is in it |
+|---|---|
+| `docs/` | The model, the scorecard, and the research with its sources |
+| `data/` | Trade, tariffs and Rwanda's records, as tables |
+| `src/model/` | The model, and the list of policy changes it was tested on |
+| `src/site/` | The site |
+| `scripts/` | Everything that fetches data, builds files or keeps score |
+| `python/` | The second version of the model and of the scoring |
+
+## How it was made
+
+The question comes from my research on donated clothes and Rwanda's tariff. I asked Claude, Anthropic's AI model, to build this, and it wrote the code, the model and the documents. Its reviewers were AI too, so no human economist has checked it yet. If you find a mistake, please open an issue.
+
+## Data and licenses
+
+- **Trade:** [BACI](https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37) from CEPII, version 202601, under the [Etalab 2.0](https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf) license. Some weights are impossible and were replaced by one rule. [What changed](data/cleaning-report.csv).
+- **Tariffs:** the World Bank's [WITS](https://wits.worldbank.org/) with data from UNCTAD TRAINS, and laws and tariff lists named in `data/`.
+- **Population and income:** World Bank, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Map:** [Natural Earth](https://www.naturalearthdata.com/), public domain.
+- **Code:** [MIT](LICENSE). To cite it, use [CITATION.cff](CITATION.cff).
+
+UNCTAD has [a map of the same trade](https://unctad-ted.github.io/SHC-trade-visualization/) from 2015 on.
