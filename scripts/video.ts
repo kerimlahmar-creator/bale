@@ -8,7 +8,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
-import { go, middle, shoot, words, type Scene } from "./film.ts";
+import { go, hero, middle, shoot, without, words, type Scene } from "./film.ts";
 
 const WORK = "node_modules/.cache/video";
 const OUT = "docs/video/bale.mp4";
@@ -20,7 +20,7 @@ const SCENES: Scene[] = [
   {
     name: "world",
     address: "?place=world&years=1995",
-    window: [1440, 660],
+    window: [1764, 810],
     seconds: 11.8,
     words: [
       [0, "Where do the world’s used clothes go?"],
@@ -28,11 +28,11 @@ const SCENES: Scene[] = [
       [7.3, "In 2016 Rwanda raised its tariff on them to $2.50 a kilo."],
     ],
     view: [
-      { at: 0, to: [0, 0, 1440, 0] },
-      { at: 7.3, takes: 1.6, to: [577, 143, 890, 700] },
+      { at: 0, to: [0, 0, 1764, 0] },
+      { at: 7.3, takes: 1.6, to: hero(".globe canvas", 2, { under: true }) },
     ],
     pointer: [
-      { at: 0, to: [560, 470] },
+      { at: 0, to: [700, 520] },
       { at: 0.3, takes: 0.8, to: middle(".strip-play") },
       { at: 7.3, takes: 0.01, to: [-99, -99] },
     ],
@@ -40,19 +40,26 @@ const SCENES: Scene[] = [
       [1.2, 1.3],
       [6.42, 6.52],
     ],
-    does: [[7.3, go("?place=RWA&years=2015")]],
+    does: [
+      [0, without(".intro .button")],
+      [7.3, go("?place=RWA&years=2016")],
+    ],
     speed: (t) => (t > 1.3 && t < 6.4 ? 4 : t > 7.3 && t < 8.9 ? 0.5 : 1),
   },
   {
     name: "rwanda",
     address: "rwanda/",
-    window: [1280, 587],
+    window: [960, 600],
     seconds: 8.6,
     words: [
       [0, "Imports fell the month it began, by more than half."],
       [4.4, "And most of what still came in went on to DR Congo."],
     ],
-    view: [{ at: 0, to: [458, 16, 1010, 480] }],
+    view: [
+      { at: 0, to: hero(".layer-months .titled:first-of-type, .layer-months svg > g:first-of-type", 16, { under: true }) },
+      { at: 4.4, to: hero(".layer-year .bale", 14, { wide: 440, under: true }) },
+    ],
+    does: [[0, without(".layer-months .titled:nth-of-type(2), .layer-months svg > g:nth-of-type(2), .picture .place, .layer-year .key, .layer-year .columns", ".layer { transition: none }")]],
     scroll: [
       { at: 0, to: words("Imports fell that very month", 150) },
       { at: 4.4, to: words("But 17,400 tonnes", 150) },
@@ -70,7 +77,7 @@ const SCENES: Scene[] = [
     ],
     view: [
       { at: 0, to: [40, 0, 1360, 0] },
-      { at: 4.6, takes: 1.4, to: [488, 70, 864, 0] },
+      { at: 4.6, takes: 1.4, to: hero(".bales-drawn", 14, { under: true }) },
       { at: 8.8, takes: 1.2, to: [480, 4, 950, 0] },
     ],
     scroll: [
@@ -92,6 +99,7 @@ const SCENES: Scene[] = [
       { at: 8.8, takes: 0.01, to: [-99, -99] },
     ],
     press: [[1.9, 4.3]],
+    does: [[4.6, without(".head, .picture > .note, .bales .key")]],
   },
   {
     name: "scorecard",

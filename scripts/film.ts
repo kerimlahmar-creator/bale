@@ -68,6 +68,24 @@ export const middle = (selector: string) => async (site: Frame) =>
       return [x + width / 2, y + height / 2];
     });
 
+/** Fills the picture with these parts of the page, with some room around them, and hides what is to the left of them.
+    With `wide`, only so much of their left side has to fit. In a scene with words, the picture is what is `under` them. */
+export const hero = (parts: string, room: number, { wide, under }: { wide?: number; under?: boolean } = {}) => async (site: Frame) => {
+  const boxes = await site.locator(parts).evaluateAll((all) =>
+    all.map((e) => {
+      const { left, top, right, bottom } = e.getBoundingClientRect();
+      return [left, top, -right, -bottom] as const;
+    }),
+  );
+  const [left, top, right, bottom] = [0, 1, 2, 3].map((n) => Math.min(...boxes.map((box) => box[n]!))) as [number, number, number, number];
+  const across = wide ?? -right - left;
+  const shape = WIDTH / (HEIGHT - (under ? BAND : 0));
+  const width = Math.max(across + 2 * room, (-bottom - top + 2 * room) * shape);
+  return [left + (across - width) / 2, (top - bottom - width / shape) / 2, width, left - 4];
+};
+/** Hides parts of the page, such as those that the edge of the picture would cut. */
+export const without = (parts: string, more = "") => (site: Frame) => site.addStyleTag({ content: `${parts} { visibility: hidden !important } ${more}` });
+
 /** Runs in the site before its own scripts. The clock is the real one until `hold`, and after that only `tick` moves it. */
 function clock() {
   if (top === window) return;
