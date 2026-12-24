@@ -54,21 +54,22 @@ export function Late({ what }: { what: string }) {
 
 /**
  * A tooltip above a point in a drawing, pushed sideways so that it never leaves it. A drawing that is `clipped` hides
- * what goes over its top, so there it goes under the point instead.
+ * what goes over its edges. So there it goes under a point near the top, and stays clear of the sides.
  */
 export function Tip({ x, y, width, title, clipped, children }: { x: number; y: number; width: number; title: string; clipped?: boolean; children: ReactNode }) {
   const [box, own] = useSize();
   const [wide, high] = [own.width + 4, own.height + 4]; // with its border
   const above = y - high - 12;
+  const side = clipped ? 6 : 0;
   return (
     <div
       ref={box}
       className="tip"
       style={{
-        left: Math.max(0, Math.min(width - wide, x - wide / 2)),
+        left: Math.max(side, Math.min(width - wide - side, x - wide / 2)),
         top: clipped && above < 0 ? y + 20 : above,
         width: "max-content", // or it would get narrower near the right edge
-        maxWidth: width,
+        maxWidth: width - 2 * side,
         whiteSpace: "normal",
         visibility: own.width ? "visible" : "hidden",
       }}
