@@ -73,6 +73,14 @@ describe("repairing weights", () => {
     }
   });
 
+  it("draws the lines where section 2 of docs/MODEL.md does: at 8 times, and at 4 times what is usual on a route", () => {
+    expect(faults(flow(2000, "X", 100, 790), flow(2000, "Y", 100, 810))).toEqual([null, "impossible"]);
+    expect(faults(flow(2000, "X", 79, 10), flow(2000, "Y", 81, 10))).toEqual([null, "odd"]);
+    const usual = years.slice(0, 6).map((y) => flow(y, "Z", 100, 100));
+    expect(faults(...usual, flow(2006, "Z", 390, 100)).at(-1)).toBe(null);
+    expect(faults(...usual, flow(2006, "Z", 410, 100)).at(-1)).toBe("odd");
+  });
+
   it("keeps a weight that makes clothes look dear, unless no customs office is behind it", () => {
     const dear = flow(2000, "X", 10 * IMPOSSIBLE * 2, 10);
     expect(faults(dear)).toEqual(["odd"]);
