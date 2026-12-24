@@ -476,6 +476,8 @@ describe("the method page's figures", () => {
   it("repeat the scorecard's answer, and say how small the changes are that it tests", () => {
     const two = [like("made-up-raised", { model: Math.log(0.96) }), like("made-up-raised", { model: Math.log(1.2) }), like("made-up-ban"), like("eac-2016-rwanda-kept")];
     expect(tested(two)).toBe(`${answer(two)} The tests are weak: by the model these changes move trade by 4% to 20%, and trade often moves more than that for other reasons.`);
+    const out = like("made-up-raised", { takenOut: { why: "It never happened.", sources: [] } });
+    expect(tested([...two, out])).toBe(`Later, 1 of the 3 tests was taken out, because better sources showed that the change was not what the list said. ${tested(two)}`);
     expect(tested()).toBe("The tests are weak: a tariff should move trade a little, and trade often moves more than that for other reasons.");
   });
   it("say how far UNCTAD's map is from this site, from both sets of tonnes", () => {

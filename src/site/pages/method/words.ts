@@ -26,12 +26,14 @@ export function estimated(csv: string): string {
   return `The tariffs and imports of ${main.countries} countries from 1996 to 2023 give ${value}, but anything from ${low} to ${high} would fit them too (the 95% confidence interval).`;
 }
 
-/** The scorecard's answer, and why its tests are weak. The answer is left out until it has loaded. */
+/** How many tests were taken out later, the scorecard's answer, and why its tests are weak. Only the last, until it has loaded. */
 export function tested(rows: Row[] = []): string {
   const sizes = rows.filter(isScored).map((r) => Math.abs(Math.exp(r.model) - 1));
   const other = "trade often moves more than that for other reasons.";
   if (!sizes.length) return `The tests are weak: a tariff should move trade a little, and ${other}`;
-  return `${answer(rows)} The tests are weak: by the model these changes move trade by ${percent(Math.min(...sizes))} to ${percent(Math.max(...sizes))}, and ${other}`;
+  const out = rows.filter((r) => r.takenOut).length;
+  const later = out ? `Later, ${out} of the ${out + sizes.length} tests ${out > 1 ? "were" : "was"} taken out, because better sources showed that the change was not what the list said. ` : "";
+  return `${later}${answer(rows)} The tests are weak: by the model these changes move trade by ${percent(Math.min(...sizes))} to ${percent(Math.max(...sizes))}, and ${other}`;
 }
 
 /** What the policy lab starts from, next to the map that every page links to. */
