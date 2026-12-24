@@ -8,6 +8,9 @@ import { useNarrow } from "./measure.ts";
  */
 let over: { address: string; step: boolean; scrolled: number; close?: () => void } | undefined;
 let closing: ReturnType<typeof setTimeout> | undefined;
+/** Browsers stop a page that writes its address many times a second, so a moving slider waits until it rests. */
+const REST = 300;
+let waiting: { address: string; timer: ReturnType<typeof setTimeout> } | undefined;
 const readers = new Set<() => void>();
 
 /** Back or Forward. The one listener for it: Chrome calls several in the order they came, and here the order matters. */
@@ -18,7 +21,19 @@ function moved() {
   was?.close?.();
   // Only the step of the list has been taken back. The page under it stays as it is, with what was picked in the meantime.
   if (was && (history.state as { under?: true } | null)?.under) history.replaceState(null, "", was.address);
-  else for (const read of readers) read();
+  else {
+    forget();
+    for (const read of readers) read();
+  }
+}
+
+function forget() {
+  clearTimeout(waiting?.timer);
+  waiting = undefined;
+}
+/** Before a new step, so that the one it follows ends with what was on screen. */
+function settle() {
+  if (waiting) writeAddress(waiting.address);
 }
 
 /** Calls `read` when Back or Forward has gone to another page. */
@@ -30,11 +45,19 @@ export function followAddress(read: () => void): () => void {
 
 /** `step` is for a change that Back should undo. */
 export function writeAddress(address: string, step = false) {
+  if (step) settle();
+  forget();
   if (over) {
     over = { ...over, address, step: over.step || step };
     history.replaceState(null, "", address);
   } else if (step) history.pushState(null, "", address);
   else history.replaceState(null, "", address);
+}
+
+/** For what changes many times a second. */
+export function writeAddressAtRest(address: string) {
+  forget();
+  waiting = { address, timer: setTimeout(() => writeAddress(address), REST) };
 }
 
 export function useBack(open: boolean, close: () => void) {
@@ -45,6 +68,7 @@ export function useBack(open: boolean, close: () => void) {
     clearTimeout(closing);
     addEventListener("popstate", moved);
     if (!over) {
+      settle();
       history.replaceState({ under: true }, "");
       history.pushState(null, "");
       over = { address: location.href, step: false, scrolled: scrollY };

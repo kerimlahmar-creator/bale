@@ -2,39 +2,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Country, RwandaRecords } from "../../../data/format.ts";
 import { loadCountries, once } from "../../data.ts";
-import { followAddress, writeAddress } from "../../parts/back.ts";
+import { followAddress, writeAddress, writeAddressAtRest } from "../../parts/back.ts";
 import { whoOf, type Ask, type Duties } from "./form.ts";
 import { readLink, writeLink, type Opened } from "./link.ts";
 import { startModel, type Answer, type Model } from "./model.ts";
 
-/** Browsers stop a page that writes its address many times a second, so a moving slider waits until it rests. */
-const REST = 300;
 /** Whose rules are about to change, change by change. */
 const places = ({ changes }: Ask) => changes.map((c) => whoOf(c).join()).join(" ");
 
 /** The question, kept in the address. Only other countries, in any of its changes, add a step to the Back button. */
 export function useAsk(ids: string[]): Opened & { change: (next: Ask) => void } {
   const [opened, setOpened] = useState<Opened>(() => readLink(location.search, ids));
-  const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
   const { ask } = opened;
-  useEffect(
-    () =>
-      followAddress(() => {
-        clearTimeout(waiting.current);
-        setOpened(readLink(location.search, ids));
-      }),
-    [ids],
-  );
+  useEffect(() => followAddress(() => setOpened(readLink(location.search, ids))), [ids]);
   const change = useCallback(
     (next: Ask) => {
-      clearTimeout(waiting.current);
-      const address = (of: Ask) => location.pathname + writeLink(of) + location.hash;
-      if (places(next) === places(ask)) waiting.current = setTimeout(() => writeAddress(address(next)), REST);
-      else {
-        // The step before this one has to end with what was on screen.
-        writeAddress(address(ask));
-        writeAddress(address(next), true);
-      }
+      const address = location.pathname + writeLink(next) + location.hash;
+      if (places(next) === places(ask)) writeAddressAtRest(address);
+      else writeAddress(address, true);
       setOpened({ ask: next });
     },
     [ask],
