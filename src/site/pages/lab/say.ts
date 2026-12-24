@@ -28,7 +28,7 @@ const HARDLY = 0.01;
 /** "61%", "more than 99%". A change is never called nothing or everything when it isn't. */
 const part = (share: number) => percent(Math.abs(share)).replace(">", "more than ").replace("<", "less than ");
 
-const number = (x: number) => String(+x.toFixed(6));
+const number = (x: number) => x.toLocaleString("en-US", { maximumFractionDigits: 6 });
 /** "35% of the price or $0.20 a kilo, whichever is higher" */
 export function ruleInWords({ percent: share, perKg, rule }: Duty): string {
   const price = `${number(share * 100)}% of the price`;

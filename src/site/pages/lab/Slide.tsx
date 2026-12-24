@@ -1,6 +1,7 @@
 // A line to drag along. It always has another way to the same number: the arrow keys, a click on the line, or a box to type in.
-import { NumberField } from "@base-ui/react/number-field";
 import { Slider } from "@base-ui/react/slider";
+import { useRef, useState, type PointerEvent } from "react";
+import { readNumber } from "./form.ts";
 
 type Props = {
   /** For screen readers, which hear it with the value. */
@@ -26,9 +27,10 @@ export function Slide({ label, value, least = 0, most, step, large, say, mark, o
   const share = (x: number) => (inside(x) - least) / (most - least);
   const at = mark && share(mark.at);
   const [from, to] = [at ?? 0, share(value)].sort((a, b) => a - b) as [number, number];
+  const { change, watch } = useFinger(onSlide);
   return (
-    <Slider.Root className="slide" value={inside(value)} min={least} max={most} step={step} largeStep={large} thumbAlignment="edge" onValueChange={onSlide}>
-      <Slider.Control className="slide-control">
+    <Slider.Root className="slide" value={inside(value)} min={least} max={most} step={step} largeStep={large} thumbAlignment="edge" onValueChange={change}>
+      <Slider.Control className="slide-control" {...watch}>
         <Slider.Track className="slide-line">
           {mark && <i className="slide-moved" style={{ left: place(from), width: `calc((100% - 24px) * ${to - from})` }} />}
           <Slider.Thumb className="slide-thumb" aria-label={label} getAriaValueText={() => say} />
@@ -45,33 +47,96 @@ export function Slide({ label, value, least = 0, most, step, large, say, mark, o
   );
 }
 
+/** A finger has to move this far, in pixels, before it is clear where it is going. */
+const CLEAR = 6;
+
+/**
+ * A finger that lands on the line may only want to scroll the page, and then nothing may change. So it has the handle
+ * once it moves more sideways than up or down, or when it lifts again without having moved, which the browser calls a
+ * click. A mouse has the handle at once.
+ */
+function useFinger(onSlide: Props["onSlide"]) {
+  const finger = useRef<{ x: number; y: number; sideways?: boolean; /** Where a tap would put the handle. */ tap?: number }>(undefined);
+  return {
+    change(next: number, { reason }: Slider.Root.ChangeEventDetails) {
+      const held = finger.current;
+      const byHand = reason === "track-press" || reason === "drag";
+      if (!byHand || !held || held.sideways) onSlide(next);
+      else if (reason === "track-press") held.tap = next;
+    },
+    watch: {
+      onPointerDown: (e: PointerEvent) => void (finger.current = e.pointerType === "mouse" ? undefined : { x: e.clientX, y: e.clientY }),
+      onPointerMove(e: PointerEvent) {
+        const held = finger.current;
+        if (!held || held.sideways !== undefined) return;
+        const [across, along] = [Math.abs(e.clientX - held.x), Math.abs(e.clientY - held.y)];
+        if (Math.max(across, along) > CLEAR) held.sideways = across > along;
+      },
+      // The browser has begun to scroll. A finger that already has the handle keeps it.
+      onPointerCancel: () => void (finger.current && (finger.current.sideways ??= false)),
+      onClick() {
+        const { sideways, tap } = finger.current ?? {};
+        if (sideways === undefined && tap !== undefined) onSlide(tap);
+      },
+    },
+  };
+}
+
 type BoxProps = {
   label: string;
   value: number;
   least?: number;
   most: number;
   step: number;
+  /** For the arrow keys with Shift. */
   large: number;
-  format: Intl.NumberFormatOptions;
-  onType: (value: number) => void;
+  format: Intl.NumberFormatOptions & { maximumFractionDigits: number };
+  /** `asked` is what was typed, if it is beyond one end and `value` is that end. */
+  onType: (value: number, asked?: number) => void;
 };
 
-/** An empty box changes nothing, so the last number stays until there is a new one. */
+/**
+ * A number to type. It takes "1.5" and "1,5", and nothing but numbers. What is typed stays as it is until the reader
+ * leaves the box, which then shows the number in use. An empty box changes nothing.
+ */
 export function NumberBox({ label, value, least = 0, most, step, large, format, onType }: BoxProps) {
+  const [typed, setTyped] = useState<string>();
+  const use = (x: number) => {
+    const inside = Math.min(most, Math.max(least, x));
+    // With no more digits than the box shows, so that it never hides a part of the number in use.
+    onType(+inside.toFixed(format.maximumFractionDigits), inside === x ? undefined : x);
+  };
   return (
-    <NumberField.Root
-      value={value}
-      min={least}
-      max={most}
-      step={step}
-      smallStep={step}
-      largeStep={large}
-      format={format}
-      locale="en-US"
+    <input
+      type="text"
       className="number-box"
-      onValueChange={(next) => next !== null && next !== value && onType(next)}
-    >
-      <NumberField.Input aria-label={label} />
-    </NumberField.Root>
+      aria-label={label}
+      autoComplete="off"
+      // A phone's number keys have no minus.
+      inputMode={least < 0 ? "text" : "decimal"}
+      value={typed ?? value.toLocaleString("en-US", format)}
+      onChange={(e) => {
+        const text = e.target.value.replace(/[^\d.,\s−-]/g, "");
+        setTyped(text);
+        const x = readNumber(text);
+        if (x !== undefined) use(x);
+      }}
+      onBlur={() => setTyped(undefined)}
+      onKeyDown={(e) => {
+        const way = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+        if (e.key === "Enter") setTyped(undefined);
+        if (!way) return;
+        e.preventDefault();
+        setTyped(undefined);
+        use(value + way * (e.shiftKey ? large : step));
+      }}
+    />
   );
 }
+
+/** Says that the number someone typed is beyond a limit. It is read out, and takes no room while there is nothing to say. */
+export const Limit = ({ children }: { children?: string }) => (
+  <p className={children ? "limit" : "unseen"} role="status">
+    {children}
+  </p>
+);

@@ -84,6 +84,107 @@ test("the slider stays where it is when it passes a case's number", async ({ pag
   }
 });
 
+/** A finger on the glass: down at the first point, along the others, and up. Chrome itself decides whether it scrolls. */
+async function swipe(page: Page, from: [number, number], to: [number, number]): Promise<void> {
+  const touch = await page.context().newCDPSession(page);
+  const at = (part: number) => [{ x: from[0] + (to[0] - from[0]) * part, y: from[1] + (to[1] - from[1]) * part }];
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0) });
+  for (let n = 1; n <= 12; n++) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(n / 12) });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await touch.detach();
+}
+
+for (const name of ["New tariff, dollars a kilo", "How fast buyers walk away"]) {
+  test(`a finger that scrolls the page over a slider changes nothing: ${name}`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, "needs a finger");
+    await lab(page);
+    await ready(page);
+    const slider = line(page, name);
+    const [value, sentence] = [await slider.inputValue(), await lead(page).textContent()];
+    /** Where the page is once it no longer coasts. */
+    const scrolled = () =>
+      page.evaluate(async () => {
+        for (let last = NaN; last !== scrollY; ) {
+          last = scrollY;
+          await new Promise((done) => setTimeout(done, 200));
+        }
+        return scrollY;
+      });
+    /** The line in the middle of the screen, so that there is room to scroll both ways. */
+    const middle = async () => {
+      await slider.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+      const { y, height } = (await slider.boundingBox())!;
+      return y + height / 2;
+    };
+    for (const [x, far] of [[290, -200], [60, -160], [290, 150]] as const) {
+      const y = await middle();
+      const before = await scrolled();
+      await swipe(page, [x, y], [x + 5, y + far]);
+      expect(Math.abs((await scrolled()) - before)).toBeGreaterThan(80); // it did scroll
+      await expect(slider).toHaveValue(value);
+    }
+    await expect(lead(page)).toHaveText(sentence!);
+
+    // Sideways, the finger has the handle, and the page stays where it is.
+    const y = await middle();
+    const before = await scrolled();
+    await swipe(page, [120, y], [300, y + 10]);
+    await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(Number(value));
+    expect(await scrolled()).toBe(before);
+    await expect(lead(page)).not.toHaveText(sentence!);
+    // A tap puts it where the finger was, and the arrow keys still work.
+    await page.touchscreen.tap(60, y);
+    await expect.poll(async () => Number(await slider.inputValue())).toBeLessThan(Number(value));
+    const tapped = Number(await slider.inputValue());
+    await slider.press("ArrowRight");
+    await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(tapped);
+  });
+}
+
+test("a mouse has the handle at once", async ({ page, isMobile }) => {
+  test.skip(isMobile, "needs a mouse");
+  await lab(page);
+  const slider = page.locator(".slide-control").first();
+  const { x, y, width, height } = (await slider.boundingBox())!;
+  await page.mouse.move(x + 13, y + height / 2);
+  await page.mouse.down();
+  await expect(box(page, "New tariff, dollars a kilo")).toHaveValue(/^0\.\d\d$/);
+  await page.mouse.move(x + width - 12, y + height / 2 + 60);
+  await expect(box(page, "New tariff, dollars a kilo")).toHaveValue("5.00");
+  await page.mouse.up();
+});
+
+test("a number can be typed as people write it, and the limits are said", async ({ page }) => {
+  await lab(page);
+  const tariff = box(page, "New tariff, dollars a kilo");
+  await tariff.fill("1,5");
+  await expect(page).toHaveURL(/KEN\.duty\.0p-1\.5kg/);
+  await tariff.blur();
+  await expect(tariff).toHaveValue("1.50");
+
+  const limit = page.getByText("The lab goes up to $100.00 a kilo, so the model used that.");
+  await tariff.fill("99999");
+  await expect(limit).toBeVisible();
+  await expect(tariff).toHaveValue("99999"); // it is still being typed
+  await expect(page).toHaveURL(/KEN\.duty\.0p-100kg/);
+  await tariff.blur();
+  await expect(tariff).toHaveValue("100.00");
+  await expect(limit).toBeVisible();
+  await tariff.fill("-5");
+  await expect(limit).toHaveCount(0);
+  await expect(page.getByText("A tariff can’t be below zero, so the model used 0.")).toBeVisible();
+  await expect(page).toHaveURL(/KEN\.duty\.0p-0kg/);
+  await tariff.fill("3");
+  await expect(page.locator(".limit")).toHaveCount(0);
+  // Letters are not taken, and an empty box changes nothing.
+  await tariff.fill("");
+  await tariff.pressSequentially("abc");
+  await expect(tariff).toHaveValue("");
+  await tariff.blur();
+  await expect(tariff).toHaveValue("3.00");
+  await expect(page).toHaveURL(/KEN\.duty\.0p-3kg/);
+});
+
 test("a case fills in the form, and stays a starting point", async ({ page }) => {
   await lab(page);
   await pick(page, "Start from").click();

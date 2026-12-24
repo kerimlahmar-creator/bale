@@ -13,7 +13,7 @@ import type { Change, Outcome, Range, Ranges } from "../src/model/types.ts";
 import { closedTo, cutOff, lostBy, membersOf, moneyOf, movedBy, partnersIn, priceOf, subjectOf } from "../src/site/pages/lab/answer.ts";
 import { CASES } from "../src/site/pages/lab/cases.ts";
 import { fileFor, toLines } from "../src/site/pages/lab/csv.ts";
-import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, partsOf, reset, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
+import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, partsOf, readNumber, reset, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
 import { groupOf, groupsOf, said, titled } from "../src/site/pages/lab/groups.ts";
 import { readLink, start, writeLink } from "../src/site/pages/lab/link.ts";
 import { asInRwanda, banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, rwandaNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
@@ -36,6 +36,24 @@ function ranges(code: string, draws = 30): Ranges {
   return drawRanges(base, policyFor(base, scenario), draws, 1, actorsOf(scenario));
 }
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+
+describe("numbers as people type them", () => {
+  it.each([
+    ["1.5", 1.5],
+    ["1,5", 1.5],
+    ["2,50", 2.5],
+    [",5", 0.5],
+    ["0,125", 0.125], // no thousands start with a zero
+    ["1,000", 1000],
+    ["12,345.5", 12345.5],
+    ["99999", 99999],
+    ["-5", -5],
+    ["−5", -5],
+    [" 1 000 ", 1000],
+    ["5,", 5], // half typed
+  ])("%s is %d", (typed, number) => expect(readNumber(typed)).toBe(number));
+  it.each(["", "-", ",", "1.2.3", "1,5,5"])("%s is no number", (typed) => expect(readNumber(typed)).toBeUndefined());
+});
 
 describe("the ready-made cases", () => {
   it.each(CASES.map((c) => [c.name, c] as const))("%s: can be read, solved and shared", (_, { code, source }) => {

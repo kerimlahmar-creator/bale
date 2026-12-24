@@ -108,6 +108,17 @@ export const endDeals = (c: Change, end: boolean): Change => (c.kind === "duty" 
 export type Part = "percent" | "perKg";
 export const partsOf = ({ percent, perKg }: Duty): Part[] => (perKg > 0 ? (percent > 0 ? ["percent", "perKg"] : ["perKg"]) : ["percent"]);
 
+/**
+ * What someone typed, as a number. "1,5" is one and a half, as many countries write it. A comma stands between thousands
+ * only where exactly three digits follow it: "1,000", but not "0,125". Nothing if it isn't a number (yet).
+ */
+export function readNumber(typed: string): number | undefined {
+  const text = typed.replace(/\s/g, "").replace("−", "-");
+  const plain = /^-?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(text) ? text.replaceAll(",", "") : text.replace(",", ".");
+  const x = /\d/.test(plain) ? Number(plain) : NaN;
+  return Number.isFinite(x) ? x : undefined;
+}
+
 const cents = (x: number) => +x.toFixed(2);
 /**
  * About the same tariff with only one part. `price` is what a kilo costs at the border on average. Of two parts,

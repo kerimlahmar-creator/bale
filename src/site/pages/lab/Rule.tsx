@@ -5,7 +5,7 @@ import { Either } from "../../parts/Either.tsx";
 import { percent } from "../../numbers.ts";
 import { inOnePart, mainPart, partsOf, sameDuty, type Part } from "./form.ts";
 import { ruleInWords } from "./say.ts";
-import { NumberBox, Slide } from "./Slide.tsx";
+import { Limit, NumberBox, Slide } from "./Slide.tsx";
 
 type Props = {
   duty: Duty;
@@ -29,6 +29,7 @@ const SCALE = {
   percent: { name: "% of the price", line: 100, typed: 1000, step: 1, large: 10, format: { maximumFractionDigits: 2 } },
   perKg: { name: "dollars a kilo", line: 5, typed: 100, step: 0.05, large: 0.5, format: { minimumFractionDigits: 2, maximumFractionDigits: 3 } },
 } satisfies Record<Part, { format: Intl.NumberFormatOptions } & Record<string, unknown>>;
+const NONE: Duty = { percent: 0, perKg: 0, rule: "sum" };
 
 const read = (duty: Duty, part: Part) => (part === "percent" ? +(duty.percent * 100).toFixed(4) : duty.perKg);
 /** "e-2" and not "/ 100", so that it is the very number that a link gives back. */
@@ -38,8 +39,12 @@ export function Rule({ duty, now, price, onSet }: Props) {
   // A part that is dragged down to nothing keeps its line, so what is shown can't be read off the tariff alone.
   const [mine, setMine] = useState<{ duty: Duty; parts: Part[] }>();
   const parts = mine && sameDuty(mine.duty, duty) ? mine.parts : partsOf(duty);
-  const set = (next: Duty, shown = parts) => {
+  /** Why the number in use is not the one that was typed. It goes as soon as the tariff is another one. */
+  const [limit, setLimit] = useState<{ duty: Duty; text: string }>();
+  const beyond = limit && sameDuty(limit.duty, duty) ? limit.text : undefined;
+  const set = (next: Duty, shown = parts, text?: string) => {
     setMine({ duty: next, parts: shown });
+    setLimit(text ? { duty: next, text } : undefined);
     onSet(next);
   };
   const only = parts.length === 1 ? parts[0]! : undefined;
@@ -48,11 +53,15 @@ export function Rule({ duty, now, price, onSet }: Props) {
   const field = (part: Part) => {
     const { name, line, typed, step, large, format } = SCALE[part];
     const [value, today] = [read(duty, part), now && read(now, part)];
-    const marked = today !== undefined && (only ? main === part || sameDuty(now!, { percent: 0, perKg: 0, rule: "sum" }) : partsOf(now!).includes(part));
+    const marked = today !== undefined && (only ? main === part || sameDuty(now!, NONE) : partsOf(now!).includes(part));
+    const type = (x: number, asked?: number) => {
+      const highest = ruleInWords(write(NONE, part, typed));
+      set(write(duty, part, x), parts, asked === undefined ? undefined : asked < 0 ? "A tariff can’t be below zero, so the model used 0." : `The lab goes up to ${highest}, so the model used that.`);
+    };
     return (
       <div key={part} className="rule-part">
         <div className="rule-row">
-          <NumberBox label={`New tariff, ${name}`} value={value} most={typed} step={step} large={large} format={format} onType={(x) => set(write(duty, part, x))} />
+          <NumberBox label={`New tariff, ${name}`} value={value} most={typed} step={step} large={large} format={format} onType={type} />
           {only ? (
             <Either label="Measured in" value={part} choices={UNITS} onPick={(unit) => unit !== part && set(inOnePart(duty, unit, price), [unit])} />
           ) : (
@@ -65,7 +74,7 @@ export function Rule({ duty, now, price, onSet }: Props) {
           most={Math.max(line, Math.ceil(today ?? 0))}
           step={step}
           large={large}
-          say={ruleInWords(write({ percent: 0, perKg: 0, rule: "sum" }, part, value))}
+          say={ruleInWords(write(NONE, part, value))}
           mark={marked ? { at: today, text: "Before" } : undefined}
           onSlide={(x) => set(write(duty, part, x))}
         />
@@ -89,7 +98,8 @@ export function Rule({ duty, now, price, onSet }: Props) {
       </div>
       {parts.map(field)}
       {!only && <Either label="Which part counts" value={duty.rule} choices={RULES} onPick={(rule) => set({ ...duty, rule })} />}
-      <p className="note">{note()}</p>
+      <Limit>{beyond}</Limit>
+      {!beyond && <p className="note">{note()}</p>}
     </div>
   );
 
