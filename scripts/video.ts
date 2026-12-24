@@ -54,7 +54,7 @@ const SCENES: Scene[] = [
     seconds: 8.6,
     words: [
       [0, "Imports fell the month it began, by more than half."],
-      [4.4, "And most of what still came in went on to DR Congo."],
+      [4.4, "On paper, most of the rest went on to DR Congo."],
     ],
     view: [
       { at: 0, to: hero(".layer-months .titled:first-of-type, .layer-months svg > g:first-of-type", 16, { under: true }) },

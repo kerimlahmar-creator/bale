@@ -29,11 +29,11 @@ const SHARED = `
 `;
 /** Only the step of the story that the picture belongs to, so that no other one is cut in half. */
 const ONE_STEP = ".telling li:not([data-now]) { visibility: hidden; }";
-/** `ready` is something that only stands on the page once it can be photographed, `middle` the words to scroll to. */
+/** `ready` is something that only stands on the page once it can be photographed, `middle` the words to scroll to. The heights end between two lines. */
 const SHOTS: Shot[] = [
   { file: "docs/pictures/rwanda.png", address: "rwanda/", width: 1280, height: 700, scale: 1.5, ready: "h1", middle: "Was it the tariff, or", style: ONE_STEP },
-  { file: "docs/pictures/lab.png", address: "lab/", width: 1280, height: 800, scale: 1.5, ready: "text=With other plausible numbers" },
-  { file: "docs/pictures/scorecard.png", address: "scorecard/", width: 1280, height: 800, scale: 1.5, ready: "h1" },
+  { file: "docs/pictures/lab.png", address: "lab/", width: 1280, height: 789, scale: 1.5, ready: "text=With other plausible numbers" },
+  { file: "docs/pictures/scorecard.png", address: "scorecard/", width: 1280, height: 757, scale: 1.5, ready: "h1" },
   { file: "public/preview.png", address: "", width: 800, height: 420, scale: 1.5, ready: "canvas", style: SHARED },
 ];
 
