@@ -329,6 +329,13 @@
   .tests {
     --columns: 220px minmax(0, 1fr) 160px;
   }
+  /* The policy goes under the country, so that the reason has room. */
+  .untested > li {
+    grid-template: auto 1fr / 230px minmax(0, 1fr);
+  }
+  .untested-why {
+    grid-area: 1 / 2 / span 2;
+  }
 }
 @media (max-width: 899px) {
   /* Beside its words a score would have no room left for its line. */

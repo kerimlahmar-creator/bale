@@ -99,7 +99,7 @@ const SCENES: Scene[] = [
       { at: 8.8, takes: 0.01, to: [-99, -99] },
     ],
     press: [[1.9, 4.3]],
-    does: [[4.6, without(".head, .picture > .note, .bales .key")]],
+    does: [[4.6, without(".head, .picture > .note, .bales .key, .precedent")]],
   },
   {
     name: "scorecard",
@@ -110,7 +110,7 @@ const SCENES: Scene[] = [
     view: [{ at: 0, to: [0, 0, 1280, 0] }],
     scroll: [
       { at: 0, to: [62] },
-      { at: 2, takes: 2.4, to: words("Big tariff changes on record", 20) },
+      { at: 2, takes: 2.4, to: words("A case already seen: Rwanda", 20) },
     ],
   },
   {
