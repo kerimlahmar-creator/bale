@@ -1,6 +1,7 @@
 // A searchable list of places. A box under the button on a computer, and the whole screen on a phone.
 import { Select } from "@base-ui/react/select";
 import { type ComponentProps, useMemo, useState } from "react";
+import { useBack } from "./back.ts";
 import { Down } from "./icons.tsx";
 import { search } from "./search.ts";
 import "./pickers.css";
@@ -24,6 +25,7 @@ type Props = {
 
 export function PlacePicker({ label, places, value, onPick, search: what, says, link, finalFocus }: Props) {
   const [open, setOpen] = useState(false);
+  useBack(open, () => setOpen(false));
   const [typed, setTyped] = useState("");
   const found = useMemo(() => search(places, typed), [places, typed]);
   const items = useMemo(() => places.map((p) => ({ value: p.id, label: p.name })), [places]);

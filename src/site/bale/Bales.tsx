@@ -4,7 +4,7 @@ import { useId, useMemo, useState, type ReactNode } from "react";
 import { amount as inWords, onScale, percent, threeDigits, type Unit } from "../numbers.ts";
 import { textWidth, useFont, useSize } from "../parts/measure.ts";
 import { useSliding } from "../parts/motion.ts";
-import { Tip } from "../parts/small.tsx";
+import { Colors, Tip, type Meaning } from "../parts/small.tsx";
 import { paint, type Color } from "../places.ts";
 import { cloth, endToEnd, placeTag, threads, wireEvery, wrap } from "./cloth.ts";
 import "./bale.css";
@@ -39,10 +39,12 @@ type Props = {
   label: string;
   /** What the full width stands for. Leave it out to fit the longest bale here. */
   longest?: number;
+  /** The largest bale that these can be compared with, so that a wire is worth the same in all of them. The width if left out. */
+  most?: number;
   /** Above the first bale, after its amount: what the drawing is, for those who see it first here. */
   says?: string;
-  /** The colors to explain underneath. Leave it out when a key is already on the page. */
-  colors?: { name: string; color: Color }[];
+  /** The colors to explain underneath, before the wires. Leave it out when a key is already on the page. */
+  colors?: Meaning[];
   /** The fold being pointed at, here or in the table or on the globe. */
   marked?: string;
   onMark?: (id: string | undefined) => void;
@@ -81,7 +83,7 @@ function writeIn({ name, short = name, amount }: Gone, room: number, most: numbe
 
 const lengthOf = (b: Bale) => [...b.folds, ...(b.gone ?? [])].reduce((sum, f) => sum + f.amount, 0);
 
-export function Bales({ bales, unit, label, longest, says, colors, marked, onMark, high }: Props) {
+export function Bales({ bales, unit, label, longest, most, says, colors, marked, onMark, high }: Props) {
   const [box, { width }] = useSize();
   const phone = width < PHONE;
   const height = high ?? (phone ? 56 : 66);
@@ -93,17 +95,17 @@ export function Bales({ bales, unit, label, longest, says, colors, marked, onMar
 
   if (!(full > 0)) return null;
   const px = width / (shown.full || full);
-  const every = wireEvery(full, phone);
+  const every = wireEvery(most ?? full, phone);
 
   return (
     <div className="bales">
-      {says && <p className="note bales-say">{says}</p>}
       <div ref={box} role="img" aria-label={label} className="bales-drawn">
         {width > 0 &&
-          bales.map((bale) => (
+          bales.map((bale, n) => (
             <OneBale
               key={bale.id}
               bale={bale}
+              says={n ? undefined : says}
               amounts={shown}
               total={bale.folds.reduce((sum, f) => sum + f.amount, 0)}
               {...{ unit, width, height, px, every, marked, onMark }}
@@ -112,12 +114,7 @@ export function Bales({ bales, unit, label, longest, says, colors, marked, onMar
       </div>
       {colors && (
         <ul className="key">
-          {colors.map((c) => (
-            <li key={c.name}>
-              <i className="swatch" style={{ "--swatch": paint(c.color) }} />
-              {c.name}
-            </li>
-          ))}
+          <Colors of={colors} />
           <li>
             <i className="wire" />
             One wire every {phone ? onScale(every, unit) : inWords(every, unit)}
@@ -130,6 +127,7 @@ export function Bales({ bales, unit, label, longest, says, colors, marked, onMar
 
 type OneProps = {
   bale: Bale;
+  says?: string;
   /** The amounts on their way to their new values. */
   amounts: Record<string, number>;
   total: number;
@@ -142,7 +140,7 @@ type OneProps = {
   onMark?: (id: string | undefined) => void;
 };
 
-function OneBale({ bale, amounts, total, unit, width, height, px, every, marked, onMark }: OneProps) {
+function OneBale({ bale, says, amounts, total, unit, width, height, px, every, marked, onMark }: OneProps) {
   const id = useId();
   const fonts = useFont(TAG_FONT);
   const layers = useMemo(() => threads(width, height), [width, height]);
@@ -165,9 +163,12 @@ function OneBale({ bale, amounts, total, unit, width, height, px, every, marked,
 
   return (
     <div className="bale" onPointerLeave={(e) => e.pointerType === "mouse" && point(undefined)}>
-      <p className="titled bale-head">
-        <b>{bale.title}</b> {[write(total), bale.per].filter(Boolean).join(" ")}
-      </p>
+      <div className="bale-top">
+        <p className="titled bale-head">
+          <b>{bale.title}</b> {[write(total), bale.per].filter(Boolean).join(" ")}
+        </p>
+        {says && <p className="note bales-say">{says}</p>}
+      </div>
       <svg width={width} height={height + 2 * AIR} viewBox={`0 ${-AIR} ${width} ${height + 2 * AIR}`} aria-hidden="true">
         <defs>
           <clipPath id={`${id}c`}>

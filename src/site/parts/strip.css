@@ -3,6 +3,22 @@
   align-items: flex-start;
   gap: 12px;
 }
+.strip-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 16px;
+}
+/* After the title: what a hollow column means. */
+.hollow i {
+  display: inline-block;
+  width: 9px;
+  height: 12px;
+  margin-right: 5px;
+  border: 1.5px solid var(--offcut);
+  border-bottom: 0;
+  vertical-align: -1px;
+}
 .strip-play {
   flex: none;
   width: 44px;

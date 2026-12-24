@@ -2,8 +2,8 @@
   position: relative;
   overflow: hidden;
   width: 100%;
-  /* Sideways turns the globe, and up or down scrolls the page. */
-  touch-action: pan-y;
+  /* Sideways turns the globe, up or down scrolls the page, and two fingers zoom it. */
+  touch-action: pan-y pinch-zoom;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
@@ -41,6 +41,9 @@
   white-space: nowrap;
   pointer-events: none;
 }
+.globe-name[data-behind] {
+  color: var(--soft-ink);
+}
 .globe-name[data-faded] {
   opacity: 0.45;
 }
@@ -51,6 +54,11 @@
   box-shadow: 0 0 0 1.5px var(--cotton);
   color: var(--cotton);
   text-shadow: none;
+}
+/* A little narrower, so that all six regions fit on two lines beside the numbers. */
+.globe-colors {
+  column-gap: 14px;
+  font-stretch: 90%;
 }
 /* The key, and at the other end of its row whatever the page puts beside it. */
 .globe-foot {

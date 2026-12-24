@@ -34,10 +34,10 @@ export type Yearly = {
   usedOutValue: Record<string, number[]>;
   usedOutTonnes: Record<string, number[]>;
   /**
-   * The years in which at least half of a country's tonnes come from weights that `clean.ts` replaced. Those are
-   * estimates, worked out from the dollars.
+   * How much of a country's tonnes comes from weights that `clean.ts` replaced, in the years in which that is at least
+   * a quarter: `{ PAK: { 2021: 0.479 } }`. Those are estimates, worked out from the dollars.
    */
-  estimated: { usedIn: Record<string, number[]>; usedOut: Record<string, number[]> };
+  estimated: { usedIn: Record<string, Record<number, number>>; usedOut: Record<string, Record<number, number>> };
 };
 
 /** What Rwanda itself reported, in tonnes, for the story. The columns line up with `years`. */

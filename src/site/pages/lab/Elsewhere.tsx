@@ -11,8 +11,8 @@ import { said, type Naming } from "./groups.ts";
 import { movedWords, shifted } from "./tables.ts";
 
 const ROUTES = { phone: 8, desktop: 12 };
-/** Places with less of the drawn tonnes than this are named only when they are behind the globe. */
-const NAME_ABOVE = { phone: 0.12, desktop: 0.05 };
+/** Suppliers with less of the drawn tonnes than this are named only when they are behind the globe. So are buyers, on a phone. */
+const NAME_ABOVE = 0.05;
 
 type Props = { changes: Change[]; outcome: Outcome; subject: Subject; naming: Naming };
 
@@ -34,14 +34,12 @@ export const Elsewhere = memo(function Elsewhere({ changes, outcome, subject, na
       [...Map.groupBy(routes, (r) => r[end])].map(([id, list]) => [id, list.reduce((sum, r) => sum + r.amount, 0) / moved.drawn] as const).sort((a, b) => b[1] - a[1]);
     // Where the clothes go is what the picture is about, so those names come before the names of the suppliers.
     const going = parts("to");
-    const names = [...going, ...parts("from").filter(([id]) => !going.some(([other]) => other === id))]
-      .filter(([id]) => !subject.ids.includes(id))
-      .map(([id, part]): GlobeName => ({
-        id,
-        text: shortName(byId.get(id)!),
-        ring: alsoResells(trade("importers", id), trade("exporters", id), world),
-        small: part <= NAME_ABOVE[phone ? "phone" : "desktop"],
-      }));
+    const names = [
+      ...going.map(([id, part]) => ({ id, small: phone && part <= NAME_ABOVE })),
+      ...parts("from").flatMap(([id, part]) => (going.some(([other]) => other === id) ? [] : [{ id, small: part <= NAME_ABOVE }])),
+    ]
+      .filter(({ id }) => !subject.ids.includes(id))
+      .map(({ id, small }): GlobeName => ({ id, small, text: shortName(byId.get(id)!), ring: alsoResells(trade("importers", id), trade("exporters", id), world) }));
     return { routes, names };
   }, [moved, outcome, subject, byId, phone]);
 

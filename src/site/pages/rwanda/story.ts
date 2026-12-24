@@ -202,7 +202,7 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
       text: `So on paper almost nothing stayed: ${amount(in2017.stayed, "tonnes")}, against ${bare(in2015.stayed, "tonnes")} in 2015. That is what the records say. Some bales were smuggled back from DR Congo, and nobody knows how many.`,
       so:
         `Customs’ own count of used clothes cleared into the country fell from ${cleared(2015)} tonnes to ${cleared(2017)}. ` +
-        `By that count the higher tariff brought in less money: about ${collected(2017)} in 2017, against about ${collected(2015)} in 2015.`,
+        `By that count the higher tariff brought in less money: about ${collected(2017)} in 2017, against about ${collected(2015)} in 2015. In 2021 it was about ${collected(2021)} again.`,
       note: "What stayed is what came in less what went out. The money is our own sum: the tonnes cleared times the tariff, with a tenth added to the price in 2015 for freight.",
       sources: [SOURCES.customs, SOURCES.seized],
       shown: { kind: "year", year: in2017 },

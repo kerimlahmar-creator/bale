@@ -1,6 +1,7 @@
 // The policy lab: its ready-made cases, its form and link, and what it says beside a result.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import type { RwandaRecords, Yearly } from "../src/data/format.ts";
 import type { Row, Scorecard } from "../src/data/scorecard.ts";
 import { countries, labDuties, loadBase } from "../src/model/node.ts";
 import { drawRanges, MIDDLE, NUMBERS } from "../src/model/draws.ts";
@@ -16,9 +17,10 @@ import { fileFor, toLines } from "../src/site/pages/lab/csv.ts";
 import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, partsOf, readNumber, reset, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
 import { groupOf, groupsOf, said, titled, UNIONS } from "../src/site/pages/lab/groups.ts";
 import { readLink, start, writeLink } from "../src/site/pages/lab/link.ts";
-import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, rwandaNote, silentNote, takenNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
+import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, rwandaNote, silentNote, startNotes, takenNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
 import { askedInShort, cutOffLine, headline, inShort, lostInWords, rangeInWords, ruleInWords } from "../src/site/pages/lab/say.ts";
 import { moneyRow, movedWords, shifted, spreadInTable } from "../src/site/pages/lab/tables.ts";
+import { LEFT_OUT, WHO } from "../src/site/pages/globe/beside.ts";
 
 const base = loadBase(LAB_YEARS, labDuties);
 const ids = countries.map((c) => c.id);
@@ -36,6 +38,30 @@ function ranges(code: string, draws = 30): Ranges {
   return drawRanges(base, policyFor(base, scenario), draws, 1, actorsOf(scenario));
 }
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+
+describe("what stands beside the film on the front page", () => {
+  const [last, range, right] = LEFT_OUT.map(({ bold, text }) => `${bold} ${text}`);
+  it("the years after the fall", () => {
+    const { years, imports } = JSON.parse(readFileSync("public/data/rwanda.json", "utf8")) as RwandaRecords;
+    const came = (year: number) => imports[years.indexOf(year)]!;
+    expect(last).toBe("The fall didn’t last. In 2022 Rwanda brought in almost as much as in 2015.");
+    expect(came(2017) / came(2015)).toBeLessThan(0.5);
+    expect(Math.round((100 * came(2022)) / came(2015))).toBe(95);
+  });
+  it("the range around the number that Kerim says", () => {
+    const { code } = CASES[0]!;
+    const { before, after } = outcome(code).outcome.importers.find((c) => c.id === "KEN")!.tonnes;
+    const { low, high } = ranges(code, 400).together!.buyers.tonnes;
+    const less = (tonnes: number) => `${Math.round(100 * (1 - tonnes / before!))}%`;
+    expect(readFileSync("public/film/bale.vtt", "utf8")).toContain(`The model says Kenya would buy ${less(after)} less.`);
+    expect(range).toBe(`${less(after)} is the middle of a range. The model says that Kenya would buy between ${less(high)} and ${less(low)} less.`);
+  });
+  it("the answer to the question in it, and whose work it is", () => {
+    const { bold, text } = trackRecord((JSON.parse(readFileSync("public/data/scorecard.json", "utf8")) as Scorecard).rows);
+    expect(right).toBe(`${bold} ${text.replace(", because trade often moves that much by itself", "")}`);
+    expect(WHO).toContain("Claude, an AI model, wrote the code and the model");
+  });
+});
 
 describe("numbers as people type them", () => {
   it.each([
@@ -608,7 +634,8 @@ describe("notes appear only when they apply", () => {
 
   it("where the model says a tariff brings in more, what Rwanda’s brought in", () => {
     const { rows } = JSON.parse(readFileSync("public/data/scorecard.json", "utf8")) as Scorecard;
-    const { model, happened } = rows.find((r) => r.collected)!.collected!;
+    const { model, happened, later } = rows.find((r) => r.collected)!.collected!;
+    const less = (x: number) => `${Math.round(100 * (1 - Math.exp(x)))}% less`;
     const note = (code: string, tests?: Row[]) => {
       const { changes, outcome: o } = outcome(code);
       return takenNote(moneyOf(subjectOf(changes, o), o).money, tests);
@@ -618,7 +645,7 @@ describe("notes appear only when they apply", () => {
       bold: "Don’t count on the tariff collected.",
       text:
         `The model taxes every bale that still comes in. For Rwanda it says that the tariff brings in ${Math.exp(model).toFixed(1)} times as much. ` +
-        `By the tonnes that Rwanda’s own records have as staying there, it brought in ${Math.round(100 * (1 - Math.exp(happened)))}% less.`,
+        `By the tonnes that Rwanda’s customs cleared to stay there, it brought in ${less(happened)} in 2017 to 2019, and ${less(later.happened)} in 2020 and 2021.`,
     });
     expect(note(rise)).toBeUndefined(); // the scores did not load
     expect(note("KEN.duty.0p-0kg.sum.general", rows)).toBeUndefined(); // no tariff brings in nothing
@@ -634,6 +661,23 @@ describe("notes appear only when they apply", () => {
     expect(silentNote(["KEN", "UGA"], naming)).toBeUndefined();
     // Its warning says that most of what it bought in 2023 is left out.
     expect(silentNote(["RWA"], naming)).toBeUndefined();
+  });
+
+  it("what the start rests on: weights from the price, and years that stand out", () => {
+    const yearly = JSON.parse(readFileSync("public/data/yearly.json", "utf8")) as Yearly;
+    const notes = (side: "buys" | "ships", who: string[]) => startNotes({ side, ids: who }, { countries, yearly, byId }, naming);
+    const weighed = (side: "buys" | "ships", id: string) => {
+      const [tonnes, shares] = side === "buys" ? [yearly.usedInTonnes, yearly.estimated.usedIn] : [yearly.usedOutTonnes, yearly.estimated.usedOut];
+      const of = LAB_YEARS.map((year) => ({ all: tonnes[id]![yearly.years.indexOf(year)]!, part: shares[id]?.[year] ?? 0 }));
+      return Math.round((100 * sum(of.map(({ all, part }) => all * part))) / sum(of.map(({ all }) => all)));
+    };
+    expect(notes("buys", ["PAK"])).toEqual([`For at least ${weighed("buys", "PAK")}% of the tonnes that the model starts from here, the weight is an estimate from the price.`]);
+    expect(notes("ships", ["USA"])).toEqual([`For at least ${weighed("ships", "USA")}% of the tonnes that the model starts from here, the weight is an estimate from the price.`]);
+    expect(notes("buys", ["KEN", "TJK"])).toEqual([
+      "The model starts from the average of 2021 to 2023, and what Tajikistan bought in 2022 is 6.8 times the year before’s total and 26 times the year after’s. It may be a mistake in the records.",
+    ]);
+    for (const { ids: who } of CASES.map(({ code }) => outcome(code)).map((o) => subjectOf(o.changes, o.outcome)).filter((s) => s.ids.length === 1 && !["PAK", "USA"].includes(s.ids[0]!))) expect(notes("buys", who)).toEqual([]);
+    expect(startNotes({ side: "buys", ids: ["PAK"] }, undefined, naming)).toEqual([]); // not loaded
   });
 
   it("a tariff that works like a ban, on some suppliers or on all", () => {

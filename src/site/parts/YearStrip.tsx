@@ -1,9 +1,8 @@
 // Thirty years as thirty columns, which are also the slider for the year. The picked years are in ink.
 import { Slider } from "@base-ui/react/slider";
-import { useEffect, useState, type PointerEvent } from "react";
-import type { Side } from "../link.ts";
+import { useEffect, useState, type PointerEvent, type ReactNode } from "react";
+import { isWhole, reasons, yearLabel, type Doubts } from "../doubts.ts";
 import { amount as inWords, type Unit } from "../numbers.ts";
-import { LAST_FINAL_YEAR, missingYears, yearLabel } from "../places.ts";
 import { useFinger } from "./finger.ts";
 import { Play, Stop } from "./icons.tsx";
 import { useSize } from "./measure.ts";
@@ -16,10 +15,10 @@ type Props = {
   unit: Unit;
   /** What the columns are: "Used clothing Rwanda bought". */
   label: string;
-  place?: string;
-  side?: Side;
-  /** Years in which most of the amount is an estimate. Their columns are hollow. */
-  estimated?: number[];
+  /** Above the columns. What a hollow one means is written after it. */
+  title: ReactNode;
+  /** Years to read with care. Their columns are hollow. */
+  doubts: Doubts;
   /** Leave it out and the strip is only a picture. */
   onPick?: (years: number[]) => void;
   /** The data for the years picked is on the page. Playing waits for it. */
@@ -29,6 +28,8 @@ type Props = {
 };
 
 const HEIGHT = 56;
+/** A lower column has no room for a hole. It is pale instead. */
+const HOLLOW = 6;
 /** Under the columns, for the handle. */
 const HANDLE = 8;
 /** How long a dragged year has to stay put before its data is asked for. */
@@ -36,12 +37,13 @@ const PAUSE = 120;
 /** How long every year stays while they play. */
 const BEAT = 900;
 
-export function YearStrip({ history, years, unit, label, place, side, estimated = [], onPick, ready = true, high = HEIGHT }: Props) {
-  const labelOf = (year: number) => yearLabel(year, place, side);
+export function YearStrip({ history, years, unit, label, title, doubts, onPick, ready = true, high = HEIGHT }: Props) {
   const [box, { width }] = useSize();
   const first = history[0]?.year ?? 0;
   const last = history.at(-1)?.year ?? 0;
   const most = Math.max(...history.map((h) => h.amount));
+  const tall = (amount: number) => (most ? Math.max(amount > 0 ? 1.5 : 0, (amount / most) * (high - 2)) : 0);
+  const hollow = history.filter((h) => doubts[h.year] && tall(h.amount) >= HOLLOW).map((h) => h.year);
   const step = width / history.length;
 
   // The columns follow the finger at once, and the page follows when it rests.
@@ -60,7 +62,7 @@ export function YearStrip({ history, years, unit, label, place, side, estimated 
   const [playing, setPlaying] = useState(false);
   const [paused, setPaused] = useState<number>();
   const now = years.at(-1)!;
-  const sound = history.filter((h) => h.amount > 0 && h.year <= LAST_FINAL_YEAR && !missingYears(place ?? "", side).includes(h.year));
+  const sound = history.filter((h) => h.amount > 0 && isWhole(h.year, doubts));
   const end = sound.at(-1)?.year ?? first;
   useEffect(() => {
     if (!playing || !ready) return;
@@ -85,8 +87,7 @@ export function YearStrip({ history, years, unit, label, place, side, estimated 
     setOver(Math.min(history.length - 1, Math.max(0, Math.floor(x / step))));
   };
   const at = (year: number) => (year - first) * step;
-  const rough = (year: number) => (estimated.includes(year) ? ", mostly estimated" : "");
-  const say = (year: number) => `${labelOf(year)}: ${inWords(history.find((h) => h.year === year)?.amount ?? 0, unit)}${rough(year)}`;
+  const say = (year: number) => `${yearLabel(year, doubts)}: ${inWords(history.find((h) => h.year === year)?.amount ?? 0, unit)}`;
   /** The handle someone has reached with the Tab key. Its tooltip shows without a mouse. */
   const [focused, setFocused] = useState<number>();
   const n = focused === undefined ? over : (shown[focused] ?? now) - first;
@@ -97,13 +98,13 @@ export function YearStrip({ history, years, unit, label, place, side, estimated 
       {width > 0 && (
         <svg width={width} height={high} aria-hidden="true">
           {history.map((h) => {
-            const tall = most ? Math.max(h.amount > 0 ? 1.5 : 0, (h.amount / most) * (high - 2)) : 0;
+            const y = high - tall(h.amount);
             const color = shown.includes(h.year) ? "var(--ink)" : "var(--offcut)";
             // An outline is drawn over its own edge, so it stands half its width further in.
-            return estimated.includes(h.year) && tall > 4 ? (
-              <rect key={h.year} x={at(h.year) + 1.75} y={high - tall + 0.75} width={step - 3.5} height={tall - 0.75} fill="none" stroke={color} strokeWidth="1.5" />
+            return hollow.includes(h.year) ? (
+              <rect key={h.year} x={at(h.year) + 1.75} y={y + 0.75} width={step - 3.5} height={high - y - 0.75} fill="none" stroke={color} strokeWidth="1.5" />
             ) : (
-              <rect key={h.year} x={at(h.year) + 1} y={high - tall} width={step - 2} height={tall} fill={color} />
+              <rect key={h.year} x={at(h.year) + 1} y={y} width={step - 2} height={high - y} fill={color} fillOpacity={doubts[h.year] ? 0.5 : undefined} />
             );
           })}
           <path d={`M0,${high - 0.5}H${width}`} stroke="var(--ink)" />
@@ -111,14 +112,23 @@ export function YearStrip({ history, years, unit, label, place, side, estimated 
       )}
       {tip && width > 0 && (
         <div className="tip" style={{ bottom: "calc(100% + 8px)", ...(n! < 15 ? { left: at(tip.year) } : { right: width - at(tip.year) - step }) }}>
-          <b>{labelOf(tip.year)}</b>
-          {tip.amount > 0 ? inWords(tip.amount, unit) + rough(tip.year) : "no record"}
+          <b>{yearLabel(tip.year, tip.amount > 0 ? doubts : {})}</b>
+          {tip.amount > 0 ? inWords(tip.amount, unit) : "no record"}
         </div>
       )}
     </>
   );
   return (
-    <div className="strip">
+    <>
+      <p className="titled strip-title">
+        <span>{title}</span>
+        {hollow.length > 0 && (
+          <span className="note hollow">
+            <i /> {reasons(hollow, doubts)}
+          </span>
+        )}
+      </p>
+      <div className="strip">
       {onPick && (
         <button type="button" className="button strip-play" onClick={play} aria-label={playing ? "Stop" : "Play the years"}>
           {playing ? <Stop /> : <Play />}
@@ -168,14 +178,22 @@ export function YearStrip({ history, years, unit, label, place, side, estimated 
             {columns}
           </div>
         )}
-        {width > 0 && <Labels {...{ shown, first, last, step, width }} end={last > LAST_FINAL_YEAR ? labelOf(last) : String(last)} />}
+        {width > 0 && <Labels {...{ shown, first, last, step, width }} />}
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 
+/** The usual title. */
+export const EveryYear = ({ unit }: { unit: Unit }) => (
+  <>
+    <b>Every year</b> in {unit === "tonnes" ? "tonnes" : "US dollars"}
+  </>
+);
+
 /** The picked years under their columns, and the two ends wherever they don't touch those. */
-function Labels({ shown, first, last, step, width, end }: { shown: number[]; first: number; last: number; step: number; width: number; end: string }) {
+function Labels({ shown, first, last, step, width }: { shown: number[]; first: number; last: number; step: number; width: number }) {
   const WORD = 36;
   const middle = (year: number) => (year - first + 0.5) * step;
   // Two years close together lean away from each other.
@@ -191,7 +209,6 @@ function Labels({ shown, first, last, step, width, end }: { shown: number[]; fir
     taken[1] = Math.max(taken[1]!, taken[0] + WORD + 4);
   }
   const free = (from: number, to: number) => taken.every((x) => x > to + 8 || x + WORD < from - 8);
-  const wide = end === String(last) ? WORD : 112;
   return (
     <p className="strip-years" aria-hidden="true">
       {free(0, WORD) && <span style={{ left: 0 }}>{first}</span>}
@@ -200,7 +217,7 @@ function Labels({ shown, first, last, step, width, end }: { shown: number[]; fir
           {year}
         </b>
       ))}
-      {free(width - wide, width) && <span style={{ right: 0 }}>{end}</span>}
+      {free(width - WORD, width) && <span style={{ right: 0 }}>{last}</span>}
     </p>
   );
 }

@@ -44,12 +44,12 @@
   --seam: #a9b2ab;
   --ink: #16191a;
   --soft-ink: #4c544f;
-  --denim: #255089;
-  --plum: #962656;
-  --tarp: #208d67;
-  --orange-sack: #bd5218;
-  --khaki: #ab9222;
-  --offcut: #8f9691;
+  --denim: #24508a;
+  --plum: #87214d;
+  --tarp: #387e62;
+  --orange-sack: #bc4a00;
+  --khaki: #b58e01;
+  --offcut: #919592;
   /* Under the pointer. Half as strong as Sacking, so it never reads as the sea or a panel. */
   --touched: #eaeeeb;
 
@@ -478,6 +478,16 @@ main:has(.waiting) {
   .table th,
   .table td {
     padding-left: 10px;
+  }
+  /* "2015, incomplete" may take two lines, a number never. */
+  .table thead .number {
+    white-space: normal;
+  }
+}
+@media (max-width: 359px) {
+  .table {
+    font-size: 14px;
+    font-stretch: 80%;
   }
 }
 

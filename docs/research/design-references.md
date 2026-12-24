@@ -103,19 +103,19 @@ Clip the colored folds to `d`, then draw the wires on top. The thin lines inside
 :root {
   --cotton: #ffffff;      --sacking: #d3dad4;  --seam: #a9b2ab;
   --ink: #16191a;         --soft-ink: #4c544f;
-  --denim: #255089;       --plum: #962656;     --tarp: #208d67;
-  --orange-sack: #bd5218; --khaki: #ab9222;    --offcut: #8f9691;
+  --denim: #24508a;       --plum: #87214d;     --tarp: #387e62;
+  --orange-sack: #bc4a00; --khaki: #b58e01;    --offcut: #919592;
 }
 ```
 
 | Name | Hex | Job | Seen in | Contrast on white | On Sacking |
 |---|---|---|---|---|---|
-| Denim | `#255089` | North America | Folded jeans, [market in Zanzibar, 1990](https://www.flickr.com/photos/53132056@N00/7087206557) | 8.12 | 5.70 |
-| Plum | `#962656` | Europe and Central Asia | T-shirts in a [US exporter's photo](https://gciatl.com/our-products/) | 7.75 | 5.45 |
-| Tarp | `#208d67` | East Asia and Pacific | The green sheet under the Zanzibar jeans | 4.14 | 2.91 |
-| Orange sack | `#bd5218` | Middle East, North Africa, Afghanistan and Pakistan | The wired bale in ABC's report | 4.79 | 3.36 |
-| Khaki | `#ab9222` | South Asia | Olive layers in the [bound bale](https://www.flickr.com/photos/65924740@N00/16481916058) | 3.06 | 2.15 |
-| Offcut | `#8f9691` | Everyone else, and years not picked | Grey sacks in Accra | 3.03 | 2.13 |
+| Denim | `#24508a` | North America | Folded jeans, [market in Zanzibar, 1990](https://www.flickr.com/photos/53132056@N00/7087206557) | 8.11 | 5.70 |
+| Plum | `#87214d` | Europe and Central Asia | T-shirts in a [US exporter's photo](https://gciatl.com/our-products/) | 8.92 | 6.26 |
+| Tarp | `#387e62` | East Asia and Pacific | The green sheet under the Zanzibar jeans | 4.85 | 3.41 |
+| Orange sack | `#bc4a00` | Middle East, North Africa, Afghanistan and Pakistan | The wired bale in ABC's report | 5.10 | 3.58 |
+| Khaki | `#b58e01` | South Asia | Olive layers in the [bound bale](https://www.flickr.com/photos/65924740@N00/16481916058) | 3.07 | 2.16 |
+| Offcut | `#919592` | Everyone else, and years not picked | Grey sacks in Accra | 3.04 | 2.13 |
 | Cotton | `#ffffff` | Page, land, name tags | | | |
 | Sacking | `#d3dad4` | Sea, the lab's control panel, "normal ups and downs" | Woven sacks on the [cart in Accra](https://www.flickr.com/photos/38851430@N07/52395778173) | 1.42 | |
 | Ink | `#16191a` | Text, buttons, wires, borders of controls, picked country | Cord and wire on the same bales | 17.68 | 12.41 |
@@ -124,9 +124,10 @@ Clip the colored folds to `d`, then draw the wires on top. The thin lines inside
 
 The photos gave the starting colors. They were then moved until they passed the checks:
 
-- The five region colors pass for color-blind readers in every pairing (smallest difference 8.9, target 8) and for full color vision (15.6, floor 15).
-- **Offcut is weaker**: 7.2 for color-blind readers (against Tarp) and 12.1 for full color vision (against Khaki). So grey is always named in words too. A darker grey (`#6b746e`) scored 3.0 against Tarp and was dropped.
-- Tarp, Khaki and Offcut are too faint on the grey sea by themselves. Arcs need the white edge described in 1.7.
+- The five region colors pass for color-blind readers in every pairing (smallest difference 10.4, target 8) and for full color vision (16.1, floor 15).
+- **Offcut is weaker**: 9.2 for color-blind readers and 13.3 for full color vision, both against Khaki. So grey is always named in words too.
+- The first set had Tarp and Offcut only 7.2 apart for color-blind readers. A reviewer noticed, so all six were moved together until the closest pair was as far apart as it could get without leaving the photos.
+- Khaki and Offcut are too faint on the grey sea by themselves. Arcs need the white edge described in 1.7.
 - Never set text in a region color, and never put text straight on one. Use the white tag.
 - Light theme only at launch (`color-scheme: light`). A dark one would need its own tested colors.
 

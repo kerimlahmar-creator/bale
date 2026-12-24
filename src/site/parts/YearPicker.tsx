@@ -1,8 +1,10 @@
-// One year, or one year against an earlier one.
+// One year, or two to compare.
 import { ListboxPreview as Listbox } from "@base-ui/react/listbox";
 import { Popover } from "@base-ui/react/popover";
-import type { Side } from "../link.ts";
-import { FIRST_YEAR, LAST_YEAR, yearLabel } from "../places.ts";
+import { useState } from "react";
+import { yearLabel, type Doubts } from "../doubts.ts";
+import { FIRST_YEAR, LAST_YEAR } from "../places.ts";
+import { useBack } from "./back.ts";
 import { Down } from "./icons.tsx";
 import "./pickers.css";
 
@@ -12,20 +14,21 @@ type Props = {
   /** One year, or the earlier and the later of two. */
   years: number[];
   onPick: (years: number[]) => void;
-  /** The place on the page and what it does, because some have years to be careful with. */
-  place?: string;
-  side?: Side;
+  /** Years to read with care, for the place on the page. */
+  doubts?: Doubts;
 };
 
-export function YearPicker({ years, onPick, place, side }: Props) {
+export function YearPicker({ years, onPick, doubts }: Props) {
   const year = years.at(-1)!;
-  const against = years.length > 1 ? years[0] : undefined;
+  const other = years.length > 1 ? years[0] : undefined;
+  const [open, setOpen] = useState(false);
+  useBack(open, () => setOpen(false));
   return (
-    <Popover.Root>
+    <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger className="pick pick-years">
         <span>
           <span className="unseen">Years: </span>
-          {against ? `${year} against ${against}` : yearLabel(year, place, side)}
+          {other ? `${other} and ${year}` : yearLabel(year, doubts, 1)}
         </span>
         <Down />
       </Popover.Trigger>
@@ -36,14 +39,14 @@ export function YearPicker({ years, onPick, place, side }: Props) {
               name="Year"
               value={year}
               // A later year to compare with makes no sense, so it goes when the year moves before it.
-              onPick={(y) => y && onPick(against && against < y ? [against, y] : [y])}
-              list={YEARS.map((y) => ({ value: y, text: yearLabel(y, place, side) }))}
+              onPick={(y) => y && onPick(other && other < y ? [other, y] : [y])}
+              list={YEARS.map((y) => ({ value: y, text: yearLabel(y, doubts) }))}
             />
             <Years
-              name="Against"
-              value={against ?? 0}
+              name="Compare with"
+              value={other ?? 0}
               onPick={(y) => onPick(y ? [y, year] : [year])}
-              list={[{ value: 0, text: "Nothing" }, ...YEARS.filter((y) => y < year).map((y) => ({ value: y, text: yearLabel(y, place, side) }))]}
+              list={[{ value: 0, text: "No other year" }, ...YEARS.filter((y) => y < year).map((y) => ({ value: y, text: yearLabel(y, doubts) }))]}
             />
           </Popover.Popup>
         </Popover.Positioner>

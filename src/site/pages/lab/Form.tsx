@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { describe } from "../../../model/scenario.ts";
 import type { Change, Outcome } from "../../../model/types.ts";
 import { percent } from "../../numbers.ts";
+import { useBack } from "../../parts/back.ts";
 import { Down } from "../../parts/icons.tsx";
 import { useSize } from "../../parts/measure.ts";
 import { PlacePicker } from "../../parts/PlacePicker.tsx";
@@ -172,6 +173,8 @@ const buyLess = (epsilon: number) => percent(1 - 1.1 ** -epsilon);
 /** Seven cases to start from. It names the one that is asked, and says `otherwise` as soon as anything differs. */
 function CasePicker({ ask, ids, otherwise, onPick }: { ask: Ask; ids: string[]; otherwise: string; onPick: (ask: Ask) => void }) {
   const now = useMemo(() => caseOf(ask, ids), [ask, ids]);
+  const [open, setOpen] = useState(false);
+  useBack(open, () => setOpen(false));
   return (
     <div className="box">
       <span className="box-asks">Start from</span>
@@ -179,6 +182,8 @@ function CasePicker({ ask, ids, otherwise, onPick }: { ask: Ask; ids: string[]; 
         items={CASES.map((c, n) => ({ value: String(n), label: c.name }))}
         value={now ? String(CASES.indexOf(now)) : null}
         onValueChange={(n) => n && onPick(askOf(CASES[Number(n)]!, ids))}
+        open={open}
+        onOpenChange={setOpen}
       >
         <Select.Trigger className="pick" aria-label="Start from">
           <span>{now?.name ?? otherwise}</span>
@@ -186,8 +191,8 @@ function CasePicker({ ask, ids, otherwise, onPick }: { ask: Ask; ids: string[]; 
         </Select.Trigger>
         <Select.Portal>
           <Select.Positioner className="over" align="start" sideOffset={-2} alignItemWithTrigger={false}>
-            <Select.Popup className="popup cases" aria-label="Start from">
-              <Select.List>
+            <Select.Popup className="popup cases">
+              <Select.List aria-label="Start from">
                 {CASES.map((c, n) => (
                   <Select.Item key={c.code} value={String(n)} className="choice">
                     <Select.ItemText>{c.name}</Select.ItemText>

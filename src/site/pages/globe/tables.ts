@@ -1,16 +1,17 @@
 // The table under the drawings, and the same numbers as a CSV file.
 import type { PlaceFacts, WorldFacts } from "../../facts.ts";
+import { yearLabel, type Doubts } from "../../doubts.ts";
 import { brief, percent, type Unit } from "../../numbers.ts";
 import type { TableRow } from "../../parts/Table.tsx";
-import { regionOf, yearLabel } from "../../places.ts";
+import { regionOf } from "../../places.ts";
 
 type Amounts = { amounts: number[] };
 const last = (years: number[]) => years.length - 1;
 
 /** One column for each year, then the share of the last one. */
-export const headings = (first: string, years: number[]): string[] => [
+export const headings = (first: string, years: number[], doubts: Doubts): string[] => [
   first,
-  ...years.map((y) => yearLabel(y)),
+  ...years.map((y) => yearLabel(y, doubts)),
   years.length > 1 ? `Share of ${years.at(-1)}` : "Share",
 ];
 export function cells({ amounts }: Amounts, totals: number[], unit: Unit): string[] {

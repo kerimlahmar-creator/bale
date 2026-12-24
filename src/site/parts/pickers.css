@@ -9,9 +9,12 @@
   .pick {
     font-stretch: 88%;
   }
-  /* It always shows both years. A long name beside it is cut instead. */
+  /* It always shows both years, but a long warning is cut, so that the start of the name beside it can be read. */
   .controls > .pick-years {
-    flex: none;
+    flex: 0 1 auto;
+  }
+  .controls > .pick:not(.pick-years) {
+    min-width: 116px;
   }
 }
 

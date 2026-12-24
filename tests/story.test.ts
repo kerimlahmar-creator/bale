@@ -7,7 +7,7 @@ import { verdict, type Counted, type Fit, type Forecast, type Row, type Scorecar
 import { against, change, changeFrom, moved, REACH, span, spot } from "../src/site/changes.ts";
 import type { Atlas } from "../src/site/data.ts";
 import { AFTER, AGAIN, BEFORE, FOUND, LATER, monthsOf, shortAnswer, storyOf, unknowns, whoseRecords, whyOwn, yearsOf } from "../src/site/pages/rwanda/story.ts";
-import { estimated, nextToUnctad, repaired, tested } from "../src/site/pages/method/words.ts";
+import { estimated, largestOdd, nextToUnctad, repaired, tested } from "../src/site/pages/method/words.ts";
 import { average, linesOf, middleOfOthers, stayedIn } from "../src/site/pages/scorecard/lines.ts";
 import {
   answer, atFirst, byLuck, compared, corrections, curl, drawn, enforced, forecast, inDollars, isScored, list, miss, missed, misses, MEANS, month, moreOut, others, overall, perPolicy, policy, QUESTION, range, said, sameInDollars, sameModel, says, tooFew, two, UNCLEAR, untested, wasJudged, wasTested, WEAK,
@@ -378,7 +378,7 @@ describe("the Rwanda story", () => {
       "Take other years, and the answer changes. In 2020 to 2022, what stayed was 69% lower than before the tariff, and that is inside the model’s range.",
     ]);
     expect(steps.filter((s) => s.id !== "month").map((s) => s.so).filter(Boolean)).toEqual([
-      "Customs’ own count of used clothes cleared into the country fell from 28,900 tonnes to 700. By that count the higher tariff brought in less money: about $1.8 million in 2017, against about $9.3 million in 2015.",
+      "Customs’ own count of used clothes cleared into the country fell from 28,900 tonnes to 700. By that count the higher tariff brought in less money: about $1.8 million in 2017, against about $9.3 million in 2015. In 2021 it was about $9.0 million again.",
       "In July 2018 the US suspended duty-free entry for clothes made in Rwanda, about $1.5 million of trade in 2017. Rwanda still has its tariff.",
       "Over all 8 full years so far, 2017 to 2024, what stayed was 84% lower than before.",
       "Trade also goes up and down by itself. Nine in ten of those countries ended within 2.5 times of the middle one, up or down. What happened in Rwanda is far more than that, which points to the tariff.",
@@ -537,6 +537,9 @@ describe("the method page's figures", () => {
     expect(tested([...two, out])).toBe(`Later, 1 of the 3 tests was taken out, because better sources showed that the change was not what the list said. ${tested(two)}`);
     expect(tested()).toBe("The tests are weak: a tariff should move trade a little, and trade often moves more than that for other reasons.");
   });
+  it("give the largest total that may be a mistake", () => {
+    expect(largestOdd(atlas)).toBe("The largest is what Angola bought in 2014: 481,044 tonnes, against 134,413 the year before and 122,998 the year after.");
+  });
   it("say how far UNCTAD's map is from this site, from both sets of tonnes", () => {
     const flat = (tonnes: number) => [2020, 2021, 2022, 2023, 2024].map((year) => (year > 2020 && year < 2024 ? tonnes : 9e9));
     // Twice as much as the map for Pakistan, half as much for Uganda, the same for Kenya.
@@ -553,7 +556,7 @@ function everything(card: Scorecard): string[] {
   const { rows, notScored, fits } = card;
   const names = (id: string) => atlas.byId.get(id)!.name;
   return [
-    QUESTION, WEAK, ...Object.values(MEANS), answer(rows), byLuck(rows), shortAnswer(records), whoseRecords(records), nextToUnctad(yearly), tested(rows), tested(),
+    QUESTION, WEAK, ...Object.values(MEANS), answer(rows), byLuck(rows), shortAnswer(records), whoseRecords(records), nextToUnctad(yearly), largestOdd(atlas), tested(rows), tested(),
     ...rows.flatMap((r) => [policy(r), curl(r.caution), said(r), range(r), miss(r), drawn(r), others(r), compared(r, curl(names(r.country))), ...Object.values(says(r)), ...Object.values(enforced(r)), ...(r.takenOut ? [wasJudged(r)] : [])]),
     ...corrections(card).map((c) => c.name),
     ...notScored.flatMap((e) => [curl(e.title), curl(e.why), month(e.effective), list(untested(e, rows).map(names))]),

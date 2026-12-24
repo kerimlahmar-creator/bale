@@ -6,6 +6,7 @@ import { decodeFlows, type Country, type RwandaRecords, type Yearly } from "../s
 import { cloth, endToEnd, placeTag, wireEvery, wrap } from "../src/site/bale/cloth.ts";
 import { dataAddress, history as historyOf, once, partners, routes, type Atlas, type Trade } from "../src/site/data.ts";
 import { placeFacts, worldFacts } from "../src/site/facts.ts";
+import { doubtsAbout, oddYears, reasons, yearInSentence, yearLabel } from "../src/site/doubts.ts";
 import { shapeAt, toLand } from "../src/site/globe/land.ts";
 import { MISTAKEN, placeNames, type Name } from "../src/site/globe/names.ts";
 import { fromArrow, pick, REACH } from "../src/site/globe/pick.ts";
@@ -17,7 +18,7 @@ import { amount, bare, brief, onScale, percent, share, type Unit } from "../src/
 import { placeOnGlobe, worldOnGlobe } from "../src/site/pages/globe/onGlobe.ts";
 import { everyone, placeCsv, rowsOf } from "../src/site/pages/globe/tables.ts";
 import { search } from "../src/site/parts/search.ts";
-import { alsoResells, LAST_FINAL_YEAR, LAST_YEAR, missingNote, missingYears, nameInSentence, regionOf, REGIONS, sentOn, WORLD, yearLabel } from "../src/site/places.ts";
+import { alsoResells, LAST_FINAL_YEAR, LAST_YEAR, missingNote, missingYears, nameInSentence, regionOf, REGIONS, sentOn, WORLD } from "../src/site/places.ts";
 import { toCsv, toRows } from "../src/site/rows.ts";
 import { sentence, worldSentence, type Facts } from "../src/site/words.ts";
 
@@ -149,7 +150,7 @@ describe("the sentence", () => {
     expect([again > 1000, back > 1000]).toEqual([true, true]);
   }, 30_000); // a second, unless the computer is busy
   it("says so when a fall is measured from a peak", () => {
-    const fall = (peak: number, before: number[], later = 500, estimated: number[] = []) =>
+    const fall = (peak: number, before: number[], later = 500, estimated: Facts["estimated"] = {}) =>
       say({ missing: { years: [2018, 2019, 2020, 2021, 2022, 2023], what: "most of it" }, estimated, history: history({ ...Object.fromEntries(before.map((x, n) => [2015 - before.length + n, x])), 2015: peak, 2017: later }) });
     expect(fall(1000, [600, 700, 500])).toBe("Kenya bought 500 tonnes of used clothing in 2017, about half what it bought at its 2015 peak.");
     expect(fall(1000, [600, 700, 500], 750)).toMatch(/2017, 25% less than at its 2015 peak\.$/);
@@ -157,14 +158,29 @@ describe("the sentence", () => {
     expect(fall(1000, [1200, 600, 700, 500])).toMatch(/two years before\.$/); // not the highest
     expect(fall(1000, [700, 500])).toMatch(/two years before\.$/); // too little to compare it with
     expect(fall(1000, [600, 700, 500], 950)).toMatch(/two years before\.$/); // hardly a fall
-    expect(fall(1000, [600, 700, 500], 500, [2015])).toBe(
-      "Kenya bought 500 tonnes of used clothing in 2017, about half what it bought two years before. At least half of the weight for 2015 is an estimate from the price.",
-    ); // a peak that is only an estimate
+    expect(fall(1000, [600, 700, 500], 500, { 2015: 0.77 })).toBe(
+      "Kenya bought 500 tonnes of used clothing in 2017, about half what it bought two years before. For 77% of the 2015 total, the weight is an estimate from the price.",
+    ); // a peak that is mostly an estimate
   });
-  it("says so when most of the weight is an estimate", () => {
-    const one = (estimated: number[]) => say({ years: [2023], history: history({ 2023: 100 }), top: { name: "China", share: 0.17 }, estimated });
-    expect(one([2023])).toBe("Kenya bought 100 tonnes of used clothing in 2023. The largest supplier was China, with 17%. At least half of that weight is an estimate from the price.");
-    expect(one([2015])).not.toContain("estimate");
+  it("says so when a quarter or more of the weight is an estimate", () => {
+    const one = (estimated: Facts["estimated"]) => say({ years: [2023], history: history({ 2023: 100 }), top: { name: "China", share: 0.17 }, estimated });
+    expect(one({ 2023: 0.31 })).toBe("Kenya bought 100 tonnes of used clothing in 2023. The largest supplier was China, with 17%. For 31% of the total, the weight is an estimate from the price.");
+    expect(one({ 2015: 0.31 })).not.toContain("estimate");
+    const facts = { history: history({ 2015: 500, 2017: 1000, 2023: 990 }) };
+    expect(say({ ...facts, estimated: { 2015: 0.335, 2017: 0.55 } })).toMatch(/ For about a third of the 2015 total and more than half of the 2017 total, the weight is an estimate from the price\.$/);
+    expect(say({ ...facts, estimated: { 2023: 0.48 } })).toMatch(/ By 2023 it was buying 990, about half of it estimated\.$/);
+  });
+  it("says so when a year stands out from both of its neighbors, and calls none of those a peak", () => {
+    const angola = { 2011: 90_000, 2012: 110_000, 2013: 134_413, 2014: 481_044, 2015: 122_998, 2023: 110_000 };
+    const odd = [{ year: 2014, before: 3.58, after: 3.91 }];
+    expect(say({ years: [2014], history: history(angola), top: { name: "China", share: 0.17 }, odd })).toBe(
+      "Kenya bought 481,044 tonnes of used clothing in 2014. The largest supplier was China, with 17%. The total is 3.6 times the year before’s and 3.9 times the year after’s, so it may be a mistake in the records.",
+    );
+    const two = say({ years: [2014, 2015], history: history(angola), odd });
+    expect(two).toMatch(/^Kenya bought 122,998 tonnes of used clothing in 2015, about a quarter of what it bought the year before\. /);
+    expect(two).toMatch(/ The 2014 total is 3\.6 times the year before’s and 3\.9 times the year after’s, so it may be a mistake in the records\.$/);
+    expect(say({ years: [2013, 2015], history: history(angola), odd })).not.toContain("mistake");
+    expect(say({ years: [2005], history: history({ 2005: 161 }), odd: [{ year: 2005, before: 0.0047, after: 0.22 }] })).toContain("The total is less than 1% of the year before’s and 22% of the year after’s, so");
   });
   it("names the largest partner when there is one year", () => {
     const one = (part: number, side: "buys" | "ships" = "buys") => say({ years: [2023], side, history: history({ 2023: 100 }), top: { name: "China", share: part } });
@@ -278,10 +294,40 @@ describe("answers from the real files", () => {
     expect(placeFacts(trade(2023), "USA", "tonnes").side).toBe("ships");
     expect(placeFacts(trade(2023), "KEN", "tonnes").side).toBe("buys");
   });
-  it("marks years in which most of the weight is an estimate", () => {
+  it("marks years in which a quarter or more of the weight is an estimate", () => {
     const chile = trade(2010, 2012);
-    expect(placeFacts(chile, "CHL", "tonnes", "buys").sentence).toContain("At least half of the weight for 2010 and 2012 is an estimate from the price.");
+    expect(placeFacts(chile, "CHL", "tonnes", "buys").sentence).toContain("For 81% of the 2010 total and 77% of the 2012 total, the weight is an estimate from the price.");
+    expect(placeFacts(chile, "CHL", "tonnes", "buys").doubts[2010]).toEqual(["partly estimated"]);
     expect(placeFacts(chile, "CHL", "dollars", "buys").sentence).not.toContain("estimate"); // dollars are as recorded
+    expect(placeFacts(chile, "CHL", "dollars", "buys").doubts).toEqual({ 2024: ["not final"] });
+    // The largest seller in the world, because of what it sends to Pakistan.
+    expect(placeFacts(trade(2023), "USA", "tonnes").doubts).toMatchObject({ 2021: ["partly estimated"], 2022: ["partly estimated"], 2023: ["partly estimated"], 2024: ["incomplete"] });
+  });
+  it("marks years that jump up or down and straight back", () => {
+    const list = (amounts: number[], from = 2010) => amounts.map((amount, n) => ({ year: from + n, amount }));
+    const found = (amounts: number[], from?: number, without?: number[]) => oddYears(list(amounts, from), "tonnes", without).map((o) => o.year);
+    expect(found([1000, 3100, 1000])).toEqual([2011]);
+    expect(found([3100, 1000, 3100])).toEqual([2011]);
+    expect(found([1000, 3000, 1000])).toEqual([]); // three times, and not more
+    expect(found([1000, 9000, 9000, 1000])).toEqual([]); // it stayed for a year
+    expect(found([100, 900, 100])).toEqual([]); // too small to say
+    expect(found([1000, 9000, 0])).toEqual([]); // no record to compare it with
+    expect(found([1000, 9000, 1000], 2022)).toEqual([]); // 2024 is not final
+    expect(found([1000, 9000, 1000], 2010, [2012])).toEqual([]); // most of 2012 is missing
+    expect(oddYears(list([1e6, 3.1e6, 1e6]), "dollars")).toHaveLength(1);
+    expect(oddYears(list([1e5, 9e5, 1e5]), "dollars")).toEqual([]);
+    // In the real files: Angola and Czechia are the two largest.
+    const angola = placeFacts(trade(2014), "AGO", "tonnes", "buys");
+    expect(angola.doubts[2014]).toEqual(["possibly a mistake"]);
+    expect(angola.sentence).toContain("The total is 3.6 times the year before’s and 3.9 times the year after’s, so it may be a mistake in the records.");
+    expect(angola.most).toBeLessThan(200_000);
+    expect(placeFacts(trade(2002), "CZE", "tonnes", "buys").doubts[2002]).toEqual(["possibly a mistake"]);
+  });
+  it("lets a wire be worth the same in every year, by the largest year that can be relied on", () => {
+    const { most, history: all } = placeFacts(both, "RWA", "tonnes");
+    expect(most).toBe(Math.max(...all.filter((h) => h.year < 2023).map((h) => h.amount)));
+    expect(worldFacts(both, "tonnes").most).toBe(worldFacts(trade(2023), "tonnes").most);
+    for (const { id } of countries) for (const side of ["buys", "ships"] as const) expect(placeFacts(both, id, "tonnes", side).most, id).toBeGreaterThanOrEqual(0);
   });
   it("tells Rwanda's story without the years that are incomplete", () => {
     const words = placeFacts(both, "RWA", "tonnes").sentence;
@@ -343,12 +389,13 @@ describe("answers from the real files", () => {
     const facts = placeFacts(both, "RWA", "tonnes");
     const { routes: drawn, caption, names } = placeOnGlobe(atlas, facts, false);
     const carried = Math.round((100 * sum(drawn.map((r) => r.amount))) / facts.totals[1]!);
-    expect(caption).toBe(`Arrows point to the buyer. The 8 largest suppliers over both years, ${carried}% of 2017.`);
+    expect(caption).toBe(`Arrows show 2017 and point to the buyer. The 8 largest suppliers over both years, with ${carried}% of the 2017 total.`);
+    expect(placeOnGlobe(atlas, placeFacts(trade(2023), "KEN", "tonnes"), false).caption).toMatch(/^Arrows show 2023 and point to the buyer\. The 8 largest suppliers, with \d\d% of the total\.$/);
     expect(drawn.every((r) => r.to === "RWA")).toBe(true);
     expect(names[0]!.id).toBe("CHN");
     const world = worldOnGlobe(atlas, worldFacts(trade(2023), "tonnes"), true);
     expect(world.routes).toHaveLength(40);
-    expect(world.caption).toMatch(/^Arrows point to the buyer\. These 40 routes carry \d\d% of the tonnes\.$/);
+    expect(world.caption).toMatch(/^Arrows show 2023 and point to the buyer\. These 40 routes carry \d\d% of the tonnes\.$/);
   });
   it("applies one rule for places that also resell", () => {
     expect(alsoResells(50, 60, 1000)).toBe(true);
@@ -392,8 +439,16 @@ describe("rows and files", () => {
     const say = (id: string) => nameInSentence(atlas.byId.get(id)!);
     expect([say("USA"), say("RWA"), say("NLD"), say("CAF")]).toEqual(["the United States", "Rwanda", "the Netherlands", "the Central African Republic"]);
     expect(say("SCG")).not.toMatch(/\(/);
-    expect([yearLabel(2023), yearLabel(2024), yearLabel(2023, "RWA", "buys")]).toEqual(["2023", "2024, not final", "2023, incomplete"]);
-    expect([yearLabel(2017, "RWA", "buys"), yearLabel(2017, "RWA", "ships")]).toEqual(["2017", "2017, incomplete"]);
+    const label = (year: number, place = "KEN", side: Side = "buys") => yearLabel(year, doubtsAbout([2017, 2023, 2024], place, side));
+    expect([label(2023), label(2024), label(2023, "RWA"), label(2024, "RWA")]).toEqual(["2023", "2024, not final", "2023, incomplete", "2024, incomplete"]);
+    expect([label(2017, "RWA"), label(2017, "RWA", "ships")]).toEqual(["2017", "2017, incomplete"]);
+    const doubts = doubtsAbout([2014, 2021, 2024], "KEN", "buys", [2021], [{ year: 2014, before: 4, after: 4 }]);
+    expect([yearInSentence(2023, doubts), yearInSentence(2024, doubts)]).toEqual(["2023", "2024 (not final)"]);
+    const both = doubtsAbout([2008], "ARM", "buys", [2008], [{ year: 2008, before: 5, after: 6.8 }]);
+    expect([yearLabel(2008, both), yearLabel(2008, both, 1)]).toEqual(["2008, possibly a mistake, partly estimated", "2008, possibly a mistake"]);
+    expect([reasons([2014], doubts), reasons([2014, 2021], doubts), reasons([2014, 2021, 2024], doubts), reasons([], doubts)]).toEqual([
+      "possibly a mistake", "possibly a mistake or partly estimated", "possibly a mistake, not final or partly estimated", "",
+    ]);
     expect([missingYears("USA", "ships"), missingYears("USA", "buys"), missingYears("RWA", "buys")]).toEqual([[2024], [], [2023, 2024]]);
     expect(missingNote("PAK", "buys")).toBe("World trade records for 2024 leave out most of what the United States shipped to Pakistan.");
     expect(missingNote("RWA", "ships")).toBe(

@@ -38,6 +38,26 @@ async function choose(page: Page, field: string, typed: string, name: string): P
   await page.getByRole("option", { name, exact: true }).click();
 }
 
+test("on a phone, Back closes a menu, and a menu that was closed otherwise loses nothing", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "A desktop shows the page beside its menus");
+  await page.goto("./method/");
+  await lab(page);
+  const cases = page.getByRole("listbox", { name: "Start from" });
+  await pick(page, "Start from").click();
+  await expect(cases).toBeVisible();
+  await page.goBack();
+  await expect(cases).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kenya");
+
+  // The address of a case about the same country is written a moment later than the menu closes.
+  await pick(page, "Start from").click();
+  await page.getByRole("option", { name: "Kenya bans used clothes" }).click();
+  await expect(page).toHaveURL(/KEN\.ban/);
+  await expect(pick(page, "Start from")).toHaveText("Kenya bans used clothes");
+  await page.goBack();
+  await expect(page).toHaveURL(/method/);
+});
+
 test("opens on the first case, already worked out", async ({ page, isMobile }) => {
   await lab(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kenya");

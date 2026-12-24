@@ -15,17 +15,17 @@ export const LAST_FINAL_YEAR = 2023;
 export type Color = "denim" | "plum" | "tarp" | "orange-sack" | "khaki" | "offcut" | "ink";
 export const paint = (color: Color) => `var(--${color})`;
 
-/** `bank` is the World Bank's name for the region, as in countries.json. */
-export type Region = { bank: string; name: string; color: Color };
+/** `bank` is the World Bank's name for the region, as in countries.json. `short` is for a phone. */
+export type Region = { bank: string; name: string; short: string; color: Color };
 
 /** In the fixed order of the folds in a bale. The last one holds the World Bank's other two, and a test checks that. */
 export const REGIONS: Region[] = [
-  { bank: "North America", name: "North America", color: "denim" },
-  { bank: "Europe & Central Asia", name: "Europe and Central Asia", color: "plum" },
-  { bank: "East Asia & Pacific", name: "East Asia and Pacific", color: "tarp" },
-  { bank: "Middle East, North Africa, Afghanistan & Pakistan", name: "Middle East, North Africa and Pakistan", color: "orange-sack" },
-  { bank: "South Asia", name: "South Asia", color: "khaki" },
-  { bank: "", name: "Sub-Saharan Africa and Latin America", color: "offcut" },
+  { bank: "North America", name: "North America", short: "North America", color: "denim" },
+  { bank: "Europe & Central Asia", name: "Europe and Central Asia", short: "Europe, Central Asia", color: "plum" },
+  { bank: "East Asia & Pacific", name: "East Asia and Pacific", short: "East Asia, Pacific", color: "tarp" },
+  { bank: "Middle East, North Africa, Afghanistan & Pakistan", name: "Middle East, North Africa and Pakistan", short: "Middle East, N. Africa, Pakistan", color: "orange-sack" },
+  { bank: "South Asia", name: "South Asia", short: "South Asia", color: "khaki" },
+  { bank: "", name: "Sub-Saharan Africa and Latin America", short: "Rest of Africa, Latin America", color: "offcut" },
 ];
 export const regionOf = (country: Country): Region => REGIONS.find((r) => r.bank === country.region) ?? REGIONS.at(-1)!;
 
@@ -96,12 +96,6 @@ export function missingNote(place: string, side?: Side): string | undefined {
  */
 const SENT_ON: Record<string, { since: number; to: string }> = { RWA: { since: 2017, to: "DR Congo" } };
 export const sentOn = (place: string) => SENT_ON[place];
-
-/** "2024, not final". A year is never shown without its warning. */
-export function yearLabel(year: number, place = "", side?: Side): string {
-  if (missingYears(place, side).includes(year)) return `${year}, incomplete`;
-  return year > LAST_FINAL_YEAR ? `${year}, not final` : String(year);
-}
 
 /** Places that were counted under another name up to some year. The years are in data/baci-countries.csv. */
 const COUNTED_IN: Record<string, { until: number; as: string }> = {

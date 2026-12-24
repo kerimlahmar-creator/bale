@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import iso from "i18n-iso-countries";
 import type { RwandaRecords, Yearly } from "../src/data/format.ts";
-import { collectedIn } from "../src/data/rwanda.ts";
+import { clearedIn, collectedIn } from "../src/data/rwanda.ts";
 import { isScored, verdict, type Counted, type Earlier, type Fit, type Row, type Scorecard, type Source } from "../src/data/scorecard.ts";
 import { drawParams, generator, MIDDLE, rangeOf } from "../src/model/draws.ts";
 import { countries, loadBase } from "../src/model/node.ts";
@@ -180,8 +180,9 @@ const kept = (file: string) =>
 /** What the tariff brings in: the model, next to what its customs counted. Only Rwanda has such a count. */
 function collected(country: string, year: number, before: Record<string, Duty>, changes: Change[]): Row["collected"] {
   const [records, yearly]: [RwandaRecords, Yearly] = [read("public/data/rwanda.json"), read("public/data/yearly.json")];
-  const [then, now] = [[year - 1], span(year + 1, year + 3)].map((years) => mean(years.map((y) => collectedIn(records, yearly, y)))) as [number, number];
-  return { ...predict("revenue", country, year, before, changes), happened: logRatio(now, then) };
+  const years = records.years.filter((y) => y > year + 3 && clearedIn(records, y) > 0);
+  const [then, now, later] = [[year - 1], span(year + 1, year + 3), years].map((list) => mean(list.map((y) => collectedIn(records, yearly, y)))) as [number, number, number];
+  return { ...predict("revenue", country, year, before, changes), happened: logRatio(now, then), later: { years, happened: logRatio(later, then) } };
 }
 const percent = (share: number): Duty => ({ percent: share, perKg: 0, rule: "sum" });
 /**

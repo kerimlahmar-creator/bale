@@ -16,6 +16,7 @@ const NAME_ABOVE = { phone: 0.04, desktop: 0 };
  * would be 15.5 px wide. In the world view, 5.6 px stand for 7% of the largest year, because no route has ever had more.
  */
 const largestYear = (history: { amount: number }[]) => Math.max(...history.map((h) => h.amount));
+const shown = (year: number) => `Arrows show ${year} and point to the buyer.`;
 const COUNT = ["No", "Its only", "Both", "All three", "All four", "All five", "All six", "All seven", "All eight"];
 
 function named(atlas: Atlas, id: string, year: number): GlobeName {
@@ -42,7 +43,7 @@ export function placeOnGlobe(atlas: Atlas, { country, side, years, partners, tot
   const carried = share(routes.reduce((sum, r) => sum + r.amount, 0) / whole);
   const set = partners.length > NAMED ? `The ${NAMED} largest ${who}` : partners.length === 1 ? `Its only ${who.slice(0, -1)}` : `${COUNT[partners.length]} ${who}`;
   const over = years.length > 1 ? (partners.length > NAMED ? " over both years" : " in both years") : "";
-  const caption = `Arrows point to the buyer. ${set}${over}${partners.length > NAMED ? `, ${carried} of ${year}` : ""}.`;
+  const caption = `${shown(year)} ${set}${over}${partners.length > NAMED ? `, with ${carried} of the ${years.length > 1 ? `${year} ` : ""}total` : ""}.`;
   return { routes, names, scale: { amount: largestYear(all), width: 15.5 }, caption: routes.length ? caption : "" };
 }
 
@@ -59,6 +60,6 @@ export function worldOnGlobe(atlas: Atlas, { years, routes: all, totals, unit, h
     .sort((a, b) => b.part - a.part)
     .map((p) => named(atlas, p.id, year));
   const carried = share(routes.reduce((sum, r) => sum + r.amount, 0) / totals[last]!);
-  const caption = `Arrows point to the buyer. These ${routes.length} routes carry ${carried} of the ${unit === "tonnes" ? "tonnes" : "dollars"}${years.length > 1 ? ` in ${year}` : ""}.`;
+  const caption = `${shown(year)} These ${routes.length} routes carry ${carried} of the ${unit === "tonnes" ? "tonnes" : "dollars"}.`;
   return { routes, names, scale: { amount: largestYear(every) * 0.07, width: 5.6 }, caption };
 }

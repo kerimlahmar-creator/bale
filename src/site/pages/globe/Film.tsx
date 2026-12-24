@@ -1,8 +1,11 @@
 // The film on the front page. Only its first picture is fetched before someone plays it.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { Play } from "../../parts/icons.tsx";
+import { LEFT_OUT, WHO } from "./beside.ts";
 
-export function Film() {
+export type Player = { play: () => void };
+
+export function Film({ ref }: { ref: Ref<Player> }) {
   const section = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
@@ -23,10 +26,12 @@ export function Film() {
 
   function start() {
     setStarted(true);
-    video.current!.controls = true; // without them it can't have the focus, which the button is about to lose
-    video.current!.focus({ preventScroll: true });
+    video.current!.controls = true; // without them it can't have the focus
     video.current!.play().catch(() => {}); // the player says what is wrong
+    // Not at once: the button is about to go, and following a link to #film takes the focus away.
+    setTimeout(() => video.current?.focus({ preventScroll: true }));
   }
+  useImperativeHandle(ref, () => ({ play: start }), []);
 
   return (
     <section id="film" className="frame" ref={section} aria-labelledby="film-name">
@@ -35,7 +40,7 @@ export function Film() {
           <h2 id="film-name" className="heading">
             Bale in 41 seconds
           </h2>
-          <p>Kerim, who made Bale, explains what happened in Rwanda and what the model says about Kenya.</p>
+          <p>{WHO}</p>
           <p className="note">It has sound.</p>
           <button type="button" className="button" onClick={() => (video.current!.textTracks[0]!.mode = captions ? "disabled" : "showing")}>
             {captions ? "Hide captions" : "Show captions"}
@@ -53,6 +58,16 @@ export function Film() {
               </span>
             </button>
           )}
+        </div>
+        <div className="film-rest">
+          <h3>What the film leaves out</h3>
+          <ul>
+            {LEFT_OUT.map(({ bold, text, link, to }) => (
+              <li key={bold}>
+                <b>{bold}</b> {text} <a href={to}>{link}</a>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>

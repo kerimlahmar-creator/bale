@@ -51,16 +51,6 @@
 .numbers .bales + .note {
   margin-top: 10px;
 }
-/* Beside the title of the years: what a hollow column means. */
-.hollow i {
-  display: inline-block;
-  width: 9px;
-  height: 12px;
-  margin: 0 5px 0 16px;
-  border: 1.5px solid var(--offcut);
-  border-bottom: 0;
-  vertical-align: -1px;
-}
 .side {
   min-width: 0;
 }
@@ -98,6 +88,15 @@
 }
 .film .note {
   margin: 8px 0 12px;
+}
+.film-rest h3 {
+  margin-bottom: 6px;
+  font-size: 16px;
+}
+.film-rest ul {
+  display: grid;
+  gap: 8px;
+  max-width: 66ch;
 }
 /* The film is as white as the page, so it needs an edge. */
 .film-box {
@@ -165,10 +164,15 @@
     top: 16px;
   }
   .side .globe {
-    max-height: max(380px, 100vh - 276px);
+    max-height: max(380px, 100vh - 300px);
   }
   .film {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-rows: auto 1fr;
+  }
+  .film-box {
+    grid-area: 1 / 2 / span 2;
+    align-self: start;
   }
   /* Room for three lines, because most sentences have two or three. */
   .numbers .lead {
@@ -186,6 +190,12 @@
   }
   .numbers .lead {
     font-size: 24px;
+  }
+}
+/* A twentieth of the film's height, as browsers have it, is too small to read when the film is as narrow as a phone. */
+@media (max-width: 699px) and (orientation: portrait) {
+  .film video::cue {
+    font-size: 16px;
   }
 }
 @media (hover: hover) {
@@ -227,10 +237,6 @@
   }
   .numbers .lead {
     margin-bottom: 12px;
-  }
-  /* "Share of 2017" on two lines leaves room for long names. */
-  .rest thead .number {
-    white-space: normal;
   }
   /* From edge to edge, so that there is room beside the globe for names. */
   .side .globe {

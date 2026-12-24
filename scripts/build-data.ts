@@ -104,6 +104,8 @@ const index = new Map(ids.map((c, n) => [c, n]));
 const row = () => years.map(() => 0);
 const yearly: Yearly = { years, usedInValue: {}, usedInTonnes: {}, usedOutValue: {}, usedOutTonnes: {}, estimated: { usedIn: {}, usedOut: {} } };
 const at = new Map(years.map((y, n) => [y, n]));
+/** From this share of a country's tonnes on, the site says that they are partly an estimate. */
+const A_LOT = 1 / 4;
 
 mkdirSync("public/data/flows", { recursive: true });
 const report: string[] = ["year,flows,value_kusd,tonnes_in_baci,tonnes_after_cleaning,weights_replaced,share_of_value_replaced"];
@@ -124,7 +126,10 @@ for (const year of years) {
   for (const [way, side] of [["usedIn", "to"], ["usedOut", "from"]] as const) {
     const guessed = Map.groupBy(replaced, (f) => f[side]);
     const all = way === "usedIn" ? yearly.usedInTonnes : yearly.usedOutTonnes;
-    for (const [id, list] of guessed) if (sum(list, "tonnes") >= all[id]![n]! / 2) (yearly.estimated[way][id] ??= []).push(year);
+    for (const [id, list] of guessed) {
+      const part = sum(list, "tonnes") / all[id]![n]!;
+      if (part >= A_LOT) (yearly.estimated[way][id] ??= {})[year] = +part.toFixed(3);
+    }
   }
   writeFileSync(`public/data/flows/${year}.bin`, new Uint8Array(encodeFlows({
     year,

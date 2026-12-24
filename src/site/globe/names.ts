@@ -17,7 +17,7 @@ export type Name = Spot & {
   /** The most it may cost, if that is not the same as for the others. */
   most?: number;
 };
-export type Placed = Box & { id: string; spot: number };
+export type Placed = Box & { id: string; spot: number; hidden?: boolean };
 
 /** Right, below right, below, and so on around the dot. */
 const SIDES = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]] as const;
@@ -152,6 +152,6 @@ export function placeNames(names: Name[], around: Around, keep = new Map<string,
   }
   return names.flatMap((name, n) => {
     const s = at[n];
-    return s ? [{ id: name.id, x: s.x, y: s.y, width: s.width, height: s.height, spot: s.spot }] : [];
+    return s ? [{ id: name.id, x: s.x, y: s.y, width: s.width, height: s.height, spot: s.spot, hidden: name.hidden }] : [];
   });
 }

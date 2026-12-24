@@ -2,22 +2,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { loadTrade, type Trade } from "../data.ts";
 import { readLink, writeLink, type View } from "../link.ts";
+import { followAddress, writeAddress } from "./back.ts";
 
 /** The view, kept in the address. Only a new place adds a step to the Back button. */
 export function useView(): [View, (change: Partial<View>) => void] {
   const [view, setView] = useState(() => readLink(location.search));
-  useEffect(() => {
-    const back = () => setView(readLink(location.search));
-    addEventListener("popstate", back);
-    return () => removeEventListener("popstate", back);
-  }, []);
+  useEffect(() => followAddress(() => setView(readLink(location.search))), []);
   const change = useCallback((part: Partial<View>) => {
     // Read from the address, so that two changes in one moment both count.
     const old = readLink(location.search);
     const next = { ...old, ...part };
-    const address = location.pathname + writeLink(next) + location.hash;
-    if (next.place !== old.place) history.pushState(null, "", address);
-    else history.replaceState(null, "", address);
+    writeAddress(location.pathname + writeLink(next) + location.hash, next.place !== old.place);
     setView(next);
   }, []);
   return [view, change];

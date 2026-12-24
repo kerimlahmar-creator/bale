@@ -4,17 +4,19 @@ import { LAB_YEARS } from "../../../model/base.ts";
 import { actorsOf } from "../../../model/scenario.ts";
 import type { Range } from "../../../model/types.ts";
 import { Bales, type Bale, type Scale } from "../../bale/Bales.tsx";
+import { loadAtlas } from "../../data.ts";
 import { brief, threeDigits } from "../../numbers.ts";
 import { useNarrow } from "../../parts/measure.ts";
 import { PlaceName, Said } from "../../parts/small.tsx";
 import { Table } from "../../parts/Table.tsx";
 import { nameInSentence, REGIONS } from "../../places.ts";
 import type { Row } from "../../rows.ts";
+import { useLoaded } from "../scorecard/files.ts";
 import { cutOff, lostBy, membersOf, type Subject } from "./answer.ts";
 import { BUYERS, whoOf } from "./form.ts";
 import type { Naming } from "./groups.ts";
 import type { Answer as Given } from "./model.ts";
-import { agreeNotes, banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, silentNote, type Warning } from "./notes.ts";
+import { agreeNotes, banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, silentNote, startNotes, type Warning } from "./notes.ts";
 import { cutOffLine, headline, isQuiet, lostInWords, rangeInWords, type Told } from "./say.ts";
 import { Spread } from "./Soon.tsx";
 import { spreadInTable } from "./tables.ts";
@@ -57,6 +59,8 @@ export function Answer({ answer, subject, rows, told, naming, children }: Props)
   const [asTable, setAsTable] = useState(false);
   /** What the page opened on is there to be read. Only what comes after it is read out. */
   const [opening] = useState(ask);
+  /** Every year of every place, for what the start rests on. The answer doesn't wait for it. */
+  const { got: atlas } = useLoaded(loadAtlas);
 
   const folds = (k: 0 | 1) => rows.map((r) => ({ id: r.id, name: r.name, short: r.short, color: r.color, amount: r.amounts[k]! }));
   const lost = lostBy(subject, ask.changes, outcome);
@@ -108,8 +112,9 @@ export function Answer({ answer, subject, rows, told, naming, children }: Props)
     return gap > 0 ? [cutOffLine(nameInSentence(byId.get(id)!), buyer.tonnes, gap, ranges?.importers.find((r) => r.id === id)?.tonnes)] : [];
   });
   const ofAnswer = [...agreeNotes(ask.changes, naming), ...closedNotes(outcome, ids, naming), ...notes.map(onPage), banNote(ask.changes), heavierNote(subject, outcome, naming), resellNote(outcome, ids, naming), insideNote(subject, outcome)];
-  const ofRecords = tonnes.before > 0 ? [...(told.still ? notes.map(onPage) : []), silentNote(ids, naming)] : [];
-  const beside = (quiet ? ofRecords : [...ofAnswer, silentNote(ids, naming)]).filter((note) => note !== undefined);
+  const start = [silentNote(ids, naming), ...startNotes(subject, atlas, naming)];
+  const ofRecords = tonnes.before > 0 ? [...(told.still ? notes.map(onPage) : []), ...start] : [];
+  const beside = (quiet ? ofRecords : [...ofAnswer, ...start]).filter((note) => note !== undefined);
   // With a change on each side, the other side's countries are listed too, or their answer would be nowhere.
   const actors = actorsOf(ask);
   const [others, does] = side === "buys" ? ([actors.sellers, ["buys", "ships"]] as const) : ([actors.buyers, ["ships", "buys"]] as const);

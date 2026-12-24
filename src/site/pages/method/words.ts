@@ -2,7 +2,10 @@
 import type { Yearly } from "../../../data/format.ts";
 import type { Row } from "../../../data/scorecard.ts";
 import { against, changeFrom, span } from "../../changes.ts";
-import { percent } from "../../numbers.ts";
+import { history, type Atlas } from "../../data.ts";
+import { oddYears } from "../../doubts.ts";
+import { bare, percent } from "../../numbers.ts";
+import { missingYears, nameInSentence } from "../../places.ts";
 import { answer, isScored, list, two } from "../scorecard/words.ts";
 import { COMING_IN, YEARS } from "../unctad.ts";
 
@@ -41,6 +44,19 @@ export function tested(rows: Row[] = []): string {
   const out = rows.filter((r) => r.takenOut).length;
   const later = out ? `Later, ${out} of the ${out + sizes.length} tests ${out > 1 ? "were" : "was"} taken out, because better sources showed that the change was not what the list said. ` : "";
   return `${later}${answer(rows)} The tests are weak: by the model these changes move trade by ${percent(Math.min(...sizes))} to ${percent(Math.max(...sizes))}, and ${other}`;
+}
+
+/** Of the totals marked as possibly a mistake, the one with the most tonnes. */
+export function largestOdd(atlas: Atlas): string {
+  const found = atlas.countries.flatMap(({ id }) =>
+    (["buys", "ships"] as const).flatMap((side) => {
+      const all = history(atlas, id, side, "tonnes");
+      return oddYears(all, "tonnes", missingYears(id, side)).map(({ year }) => ({ id, side, year, near: [year, year - 1, year + 1].map((y) => all.find((h) => h.year === y)!.amount) }));
+    }),
+  );
+  const { id, side, year, near } = found.reduce((a, b) => (b.near[0]! > a.near[0]! ? b : a));
+  const [here, before, after] = near.map((tonnes) => bare(tonnes, "tonnes"));
+  return `The largest is what ${nameInSentence(atlas.byId.get(id)!)} ${side === "buys" ? "bought" : "shipped"} in ${year}: ${here} tonnes, against ${before} the year before and ${after} the year after.`;
 }
 
 /** What the policy lab starts from, next to the map that every page links to. */

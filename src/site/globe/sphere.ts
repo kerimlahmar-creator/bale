@@ -44,6 +44,9 @@ export const between = (a: Middle, b: Middle, t: number): Middle => ({
 /** What is in the middle, and how many times nearer it is than a whole globe. */
 export type Look = Middle & { near: number };
 
+/** Where the world opens: over the Indian Ocean. In every year, most of what is bought is bought in sight of it. */
+export const OCEAN: Look = { lat: 15, lon: 60, near: 1 };
+
 /** How far the globe may tip. Closer to a pole, north would stop looking like up. */
 export const TIP = 55;
 export const inReach = ({ lat, lon }: Middle): Middle => ({ lat: Math.max(-TIP, Math.min(TIP, lat)), lon: ((lon + 540) % 360) - 180 });

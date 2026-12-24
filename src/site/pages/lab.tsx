@@ -124,7 +124,7 @@ function Lab({ countries, duties }: Things) {
                 </>
               )}
               <p className="note last">
-                The model leaves out smuggling, places that buy to sell on, other taxes on imports, factories and jobs. <a href="../method/">How it works</a> says more. Dollars and the model’s numbers
+                The model leaves out smuggling, places that buy to sell on, other taxes on imports, factories and jobs. <a href="../method/">The method page</a> says more. Dollars and the model’s numbers
                 are rounded to three digits here. The CSV file has them in full.
               </p>
             </div>

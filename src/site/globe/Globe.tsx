@@ -7,7 +7,7 @@ import { onScale, type Unit } from "../numbers.ts";
 import { useLoaded } from "../pages/scorecard/files.ts";
 import { textWidth, useFont, useSize } from "../parts/measure.ts";
 import { settle, useCalm, useSliding } from "../parts/motion.ts";
-import { Failed, Late, Tip } from "../parts/small.tsx";
+import { Colors, Failed, Late, Tip, type Meaning } from "../parts/small.tsx";
 import { plainName, shortName } from "../places.ts";
 import { Flat } from "./Flat.tsx";
 import "./globe.css";
@@ -16,7 +16,7 @@ import { MISTAKEN } from "./names.ts";
 import { pick, type Found, type Place } from "./pick.ts";
 import { boldOf, draw, lettersOf, makeReady, radiusOf, samplesOf, scaleBy, widthsOf, type Route } from "./picture.ts";
 import type { Scale } from "./routes.ts";
-import { bestLook, between, inReach, onBall, type Look, type Middle } from "./sphere.ts";
+import { bestLook, between, inReach, OCEAN, onBall, type Look, type Middle } from "./sphere.ts";
 
 export type { Route } from "./picture.ts";
 export type { Scale } from "./routes.ts";
@@ -52,8 +52,10 @@ type Props = {
   onPick?: (id: string, by: "mouse" | "touch") => void;
   /** Which places can be picked. All of them if left out. */
   canPick?: (id: string) => boolean;
-  /** The second line of the tooltip, for a place or a route. */
-  about?: (id: string) => string | undefined;
+  /** The second line of the tooltip, for a place or for an arrow, by its route's id. */
+  about?: (id: string, kind: Found["kind"]) => string | undefined;
+  /** What the colors of the arrows stand for, right under the globe. */
+  colors?: Meaning[];
   /** In one row with the key. */
   beside?: ReactNode;
   /** Between the globe and the key. */
@@ -68,7 +70,7 @@ const TURNING = 700;
 const RAD = Math.PI / 180;
 
 export function Globe(props: Props) {
-  const { countries, routes, focus, group, names, unit, label, marked, onMark, onPick, canPick, about, beside, children } = props;
+  const { countries, routes, focus, group, names, unit, label, marked, onMark, onPick, canPick, about, colors, beside, children } = props;
   const holder = useRef<HTMLDivElement>(null);
   const [box, { width, height }] = useSize();
   const bold = boldOf(width, height);
@@ -102,6 +104,7 @@ export function Globe(props: Props) {
   /** A new country, or its other side, turns the globe and draws the arrows once. Other changes leave it where it is. */
   const scene = props.scene ?? `${focus ?? "world"}/${routes[0]?.from === focus}/${routes.length > 0}`;
   const aim = (): Look => {
+    if (!focus && !group) return OCEAN;
     const at = (id: string) => {
       const c = countries.get(id);
       return c ? [onBall(c)] : [];
@@ -164,6 +167,7 @@ export function Globe(props: Props) {
     onMark?.(drawn && found?.id !== focus ? found?.id : undefined);
   };
   function down(e: PointerEvent) {
+    if (!e.isPrimary) return cancel(); // two fingers zoom the page
     if (e.button !== 0) return;
     drag.current = { x: e.clientX, y: e.clientY, from: look, far: false };
   }
@@ -237,6 +241,7 @@ export function Globe(props: Props) {
                 className="globe-name"
                 style={{ left: n.x + width / 2, top: n.y + height / 2, width: n.width, font: `600 ${letters}px/${n.height}px var(--body)` }}
                 data-inked={inked || undefined}
+                data-behind={n.hidden || undefined}
                 data-faded={(lit && !lit.has(n.id)) || undefined}
               >
                 {text}
@@ -245,12 +250,17 @@ export function Globe(props: Props) {
           })}
         {over && title && !dragging && (
           <Tip x={over.x + width / 2} y={over.y + height / 2} width={width} title={title} clipped>
-            {about?.(over.id)}
+            {about?.(over.id, over.kind)}
           </Tip>
         )}
       </div>
       {failed ? <Failed what="The map" onRetry={retry} /> : !land && <Late what="The map" />}
       {children}
+      {colors && (
+        <ul className="key globe-colors">
+          <Colors of={colors} />
+        </ul>
+      )}
       <div className="globe-foot">
         {samples.length > 0 && (
           <ul className="key">
@@ -275,7 +285,7 @@ export function Globe(props: Props) {
       </div>
       <p className="note globe-hint">
         <span className="with-mouse">Drag to turn the globe. Point at an arrow or a country for numbers.{onPick && " Click a country to open it."}</span>
-        <span className="with-finger">Swipe to turn the globe. Tap arrows or countries.</span>
+        <span className="with-finger">Swipe to turn the globe. Tap arrows or countries.</span> Gray names are behind the globe.
       </p>
     </>
   );

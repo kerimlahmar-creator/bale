@@ -9,19 +9,15 @@
   display: block;
   overflow: visible;
 }
-/* At the end of the first bale's line, where there is room for it. */
-.bales {
-  position: relative;
+/* What the drawing is goes at the end of the first bale's line, or above it if there is no room. */
+.bale-top {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: space-between;
+  column-gap: 16px;
 }
 .bales-say {
   line-height: 24px;
-}
-@media (min-width: 1040px) {
-  .bales-say {
-    position: absolute;
-    right: 0;
-    top: 0;
-  }
 }
 .fold,
 .tag {

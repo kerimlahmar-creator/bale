@@ -17,15 +17,16 @@ React pages over the files in `public/data`. The design and its reasons are in `
 ## Shared parts
 | Part | File | Takes |
 |---|---|---|
-| `Bales` | `bale/Bales.tsx` | `bales` (each with `folds`; `per` after the amount; `model` for hatched, in three digits; `gone` for dashed boxes; `below` to draw to its scale), `unit`, `label`, `longest`, `says` for the line that explains a bale, `high`, `colors`, `marked`, `onMark` |
-| `Globe` | `globe/Globe.tsx` | `routes` (`from`, `to`, `amount`, `color`, `dashed`), `focus` for one country or `group` for several, `scene` (another one turns the globe and draws the arrows again), `scale` if several pictures share one, `names` (`ring` if it also resells, `small` if it is only named when behind the globe), `unit`, `label`, `onPick`, `canPick`, `about`, `marked`, `onMark`. Give `.globe` a height, and leave room under it for its key |
-| `YearStrip` | `parts/YearStrip.tsx` | `history`, `years`, `unit`, `label`, `place` and `side` (for the warnings beside a year), `estimated` (years with hollow columns), `onPick` (leave it out for a picture that is not a slider), `ready`, `high` |
+| `Bales` | `bale/Bales.tsx` | `bales` (each with `folds`; `per` after the amount; `model` for hatched, in three digits; `gone` for dashed boxes; `below` to draw to its scale), `unit`, `label`, `longest`, `most` (the largest bale these can be compared with, for the worth of a wire), `says` for the line that explains a bale, `high`, `colors`, `marked`, `onMark` |
+| `Globe` | `globe/Globe.tsx` | `routes` (`from`, `to`, `amount`, `color`, `dashed`), `focus` for one country or `group` for several, `scene` (another one turns the globe and draws the arrows again), `scale` if several pictures share one, `names` (`ring` if it also resells, `small` if it is only named when behind the globe), `unit`, `label`, `onPick`, `canPick`, `about`, `colors` (what they stand for, right under it), `marked`, `onMark`. Give `.globe` a height, and leave room under it for its key |
+| `YearStrip` | `parts/YearStrip.tsx` | `history`, `years`, `unit`, `label`, `title`, `doubts` (years with hollow columns, and why: the reason stands after the title), `onPick` (leave it out for a picture that is not a slider), `ready`, `high` |
 | `Doubling`, `DoublingAxis`, `DoublingKey` | `parts/Doubling.tsx` | one test on the axis from ¼ to 4 times: `model` (`value`, `low`, `high`), `happened`, `normal`, `label`. The axis can name other lines (`ticks`), and the key can say what each mark means (`means`) |
 | `Similar` | `parts/Similar.tsx` | one country's line against similar ones, on the same axis. `linesOf` in `pages/scorecard/lines.ts` makes the lines. `averaged` is the change over the years compared, and an arrow marks every year in which the line leaves the picture. Leave out `high` to fill its box |
 | `Table` | `parts/Table.tsx` | `caption`, `head`, `rows`, `foot`, `first` (how many rows before "Show all"), `beside` (more buttons), `marked`, `onMark` |
 | `PlacePicker`, `YearPicker`, `Either` | `parts/` | a value, `onPick`, and the choices. `PlacePicker` also takes headings (`under` on a place), `says` for a value that is not in the list, `search`, `link` for a line of text instead of a box, and `finalFocus`, where the keyboard goes after a pick |
 | `PlaceName`, `Tip`, `Said`, `Failed`, `Waiting`, `Late`, `Download` | `parts/small.tsx` | the stencil name (`sizes`, the largest first, and `as="p"` where a question is the heading), a tooltip that stays inside its drawing, words for screen readers, trouble with a retry, waiting, waiting for long, a CSV file |
 | `useTrade(years)`, `useView()` | `parts/hooks.ts` | the data for some years, and the view kept in the address |
+| `useBack(open, close)`, `writeAddress`, `followAddress` | `parts/back.ts` | on a phone, Back closes a list or a sheet instead of leaving the page. So the address is only ever written with `writeAddress`, and followed with `followAddress` |
 | `useSliding(amounts)`, `useCalm()` | `parts/motion.ts` | numbers that slide to new values, and "reduce motion" |
 | `useSize()`, `useNarrow()`, `useMedia()` | `parts/measure.ts` | a `ref` and the size of the element it is given to, whether the phone's layout applies, and any other media query |
 | `usePoint()`, `useOpened()` | `parts/point.ts` | where a mouse or a finger points in a drawing, and something that opens by pointing. Scrolling or the next touch closes it |
@@ -36,15 +37,17 @@ React pages over the files in `public/data`. The design and its reasons are in `
 The same bale twice on a page needs the same `longest`, so that lengths can be compared.
 
 The film on the front page (`pages/globe/Film.tsx`) is in `public/film/`, with its captions and its first picture. Its
-length is in the heading and in a link, and a test compares them with the file. `#film` at the end of a link leads to it.
+length is in the heading and in a link, and a test compares them with the file. The link at the top of the page plays it.
+`#film` at the end of an address only leads to it.
 
 ## Pure functions, tested in `tests/site.test.ts`
 - `data.ts`: `partners`, `routes`, `history`, `largerSide` answer questions from the files. `once` keeps files and forgets failures.
 - `facts.ts`: everything the page says about a place (`placeFacts`) or the world (`worldFacts`).
+- `doubts.ts`: years to read with care ("not final", "possibly a mistake"), found by rule, with the one label for a year that the whole site uses.
 - `words.ts`: the sentence. It says so when a fall starts from an unusually high year. `numbers.ts`: `amount` for sentences, `brief` for tables, `onScale` for keys, `percent`, `share`, `threeDigits` for what the model says.
 - `changes.ts`: a change as a label or in a sentence, and its place on the doubling axis. Tested in `tests/story.test.ts`, with the words of the scorecard, the story and the method page.
 - `pages/method/words.ts`: figures from `data/*.csv`, which go into the page when it is built, and from the scores. `pages/unctad.ts` has the tonnes behind the United Nations' map, typed in with their source.
-- `rows.ts`: folds and table rows in one order, and `toCsv`. `places.ts`: region colors, short names, years to doubt.
+- `rows.ts`: folds and table rows in one order, and `toCsv`. `places.ts`: region colors, short names, years that the records leave out.
 - `bale/cloth.ts` and `globe/`: where every fold, wire, tag, arrow, dot and name goes.
 - `link.ts`: the view and its address, `?place=KEN&years=2015-2017&side=ships&unit=dollars`.
 - `pages/lab/`: what the form does to a scenario (`form.ts`), its link, groups, sentences (`say.ts`), notes, tables and CSV file. `answer.ts` picks numbers out of the model's outcome. Tested in `tests/lab.test.ts`.

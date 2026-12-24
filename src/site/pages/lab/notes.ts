@@ -4,9 +4,12 @@ import { verdict, type Row } from "../../../data/scorecard.ts";
 import { LAB_YEARS } from "../../../model/base.ts";
 import { dutyOnRecord, noReport } from "../../../model/notes.ts";
 import type { Change, Outcome } from "../../../model/types.ts";
-import { against } from "../../changes.ts";
+import { against, span } from "../../changes.ts";
+import { estimatedShares, history, type Atlas } from "../../data.ts";
+import { oddYears } from "../../doubts.ts";
 import { amount, share } from "../../numbers.ts";
-import { alsoResells, nameInSentence, sentOn, startSentence } from "../../places.ts";
+import { alsoResells, missingYears, nameInSentence, sentOn, startSentence } from "../../places.ts";
+import { times } from "../../words.ts";
 import { isScored } from "../scorecard/words.ts";
 import { closedTo, type Line, type Subject } from "./answer.ts";
 import { haveDeals, today, type Duties } from "./form.ts";
@@ -91,6 +94,27 @@ export function closedNotes(outcome: Outcome, who: string[], naming: Naming): st
   return notes;
 }
 
+/** What the trade before the change rests on: weights worked out from the price, and years that stand out from both of their neighbors. */
+export function startNotes({ ids, side }: Pick<Subject, "ids" | "side">, atlas: Atlas | undefined, naming: Naming): string[] {
+  if (!atlas) return [];
+  let [all, guessed] = [0, 0];
+  const odd: string[] = [];
+  for (const id of ids) {
+    const list = history(atlas, id, side, "tonnes");
+    const shares = estimatedShares(atlas, id, side);
+    for (const { year, amount } of list.filter((h) => LAB_YEARS.includes(h.year))) {
+      all += amount;
+      guessed += amount * (shares[year] ?? 0);
+    }
+    for (const { year, before, after } of oddYears(list, "tonnes", missingYears(id, side)).filter((o) => LAB_YEARS.includes(o.year))) {
+      const what = `what ${nameOf(naming, id)} ${side === "buys" ? "bought" : "shipped"} in ${year}`;
+      odd.push(`The model starts from the average of ${LAB_YEARS[0]} to ${LAB_YEARS.at(-1)}, and ${what} is ${times(before)} the year before’s total and ${times(after)} the year after’s. It may be a mistake in the records.`);
+    }
+  }
+  // Only years with a quarter or more are in the file, so it can be a little more.
+  return [...(guessed / all >= 0.25 ? [`For at least ${share(guessed / all)} of the tonnes that the model starts from here, the weight is an estimate from the price.`] : []), ...odd];
+}
+
 /** Places that buy to sell. The model takes what they buy as worn there. */
 export function resellNote(outcome: Outcome, ids: string[], naming: Naming): string | undefined {
   const world = outcome.worldTonnes.before;
@@ -165,14 +189,15 @@ export function asInRwanda(changes: Change[], rows: Row[] | undefined): Remark |
 
 /** What a tariff brings in is where the model is furthest from Rwanda's own records. This stands with every answer that says "more". */
 export function takenNote(money: Pick<Line, "id" | "before" | "after">[], rows: Row[] | undefined): Remark | undefined {
-  const there = rows?.find((r) => r.collected)?.collected;
+  const rwanda = rows?.find((r) => r.collected);
+  const there = rwanda?.collected;
   const line = money.find((l) => l.id === "revenue");
-  if (!there || !line || !(line.after > (line.before ?? 0))) return undefined;
+  if (!rwanda || !there || !line || !(line.after > (line.before ?? 0))) return undefined;
   return {
     bold: "Don’t count on the tariff collected.",
     text:
       `The model taxes every bale that still comes in. For Rwanda it says that the tariff brings in ${against(there.model).much}. ` +
-      `By the tonnes that Rwanda’s own records have as staying there, it brought in ${against(there.happened).much}.`,
+      `By the tonnes that Rwanda’s customs cleared to stay there, it brought in ${against(there.happened).much} in ${span(rwanda.windowYears)}, and ${against(there.later.happened).much} in ${span(there.later.years)}.`,
   };
 }
 

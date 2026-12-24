@@ -22,7 +22,7 @@ for (const [what, wrong, root] of [
     await noSideways(page);
     await accessible(page);
     await page.getByRole("main").getByRole("link", { name: "Method" }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("How it works");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Method");
     await page.waitForLoadState("networkidle");
     // The address itself was wrong, and nothing else that was asked for.
     expect(quiet.filter((line) => /^\d/.test(line))).toEqual([`404: ${new URL(wrong, baseURL).href}`]);

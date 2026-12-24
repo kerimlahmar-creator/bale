@@ -1,4 +1,4 @@
-// How it works, in plain words. docs/MODEL.md has every rule. This page only shortens it.
+// How Bale works, in plain words. docs/MODEL.md has every rule. This page only shortens it.
 import type { ReactNode } from "react";
 import cleaning from "../../../data/cleaning-report.csv?raw";
 import epsilon from "../../../data/epsilon.csv?raw";
@@ -11,7 +11,7 @@ import { Doubling, DoublingAxis } from "../parts/Doubling.tsx";
 import { fileOnGitHub, REPOSITORY } from "../repository.ts";
 import { BUYERS } from "./lab/form.ts";
 import { Equation, Letter, Route, Sum } from "./method/maths.tsx";
-import { estimated, knownBefore, nextToUnctad, repaired, tested } from "./method/words.ts";
+import { estimated, knownBefore, largestOdd, nextToUnctad, repaired, tested } from "./method/words.ts";
 import { loadCard, loadRwanda, useLoaded } from "./scorecard/files.ts";
 import { INTO_RWANDA, MAP, TONNES } from "./unctad.ts";
 import "./method/page.css";
@@ -132,7 +132,7 @@ export default function MethodPage() {
   const { got: own } = useLoaded(loadOwn);
   return (
     <article className="frame reading">
-      <h1 className="heading">How it works</h1>
+      <h1 className="heading">Method</h1>
       <p className="lead">
         Bale is a model of one product. If a country taxes or bans used clothes, how much will it buy a few years later, what will it pay, and where will the clothes go instead?
       </p>
@@ -155,14 +155,17 @@ export default function MethodPage() {
           <a href={dataAddress("duties.json")}>Tariffs by country (JSON)</a>
         </li>
       </ul>
-      <nav className="contents" aria-label="On this page">
-        <ul>
-          {Object.entries(PARTS).map(([id, name]) => (
-            <li key={id}>
-              <a href={`#${id}`}>{name}</a>
-            </li>
-          ))}
-        </ul>
+      <nav className="contents" aria-labelledby="contents">
+        <div>
+          <p id="contents">On this page</p>
+          <ul>
+            {Object.entries(PARTS).map(([id, name]) => (
+              <li key={id}>
+                <a href={`#${id}`}>{name}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
       </nav>
 
       <Part id="made" />
@@ -410,7 +413,14 @@ export default function MethodPage() {
           missing.{atlas && ` That is so for ${atlas.countries.filter((c) => c.unreported?.length).length} of the ${atlas.countries.length} places in at least one year.`}
         </li>
         <li>
-          <b>Hollow columns</b> mark years in which at least half of a country’s weight is an estimate from the price, by the rule for weights above.
+          <b>“Partly estimated”</b> means that at least a quarter of a country’s weight that year is an estimate from the price, by the rule for weights above.
+        </li>
+        <li>
+          <b>“Possibly a mistake”</b> marks a total more than three times as large as the year before’s and the year after’s, or less than a third of both. A rule finds these years, and
+          nobody has looked into each of them. {atlas && largestOdd(atlas)}
+        </li>
+        <li>
+          <b>Hollow columns</b> on the globe page are the years with any of these warnings.
         </li>
         <li>
           <b>“Also resells”</b> marks a place that buys and ships at least 1% of the world’s tonnes, and buys at least a third as much as it ships.

@@ -28,9 +28,9 @@ export type Row = {
   corrected?: { why: string; was: Pick<Row, "title" | "model" | "low" | "high" | "inRange"> & { happened?: number } };
   /**
    * What the tariff brings in, for a country whose customs count what they clear: what the model says, and by that count,
-   * from the last year before to the first full ones after. Changes too.
+   * from the last year before to the first full ones after, and to the `later` ones that it goes on for. Changes too.
    */
-  collected?: { model: number; low: number; high: number; happened: number };
+  collected?: { model: number; low: number; high: number; happened: number; later: { years: number[]; happened: number } };
   model: number;
   low: number;
   high: number;

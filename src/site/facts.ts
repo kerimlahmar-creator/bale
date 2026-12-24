@@ -1,9 +1,10 @@
 // Everything the page says about one place, or about the world, worked out from the data in one go.
 import type { Country } from "../data/format.ts";
-import { estimatedYears, history, largerSide, partners, routes, type Partner, type Trade, type WorldRoute } from "./data.ts";
+import { estimatedShares, history, largerSide, partners, routes, type Partner, type Trade, type WorldRoute } from "./data.ts";
+import { doubtsAbout, isWhole, oddYears, type Doubts, type Odd } from "./doubts.ts";
 import type { Side } from "./link.ts";
 import type { Unit } from "./numbers.ts";
-import { countedIn, missingFrom, nameInSentence, regionOf, sentOn, WORLD } from "./places.ts";
+import { countedIn, missingFrom, missingYears, nameInSentence, regionOf, sentOn, WORLD } from "./places.ts";
 import { sumOf, toRegions, toRows, type Row } from "./rows.ts";
 import { sentence, worldSentence } from "./words.ts";
 
@@ -15,14 +16,16 @@ type Common = {
   /** One for each year. */
   totals: number[];
   history: { year: number; amount: number; other: number }[];
+  /** Which of those years to read with care. */
+  doubts: Doubts;
+  /** The most in any year that can be relied on. The worth of a wire goes by it, so that it is the same in every year. */
+  most: number;
   sentence: string;
 };
 export type PlaceFacts = Common & {
   country: Country;
   side: Side;
   partners: Partner[];
-  /** Years in which at least half of the tonnes are estimates. None in dollars, which are always as recorded. */
-  estimated: number[];
 };
 export type WorldFacts = Common & { routes: WorldRoute[] };
 
@@ -39,6 +42,11 @@ const totalsOf = (list: { year: number; amount: number }[], years: number[], sum
 const withTotals = (list: { year: number; amount: number }[], years: number[], totals: number[]) =>
   list.map((h) => (years.includes(h.year) ? { ...h, amount: totals[years.indexOf(h.year)]! } : h));
 
+function mostOf(list: { year: number; amount: number }[], doubts: Doubts, odd: Odd[] = []): number {
+  const sure = list.filter((h) => h.amount > 0 && isWhole(h.year, doubts) && !odd.some((o) => o.year === h.year));
+  return Math.max(...(sure.length ? sure : list).map((h) => h.amount));
+}
+
 export function placeFacts(trade: Trade, id: string, unit: Unit, asked?: Side): PlaceFacts {
   const { atlas, years } = trade;
   const country = atlas.byId.get(id)!;
@@ -52,9 +60,11 @@ export function placeFacts(trade: Trade, id: string, unit: Unit, asked?: Side): 
   const last = years.length - 1;
   const top = list.reduce<Partner | undefined>((a, b) => (!a || b.amounts[last]! > a.amounts[last]! ? b : a), undefined);
   const before = countedIn(id);
-  const estimated = unit === "tonnes" ? estimatedYears(atlas, id, side) : [];
+  const estimated = unit === "tonnes" ? estimatedShares(atlas, id, side) : {}; // dollars are always as recorded
+  const odd = oddYears(all, unit, missingYears(id, side));
+  const doubts = doubtsAbout(all.map((h) => h.year), id, side, Object.keys(estimated).map(Number), odd);
   return {
-    country, side, years, unit, partners: list, totals, history: all, estimated,
+    country, side, years, unit, partners: list, totals, history: all, doubts, most: mostOf(all, doubts, odd),
     rows: toRows(list, side, regionOf(country).color),
     sentence: sentence({
       name: nameInSentence(country),
@@ -62,6 +72,7 @@ export function placeFacts(trade: Trade, id: string, unit: Unit, asked?: Side): 
       top: top && totals[last]! > 0 ? { name: nameInSentence(top.country), share: top.amounts[last]! / totals[last]! } : undefined,
       missing: missingFrom(id, side),
       estimated,
+      odd,
       sentOn: sentOn(id),
       countedIn: before && { until: before.until, name: nameInSentence(atlas.byId.get(before.as)!) },
     }),
@@ -77,8 +88,9 @@ export function worldFacts(trade: Trade, unit: Unit): WorldFacts {
   const all = withTotals(kept, years, totals).map((h) => ({ ...h, other: 0 }));
   const last = years.length - 1;
   const top = [...rows].sort((a, b) => b.amounts[last]! - a.amounts[last]!)[0];
+  const doubts = doubtsAbout(all.map((h) => h.year), WORLD, undefined);
   return {
-    years, unit, rows, totals, history: all,
+    years, unit, rows, totals, history: all, doubts, most: mostOf(all, doubts),
     routes: routes(trade, unit),
     sentence: worldSentence({ unit, years, history: all, top: top && { name: top.name, share: top.amounts[last]! / totals[last]! } }),
   };

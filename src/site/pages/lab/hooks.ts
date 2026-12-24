@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Country, RwandaRecords } from "../../../data/format.ts";
 import { loadCountries, once } from "../../data.ts";
+import { followAddress, writeAddress } from "../../parts/back.ts";
 import { whoOf, type Ask, type Duties } from "./form.ts";
 import { readLink, writeLink, type Opened } from "./link.ts";
 import { startModel, type Answer, type Model } from "./model.ts";
@@ -16,23 +17,23 @@ export function useAsk(ids: string[]): Opened & { change: (next: Ask) => void } 
   const [opened, setOpened] = useState<Opened>(() => readLink(location.search, ids));
   const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
   const { ask } = opened;
-  useEffect(() => {
-    const back = () => {
-      clearTimeout(waiting.current);
-      setOpened(readLink(location.search, ids));
-    };
-    addEventListener("popstate", back);
-    return () => removeEventListener("popstate", back);
-  }, [ids]);
+  useEffect(
+    () =>
+      followAddress(() => {
+        clearTimeout(waiting.current);
+        setOpened(readLink(location.search, ids));
+      }),
+    [ids],
+  );
   const change = useCallback(
     (next: Ask) => {
       clearTimeout(waiting.current);
-      const address = () => location.pathname + writeLink(next) + location.hash;
-      if (places(next) === places(ask)) waiting.current = setTimeout(() => history.replaceState(null, "", address()), REST);
+      const address = (of: Ask) => location.pathname + writeLink(of) + location.hash;
+      if (places(next) === places(ask)) waiting.current = setTimeout(() => writeAddress(address(next)), REST);
       else {
         // The step before this one has to end with what was on screen.
-        history.replaceState(null, "", location.pathname + writeLink(ask) + location.hash);
-        history.pushState(null, "", address());
+        writeAddress(address(ask));
+        writeAddress(address(next), true);
       }
       setOpened({ ask: next });
     },

@@ -1,5 +1,6 @@
 // Small parts that every page can use.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { paint, type Color } from "../places.ts";
 import { toCsv } from "../rows.ts";
 import { textStart, textWidth, useFont, useSize } from "./measure.ts";
 
@@ -79,6 +80,17 @@ export function Tip({ x, y, width, title, clipped, children }: { x: number; y: n
     </div>
   );
 }
+
+/** What a color stands for. */
+export type Meaning = { name: string; color: Color };
+/** For a list with the class "key". */
+export const Colors = ({ of }: { of: Meaning[] }) =>
+  of.map((c) => (
+    <li key={c.name}>
+      <i className="swatch" style={{ "--swatch": paint(c.color) }} />
+      {c.name}
+    </li>
+  ));
 
 /**
  * Read out by screen readers when it changes and then stays the same for a moment, so a moving slider is not read out.

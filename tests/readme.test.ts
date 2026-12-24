@@ -51,7 +51,8 @@ describe("the README", () => {
     const [bought, stayed] = [row("eac-2016-rwanda"), row("eac-2016-rwanda-kept")];
     says(`cuts purchases by ${percent(bought.model)} (${percent(bought.high)} to ${percent(bought.low)}). Next to similar countries, imports fell by ${percent(bought.happened)}`);
     says(`What stayed in the country fell by ${percent(stayed.happened)}, so`);
-    says(`brings in ${Math.exp(bought.collected!.model).toFixed(1)} times as much, and by the tonnes that stayed it brought in ${percent(bought.collected!.happened)} less`);
+    says(`brings in ${Math.exp(bought.collected!.model).toFixed(1)} times as much, and by the tonnes that stayed it brought in ${percent(bought.collected!.happened)} less in 2017 to 2019, and ${percent(bought.collected!.later.happened)} less in 2020 and 2021`);
+    expect([bought.windowYears, bought.collected!.later.years]).toEqual([[2017, 2018, 2019], [2020, 2021]]);
     says(`will cut its imports by ${percent(forecast.model)} (${percent(forecast.high)} to ${percent(forecast.low)}) in ${forecast.windowYears[0]} to ${forecast.windowYears.at(-1)}`);
   });
 
