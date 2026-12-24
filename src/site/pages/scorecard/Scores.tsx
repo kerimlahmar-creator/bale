@@ -17,7 +17,7 @@ const SCORES: { score: Score; name: string; about: string; show: (x: number) => 
     name: "Skill",
     about: "0 is no better than guessing that nothing happens. 1 would be perfect if nothing but tariffs moved trade.",
     show: two,
-    marks: [0],
+    marks: [0, 1],
   },
   {
     score: "slope",

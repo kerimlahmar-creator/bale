@@ -14,12 +14,14 @@ import { Scores } from "./scorecard/Scores.tsx";
 import { answer, byLuck, MEANS, QUESTION, WEAK } from "./scorecard/words.ts";
 
 const load = async () => {
-  const [card, countries, forecast] = await Promise.all([loadCard(), loadCountries(), loadForecast()]);
-  return { card, forecast, byId: new Map(countries.map((c) => [c.id, c])) };
+  const [card, countries] = await Promise.all([loadCard(), loadCountries()]);
+  return { card, byId: new Map(countries.map((c) => [c.id, c])) };
 };
 
 export default function ScorecardPage() {
   const { got, failed, retry } = useLoaded(load);
+  // It has a file to itself, and the scores can be read without it.
+  const later = useLoaded(loadForecast);
   if (!got) {
     return (
       <div className="frame">
@@ -28,9 +30,17 @@ export default function ScorecardPage() {
       </div>
     );
   }
-  const { card, forecast, byId } = got;
+  const { card, byId } = got;
   const names = (id: string) => plainName(byId.get(id)!);
-  const promise = forecast && <Forecast of={forecast} names={names} name={nameInSentence(byId.get(forecast.country)!)} />;
+  const forecast = later.got;
+  const promise = later.failed ? (
+    <section>
+      <h2>A forecast on the record</h2>
+      <Failed what="The forecast" onRetry={later.retry} />
+    </section>
+  ) : (
+    forecast && <Forecast of={forecast} names={names} name={nameInSentence(byId.get(forecast.country)!)} />
+  );
   if (!card) {
     return (
       <div className="frame card">

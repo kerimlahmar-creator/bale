@@ -185,6 +185,20 @@ test("says when the scores did not load, and tries again", async ({ page, quiet 
   quiet.length = 0;
 });
 
+test("shows the scores when only the forecast did not load", async ({ page, quiet }) => {
+  let broken = true;
+  await page.route("**/data/scorecard.json", (route) => route.fulfill({ json: MADE_UP }));
+  await page.route("**/data/forecast.json", (route) => (broken ? route.abort() : route.fulfill({ json: FORECAST })));
+  await page.goto("./scorecard/");
+  await expect(page.locator(".lead")).toContainText("6 of 14 changes were too small to judge.");
+  const forecast = group(page, "A forecast on the record");
+  await expect(forecast.getByRole("alert")).toContainText("The forecast did not load.");
+  broken = false;
+  await forecast.getByRole("button", { name: "Try again" }).click();
+  await expect(forecast.locator(".promise .test")).toHaveCount(1);
+  quiet.length = 0;
+});
+
 test.describe("with the real scores", () => {
   test.skip(!existsSync(REAL), "The tests have not been run yet.");
 

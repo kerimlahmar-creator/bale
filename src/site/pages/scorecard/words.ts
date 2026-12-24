@@ -20,7 +20,8 @@ export const WEAK =
 /** What the marks stand for. Said once, at the top, so that no row has to. */
 export const MEANS = {
   happened: "The change in tonnes next to similar countries, which had no big change of their own and are nearly always in the same region.",
-  normal: "How far nine in ten of those countries moved. “Can’t\u00A0tell” means that a change was no bigger than this.",
+  normal:
+    "How far nine in ten of those countries moved. “Can’t\u00A0tell” means that a change was no bigger than this. Where it runs past the edge, it ends in small arrows.",
 };
 
 /** Rwanda's figures had been seen, and a ban only tests how well it is enforced, so neither is in a score. */

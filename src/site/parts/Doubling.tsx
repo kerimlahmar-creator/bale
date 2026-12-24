@@ -65,7 +65,14 @@ export function Doubling({ model, happened, normal, label }: Props) {
           {normal !== undefined && (
             <g>
               <rect x={inside(-normal)} y={INSET} width={inside(normal) - inside(-normal)} height={height - 2 * INSET} fill="var(--sacking)" />
-              {[-normal, normal].map((x) => !off(x) && <path key={x} d={`M${at(x)},${INSET}V${height - INSET}`} stroke="var(--seam)" />)}
+              {[-normal, normal].map((x) =>
+                off(x) ? (
+                  // It goes on past the edge, and says so between the two marks.
+                  <path key={x} d={`M${off(x) < 0 ? 7 : width - 7},${height / 2 - 4}l${off(x) * 4},4l${-off(x) * 4},4`} fill="none" stroke="var(--soft-ink)" strokeWidth="1.5" />
+                ) : (
+                  <path key={x} d={`M${at(x)},${INSET}V${height - INSET}`} stroke="var(--seam)" />
+                ),
+              )}
             </g>
           )}
           {TICKS.map((t) => (
