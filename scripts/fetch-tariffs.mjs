@@ -27,7 +27,8 @@ async function ask(code, name) {
     try {
       const reply = await fetch(url, { signal: AbortSignal.timeout(150_000) });
       const text = await reply.text();
-      if (reply.status === 404 || /NoRecordsFound|No records/i.test(text) || text.trim() === "") {
+      // Only this answer means that there is nothing. An empty one means that the service is down.
+      if (reply.status === 404 && text.includes("NoRecordsFound")) {
         writeFileSync(`${out}/${code}.json`, "null"); // the service has nothing for this country
         return "none";
       }

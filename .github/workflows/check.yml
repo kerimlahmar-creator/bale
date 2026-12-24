@@ -21,8 +21,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
-      # The files the site loads must be exactly what the source tables give.
-      - run: npm run data && git diff --exit-code -- public/data data/cleaning-report.csv
+      # The files the site loads must be exactly what the source tables give, and the scores exactly what the model gives.
+      - run: npm run data && npm run score
+      - run: git diff --exit-code -- public/data data/cleaning-report.csv docs/SCORECARD.md
   python:
     runs-on: ubuntu-latest
     timeout-minutes: 15
