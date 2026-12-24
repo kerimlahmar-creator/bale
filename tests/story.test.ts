@@ -6,8 +6,8 @@ import type { Country, RwandaRecords, Yearly } from "../src/data/format.ts";
 import { verdict, type Fit, type Forecast, type Row, type Scorecard } from "../src/data/scorecard.ts";
 import { against, change, changeFrom, moved, REACH, span, spot } from "../src/site/changes.ts";
 import type { Atlas } from "../src/site/data.ts";
-import { AGAIN, BEFORE, FOUND, monthsOf, shortAnswer, storyOf, unknowns, whyOwn, yearsOf } from "../src/site/pages/rwanda/story.ts";
-import { estimated, repaired, tested } from "../src/site/pages/method/words.ts";
+import { AFTER, AGAIN, BEFORE, FOUND, LATER, monthsOf, shortAnswer, storyOf, unknowns, whyOwn, yearsOf } from "../src/site/pages/rwanda/story.ts";
+import { estimated, nextToUnctad, repaired, tested } from "../src/site/pages/method/words.ts";
 import { average, linesOf, middleOfOthers, stayedIn } from "../src/site/pages/scorecard/lines.ts";
 import {
   answer, byLuck, compared, curl, drawn, enforced, forecast, isScored, list, miss, misses, MEANS, month, moreOut, others, overall, policy, QUESTION, range, said, says, two, UNCLEAR, untested, WEAK,
@@ -276,18 +276,20 @@ describe("the Rwanda story", () => {
       "Imports fell that very month, from 5,673 tonnes in June to 1,547 in July.",
       "In 2017 it brought in 18,024 tonnes, about half as much as in 2015.",
       "But 17,400 tonnes went out again, 11 times as much as in 2015. Of that, 89% went to DR Congo. Goods that only pass through don’t pay the tariff.",
-      "So on paper almost nothing stayed: 625 tonnes, against 35,801 in 2015. Customs’ own count of used clothes cleared into the country fell from 28,900 tonnes to 700.",
+      "So on paper almost nothing stayed: 625 tonnes, against 35,801 in 2015. That is what the records say. Some bales were smuggled back from DR Congo, and nobody knows how many.",
       "Did the trade fall by 27% or by 99%? It depends on what you count. Imports were 27% lower in 2017 to 2019 than in 2013 to 2015. What stayed in Rwanda was 99% lower.",
       "In July 2018 the US answered by suspending duty-free entry for clothes made in Rwanda, about $1.5 million of trade in 2017. Rwanda kept its tariff, and it still has it.",
       "The fall did not last. In 2022 and 2023, 12,900 tonnes a year stayed, about half as much as before the tariff. In 2024 more went out than came in.",
-      // The scores in these two are made up.
+      // The scores in these three are made up.
       "Was it the tariff? What stayed in Rwanda fell by 99%. Over the same years, the middle one of 28 similar countries imported 4% more.",
       "For a tariff like this, the model says that trade falls by 55%, with a range from 36% to 73%.",
+      "Take other years, and the answer changes. In 2020 to 2022, what stayed was 69% lower than before the tariff, and that is inside the model’s range.",
     ]);
     expect(steps.filter((s) => s.id !== "month").map((s) => s.so).filter(Boolean)).toEqual([
-      "By that count the higher tariff brought in less money: about $1.8 million in 2017, against about $9.3 million in 2015.",
+      "Customs’ own count of used clothes cleared into the country fell from 28,900 tonnes to 700. By that count the higher tariff brought in less money: about $1.8 million in 2017, against about $9.3 million in 2015.",
       "Over all 8 full years so far, 2017 to 2024, what stayed was 84% lower than before.",
       "Nine in ten of them stayed within 2.5 times of that one, up or down. So normal ups and downs don’t explain what happened in Rwanda, which points to the tariff.",
+      "So “Too weak” depends on which three years you take. The scorecard takes 2017 to 2019, the first three full years after the change, as it does for every country. That rule was fixed before the model was run.",
     ]);
   });
   it("has Rwanda's months right, and says what they show", () => {
@@ -341,7 +343,7 @@ describe("the Rwanda story", () => {
   });
   it("has a sentence for every picture, and sources for what the records don't say", () => {
     expect(steps[0]!.picture).toBe("Picture: in 2015, 37,384 tonnes came in, 1,583 went out again and 35,801 stayed.");
-    expect(steps.find((s) => s.id === "counts")!.picture).toBe("Picture: imports −27%, what stayed −99%.");
+    expect(steps.find((s) => s.id === "counts")!.picture).toBe("Picture: what came in over three years, −27%, and what stayed, −99%.");
     const duty = steps.find((s) => s.id === "duty")!;
     expect(duty.picture).toBe("Picture: on a kilo that cost $0.84, the tariff was about $0.29 until June 2016, and $2.50 from July.");
     expect(duty.text).toContain("about 84 cents a kilo. Before, it was 35% or $0.20 a kilo, whichever was higher."); // 35% of 84 cents is 29
@@ -349,20 +351,45 @@ describe("the Rwanda story", () => {
     for (const id of ["2015", "duty", "month", "out", "stayed", "us", "since"]) expect(steps.find((s) => s.id === id)!.sources!.length).toBeGreaterThan(0);
     for (const s of steps) for (const source of s.sources ?? []) expect(source.url).toMatch(/^https:\/\//);
   });
-  it("leaves out the last two steps while there are no scores", () => {
+  it("leaves out the last three steps while there are no scores", () => {
     expect(storyOf(records, yearly, []).map((s) => s.id)).toEqual(["2015", "duty", "month", "half", "out", "stayed", "counts", "us", "since"]);
   });
   it("uses the scorecard's own words for the model", () => {
     const [kept, imports] = [like("eac-2016-rwanda-kept"), like("eac-2016-rwanda")];
-    expect(steps.at(-1)!.verdicts).toEqual([{ of: "What stayed in the country", ...says(kept) }, { of: "Imports", ...says(imports) }]);
+    expect(steps.find((s) => s.id === "model")!.verdicts).toEqual([{ of: "What stayed in the country", ...says(kept) }, { of: "Imports", ...says(imports) }]);
   });
   it("says why its two numbers for imports differ", () => {
     // 27% less is 0.73 as much, and next to others that had 4% more that is 0.73 / 1.04 = 0.70.
-    expect(steps.at(-1)!.note).toBe(
+    expect(steps.find((s) => s.id === "model")!.note).toBe(
       "Here, what happened is measured against the similar countries. So imports fell by 30%, not 27%. Rwanda’s figures were known before the model’s numbers were set, so this is not a test of the model.",
     );
     expect(steps.find((s) => s.id === "counts")!.text).toContain("Imports were 27% lower");
-    expect(storyOf(records, yearly, [like("eac-2016-rwanda-kept")]).at(-1)!.note).toMatch(/^Rwanda’s figures were known/);
+    expect(storyOf(records, yearly, [like("eac-2016-rwanda-kept")]).at(-2)!.note).toMatch(/^Rwanda’s figures were known/);
+  });
+  it("draws three years as one bale, and a year below zero only together with the others", () => {
+    const { shown } = steps.find((s) => s.id === "counts")!;
+    if (shown.kind !== "counts") throw new Error("another picture");
+    const [came, stayed] = shown.counted;
+    const all = (parts: { tonnes: number }[]) => parts.reduce((sum, p) => sum + p.tonnes, 0);
+    expect(came!.before.map((p) => p.name)).toEqual(["2013", "2014", "2015"]);
+    expect(all(came!.after) / all(came!.before)).toBeCloseTo(Math.exp(came!.change)); // the percentage is the picture
+    expect(stayed!.after.map((p) => p.name)).toEqual(["2017 to 2019"]);
+    expect(all(stayed!.after) / 3).toBeCloseTo(average(AFTER.map((y) => stayedIn(records, y))));
+  });
+  it("says that the answer depends on the years, or that it doesn't", () => {
+    const last = (part: Partial<Row>) => storyOf(records, yearly, [like("eac-2016-rwanda-kept", part)]).at(-1)!;
+    const fell = changeFrom(average(BEFORE.map((y) => stayedIn(records, y))), average(LATER.map((y) => stayedIn(records, y))));
+    const outside = last({ low: fell + 0.1, high: fell + 0.5, inRange: false });
+    expect(outside.text).toBe("The next three years say the same. In 2020 to 2022, what stayed was 69% lower than before the tariff, and that is outside the model’s range too.");
+    expect(outside.so).toBe("The scorecard takes 2017 to 2019, the first three full years after the change, as it does for every country. That rule was fixed before the model was run.");
+    expect(last({ low: fell + 0.1, high: fell + 0.5, inRange: true }).text).toMatch(/^Take other years, and the answer changes\. .+ outside the model’s range\.$/);
+    // The band is as far below the average before as the model says.
+    const { shown } = last({ low: Math.log(0.25), high: Math.log(0.5) });
+    const before = average(BEFORE.map((y) => stayedIn(records, y)));
+    if (shown.kind !== "range") throw new Error("another picture");
+    expect([shown.model.least, shown.model.most].map((x) => x / before)).toEqual([expect.closeTo(0.25), expect.closeTo(0.5)]);
+    expect(shown.model.words).toBe("50% to 75% less than in 2013 to 2015");
+    expect(shown.spans.map((s) => s.words)).toEqual(["99% less", "69% less"]);
   });
   it("does not blame the tariff when it can't tell", () => {
     const { text, so } = storyOf(records, yearly, [like("eac-2016-rwanda-kept", { clear: false })])[9]!;
@@ -371,17 +398,26 @@ describe("the Rwanda story", () => {
   });
   it("says what is not known, what others found, and why the globe has other numbers", () => {
     expect(unknowns(records).map((u) => u.text)).toEqual([
-      "How much was smuggled back. From March to May 2017, 80 tonnes of smuggled clothes were found, and from July to December 230 tonnes were seized. In January 2025 the police caught 35 bales coming in from DR Congo.",
+      "How much was smuggled back. From March to May 2017, 80 tonnes of smuggled clothes were found, and from July to December 230 tonnes coming from DR Congo and Uganda were seized. In January 2025 the police caught 35 bales coming in from DR Congo. " +
+        "If one bale in ten that went there in 2017 came back, 2,167 tonnes stayed that year, and not 625.",
       "Whether every bale that was written down for DR Congo got there. Goods that only pass through pay no tariff, so a bale that stayed behind saved its owner $2.50 a kilo.",
       "How much already went to DR Congo before 2016 without being recorded. If it was a lot, less stayed in Rwanda before the tariff than these records say, and the real fall was smaller.",
       "Why customs cleared 28,900 tonnes in 2015, when by the trade reports 35,801 stayed.",
       "Why about 14,000 tonnes stayed in 2022, under the same tariff, and why more went out than came in in 2024.",
     ]);
     for (const { sources } of FOUND) expect(sources!.length).toBeGreaterThan(0);
-    expect(whyOwn(records, yearly).text).toBe(
-      "The numbers on this page are what Rwanda itself reported to the United Nations. The globe uses world trade records, which leave much of this out. For 2017 they have 1,906 tonnes going out, and Rwanda has 17,400. For 2023 they have 8,836 coming in, and Rwanda has 32,172. " +
-        "The United Nations’ trade body adjusts odd figures in its map of this trade. It has 17,700 coming in in 2015 and 15,300 in 2017.",
+    const [globe, theirs] = whyOwn(records, yearly);
+    // World trade records are cleaned by our own rules, which can change, so their numbers are read from the file.
+    const world = (table: "usedInTonnes" | "usedOutTonnes", year: number) => Math.round(yearly[table].RWA![yearly.years.indexOf(year)]!).toLocaleString("en-US");
+    expect(globe!.text).toBe(
+      "The numbers on this page are what Rwanda itself reported to the United Nations. The globe uses world trade records, which leave much of this out. " +
+        `For 2017 they have ${world("usedOutTonnes", 2017)} tonnes going out, and Rwanda has 17,400. For 2023 they have ${world("usedInTonnes", 2023)} coming in, and Rwanda has 32,172.`,
     );
+    expect(theirs!.text).toBe(
+      "The United Nations’ trade body adjusts odd figures in its own map of this trade, and there the tariff did much less. It has 17,686 tonnes coming in for 2015 and 15,328 for 2017, which is 13% less. By Rwanda’s reports it was 52% less. " +
+        "So the answer depends on whose records you take. We take Rwanda’s, because its customs cleared 28,900 tonnes into the country in 2015, more than that map has coming in.",
+    );
+    expect(theirs!.sources!.map((s) => s.url)).toContain("https://unctad-ted.github.io/SHC-trade-visualization/data/weight/bilateral_history.json");
   });
 });
 
@@ -401,18 +437,27 @@ describe("the method page's figures", () => {
     expect(tested(two)).toBe(`${answer(two)} The tests are weak: by the model these changes move trade by 4% to 20%, and trade often moves more than that for other reasons.`);
     expect(tested()).toBe("The tests are weak: a tariff should move trade a little, and trade often moves more than that for other reasons.");
   });
+  it("say how far UNCTAD's map is from this site, from both sets of tonnes", () => {
+    const flat = (tonnes: number) => [2020, 2021, 2022, 2023, 2024].map((year) => (year > 2020 && year < 2024 ? tonnes : 9e9));
+    // Twice as much as the map for Pakistan, half as much for Uganda, the same for Kenya.
+    const madeUp = { years: [2020, 2021, 2022, 2023, 2024], usedInTonnes: { PAK: flat(2 * 503_032), UGA: flat(45_184 / 2), KEN: flat(180_054), CHN: flat(4_775_198 - 2 * 503_032 - 45_184 / 2 - 180_054 + 477_520) } };
+    expect(nextToUnctad(madeUp as unknown as Yearly)).toBe(
+      "For 2021 to 2023 Bale has 10% more tonnes than that map for the whole world, 2.0 times as much for Pakistan, 50% less for Uganda and about as much for Kenya.",
+    );
+    expect(nextToUnctad(yearly)).toMatch(/^For 2021 to 2023 Bale has \d+% more tonnes than that map for the whole world, .+ for Pakistan, .+ for Uganda and .+ for Kenya\.$/);
+  });
 });
 
 /** Everything the pages say about a card. */
 function everything({ rows, notScored, fits }: Scorecard): string[] {
   const names = (id: string) => atlas.byId.get(id)!.name;
   return [
-    QUESTION, WEAK, ...Object.values(MEANS), answer(rows), byLuck(rows), shortAnswer(records), whyOwn(records, yearly).text, tested(rows), tested(),
+    QUESTION, WEAK, ...Object.values(MEANS), answer(rows), byLuck(rows), shortAnswer(records), nextToUnctad(yearly), tested(rows), tested(),
     ...rows.flatMap((r) => [policy(r), curl(r.caution), said(r), range(r), miss(r), drawn(r), others(r), compared(r, curl(names(r.country))), ...Object.values(says(r)), ...Object.values(enforced(r))]),
     ...notScored.flatMap((e) => [curl(e.title), curl(e.why), month(e.effective), list(untested(e, rows).map(names))]),
     ...Object.values(fits).flatMap((f) => (f ? [overall(f), misses(f), two(f.skill), two(f.slope)] : [])),
     ...storyOf(records, yearly, rows).flatMap((s) => [s.text, s.so ?? "", s.note ?? "", s.picture, ...(s.verdicts ?? []).flatMap((v) => Object.values(v))]),
-    ...[...unknowns(records), ...FOUND].map((u) => u.text),
+    ...[...unknowns(records), ...FOUND, ...whyOwn(records, yearly)].map((u) => u.text),
     ...Object.values(forecast(madeUp, "Kenya")),
   ];
 }

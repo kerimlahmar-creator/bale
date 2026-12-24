@@ -1,27 +1,39 @@
-/* The picture stays, and the steps scroll beside it. */
-.story {
+/* The picture stays, and the steps scroll beside it. The parts under the story keep to the same two columns. */
+.story,
+.more {
   display: grid;
-  grid-template-columns: min(400px, 38%) minmax(0, 1fr);
+  grid-template-columns: clamp(300px, 34%, 460px) minmax(0, 1fr);
   column-gap: clamp(40px, 5vw, 72px);
 }
+/* As high as the window is under the header, so that all of it shows before the page has moved. */
 .picture {
   grid-area: 1 / 2;
   align-self: start;
   position: sticky;
-  top: 24px;
+  top: 48px;
+  display: flex;
+  flex-direction: column;
+  height: clamp(440px, 100vh - 98px, 1000px);
 }
 .telling {
   grid-area: 1 / 1;
 }
 .picture .place {
-  margin-bottom: 18px;
+  flex: none;
+  margin-bottom: 14px;
 }
 .layers {
   display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
 }
 .layer {
   grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
   visibility: hidden;
   opacity: 0;
   transition:
@@ -32,63 +44,90 @@
   visibility: visible;
   opacity: 1;
 }
-.layer .bales + .titled {
-  margin: 14px 0 4px;
+/* What fills the height that the words around it leave. */
+.in-year,
+.counted,
+.columns,
+.kilo,
+.layer .similar,
+.layer .similar > .similar-drawn {
+  flex: 1;
+  min-height: 0;
 }
-.layer .strip-control {
-  cursor: auto;
+.in-year,
+.counted,
+.layer .similar {
+  display: flex;
+  flex-direction: column;
 }
-.layer .titled + .doubling {
-  height: 60px;
-  margin: 2px 0 14px;
+.in-year .columns {
+  margin-top: 14px;
+}
+.columns .titled {
+  position: absolute;
+  left: 0;
+}
+.layer .key {
+  flex: none;
+  padding-top: 8px;
+}
+.layer .similar > .key {
+  padding: 0 0 8px;
+}
+.layer-range .key svg {
+  flex: none;
+  margin-right: 8px;
+}
+.layer .doubling {
+  flex: 1;
+  max-height: 160px;
+  margin: 4px 0 18px;
 }
 .layer .doubling:has(+ .doubling-axis) {
   margin-bottom: 0;
 }
-.layer .doubling-key {
-  margin-top: 14px;
-}
-.layer-counts > :first-child {
-  margin-bottom: 8px;
+/* The word for the model, as large as the numbers in the other pictures. */
+.judged b {
+  margin-right: 12px;
+  font-size: var(--heading);
+  font-weight: 750;
+  line-height: 1.2;
 }
 
-/* A kilo in grey and the tariff in ink, which grows when the picture comes. */
-.kilo {
-  display: flex;
-  height: 64px;
-  margin-bottom: 16px;
-  font-size: 14px;
-  line-height: 64px;
-  white-space: nowrap;
-  forced-color-adjust: none;
+.columns .scale,
+.kilo .scale {
+  fill: var(--soft-ink);
 }
-.kilo > span {
-  padding-left: 12px;
-  background: var(--offcut);
-}
-.kilo > b {
-  background: var(--ink);
+.kilo .large {
+  font-size: 17px;
   font-weight: 600;
 }
-.kilo > b > span {
-  display: block;
-  padding-left: 12px;
-  translate: 100%;
+/* On a color, with nothing behind them to cut. */
+.kilo .on {
+  stroke: none;
 }
-.kilo > [data-inside] {
-  color: var(--cotton);
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 0.7s 0.2s cubic-bezier(0.3, 0, 0.2, 1);
+.kilo .ink {
+  fill: var(--cotton);
 }
-.layer[data-on] .kilo > [data-inside] {
-  clip-path: inset(0);
+.price {
+  transition: opacity 0.12s;
 }
-.kilo > [data-inside] > span {
-  translate: none;
+.price[data-faded] {
+  opacity: 0.3;
+}
+/* The new tariff grows when the picture comes. */
+.raised {
+  transform: scaleY(0);
+  transform-box: fill-box;
+  transform-origin: bottom;
+  transition: transform 0.7s 0.2s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.layer[data-on] .raised {
+  transform: none;
 }
 
-/* Between the end of what went out and the end of what came in, halfway up the cloth, which has 24px of title above it. */
-.stayed {
+/* From the end of one length of cloth to where another would end, halfway up the cloth, which has 24px of title above it. */
+.between {
   position: absolute;
   bottom: calc(50% - 12px);
   height: 2px;
@@ -97,36 +136,47 @@
   /* It stands on the drawing, which keeps its colors too. */
   forced-color-adjust: none;
 }
-.stayed::before,
-.stayed::after {
+.between::before,
+.between::after {
   content: "";
   position: absolute;
-  top: -7px;
+  top: -9px;
   width: 2px;
-  height: 16px;
+  height: 20px;
   background: var(--ink);
 }
-.stayed::before {
+.between::before {
   left: 0;
 }
-.stayed::after {
+.between::after {
   right: 0;
 }
-.stayed span {
+.between span {
   position: absolute;
   top: 1px;
   left: calc(100% + 8px);
   padding: 0 8px;
   translate: 0 -50%;
   background: var(--cotton);
-  font-size: 14px;
+  font-size: 16px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 22px;
   white-space: nowrap;
 }
-.stayed[data-inside] span {
+.between[data-inside] span {
   left: 50%;
   translate: -50% -50%;
+}
+.counted {
+  container-type: inline-size;
+  justify-content: space-between;
+}
+/* As large as "27% less" can be in the 27% of the width that it stands in. */
+.counted .between span {
+  font-size: clamp(16px, 4.6cqi, var(--heading));
+  font-weight: 750;
+  line-height: 1.2;
 }
 
 .telling ol {
@@ -134,8 +184,9 @@
   padding: 0;
   list-style: none;
 }
+/* Close enough that there is always something to read, and far enough that one picture belongs to one step. */
 .telling li {
-  margin-top: 40vh;
+  margin-top: clamp(88px, 16vh, 170px);
 }
 .telling ol > li:first-child {
   margin-top: 28px;
@@ -157,8 +208,9 @@
 .telling li:not([data-now]) > .step {
   color: var(--soft-ink);
 }
+/* The room under it lets the last step come up while its picture is still whole. */
 .telling > .button {
-  margin: 40px 0 30vh;
+  margin: 40px 0 clamp(48px, 45vh - 320px, 170px);
 }
 .sources {
   padding: 0;
@@ -173,85 +225,150 @@
   padding: 2px 0;
 }
 
-.unknown {
-  max-width: 66ch;
+.more {
+  margin-top: 40px;
+  padding-top: 18px;
+  border-top: 2px solid var(--ink);
 }
-.unknown > ul {
-  margin-top: 10px;
-  padding-left: 1.2em;
+.more > ul {
+  columns: 2;
+  column-gap: 40px;
+  padding: 2px 0 0;
+  list-style: none;
 }
-.unknown > ul > li + li {
-  margin-top: 10px;
+.more > ul > li {
+  break-inside: avoid;
+  padding-bottom: 20px;
 }
-.unknown > .note {
-  margin-top: 20px;
+.more p {
+  text-wrap: pretty;
+}
+.more b {
+  font-weight: 600;
+}
+.more .sources {
+  margin-top: 4px;
 }
 
-@media (max-width: 699px) {
-  .story {
+/* No room for both side by side: the picture is above the text, and stays there. */
+@media (max-width: 699px), (max-width: 1039px) and (orientation: portrait) {
+  .story,
+  .more {
     display: block;
   }
   /* From edge to edge, so that nothing shows beside it. */
   .picture {
     top: 0;
     z-index: 2;
-    min-height: 316px;
+    height: 50vh;
     margin: 0 calc(-1 * var(--edge));
-    padding: 10px var(--edge) 0;
+    padding: 10px var(--edge);
     border-bottom: 2px solid var(--ink);
     background: var(--cotton);
+  }
+  .telling {
+    max-width: 68ch;
+    padding-top: 24px;
+  }
+  .telling li {
+    margin-top: 12vh;
+  }
+  .more > ul {
+    padding-top: 12px;
+  }
+}
+@media (max-width: 699px) {
+  .picture {
+    height: 316px;
+    padding-bottom: 0;
   }
   .picture .place {
     margin-bottom: 6px;
   }
-  /* What a wire stands for, in two lines beside the name, where there is room for it. */
-  .layer-year .key {
+  /* What a mark stands for, beside the name, where there is room for it. */
+  .layer:is(.layer-year, .layer-range) .key {
     position: absolute;
     top: 14px;
     right: var(--edge);
-    width: 110px;
     padding: 0;
+  }
+  .layer-year .key {
+    width: 110px;
     line-height: 18px;
   }
   .layer-year .wire {
     height: 32px;
   }
-  .stayed {
+  .in-year .columns {
+    margin-top: 2px;
+  }
+  .between {
     bottom: calc(50% - 11px);
   }
-  .kilo {
-    height: 52px;
-    margin-bottom: 10px;
-    line-height: 52px;
+  .between::before,
+  .between::after {
+    top: -7px;
+    height: 16px;
+  }
+  .between span {
+    font-size: 14px;
+  }
+  .counted .between span {
+    padding: 0 4px;
+  }
+  .kilo .large {
+    font-size: 14px;
   }
   .telling {
     padding-top: 20px;
   }
-  /* Close enough that the next step shows under the one being read. */
   .telling li {
-    margin-top: 30vh;
+    margin-top: 20vh;
   }
   .telling > .button {
-    margin-bottom: 72px;
+    margin-bottom: 40px;
   }
-  .layer .titled + .doubling {
-    height: 50px;
-    margin: 0 0 6px;
+  .layer .key,
+  .layer .similar > .key {
+    padding-block: 2px;
   }
-  .layer .doubling-key {
-    margin-top: 4px;
+  .layer .doubling {
+    margin: 0 0 4px;
+  }
+  .judged b {
+    margin-right: 6px;
+    font-size: inherit;
+    font-weight: 700;
+  }
+  .more > ul {
+    columns: auto;
+  }
+}
+/* What is reached with the Tab key stops with its ring in view, and below the picture, not behind it. */
+:root:has(.story) {
+  scroll-padding-bottom: 24px;
+}
+@media (max-width: 1039px) and (orientation: portrait) and (min-height: 520px) {
+  :root:has(.story) {
+    scroll-padding-top: calc(50vh + 24px);
   }
 }
 @media (max-width: 699px) and (min-height: 520px) {
-  /* What is reached with the Tab key stops below the picture, not behind it. */
   :root:has(.story) {
     scroll-padding-top: 350px;
   }
 }
-/* Too little height for a picture and a text: they follow each other, as on any page. */
+/* In a low window the picture is as high as that window. Where it would be above the text, the two follow each other. */
 @media (max-height: 519px) {
+  .picture {
+    top: 8px;
+    height: max(300px, 100vh - 16px);
+  }
+}
+@media (max-height: 519px) and (max-width: 699px) {
   .picture {
     position: relative;
     top: 0;
+    height: 316px;
   }
 }

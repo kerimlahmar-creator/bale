@@ -3,16 +3,18 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Source } from "../../data/scorecard.ts";
 import { loadAtlas } from "../data.ts";
-import { useNarrow } from "../parts/measure.ts";
+import { arrive } from "../parts/arrive.ts";
+import { media, useMedia } from "../parts/measure.ts";
 import { Failed, PlaceName, Waiting } from "../parts/small.tsx";
 import "./rwanda/page.css";
-import { Picture } from "./rwanda/Picture.tsx";
+import { cramped, Picture } from "./rwanda/Picture.tsx";
 import { FOUND, shortAnswer, storyOf, unknowns, whyOwn, type Item } from "./rwanda/story.ts";
 import { loadCard, loadRwanda, useLoaded } from "./scorecard/files.ts";
 
 const load = async () => {
-  const [records, atlas, card] = await Promise.all([loadRwanda(), loadAtlas(), loadCard()]);
-  return { records, atlas, rows: card?.rows ?? [] };
+  // The story can be told without the scores. Null: there are none yet. Undefined: they did not load.
+  const [records, atlas, scores] = await Promise.all([loadRwanda(), loadAtlas(), loadCard().catch(() => undefined)]);
+  return { records, atlas, scores };
 };
 
 export default function RwandaPage() {
@@ -24,48 +26,54 @@ export default function RwandaPage() {
       </div>
     );
   }
-  const why = whyOwn(got.records, got.atlas.yearly);
   return (
     <div className="frame">
       <Story {...got} />
-      <section className="unknown">
-        <h2>What these records can’t say</h2>
-        <Items of={unknowns(got.records)} />
-      </section>
-      <section className="unknown" id="found">
-        <h2>What others have found</h2>
-        <Items of={FOUND} />
-      </section>
-      <section className="unknown">
-        <h2>Why the globe has other numbers</h2>
-        <p>{why.text}</p>
-        <Sources of={why.sources!} />
-      </section>
+      <More title="What these records can’t say" items={unknowns(got.records)} />
+      <More title="What others have found" items={FOUND} id="found" />
+      <More title="Why the globe has other numbers" items={whyOwn(got.records, got.atlas.yearly)} id="records" />
     </div>
   );
 }
 
-const Items = ({ of }: { of: Item[] }) => (
-  <ul>
-    {of.map(({ text, sources }) => (
-      <li key={text}>
-        {text}
-        {sources && <Sources of={sources} />}
-      </li>
-    ))}
-  </ul>
+/** What each item is about is in its first sentence, so that one stands out. */
+const More = ({ title, items, id }: { title: string; items: Item[]; id?: string }) => (
+  <section className="more" id={id} ref={arrive}>
+    <h2>{title}</h2>
+    <ul>
+      {items.map(({ text, sources }) => {
+        const first = /^.*?[.?](?= |$)/.exec(text)![0];
+        return (
+          <li key={text}>
+            <p>
+              <b>{first}</b>
+              {text.slice(first.length)}
+            </p>
+            {sources && <Sources of={sources} />}
+          </li>
+        );
+      })}
+    </ul>
+  </section>
 );
+
+/** Where the picture is above its text, and not beside it. The same as in page.css. */
+const stacked = media("(max-width: 699px), (max-width: 1039px) and (orientation: portrait)");
+/** Where the name can be as large as on the front page. */
+const tall = media("(min-width: 1040px) and (min-height: 720px)");
 
 /** The name with the picture under it, and beside them the text. On a phone the text goes below. */
 function Layout({ picture, children }: { picture?: ReactNode; children: ReactNode }) {
-  const phone = useNarrow();
+  const [small, large] = [useMedia(cramped), useMedia(tall)];
   return (
     <div className="story">
       <div className="picture">
-        <PlaceName as="p" sizes={[phone ? 44 : 64]}>
+        <PlaceName as="p" sizes={[small ? 44 : large ? 104 : 64]}>
           Rwanda
         </PlaceName>
-        <div aria-hidden="true">{picture}</div>
+        <div className="layers" aria-hidden="true">
+          {picture}
+        </div>
       </div>
       <div className="telling">
         <h1 className="heading">Did Rwanda’s tariff keep used clothes out?</h1>
@@ -75,11 +83,12 @@ function Layout({ picture, children }: { picture?: ReactNode; children: ReactNod
   );
 }
 
-function Story({ records, atlas, rows }: Awaited<ReturnType<typeof load>>) {
-  const phone = useNarrow();
-  const steps = useMemo(() => storyOf(records, atlas.yearly, rows), [records, atlas, rows]);
-  // The step whose first line has come past this part of the window. On a phone the picture covers the upper part.
-  const [list, now] = useStep(steps.length, phone ? 0.68 : 0.55);
+function Story({ records, atlas, scores }: Awaited<ReturnType<typeof load>>) {
+  const { got: later, failed, retry } = useLoaded(loadCard);
+  const card = scores === undefined ? later : scores;
+  const steps = useMemo(() => storyOf(records, atlas.yearly, card?.rows ?? []), [records, atlas, card]);
+  // The step whose first line has come past this part of the window. A picture above the text covers the upper part.
+  const [list, now] = useStep(steps.length, useMedia(stacked) ? 0.68 : 0.55);
   return (
     <Layout picture={<Picture steps={steps} now={now} records={records} atlas={atlas} />}>
       <p>{shortAnswer(records)}</p>
@@ -87,12 +96,12 @@ function Story({ records, atlas, rows }: Awaited<ReturnType<typeof load>>) {
         {steps.map((step, n) => (
           <li key={step.id} data-now={n === now || undefined}>
             <p className="step">{step.text}</p>
-            {step.so && <p>{step.so}</p>}
             {step.verdicts?.map(({ of, word, because }) => (
               <p key={of}>
                 {of}: <b>{word}.</b> {because}
               </p>
             ))}
+            {step.so && <p>{step.so}</p>}
             {step.note && (
               <p className="note">
                 {step.note}
@@ -110,6 +119,7 @@ function Story({ records, atlas, rows }: Awaited<ReturnType<typeof load>>) {
           </li>
         ))}
       </ol>
+      {failed && <Failed what="Rwanda’s scores" onRetry={retry} />}
       <a className="button main" href="../lab/">
         What if Kenya did the same?
       </a>

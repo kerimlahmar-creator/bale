@@ -1,4 +1,4 @@
-// The Rwanda story, step by step. The tonnes come from Rwanda's own reports (public/data/rwanda.json), and the last two
+// The Rwanda story, step by step. The tonnes come from Rwanda's own reports (public/data/rwanda.json), and the last three
 // steps from its rows on the scorecard. What the law says and what others found are typed in here, with the source
 // beside them. The law was checked in docs/research/policy-events.md, section 3.
 import type { RwandaRecords, Yearly } from "../../../data/format.ts";
@@ -7,11 +7,14 @@ import { against, change, changeFrom, moved, span, times } from "../../changes.t
 import { amount, bare } from "../../numbers.ts";
 import { average, middleOfOthers, stayedIn } from "../scorecard/lines.ts";
 import { counts, drawn, moreOut, says } from "../scorecard/words.ts";
+import { INTO_RWANDA, MAP, TONNES } from "../unctad.ts";
 
 export const RWANDA = "RWA";
 /** The years the scorecard compares: section 10.2 of docs/MODEL.md. */
 export const BEFORE = [2013, 2014, 2015];
 export const AFTER = [2017, 2018, 2019];
+/** The three after those. The word for the model would be another for them. */
+export const LATER = [2020, 2021, 2022];
 /** The years in which much of it stayed again. */
 export const AGAIN = [2022, 2023];
 
@@ -40,12 +43,15 @@ const SOURCES = {
   advice: { title: "Garth Frazer and Victor Steenbergen, October 2017, page 1", url: "https://www.theigc.org/sites/default/files/2018/08/Frazer-and-Steenbergen-2017-policy-brief-Rwanda.pdf" },
   frazer: { title: "Garth Frazer, 2008", url: "https://www.jstor.org/stable/20108883" },
   brooks: { title: "Andrew Brooks and David Simon, 2012", url: "https://www.academia.edu/1984174/Unravelling_the_Relationships_between_Used_Clothing_Imports_and_the_Decline_of_African_Clothing_Industries" },
-  unctad: { title: "UNCTAD’s map", url: "https://unctad-ted.github.io/SHC-trade-visualization/" },
 } satisfies Record<string, Source>;
 
 /** One year of Rwanda's own reports, in tonnes. */
 export type Year = { year: number; came: number; out: number; toCongo: number; stayed: number };
 export type Month = { year: number; month: number; came: number; out: number };
+/** Three years drawn as one bale: a fold for each, or a single one if the records have less than nothing for a year. */
+export type Together = { name: string; tonnes: number }[];
+/** Years with a line under them, and what to write there. */
+export type Span = { years: number[]; words: string };
 /** What the picture shows. `look` is what to look at first. */
 export type Shown =
   | { kind: "year"; year: Year; look?: "came" | "out" }
@@ -53,9 +59,11 @@ export type Shown =
   | { kind: "kilo"; price: number; duties: { when: string; words: string; duty: number }[] }
   | { kind: "months"; months: Month[] }
   | { kind: "every"; years: Year[]; about: number[]; named: number[] }
-  | { kind: "counts"; counted: { name: string; change: number }[] }
+  | { kind: "counts"; counted: { name: string; change: number; before: Together; after: Together }[] }
   | { kind: "similar"; row: Row }
-  | { kind: "model"; rows: Row[] };
+  | { kind: "model"; rows: Row[] }
+  /** What stayed, next to what would have by the model: its range from `least` to `most`, in tonnes a year. */
+  | { kind: "range"; years: Year[]; model: { from: number; least: number; most: number; words: string }; spans: Span[] };
 export type Step = {
   id: string;
   text: string;
@@ -110,10 +118,13 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
   const during = (list: number[]) => years.filter((i) => list.includes(i.year));
   const mean = (list: number[], of: "came" | "stayed") => average(during(list).map((i) => i[of]));
   const fell = (of: "came" | "stayed") => changeFrom(mean(BEFORE, of), mean(AFTER, of));
-  const counted = [
-    { name: "Imports", change: fell("came") },
-    { name: "What stayed", change: fell("stayed") },
-  ];
+  const together = (list: number[], of: "came" | "stayed"): Together => {
+    const found = during(list);
+    const all = found.reduce((sum, i) => sum + i[of], 0);
+    return found.some((i) => i[of] < 0) ? [{ name: span(list), tonnes: Math.max(0, all) }] : found.map((i) => ({ name: String(i.year), tonnes: i[of] }));
+  };
+  const count = (name: string, of: "came" | "stayed") => ({ name, change: fell(of), before: together(BEFORE, of), after: together(AFTER, of) });
+  const counted = [count("Came in", "came"), count("Stayed", "stayed")];
   const lower = (x: number) => against(x).much.replace("less", "lower").replace("more", "higher");
   const by = (x: number) => change(x).replace(/^[−+]/, "");
   const share = (part: number, whole: number) => `${Math.round((100 * part) / whole)}%`;
@@ -127,6 +138,7 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
   const since = years.filter((y) => y.year > STARTS.year);
   const lastYear = since.at(-1)!;
 
+  const kept = rows.find((r) => r.country === RWANDA && r.kept);
   const steps: Step[] = [
     {
       id: "2015",
@@ -178,10 +190,12 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
     },
     {
       id: "stayed",
-      text: `So on paper almost nothing stayed: ${amount(in2017.stayed, "tonnes")}, against ${bare(in2015.stayed, "tonnes")} in 2015. Customs’ own count of used clothes cleared into the country fell from ${cleared(2015)} tonnes to ${cleared(2017)}.`,
-      so: `By that count the higher tariff brought in less money: about ${paidIn(2017, duty.new)} in 2017, against about ${paidIn(2015, Math.max(0.35 * 1.1 * price, 0.2))} in 2015.`,
+      text: `So on paper almost nothing stayed: ${amount(in2017.stayed, "tonnes")}, against ${bare(in2015.stayed, "tonnes")} in 2015. That is what the records say. Some bales were smuggled back from DR Congo, and nobody knows how many.`,
+      so:
+        `Customs’ own count of used clothes cleared into the country fell from ${cleared(2015)} tonnes to ${cleared(2017)}. ` +
+        `By that count the higher tariff brought in less money: about ${paidIn(2017, duty.new)} in 2017, against about ${paidIn(2015, Math.max(0.35 * 1.1 * price, 0.2))} in 2015.`,
       note: "What stayed is what came in less what went out. The money is our own sum: the tonnes cleared times the tariff, with a tenth added to the price in 2015 for freight.",
-      sources: [SOURCES.customs],
+      sources: [SOURCES.customs, SOURCES.seized],
       shown: { kind: "year", year: in2017 },
       picture: sayYear(in2017),
     },
@@ -190,7 +204,7 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
       text: `Did the trade fall by ${by(counted[0]!.change)} or by ${by(counted[1]!.change)}? It depends on what you count. Imports were ${lower(counted[0]!.change)} in ${span(AFTER)} than in ${span(BEFORE)}. What stayed in Rwanda was ${lower(counted[1]!.change)}.`,
       note: moreOut(during(AFTER), mean(BEFORE, "stayed")),
       shown: { kind: "counts", counted },
-      picture: `Picture: ${counted.map((c) => `${c.name.toLowerCase()} ${change(c.change)}`).join(", ")}.`,
+      picture: `Picture: what came in over three years, ${change(counted[0]!.change)}, and what stayed, ${change(counted[1]!.change)}.`,
     },
     {
       id: "us",
@@ -203,14 +217,13 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
       id: "since",
       text: `The fall did not last. In ${span(AGAIN)}, ${amount(Math.round(stayedOver(records, AGAIN) / 100) * 100, "tonnes")} a year stayed, about half as much as before the tariff. In ${lastYear.year} more went out than came in.`,
       so: `Over all ${since.length} full years so far, ${span(since.map((y) => y.year))}, what stayed was ${lost(mean(BEFORE, "stayed"), stayedOver(records, since.map((y) => y.year)))} lower than before.`,
-      note: `We found nothing that explains these ups and downs. The next two steps compare only ${span(AFTER)}, by a rule that was fixed before the model was run.`,
+      note: `We found nothing that explains these ups and downs.${kept ? ` The next two steps compare only ${span(AFTER)}, the first three full years after the tariff.` : ""}`,
       sources: [SOURCES.imports, SOURCES.exports, SOURCES.now],
       shown: { kind: "every", years, about: [...AGAIN, lastYear.year], named: [2015, 2017, AGAIN[0]!, lastYear.year] },
       picture: `Picture: what stayed in each year. ${[in2015, in2017, ...years.filter((y) => y.year >= AGAIN[0]!)].map((y) => `${y.year}: ${signed(y.stayed)} tonnes`).join(". ")}.`,
     },
   ];
 
-  const kept = rows.find((r) => r.country === RWANDA && r.kept);
   if (!kept) return steps;
   const both = [kept, ...rows.filter((r) => r.country === RWANDA && !r.kept)];
   // The scorecard's fall in imports is another number than the one in the step on what to count, so say why.
@@ -239,6 +252,29 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
       picture: `Picture: ${both.map((row) => `${counts(row)}. ${drawn(row)}`).join(" ")}`,
     },
   );
+
+  const start = mean(BEFORE, "stayed");
+  const later = changeFrom(start, mean(LATER, "stayed"));
+  const inside = later >= kept.low && later <= kept.high;
+  const same = inside === kept.inRange;
+  const [least, most] = [start * Math.exp(kept.low), start * Math.exp(kept.high)];
+  const words = `${by(kept.high)} to ${by(kept.low)} less than in ${span(BEFORE)}`;
+  const less = (x: number) => against(x).much;
+  steps.push({
+    id: "years",
+    text: `${same ? "The next three years say the same." : "Take other years, and the answer changes."} In ${span(LATER)}, what stayed was ${lower(later)} than before the tariff, and that is ${inside ? "inside" : "outside"} the model’s range${same ? " too" : ""}.`,
+    so: `${same ? "" : `So “${says(kept).word}” depends on which three years you take. `}The scorecard takes ${span(AFTER)}, the first three full years after the change, as it does for every country. That rule was fixed before the model was run.`,
+    shown: {
+      kind: "range",
+      years,
+      model: { from: STARTS.year + 1, least, most, words },
+      spans: [
+        { years: AFTER, words: less(fell("stayed")) },
+        { years: LATER, words: less(later) },
+      ],
+    },
+    picture: `Picture: what stayed in each year, next to what the model says, ${words}: between ${bare(least, "tonnes")} and ${bare(most, "tonnes")} tonnes a year. In ${span(AFTER)} it was ${less(fell("stayed"))}, and in ${span(LATER)} ${less(later)}.`,
+  });
   return steps;
 }
 
@@ -246,12 +282,14 @@ export type Item = { text: string; sources?: Source[] };
 /** What is still open. */
 export function unknowns(records: RwandaRecords): Item[] {
   const years = yearsOf(records);
-  const in2015 = years.find((y) => y.year === 2015)!;
+  const [in2015, in2017] = [2015, 2017].map((year) => years.find((y) => y.year === year)!) as [Year, Year];
   const again = years.find((y) => y.year === AGAIN[0])!;
   const last = years.at(-1)!;
   return [
     {
-      text: "How much was smuggled back. From March to May 2017, 80 tonnes of smuggled clothes were found, and from July to December 230 tonnes were seized. In January 2025 the police caught 35 bales coming in from DR Congo.",
+      text:
+        "How much was smuggled back. From March to May 2017, 80 tonnes of smuggled clothes were found, and from July to December 230 tonnes coming from DR Congo and Uganda were seized. In January 2025 the police caught 35 bales coming in from DR Congo. " +
+        `If one bale in ten that went there in 2017 came back, ${amount(in2017.stayed + in2017.toCongo / 10, "tonnes")} stayed that year, and not ${bare(in2017.stayed, "tonnes")}.`,
       sources: [SOURCES.smuggled, SOURCES.seized, SOURCES.dispatch],
     },
     {
@@ -282,14 +320,24 @@ export const FOUND: Item[] = [
   },
 ];
 
-/** Why this page has other numbers than the globe and than the United Nations' own map. */
-export function whyOwn(records: RwandaRecords, yearly: Yearly): Item {
-  const own = (of: "imports" | "exports", year: number) => bare(records[of][records.years.indexOf(year)]!, "tonnes");
+/** Why this page has other numbers than the globe, and than the United Nations' own map. */
+export function whyOwn(records: RwandaRecords, yearly: Yearly): Item[] {
+  const at = (year: number) => records.years.indexOf(year);
+  const own = (of: "imports" | "exports", year: number) => bare(records[of][at(year)]!, "tonnes");
   const world = (table: "usedInTonnes" | "usedOutTonnes", year: number) => bare(yearly[table][RWANDA]![yearly.years.indexOf(year)]!, "tonnes");
-  return {
-    text:
-      `The numbers on this page are what Rwanda itself reported to the United Nations. The globe uses world trade records, which leave much of this out. For 2017 they have ${world("usedOutTonnes", 2017)} tonnes going out, and Rwanda has ${own("exports", 2017)}. ` +
-      `For 2023 they have ${world("usedInTonnes", 2023)} coming in, and Rwanda has ${own("imports", 2023)}. The United Nations’ trade body adjusts odd figures in its map of this trade. It has 17,700 coming in in 2015 and 15,300 in 2017.`,
-    sources: [SOURCES.unctad],
-  };
+  const [theirs, ours] = [changeFrom(INTO_RWANDA[2015], INTO_RWANDA[2017]), changeFrom(records.imports[at(2015)]!, records.imports[at(2017)]!)];
+  const cleared = records.cleared[at(2015)]!;
+  return [
+    {
+      text:
+        `The numbers on this page are what Rwanda itself reported to the United Nations. The globe uses world trade records, which leave much of this out. For 2017 they have ${world("usedOutTonnes", 2017)} tonnes going out, and Rwanda has ${own("exports", 2017)}. ` +
+        `For 2023 they have ${world("usedInTonnes", 2023)} coming in, and Rwanda has ${own("imports", 2023)}.`,
+    },
+    {
+      text:
+        `The United Nations’ trade body adjusts odd figures in its own map of this trade, and there the tariff did much less. It has ${bare(INTO_RWANDA[2015], "tonnes")} tonnes coming in for 2015 and ${bare(INTO_RWANDA[2017], "tonnes")} for 2017, which is ${against(theirs).much}. By Rwanda’s reports it was ${against(ours).much}. ` +
+        `So the answer depends on whose records you take. We take Rwanda’s, because its customs cleared ${bare(cleared, "tonnes")} tonnes into the country in 2015, ${cleared > INTO_RWANDA[2015] ? "more than that map has coming in" : "about what its reports say"}.`,
+      sources: [MAP, TONNES, SOURCES.customs],
+    },
+  ];
 }
