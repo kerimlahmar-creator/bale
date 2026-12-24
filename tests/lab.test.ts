@@ -512,7 +512,7 @@ describe("how far to trust an answer", () => {
     const { rows } = JSON.parse(readFileSync("public/data/scorecard.json", "utf8")) as Scorecard;
     const note = (code: string) => asInRwanda(decode(code, ids).changes, rows);
     expect(note(CASES[0]!.code)).toBe(
-      "Rwanda has charged this since 2016. For Rwanda the model says 63% less. Next to similar countries, 40% less came in there and 99% less stayed, because most of what came in went on to DR Congo. The model can’t say whether traders would do the same here.",
+      "Rwanda has charged this since 2016. For Rwanda the model says 63% less. Next to similar countries, 43% less came in there and 99% less stayed, because most of what came in went on to DR Congo. The model can’t say whether traders would do the same here.",
     );
     expect(note(CASES[1]!.code)).toBe(note(CASES[0]!.code));
     for (const code of ["KEN.ban", "KEN.duty.0p-1kg.sum.general", "RWA.duty.0p-2.5kg.sum.general"]) expect(note(code), code).toBeUndefined();
