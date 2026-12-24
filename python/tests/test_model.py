@@ -58,14 +58,17 @@ def test_one_small_country_with_elastic_supply(sigma, epsilon):
     assert iceland["tonnes_after"] / iceland["tonnes_before"] == pytest.approx((1.40 / 1.10) ** -epsilon)
 
 
-def test_gsims_own_example():
+@pytest.mark.parametrize("part", [1.0, 1e-5])
+def test_the_example_that_comes_with_gsim(part):
     names = ["USA", "Japan", "EU", "Rest"]
     value = [[0, 50, 200, 300], [500, 0, 150, 200], [300, 100, 200, 200], [50, 100, 110, 20]]
     old = np.array(
         [[1, 1.21, 1.41, 1.22], [1.37, 1, 1.31, 1.23], [1.32, 1.36, 1, 1.18], [1.57, 1.41, 1.25, 1.15]]
     )
     new = old.copy()
-    new[0, 2] = new[2, 0] = 1  # the USA and the EU drop their duties on each other
+    # The USA and the EU drop their duties on each other, or a small part of them.
+    new[0, 2] += part * (1 - old[0, 2])
+    new[2, 0] += part * (1 - old[2, 0])
     none = np.zeros((4, 4), dtype=bool)
     policy = Policy(
         old_duties=Duties(percent=old - 1, per_kg=none, take_higher=none),
@@ -75,8 +78,14 @@ def test_gsims_own_example():
     )
     params = Params(sigma=5, epsilon=1.25, eta=1.5, freight=0)
     outcome = simulate(small_world(value, names, names), params, policy)
-    assert outcome.exporters["price"].tolist() == close([1.12646, 0.96771, 1.079329, 0.982674])
-    assert outcome.importers["price"].tolist() == close([0.90206, 1.039549, 0.90599, 1.053765])
+    price = outcome.exporters["price"]
+    if part == 1:
+        assert price.tolist() == close([1.12646, 0.96771, 1.079329, 0.982674])
+        assert outcome.importers["price"].tolist() == close([0.90206, 1.039549, 0.90599, 1.053765])
+    else:
+        # GSIM's published answer. It is a linear model, so it is only right for small changes.
+        published = [0.079181, -0.031621, 0.048049, -0.018372]
+        assert ((price - 1) / part).tolist() == pytest.approx(published, abs=5e-6)
 
 
 def test_a_ban():

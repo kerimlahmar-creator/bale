@@ -21,6 +21,8 @@ export type Bale = {
   /** After the amount: "a year". */
   per?: string;
   folds: Fold[];
+  /** Where the page has its own total, so that the two are never a tonne apart. */
+  total?: number;
   /** Hatched, with a dashed outline: what the model says, not what happened. Its amounts are written with three digits. */
   model?: boolean;
   /** Dashed empty boxes after the cloth: trade that is gone. Policy lab only. */
@@ -107,7 +109,7 @@ export function Bales({ bales, unit, label, longest, most, says, colors, marked,
               bale={bale}
               says={n ? undefined : says}
               amounts={shown}
-              total={bale.folds.reduce((sum, f) => sum + f.amount, 0)}
+              total={bale.total ?? bale.folds.reduce((sum, f) => sum + f.amount, 0)}
               {...{ unit, width, height, px, every, marked, onMark }}
             />
           ))}
@@ -119,6 +121,7 @@ export function Bales({ bales, unit, label, longest, most, says, colors, marked,
             <i className="wire" />
             One wire every {phone ? onScale(every, unit) : inWords(every, unit)}
           </li>
+          {bales.length === 1 && !longest && <li>One bale by itself always fills the width</li>}
         </ul>
       )}
     </div>

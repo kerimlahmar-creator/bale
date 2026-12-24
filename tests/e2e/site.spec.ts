@@ -79,6 +79,62 @@ test("says so when a download never ends, and still uses it if it does", async (
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
+test("a year that arrives late does not replace the one picked since", async ({ page }) => {
+  let arrive = () => {};
+  const held = new Promise<void>((done) => (arrive = done));
+  await page.route("**/data/flows/2008.bin*", async (route) => (await held, route.continue()));
+  await open(page, "?place=KEN&years=2009");
+  await page.getByRole("slider").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page).toHaveURL(/years=2008/);
+  await page.keyboard.press("ArrowRight");
+  await expect(page).toHaveURL(/years=2009/);
+  const late = page.waitForResponse("**/data/flows/2008.bin*");
+  arrive();
+  await (await late).finished();
+  await page.waitForTimeout(300); // longer than it takes to draw a year that has arrived
+  await expect(page.locator(".lead")).toContainText("in 2009");
+});
+
+test("a page that breaks says so, instead of loading for ever", async ({ page, quiet }) => {
+  await page.route("**/data/rwanda.json*", (route) => route.fulfill({ json: {} }));
+  await page.goto("./rwanda/");
+  await expect(page.getByRole("alert")).toHaveText("This page stopped working. Reload it. If that doesn’t help, your browser may be too old for it.");
+  await accessible(page);
+  // The same for a page whose own script does not come.
+  await page.route("**/assets/method-*.js", (route) => route.abort());
+  await page.goto("./method/");
+  await expect(page.getByRole("alert")).toHaveText("This page did not load. Check your connection and reload it. If that doesn’t help, your browser may be too old for it.");
+  expect(quiet.length).toBeGreaterThan(0);
+  quiet.length = 0;
+});
+
+// Phones that stop at iOS 16 have none of these. A script in a page can't take them away from the model's own worker,
+// but the type checker knows none of them either.
+test("needs nothing that a phone from 2017 lacks", async ({ page }) => {
+  await page.addInitScript(() => {
+    const gone: [object, string[]][] = [
+      [Map, ["groupBy"]],
+      [Object, ["groupBy"]],
+      [Promise, ["withResolvers", "try"]],
+      [Array, ["fromAsync"]],
+      [Set.prototype, ["union", "intersection", "difference", "symmetricDifference", "isSubsetOf", "isSupersetOf", "isDisjointFrom"]],
+      [Object.getPrototypeOf(Object.getPrototypeOf([].values())) as object, ["map", "filter", "take", "drop", "flatMap", "reduce", "toArray", "forEach", "some", "every", "find"]],
+      [URL, ["canParse", "parse"]],
+      [AbortSignal, ["any"]],
+      [Element.prototype, ["checkVisibility"]],
+      [HTMLElement.prototype, ["showPopover", "hidePopover", "togglePopover"]],
+      [Document.prototype, ["startViewTransition"]],
+    ];
+    for (const [of, names] of gone) for (const name of names) delete (of as Record<string, unknown>)[name];
+  });
+  for (const address of ["", "?place=world", "lab/", "rwanda/", "scorecard/", "method/"]) {
+    await page.goto(`./${address}`);
+    await expect(page.locator(".lead, .step, .verdicts, h1:not(.unseen)").first(), address).toBeVisible();
+    await expect(page.getByText("stopped working")).toHaveCount(0);
+  }
+});
+
 test("keeps the old numbers when one year does not load", async ({ page, quiet }) => {
   await open(page, "?place=KEN&years=2023");
   await page.route("**/data/flows/**", (route) => route.abort());

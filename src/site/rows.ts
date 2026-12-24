@@ -14,6 +14,8 @@ export type Row = {
   amounts: number[];
   /** How many countries are in it. */
   count: number;
+  /** The years in which the weight of one country's trade is an estimate. */
+  guessed?: number[];
 };
 
 /** How many partners get a fold of their own, counted over all the years shown. */
@@ -21,7 +23,7 @@ export const NAMED = 8;
 
 const add = (list: Partner[]) => list[0]?.amounts.map((_, k) => list.reduce((sum, p) => sum + p.amounts[k]!, 0)) ?? [];
 const one = (p: Partner, color: Color): Row => ({
-  id: p.country.id, name: p.country.name, short: shortName(p.country), color, amounts: p.amounts, count: 1,
+  id: p.country.id, name: p.country.name, short: shortName(p.country), color, amounts: p.amounts, count: 1, guessed: p.guessed,
 });
 /** Several countries in one fold. */
 const together = (id: string, name: string, short: string, color: Color, list: Partner[]): Row[] =>
@@ -40,7 +42,7 @@ export function toRows(partners: Partner[], side: Side, color: Color, named = NA
     const here = (p: Partner) => regionOf(p.country) === region;
     const own = big.filter(here);
     const rest = small.filter(here);
-    const [name, short] = own.length ? [`Rest of ${region.name.replace(/^Middle/, "the Middle")}`, "The rest"] : [region.name, region.name];
+    const [name, short] = own.length ? [`Rest of ${region.name.replace(/^Middle/, "the Middle")}`, region.rest] : [region.name, region.name];
     return [...own.map((p) => one(p, region.color)), ...together(`rest-${region.color}`, name, short, region.color, rest)];
   });
 }

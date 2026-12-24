@@ -16,16 +16,17 @@ export type Color = "denim" | "plum" | "tarp" | "orange-sack" | "khaki" | "offcu
 export const paint = (color: Color) => `var(--${color})`;
 
 /** `bank` is the World Bank's name for the region, as in countries.json. `short` is for a phone. */
-export type Region = { bank: string; name: string; short: string; color: Color };
+/** `rest` is for the tag of the fold that holds what is left of it, after the countries with a fold of their own. */
+export type Region = { bank: string; name: string; short: string; rest: string; color: Color };
 
 /** In the fixed order of the folds in a bale. The last one holds the World Bank's other two, and a test checks that. */
 export const REGIONS: Region[] = [
-  { bank: "North America", name: "North America", short: "North America", color: "denim" },
-  { bank: "Europe & Central Asia", name: "Europe and Central Asia", short: "Europe, Central Asia", color: "plum" },
-  { bank: "East Asia & Pacific", name: "East Asia and Pacific", short: "East Asia, Pacific", color: "tarp" },
-  { bank: "Middle East, North Africa, Afghanistan & Pakistan", name: "Middle East, North Africa and Pakistan", short: "Middle East, N. Africa, Pakistan", color: "orange-sack" },
-  { bank: "South Asia", name: "South Asia", short: "South Asia", color: "khaki" },
-  { bank: "", name: "Sub-Saharan Africa and Latin America", short: "Rest of Africa, Latin America", color: "offcut" },
+  { bank: "North America", name: "North America", short: "North America", rest: "Rest of North America", color: "denim" },
+  { bank: "Europe & Central Asia", name: "Europe and Central Asia", short: "Europe, Central Asia", rest: "Rest of Europe", color: "plum" },
+  { bank: "East Asia & Pacific", name: "East Asia and Pacific", short: "East Asia, Pacific", rest: "Rest of East Asia", color: "tarp" },
+  { bank: "Middle East, North Africa, Afghanistan & Pakistan", name: "Middle East, North Africa and Pakistan", short: "Middle East, N. Africa, Pakistan", rest: "Rest of Middle East", color: "orange-sack" },
+  { bank: "South Asia", name: "South Asia", short: "South Asia", rest: "Rest of South Asia", color: "khaki" },
+  { bank: "", name: "Sub-Saharan Africa and Latin America", short: "Rest of Africa, Latin America", rest: "Rest of these regions", color: "offcut" },
 ];
 export const regionOf = (country: Country): Region => REGIONS.find((r) => r.bank === country.region) ?? REGIONS.at(-1)!;
 
@@ -68,7 +69,7 @@ export const startSentence = (text: string): string => text[0]!.toUpperCase() + 
 
 /** Years for which world trade records leave out most of what a place bought or shipped. No sentence may rest on them. */
 export type Missing = { years: number[]; side: Side; what: string; more?: string };
-const OWN = "Rwanda’s own reports have it, and the Rwanda page uses them.";
+const OWN = "Rwanda’s own reports have what is missing here, and the Rwanda page uses them.";
 const TO_PAKISTAN = "most of what the United States shipped to Pakistan";
 /**
  * Rwanda: every year in which its own reports to the United Nations (public/data/rwanda.json) have more than twice as
@@ -89,6 +90,22 @@ export function missingNote(place: string, side?: Side): string | undefined {
   const found = missingFrom(place, side);
   return found && `World trade records for ${span(found.years)} leave out ${found.what}.${found.more ? ` ${found.more}` : ""}`;
 }
+
+/** A ban on paper, and what the records show all the same. `some` is whether anything came in, in the years shown. */
+export const banOnPaper = ({ ban }: Country, some: boolean): string | undefined =>
+  ban && `On paper: ${ban[0]!.toLowerCase()}${ban.slice(1)}${some ? " Trade records still show used clothes coming in." : ""}`;
+
+/** What only one side of a trade has written down. The tests work out the numbers again from public/data/rwanda.json. */
+const ONE_SIDED: Record<string, { side: Side; note: string }> = {
+  COD: {
+    side: "buys",
+    note: "Rwanda says that it has sent between 15,000 and 24,000 tonnes a year here since 2017. World trade records leave out most of that, and DR Congo’s own reports nearly all of it.",
+  },
+};
+export const oneSided = (place: string, side?: Side): string | undefined => (ONE_SIDED[place]?.side === side ? ONE_SIDED[place]?.note : undefined);
+
+/** The last year of those that have no record of either buying or shipping in the last final year. The tests check it. */
+export const LAST_RECORD: Record<string, number> = { ANT: 2010, ATF: 2022, CXR: 2022, MYT: 2013, NFK: 2017, PCN: 2015, PLW: 2021, PUS: 1999, SCG: 2005, SPM: 2022, ZA1: 1999 };
 
 /**
  * Places that send on most of what they buy. Rwanda's own reports (public/data/rwanda.json) have more than half of

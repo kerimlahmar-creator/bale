@@ -9,6 +9,7 @@ import { textWidth, useFont, useSize } from "../parts/measure.ts";
 import { settle, useCalm, useSliding } from "../parts/motion.ts";
 import { Colors, Failed, Late, Tip, type Meaning } from "../parts/small.tsx";
 import { plainName, shortName } from "../places.ts";
+import { aside } from "./aside.ts";
 import { Flat } from "./Flat.tsx";
 import "./globe.css";
 import type { Live } from "./live.ts";
@@ -210,6 +211,10 @@ export function Globe(props: Props) {
   };
 
   const samples = samplesOf(scale, bold);
+  const besideIt = (own: { width: number; height: number }) => {
+    const { x, y } = aside(over!.id, over!, own, { width, height }, picture);
+    return { left: x + width / 2, top: y + height / 2 };
+  };
   const route = over?.kind === "arrow" ? routes.find((r) => r.id === over.id) : undefined;
   const title = (route ? [route.from, route.to] : over?.kind === "place" ? [over.id] : []).flatMap((id) => countries.get(id) ?? []).map(plainName).join(" to ");
   /** With something pointed at, only the arrows that belong to it stay, and the names at their ends. */
@@ -249,7 +254,7 @@ export function Globe(props: Props) {
             );
           })}
         {over && title && !dragging && (
-          <Tip x={over.x + width / 2} y={over.y + height / 2} width={width} title={title} clipped>
+          <Tip x={over.x + width / 2} y={over.y + height / 2} width={width} title={title} clipped place={route && besideIt}>
             {about?.(over.id, over.kind)}
           </Tip>
         )}

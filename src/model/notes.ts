@@ -36,7 +36,7 @@ export function dutyOnRecord(duty: (Partial<DutyRecord> & Pick<DutyRecord, "perc
 }
 
 /** Said when a place sent no report of its own for some of `years`: then its partners' reports are all there is. */
-export function noReport(name: string, unreported: number[] = [], years: number[]): string | undefined {
+export function noReport(name: string, unreported: number[] = [], years: number[], side: "buys" | "ships" = "buys"): string | undefined {
   const runs: number[][] = [];
   for (const year of unreported) {
     if (runs.at(-1)?.at(-1) === year - 1) runs.at(-1)!.push(year);
@@ -47,7 +47,10 @@ export function noReport(name: string, unreported: number[] = [], years: number[
   if (!gaps.length) return undefined;
   const each = gaps.map((run) => (run.length > 2 ? `${run[0]} to ${run.at(-1)}` : run.join(" and ")));
   const when = each.length > 1 ? `${each.slice(0, -1).join(", ")} and ${each.at(-1)}` : each[0];
-  return `World trade records have no report from ${name} itself for ${when}, only what its partners reported, so some trade may be missing.`;
+  const start = `World trade records have no report from ${name} itself for ${when}`;
+  return side === "ships"
+    ? `${start}. What it shipped is only what its buyers wrote down, so some may be missing, and some may have come from another place.`
+    : `${start}, only what its partners reported, so some trade may be missing.`;
 }
 
 /** Said when more than half of what Rwanda brought in went on to DR Congo, by its own records. The model can't know that. */

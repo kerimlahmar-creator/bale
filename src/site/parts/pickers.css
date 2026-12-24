@@ -5,13 +5,17 @@
 .narrow-only {
   display: none;
 }
+/* It always shows both years, and leaves the rest to the country's name. A long warning is cut. */
+.controls > .pick-years {
+  flex: 0 1 auto;
+  min-width: 128px;
+}
 @media (max-width: 899px) {
   .pick {
     font-stretch: 88%;
   }
-  /* It always shows both years, but a long warning is cut, so that the start of the name beside it can be read. */
   .controls > .pick-years {
-    flex: 0 1 auto;
+    min-width: 0;
   }
   .controls > .pick:not(.pick-years) {
     min-width: 116px;

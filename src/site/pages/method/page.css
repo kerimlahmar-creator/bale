@@ -99,11 +99,13 @@
   .reading .contents ul {
     columns: auto;
   }
-  .contents a {
+  /* The bar stands to the left of the words, so that they line up with "On this page". */
+  .contents a[aria-current] {
+    margin-left: -14px;
+    padding-left: 10px;
+    border-left: 4px solid var(--ink);
+    font-weight: 600;
     text-decoration: none;
-  }
-  .contents a:hover {
-    text-decoration: underline;
   }
 }
 

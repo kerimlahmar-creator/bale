@@ -38,11 +38,11 @@
   align-content: start;
   min-width: 0;
 }
-.numbers .lead {
+.page .lead {
   min-height: var(--room);
   margin-bottom: 16px;
 }
-.numbers .lead span {
+.page .lead span {
   display: block;
 }
 .numbers .strip + .bales {
@@ -53,6 +53,10 @@
 }
 .side {
   min-width: 0;
+}
+/* What the arrows show, over them. */
+.side .globe-title {
+  margin-bottom: 6px;
 }
 .side .globe-foot + .note {
   margin-top: 4px;
@@ -113,6 +117,13 @@
   height: auto;
   aspect-ratio: 16 / 9;
 }
+/* Captions look like the tags on the globe. */
+.film video::cue {
+  background: var(--ink);
+  color: var(--cotton);
+  font-family: var(--body);
+  font-weight: 600;
+}
 /* All of the picture can be pressed, and the box in its corner says so. */
 .film-play {
   position: absolute;
@@ -168,7 +179,7 @@
     top: 16px;
   }
   .side .globe {
-    max-height: max(380px, 100vh - 300px);
+    max-height: max(380px, 100vh - 328px);
   }
   .film {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
@@ -230,6 +241,10 @@
   .controls {
     gap: 8px;
   }
+  /* The names of the boxes stand on their borders. */
+  .intro + .controls {
+    margin-top: 6px;
+  }
   .side .strip {
     margin-bottom: 10px;
   }
@@ -239,7 +254,7 @@
   .switches button {
     padding: 0 4px; /* "Dollars" fits at 320 px too */
   }
-  .numbers .lead {
+  .page .lead {
     margin-bottom: 12px;
   }
   /* From edge to edge, so that there is room beside the globe for names. */

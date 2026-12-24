@@ -1,12 +1,12 @@
 // How Bale works, in plain words. docs/MODEL.md has every rule. This page only shortens it.
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import cleaning from "../../../data/cleaning-report.csv?raw";
 import epsilon from "../../../data/epsilon.csv?raw";
 import { NUMBERS } from "../../model/draws.ts";
 import { against, changeFrom } from "../changes.ts";
 import { dataAddress, loadAtlas } from "../data.ts";
 import { bare, percent } from "../numbers.ts";
-import { arrive } from "../parts/arrive.ts";
+import { arrive } from "../parts/keep.ts";
 import { Doubling, DoublingAxis } from "../parts/Doubling.tsx";
 import { fileOnGitHub, REPOSITORY } from "../repository.ts";
 import { BUYERS } from "./lab/form.ts";
@@ -33,6 +33,36 @@ const Part = ({ id }: { id: keyof typeof PARTS }) => (
     {PARTS[id]}
   </h2>
 );
+/** On a wide screen the list stays in view, and marks the part that is being read. */
+function Contents() {
+  const [now, setNow] = useState<string>();
+  useEffect(() => {
+    const ids = Object.keys(PARTS);
+    const look = () => {
+      const atEnd = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+      setNow(atEnd ? ids.at(-1) : ids.findLast((id) => document.getElementById(id)!.getBoundingClientRect().top < innerHeight / 3));
+    };
+    look();
+    addEventListener("scroll", look, { passive: true });
+    return () => removeEventListener("scroll", look);
+  }, []);
+  return (
+    <nav className="contents" aria-labelledby="contents">
+      <div>
+        <p id="contents">On this page</p>
+        <ul>
+          {Object.entries(PARTS).map(([id, name]) => (
+            <li key={id}>
+              <a href={`#${id}`} aria-current={id === now ? "location" : undefined}>
+                {name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </nav>
+  );
+}
 const Source = ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>;
 
 const share = (x: number) => (x < 0.1 ? `${+(x * 100).toFixed(1)}%` : percent(x));
@@ -155,18 +185,7 @@ export default function MethodPage() {
           <a href={dataAddress("duties.json")}>Tariffs by country (JSON)</a>
         </li>
       </ul>
-      <nav className="contents" aria-labelledby="contents">
-        <div>
-          <p id="contents">On this page</p>
-          <ul>
-            {Object.entries(PARTS).map(([id, name]) => (
-              <li key={id}>
-                <a href={`#${id}`}>{name}</a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </nav>
+      <Contents />
 
       <Part id="made" />
       <p>
@@ -189,8 +208,9 @@ export default function MethodPage() {
         <li>The model looks for the prices at which every country sells exactly what it sends. Those prices are its answer.</li>
       </ol>
       <p>
-        This is <Source to="http://www.i4ide.org/content/wpaper/dp20090803.zip">GSIM (a ZIP file)</Source>, a method by Francois and Hall that trade
-        economists use for one product at a time. A ban works like a price so high that people buy new clothes instead. A tariff that high counts as a ban too.
+        This is a version of <Source to="http://www.i4ide.org/content/wpaper/dp20090803.zip">GSIM (a ZIP file)</Source>, a method by Francois and Hall that trade
+        economists use for one product at a time. Theirs only fits small changes. This one also takes large ones, and gives the same answers as theirs when a
+        change is small. A ban works like a price so high that people buy new clothes instead. A tariff that high counts as a ban too.
       </p>
 
       <h3>The equations</h3>
@@ -386,6 +406,13 @@ export default function MethodPage() {
         </li>
         <li>
           <b>Places that resell.</b> The United Arab Emirates, Pakistan and others buy, sort and sell on. The model treats what they buy as worn there.
+        </li>
+        <li>
+          <b>Changes larger than any test.</b> The policy lab answers for those too. There the answer is mostly the guess about how fast buyers walk away.
+        </li>
+        <li>
+          <b>Better bales.</b> A tariff of $2.50 a kilo is a small part of the price of good clothes and a large part of the price of cheap ones, so traders may send better ones. The model
+          keeps the price per kilo of every route as it was.
         </li>
         <li>
           <b>Bans on paper.</b> Some countries ban used clothes, yet others report selling to them. The model takes that trade as it is.

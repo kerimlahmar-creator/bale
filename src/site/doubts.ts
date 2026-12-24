@@ -51,10 +51,19 @@ export function doubtsAbout(years: number[], place: string, side: Side | undefin
 /** All of the year is in the records, as far as anyone can tell. */
 export const isWhole = (year: number, doubts: Doubts): boolean => !doubts[year]?.some((d) => d === "incomplete" || d === "not final");
 
+/** For the scale of a chart: what may be a mistake must not make everything else small. Then only `shown` years of those count. */
+export function largest(history: { year: number; amount: number }[], doubts: Doubts, shown: number[] = []): number {
+  const kept = history.filter((h) => shown.includes(h.year) || !doubts[h.year]?.includes("possibly a mistake"));
+  return Math.max(0, ...kept.map((h) => h.amount));
+}
+
 /** "2024, not final". A year is never shown without its warning. `most` is how many of them there is room for. */
 export const yearLabel = (year: number, doubts: Doubts = {}, most?: number): string => [year, ...(doubts[year] ?? []).slice(0, most)].join(", ");
-/** The same inside a sentence: "2024 (not final)". */
-export const yearInSentence = (year: number, doubts: Doubts = {}): string => (doubts[year] ? `${year} (${doubts[year].join(", ")})` : String(year));
+/** The same inside a sentence: "2024 (not final)". One route is an estimate or it is not, so its year is never "partly estimated". */
+export function yearInSentence(year: number, doubts: Doubts = {}, route = false): string {
+  const said = (doubts[year] ?? []).filter((d) => !route || d !== "partly estimated");
+  return said.length ? `${year} (${said.join(", ")})` : String(year);
+}
 
 /** What is said about these years, for a key: "possibly a mistake, not final or partly estimated". */
 export function reasons(years: number[], doubts: Doubts): string {

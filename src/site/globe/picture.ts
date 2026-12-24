@@ -6,6 +6,7 @@ import type { Shape } from "./land.ts";
 import { MISTAKEN, placeNames, type Name, type Placed, type Spot } from "./names.ts";
 import { arc, back, finish, LEAST, seen, spread, widthOf, type Drawn, type Line, type Scale } from "./routes.ts";
 import { apply, onBall, turnTo, type Look, type Middle, type Turn, type Vec } from "./sphere.ts";
+import { groupBy } from "../../model/group.ts";
 
 /** One arrow, as plain data. `amount` is in tonnes or dollars. */
 export type Route = { id: string; from: string; to: string; amount: number; color: Color; dashed?: boolean };
@@ -15,6 +16,9 @@ export type Widths = Record<string, number>;
  * globe. `most` is what it may cost (names.ts), for one that has to be there.
  */
 export type Label = { id: string; width: number; ring?: boolean; small?: boolean; most?: number };
+
+/** The sea is to the east of these, and to the south too of Sri Lanka. North is up on this globe. */
+const SEA: Record<string, readonly [number, number]> = { MDG: [1, 0], LKA: [0.7, 0.7], JPN: [1, 0], TWN: [1, 0], PHL: [1, 0] };
 
 /** `id` is the country it stands for. A place too small to see has a dot without one. */
 export type Dot = { id?: string; x: number; y: number; r: number; fill: Color | "cotton"; edge: "ink" | "cotton" | "seam" | "none" };
@@ -120,11 +124,11 @@ export function draw(ready: Ready, view: View, keep: Map<string, number>): Pictu
 
   const short = 3 + 12 * bold;
   const paths = ready.arcs.map((a) => ({ ...a, ...seen(a.points, turn, radius, ball) })).filter((p) => p.line.length > 2);
-  for (const [, group] of Map.groupBy(paths.filter((p) => p.leaves), (p) => p.from)) {
+  for (const [, group] of groupBy(paths.filter((p) => p.leaves), (p) => p.from)) {
     const lines = spread(group.map((p) => ({ line: back(p.line), width: p.width })), 20 * bold - 5, false);
     group.forEach((p, n) => (p.line = back(lines[n]!)));
   }
-  for (const [, group] of Map.groupBy(paths.filter((p) => p.arrives), (p) => p.to)) {
+  for (const [, group] of groupBy(paths.filter((p) => p.arrives), (p) => p.to)) {
     const lines = spread(group.map((p) => ({ line: p.line, width: p.width })), short);
     group.forEach((p, n) => (p.line = lines[n]!));
   }
@@ -174,7 +178,7 @@ export function draw(ready: Ready, view: View, keep: Map<string, number>): Pictu
     if (at && l.small) return [];
     if (at) {
       const line = paths.find((p) => p.from === l.id)?.line ?? back(paths.find((p) => p.to === l.id)?.line ?? []);
-      return [{ id: l.id, x: at[0], y: at[1], width: l.width, height: high, arrow: wayFrom(line), ring: l.ring, most: l.most }];
+      return [{ id: l.id, x: at[0], y: at[1], width: l.width, height: high, arrow: wayFrom(line), sea: SEA[l.id], ring: l.ring, most: l.most }];
     }
     // It is behind the globe, so its name goes outside, where its widest arrow passes the edge.
     const mine = paths.find((p) => p.from === l.id || p.to === l.id);
@@ -191,8 +195,8 @@ export function draw(ready: Ready, view: View, keep: Map<string, number>): Pictu
     { id: to, x: line.at(-2)!, y: line.at(-1)! },
   ]);
   const nameless = dotted.filter((d) => near.every((n) => n.id !== d.id));
-  // The whole world has so many arrows that every name covers some.
-  const most = ready.focus ? 5 : MISTAKEN;
-  const names = placeNames(near, { arrows, ends, nameless, blocked, frame: { x: -width / 2, y: -height / 2, width, height }, radius, most }, keep);
+  const world = !ready.focus;
+  const most = world ? MISTAKEN : 5;
+  const names = placeNames(near, { arrows, world, ends, nameless, blocked, frame: { x: -width / 2, y: -height / 2, width, height }, radius, most }, keep);
   return { turn, radius, ball, arrows, dots, names };
 }

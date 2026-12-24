@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Source } from "../../data/scorecard.ts";
 import { loadAtlas } from "../data.ts";
-import { arrive } from "../parts/arrive.ts";
+import { arrive } from "../parts/keep.ts";
 import { media, useMedia } from "../parts/measure.ts";
 import { Failed, PlaceName, Waiting } from "../parts/small.tsx";
 import "./rwanda/page.css";
@@ -29,7 +29,7 @@ export default function RwandaPage() {
   return (
     <div className="frame">
       <Story {...got} />
-      <More title="What these records can’t say" items={unknowns(got.records)} />
+      <More title="What these records can’t say" items={unknowns(got.records)} id="unknown" />
       <More title="What others have found" items={FOUND} id="found" />
       <More title="Why other records have other numbers" items={whyOwn(got.records, got.atlas.yearly)} id="records" />
     </div>

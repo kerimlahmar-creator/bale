@@ -10,7 +10,7 @@ import { AFTER, AGAIN, BEFORE, FOUND, LATER, monthsOf, shortAnswer, storyOf, unk
 import { estimated, largestOdd, nextToUnctad, repaired, tested } from "../src/site/pages/method/words.ts";
 import { average, linesOf, middleOfOthers, stayedIn } from "../src/site/pages/scorecard/lines.ts";
 import {
-  answer, atFirst, byLuck, compared, corrections, curl, drawn, enforced, forecast, inDollars, isScored, list, miss, missed, misses, MEANS, month, moreOut, others, overall, perPolicy, policy, QUESTION, range, said, sameInDollars, sameModel, says, tooFew, two, UNCLEAR, untested, wasJudged, wasTested, WEAK,
+  answer, atFirst, byLuck, compared, corrections, curl, drawn, enforced, forecast, inDollars, isScored, list, miss, missed, misses, MEANS, month, moreOut, others, overall, perPolicy, policy, QUESTION, range, said, sameInDollars, since, sameModel, says, tooFew, two, UNCLEAR, untested, wasJudged, wasTested, WEAK,
 } from "../src/site/pages/scorecard/words.ts";
 
 const read = <T>(file: string) => JSON.parse(readFileSync(file, "utf8")) as T;
@@ -117,6 +117,14 @@ describe("the answer at the top of the scorecard", () => {
     expect(sameInDollars({ ...card, dollars: same }, names)).toBe("");
     expect(inDollars({ ...card, dollars: same }, names)).toContain("Every change gets the same word.");
     expect([sameInDollars(card, names), inDollars(card, names)]).toEqual(["", ""]);
+    // At the top it is only how many, and the page leads to the rest.
+    const all = card.rows.filter(isScored).length;
+    expect(since({ ...card, dollars })).toEqual({
+      first: "The first run had 15 tests, and better sources took 1 of them out.",
+      dollars: `In dollars instead of tonnes, 2 of the ${all} answers would be different ones.`,
+    });
+    expect(since({ ...card, dollars: { ...dollars, rows: other.slice(1) } }).dollars).toBe(`In dollars instead of tonnes, 1 of the ${all} answers would be a different one.`);
+    expect(since({ rows: card.rows })).toEqual({ first: "", dollars: "" });
   });
   it("counts countries under one policy as one test too", () => {
     const fits = { ...card.fits, all: { ...card.fits.all!, tests: 9, skill: 0.16, perfect: { ...card.fits.all!.perfect, skill: { low: -0.12, high: 0.13 } } } };
@@ -185,8 +193,9 @@ describe("the words for a row", () => {
     expect(says(ban).word).toBe("Not scored");
     expect([said(ban), range(ban), miss(ban)]).toEqual(["−100%", "none", "not scored"]);
     expect(enforced(ban)).toEqual({ word: UNCLEAR, because: "That is no bigger than normal ups and downs." });
-    expect(enforced(like("made-up-ban", { happened: 0.9, clear: true }))).toEqual({ word: "Imports rose", because: "That is more than normal ups and downs." });
-    expect(enforced(like("made-up-ban", { happened: -2, clear: true })).word).toBe("Imports fell");
+    // Both can be past the edge of the drawing, so the words say which one goes further.
+    expect(enforced(like("made-up-ban", { happened: 0.9, normal: 0.6, clear: true }))).toEqual({ word: "Imports rose", because: "That is more than normal ups and downs, which go up to +82%." });
+    expect(enforced(like("made-up-ban", { happened: -3.5, normal: 2.2, clear: true }))).toEqual({ word: "Imports fell", because: "That is more than normal ups and downs, which go down to −89%." });
     expect(says(ROWS.unclear!).word).toBe(UNCLEAR);
   });
   it("never says more than the numbers do", () => {
@@ -257,10 +266,10 @@ describe("the scores together", () => {
   });
   it("does not make a score above the line sound like praise", () => {
     expect(overall(fit({ skill: 0.9 }))).toBe(
-      "The scores don’t show that the model is right. Its skill is higher than 95% of models that were exactly right would get. Either luck helped, or trade reacts more than the model says. Luck alone gives a slope at least this high 41% of the time.",
+      "The scores don’t show that the model is right. Even of models that were exactly right, fewer than 1 in 20 would get a skill this high. So either luck helped, or trade reacts more than the model says. Luck alone gives a slope at least this high 41% of the time.",
     );
-    expect(overall(fit({ skill: 0.9, slope: 99 }))).toContain("Its skill and slope are higher than 95% of models");
-    expect(overall(fit({ inRange: 99 }))).toContain("Its number in range is higher than 95% of models that were exactly right would get. That took luck.");
+    expect(overall(fit({ skill: 0.9, slope: 99 }))).toContain("fewer than 1 in 20 would get a skill and slope this high.");
+    expect(overall(fit({ inRange: 99 }))).toContain("fewer than 1 in 20 would get a number in range this high. That took luck.");
   });
   it("does not let a higher skill after a correction pass for a better model", () => {
     const sets = (...skills: number[]) => skills.map((skill) => ({ name: "", judged: 1, fit: fit({ skill }) }));
@@ -354,7 +363,10 @@ describe("a year in which more went out than came in", () => {
 describe("the Rwanda story", () => {
   const steps = storyOf(records, yearly, card.rows);
   it("says that 2015 was a peak, and what the fall is against the year before", () => {
-    expect(steps.find((s) => s.id === "half")!.note).toBe("2015 was the highest year in these records. Against 2014, imports in 2017 were 20% lower.");
+    expect(steps.find((s) => s.id === "half")!.note).toBe(
+      "2015 was the highest year in these records. Against 2014, imports in 2017 were 20% lower. " +
+        "The countries that shipped clothes there wrote down no such peak: 5% more than in 2014, and Rwanda 66% more.",
+    );
     const came = yearsOf(records).map((y) => y.came);
     expect(Math.max(...came)).toBe(came[yearsOf(records).findIndex((y) => y.year === 2015)]);
   });
@@ -378,6 +390,7 @@ describe("the Rwanda story", () => {
       "Take other years, and the answer changes. In 2020 to 2022, what stayed was 69% lower than before the tariff, and that is inside the model’s range.",
     ]);
     expect(steps.filter((s) => s.id !== "month").map((s) => s.so).filter(Boolean)).toEqual([
+      "That is what Rwanda wrote down. DR Congo’s own reports have 579 tonnes coming from Rwanda that year.",
       "Customs’ own count of used clothes cleared into the country fell from 28,900 tonnes to 700. By that count the higher tariff brought in less money: about $1.8 million in 2017, against about $9.3 million in 2015. In 2021 it was about $9.0 million again.",
       "In July 2018 the US suspended duty-free entry for clothes made in Rwanda, about $1.5 million of trade in 2017. Rwanda still has its tariff.",
       "Over all 8 full years so far, 2017 to 2024, what stayed was 84% lower than before.",
@@ -399,7 +412,7 @@ describe("the Rwanda story", () => {
     }
     const step = steps.find((s) => s.id === "month")!;
     expect(step.so).toBe("In the twelve months from July, 19,187 tonnes came in, 60% less than in the twelve before.");
-    expect(step.note).toBe("Those twelve were a peak: 4,010 tonnes a month, against 1,876 in 2014. Traders may have hurried to bring clothes in under the old tariff.");
+    expect(step.note).toBe("Those twelve were a peak: 4,010 tonnes a month, against 1,876 in 2014. Traders may have hurried to bring clothes in under the old tariff: in November 2015 Rwanda’s cabinet had already asked for a plan to end the trade.");
     expect(step.picture).toBe("Picture: what came in each month drops in July 2016. What went out again climbs from 131 tonnes in June to 1,043 in December.");
     const july = months.findIndex((m) => m.year === 2016 && m.month === 7);
     const came = months.map((m) => m.came);
@@ -438,7 +451,7 @@ describe("the Rwanda story", () => {
   });
   it("says who the similar countries are, and what they say without DR Congo", () => {
     expect(steps.find((s) => s.id === "similar")!.note).toMatch(
-      /^Each grey line is one of those countries, and the black one is what stayed in Rwanda, .+ A black triangle is a year too low for the picture\. The countries are those south of the Sahara .+ DR Congo is one, .+ Without it the middle one imported \d+% (more|less)\.$/,
+      /^Each gray line is one of those countries, and the black one is what stayed in Rwanda, all against their own average in 2013 to 2015\. The countries are those south of the Sahara .+ DR Congo is one, .+ Without it the middle one imported \d+% (more|less)\.$/,
     );
   });
   it("has a sentence for every picture, and sources for what the records don't say", () => {
@@ -500,10 +513,13 @@ describe("the Rwanda story", () => {
     expect(unknowns(records).map((u) => u.text)).toEqual([
       "How much was smuggled back. From March to May 2017, 80 tonnes of smuggled clothes were found, and from July to December 230 tonnes coming from DR Congo and Uganda were seized. In January 2025 the police caught 35 bales coming in from DR Congo. " +
         "If one bale in ten that went there in 2017 came back, 2,167 tonnes stayed that year, and not 625.",
-      "Whether every bale that was written down for DR Congo got there. Goods that only pass through pay no tariff, so a bale that stayed behind saved its owner $2.50 a kilo.",
+      "Whether every bale that was written down for DR Congo got there. DR Congo’s own reports never have more than 5% of them: 579 tonnes in 2017, where Rwanda has 15,427. " +
+        "They may name the country that a bale first came from, or miss what crosses that border. But goods that only pass through pay no tariff, so a bale that stayed behind saved its owner $2.50 a kilo.",
+      "Why 2015 stands out. Rwanda’s imports rose 66% that year, and what other countries say they shipped there rose 5%. Traders may have filled up from stores in Kenya or Tanzania, because East Africa’s leaders had discussed a ban in February 2015. Or too much was written down. " +
+        "Three years together agree better. Between 2013 to 2015 and 2017 to 2019, imports fell by 27%, and what the others shipped by 23%.",
       "How much already went to DR Congo before 2016 without being recorded. If it was a lot, less stayed in Rwanda before the tariff than these records say, and the real fall was smaller.",
-      "Why customs cleared 28,900 tonnes in 2015, when by the trade reports 35,801 stayed.",
-      "Why about 14,000 tonnes stayed in 2022, under the same tariff, and why more went out than came in in 2024.",
+      "Why customs cleared 28,900 tonnes in 2015, when by the trade reports 35,801 stayed. Bale found no source that explains the difference.",
+      "Why about 14,000 tonnes stayed in 2022, under the same tariff. And in 2024 exports were 3,546 tonnes higher than imports. Bale found no source that explains either.",
     ]);
     for (const { sources } of FOUND) expect(sources!.length).toBeGreaterThan(0);
     const [globe, theirs] = whyOwn(records, yearly);
@@ -513,7 +529,7 @@ describe("the Rwanda story", () => {
     );
     expect(theirs!.text).toBe(
       "The United Nations’ trade body adjusts odd figures in its own map of this trade, and there the tariff did much less. It has 17,686 tonnes coming in for 2015 and 15,328 for 2017, which is 13% less. By Rwanda’s reports it was 52% less. " +
-        "So the answer depends on whose records you take. We take Rwanda’s, because its customs cleared 28,900 tonnes into the country in 2015, more than that map has coming in.",
+        "So the answer depends on whose records you take. We take Rwanda’s, because its customs cleared 28,900 tonnes into the country in 2015, more than that map has coming in. But that count comes from the same office as the reports, so it is no second witness.",
     );
     expect(theirs!.sources!.map((s) => s.url)).toContain("https://unctad-ted.github.io/SHC-trade-visualization/data/weight/bilateral_history.json");
   });
@@ -556,7 +572,7 @@ function everything(card: Scorecard): string[] {
   const { rows, notScored, fits } = card;
   const names = (id: string) => atlas.byId.get(id)!.name;
   return [
-    QUESTION, WEAK, ...Object.values(MEANS), answer(rows), byLuck(rows), shortAnswer(records), whoseRecords(records), nextToUnctad(yearly), largestOdd(atlas), tested(rows), tested(),
+    QUESTION, WEAK, ...Object.values(MEANS), ...Object.values(since(card)), answer(rows), byLuck(rows), shortAnswer(records), whoseRecords(records), nextToUnctad(yearly), largestOdd(atlas), tested(rows), tested(),
     ...rows.flatMap((r) => [policy(r), curl(r.caution), said(r), range(r), miss(r), drawn(r), others(r), compared(r, curl(names(r.country))), ...Object.values(says(r)), ...Object.values(enforced(r)), ...(r.takenOut ? [wasJudged(r)] : [])]),
     ...corrections(card).map((c) => c.name),
     ...notScored.flatMap((e) => [curl(e.title), curl(e.why), month(e.effective), list(untested(e, rows).map(names))]),
@@ -567,6 +583,13 @@ function everything(card: Scorecard): string[] {
   ];
 }
 const REAL = "public/data/scorecard.json";
+it("gives the right reason for leaving out Argentina's end of its ban, from the years before it", () => {
+  const { notScored } = read<Scorecard>(REAL);
+  expect(notScored.find((e) => e.id === "argentina-2022")!.why).toBe("Under 500 tonnes a year before it, between 12 and 33. Imports grew large only in 2025, after the data end.");
+  const before = [2019, 2020, 2021].map((year) => yearly.usedInTonnes.ARG![yearly.years.indexOf(year)]!);
+  expect([Math.min(...before), Math.max(...before)].map(Math.round)).toEqual([12, 33]);
+  expect(Math.max(...yearly.usedInTonnes.ARG!.slice(yearly.years.indexOf(2022)))).toBeLessThan(500);
+});
 describe.each([["the made-up scores", "tests/fixtures/scorecard-made-up.json"], ...(existsSync(REAL) ? [["the real scores", REAL]] : [])])("the words for %s", (_, file) => {
   it("are plain, and have a number wherever one belongs", () => {
     for (const text of everything(read<Scorecard>(file!))) {

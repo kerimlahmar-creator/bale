@@ -5,6 +5,7 @@ import { NO_DUTY } from "../../../model/base.ts";
 import { NUMBERS } from "../../../model/draws.ts";
 import { decode, encode } from "../../../model/scenario.ts";
 import type { Change, Duty } from "../../../model/types.ts";
+import { groupBy } from "../../../model/group.ts";
 
 export type Duties = Record<string, DutyRecord>;
 export type Kind = Change["kind"];
@@ -19,6 +20,7 @@ export const MOST_CHANGES = 3;
 export const BUYERS = { low: 0.5, middle: NUMBERS.epsilon.middle, high: 1.6, step: 0.1 };
 
 /** Whose rules, or whose giving, a change is about. */
+const SAME_SIDE: Record<Kind, Kind[]> = { duty: ["ban"], ban: ["duty"], exportBan: [], supply: [] };
 export const whoOf = (c: Change): string[] => (c.kind === "duty" || c.kind === "ban" ? c.importers : c.exporters);
 /** Whose clothes, or which buyers, it is limited to. */
 export function partnersOf(c: Change): string[] | "all" {
@@ -52,7 +54,7 @@ export type Today = {
 };
 export function today(who: string[], duties: Duties): Today {
   const each = who.map((id) => (duties[id] ? plainDuty(duties[id]) : NO_DUTY));
-  const kinds = [...Map.groupBy(each, inKey).values()].sort((a, b) => b.length - a.length);
+  const kinds = [...groupBy(each, inKey).values()].sort((a, b) => b.length - a.length);
   return { duty: kinds[0]?.[0] ?? NO_DUTY, same: kinds.length < 2, unknown: who.filter((id) => !duties[id]).length };
 }
 
@@ -92,10 +94,18 @@ export function setPartners(c: Change, partners: string[] | "all"): Change {
   }
 }
 
-/** What a change starts as when it becomes another kind: today's tariff, or a fifth more given away. */
-export function setKind(c: Change, kind: Kind, duties: Duties): Change {
+/**
+ * What a change starts as when it becomes another kind: today's tariff, or a fifth more given away. `left` is the last
+ * one of that kind that the reader had here. Then it is that one again, for those who are picked now.
+ */
+export function setKind(c: Change, kind: Kind, duties: Duties, left?: Change): Change {
   if (c.kind === kind) return c;
   const who = whoOf(c);
+  if (left?.kind === kind) {
+    const again = setWho(left, who, duties);
+    const [mine, theirs] = [partnersOf(again), partnersOf(c)];
+    return String(mine) === String(theirs) || !SAME_SIDE[c.kind].includes(kind) ? again : setPartners(again, theirs);
+  }
   const buying = c.kind === "duty" || c.kind === "ban";
   const partners = buying ? partnersOf(c) : "all";
   switch (kind) {

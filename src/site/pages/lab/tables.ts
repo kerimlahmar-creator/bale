@@ -7,7 +7,7 @@ import { spreadOf } from "./say.ts";
 
 const MINUS = "−";
 /** Nothing and next to nothing have no direction. */
-const signed = (x: number, text: string) => (/^[^a-z]*[1-9]/.test(text) ? `${x < 0 ? MINUS : "+"}${text}` : text);
+const signed = (x: number, text: string) => (/^[^a-z<]*[1-9]/.test(text) ? `${x < 0 ? MINUS : "+"}${text}` : text);
 
 /** "$64.9m", "$180m". Dollars stay in millions, so that a column can be compared. */
 function dollars(x: number): string {

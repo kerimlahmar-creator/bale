@@ -6,15 +6,16 @@ import type { Ask } from "./form.ts";
 import type { Naming } from "./groups.ts";
 import { VERSION } from "./link.ts";
 
-/** A gram is far more than the model knows, and it keeps the file short. */
-const tonnes = (x: number) => +x.toFixed(6);
+/** To the kilo, for places that buy next to nothing. The model does not know the others that well. */
+const tonnes = (x: number) => +x.toFixed(3);
 
 /** "Kenya and 3 others" becomes "bale-lab-kenya-and-3-others.csv". */
 export const fileFor = (title: string): string => `bale-lab-${title.normalize("NFD").replace(/[^\w\s-]/g, "").replace(/\s+/g, "-").toLowerCase()}.csv`;
 
-type Asked = { ask: Ask; link: string; outcome: Outcome; ranges?: Ranges };
+/** `careful` is what the page says about trusting the answer. The file travels without the page. */
+type Asked = { ask: Ask; link: string; outcome: Outcome; ranges?: Ranges; careful: string[] };
 
-export function toLines({ ask, link, outcome, ranges }: Asked, { byId }: Pick<Naming, "byId">): (string | number)[][] {
+export function toLines({ ask, link, outcome, ranges, careful }: Asked, { byId }: Pick<Naming, "byId">): (string | number)[][] {
   const nameOf = (id: string) => byId.get(id)?.name ?? id;
   const rows = (role: string, all: { id: string; tonnes: { before: number; after: number } }[], spread?: { id: string; tonnes: Range }[]) => {
     const found = new Map(spread?.map((r) => [r.id, r.tonnes]));
@@ -28,6 +29,7 @@ export function toLines({ ask, link, outcome, ranges }: Asked, { byId }: Pick<Na
   const mine = ask.buyers === MIDDLE.epsilon ? "the middle value" : "set by the reader, so the range leaves it alone";
   return [
     ["Bale: policy lab"],
+    ...careful.map((text) => ["Careful", text]),
     ["What was asked", describe({ changes: ask.changes }, nameOf)],
     ["Link", link],
     ["Version of the model", VERSION],

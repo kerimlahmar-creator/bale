@@ -13,6 +13,9 @@ export function stayedIn({ years, imports, exports }: RwandaRecords, year: numbe
   const n = years.indexOf(year);
   return imports[n]! - exports[n]!;
 }
+/** The largest part that DR Congo's own reports have of what Rwanda says it sent there, in any year from `first` on. */
+export const congoShare = ({ years, toCongo, congoGot }: RwandaRecords, first: number): number =>
+  Math.max(...years.flatMap((year, n) => (year >= first && congoGot[n] ? [congoGot[n] / toCongo[n]!] : [])));
 /** Years to show on each side of the ones compared. */
 const MORE = 2;
 

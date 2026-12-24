@@ -1,6 +1,7 @@
 // Section 2 of docs/MODEL.md, "Repairing weights". Dollar values are more reliable than weights in customs data, so where a
 // weight is wrong the dollars are kept, and the weight is worked out from the usual price. The rule is fixed and the same for
 // every year and country.
+import { groupBy } from "../model/group.ts";
 
 export type RawFlow = { year: number; from: string; to: string; value: number; tonnes: number };
 export type CleanFlow = RawFlow & { replaced: boolean };
@@ -33,14 +34,14 @@ export function judgeWeights(flows: RawFlow[]): JudgedFlow[] {
   const price = (f: RawFlow) => f.value / f.tonnes;
   const middlePrice = (list: RawFlow[]) => weightedMedian(list.map((f) => ({ x: price(f), w: f.value })));
   const priced = flows.filter((f) => f.tonnes > 0 && f.value > 0);
-  const normal = new Map([...Map.groupBy(priced, (f) => f.year)].map(([year, list]) => [year, middlePrice(list)]));
+  const normal = new Map([...groupBy(priced, (f) => f.year)].map(([year, list]) => [year, middlePrice(list)]));
   /** The price as a multiple of that year's normal price. */
   const times = (f: RawFlow) => price(f) / normal.get(f.year)!;
 
   // What is usual on a route, as a multiple of each year's normal price. Every year counts once.
   const route = (f: RawFlow) => `${f.from} ${f.to}`;
   const usual = new Map<string, number>();
-  for (const [key, list] of Map.groupBy(priced.filter((f) => times(f) >= 1 / IMPOSSIBLE), route)) {
+  for (const [key, list] of groupBy(priced.filter((f) => times(f) >= 1 / IMPOSSIBLE), route)) {
     if (list.length >= ENOUGH) usual.set(key, weightedMedian(list.map((f) => ({ x: times(f), w: 1 }))));
   }
 
@@ -54,7 +55,7 @@ export function judgeWeights(flows: RawFlow[]): JudgedFlow[] {
 
   const exporter = (f: RawFlow) => `${f.year} ${f.from}`;
   const own = new Map<string, number>();
-  for (const [key, list] of Map.groupBy(priced.filter((f) => faultOf(f) === null), exporter)) {
+  for (const [key, list] of groupBy(priced.filter((f) => faultOf(f) === null), exporter)) {
     if (list.length >= ENOUGH) own.set(key, middlePrice(list));
   }
   const usualPrice = (f: RawFlow) =>

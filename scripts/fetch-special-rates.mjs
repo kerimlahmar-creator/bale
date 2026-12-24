@@ -8,16 +8,12 @@
 // So it asks about several countries at once and waits for each answer. Run it again to pick up what failed.
 // Order for set B: find-changes, this, build-special-rates, find-changes again. For the lab: this, build-lab-deals.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { members } from "../src/model/eu.ts";
 import { candidates } from "./special-candidates.mjs";
+import { numberOf } from "./wits.mjs";
 
-const iso = createRequire(import.meta.url)("i18n-iso-countries");
 const dir = "data-raw/wits-special";
 mkdirSync(dir, { recursive: true });
-
-/** The European Union has one tariff, which WITS files under 918. */
-const numberOf = (country) => (country === "EU" ? "918" : iso.alpha3ToNumeric(country));
 
 /** Countries that bought at least 500 tonnes a year in the lab's base years. They make up 99.9% of the trade. */
 function sizeable() {

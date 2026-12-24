@@ -54,7 +54,7 @@ function OneRow({ row, name }: { row: Row; name: string }) {
   const { word, because } = row.ban ? enforced(row) : says(row);
   const unclear = word === UNCLEAR;
   // What "Can't tell" means is at the top of the page, so only a row that says more than that gives its reason here.
-  const why = !row.ban && !unclear;
+  const why = !unclear;
   return (
     <li id={row.id} ref={ref} className="test">
       <div className="test-line" onClick={flip}>

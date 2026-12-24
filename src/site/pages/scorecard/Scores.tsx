@@ -4,7 +4,7 @@ import type { Fit, Scorecard } from "../../../data/scorecard.ts";
 import { useSize } from "../../parts/measure.ts";
 import { Table } from "../../parts/Table.tsx";
 import type { Names } from "./Rows.tsx";
-import { corrections, inDollars, misses, overall, perPolicy, sameModel, tooFew, two, type Score } from "./words.ts";
+import { atFirst, corrections, inDollars, misses, overall, perPolicy, sameModel, tooFew, two, whole, type Score } from "./words.ts";
 
 const GROUPS = [
   { key: "all", name: (n: number) => `All ${n} changes` },
@@ -13,7 +13,7 @@ const GROUPS = [
 ] as const;
 type Found = { name: string; fit: Fit };
 
-const SCORES: { score: Score; name: string; about: string; show: (x: number) => string; marks: number[] }[] = [
+const SCORES: { score: Score; name: string; about: string; show: (x: number) => string; ends?: (x: number) => string; marks: number[] }[] = [
   {
     score: "skill",
     name: "Skill",
@@ -26,14 +26,14 @@ const SCORES: { score: Score; name: string; about: string; show: (x: number) => 
     name: "Slope",
     about: "1 means that trade moved as much as the model said, and 2 twice as much. 0 means that the model’s numbers say nothing.",
     show: two,
+    ends: whole,
     marks: [0, 1],
   },
   {
     score: "inRange",
     name: "In range",
     about: "How many of the changes ended inside the range that the model gave.",
-    // The ends of a range can fall between two whole numbers.
-    show: (x) => String(Math.round(x)),
+    show: whole,
     marks: [0],
   },
 ];
@@ -46,13 +46,8 @@ export function Scores({ card, names }: { card: Scorecard; names: Names }) {
   return (
     <>
       <p>
-        {overall(all)} {perPolicy(card)}
-      </p>
-      <p>
-        {misses(all)} {tooFew(card)}
-      </p>
-      <p className="note">
-        Trade moves for many reasons, so even a model that was exactly right would score badly. A score inside the line can’t be told apart from a perfect one.
+        Three numbers sum up the tests. Trade moves for many reasons, so even a model that was exactly right would score badly. The line beside each number shows
+        where such models would land, and a score inside that line can’t be told apart from theirs.
       </p>
       <ul className="key score-key">
         <li>
@@ -68,7 +63,7 @@ export function Scores({ card, names }: { card: Scorecard; names: Names }) {
           Where 90% of models that were exactly right would land
         </li>
       </ul>
-      {SCORES.map(({ score, name, about, show, marks }) => {
+      {SCORES.map(({ score, name, about, show, ends: asEnd = show, marks }) => {
         const ends = found.flatMap(({ fit }) => [fit[score], fit.perfect[score].low, fit.perfect[score].high]).concat(marks);
         const [low, high] = [Math.min(...ends), Math.max(...ends)];
         return (
@@ -94,7 +89,7 @@ export function Scores({ card, names }: { card: Scorecard; names: Names }) {
                   <Line value={fit[score]} {...fit.perfect[score]} from={low} to={high} marks={marks} />
                   <span className="note">
                     <span className="unseen">A model that was exactly right would get </span>
-                    {show(fit.perfect[score].low)} to {show(fit.perfect[score].high)}
+                    {asEnd(fit.perfect[score].low)} to {asEnd(fit.perfect[score].high)}
                   </span>
                 </li>
               ))}
@@ -102,8 +97,16 @@ export function Scores({ card, names }: { card: Scorecard; names: Names }) {
           </section>
         );
       })}
+      <div className="corrections">
+        <h3>What they say together</h3>
+        <p>{overall(all)}</p>
+        <p>{perPolicy(card)}</p>
+        <p>
+          {misses(all)} {tooFew(card)}
+        </p>
+      </div>
       {card.dollars && (
-        <div className="corrections">
+        <div className="corrections" id="in-dollars">
           <h3>The same tests in dollars</h3>
           <p>{inDollars(card, names)}</p>
         </div>
@@ -118,11 +121,12 @@ export function Corrections({ card }: { card: Scorecard }) {
   if (!sets.length) return null;
   const taxes = card.rows.some((r) => r.takenOut || r.corrected);
   return (
-    <div className="corrections">
+    <div className="corrections" id="corrections">
       <h3>What the corrections did</h3>
+      <p>{atFirst(card)}</p>
       <p>
         {taxes ? "Two mistakes" : "A mistake"} in the data turned up after the first scores had been seen. Many weights in the trade records had been replaced though they
-        were right{taxes && ", and some of the tax changes had not happened the way the tests assumed"}. {sameModel(sets)} “Judged” counts the changes after
+        were right{taxes && ", and some of the tax changes had not happened the way the tests assumed"}. {sameModel(sets)} Later, four missing tariffs were added, which changed no verdict. “Judged” counts the changes after
         which trade moved more than its normal ups and downs.
         {card.closeCalls && " Some decisions about taxes were near a rule, so the last lines show the scores with those decided the other way."}
       </p>

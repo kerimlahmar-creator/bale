@@ -4,6 +4,7 @@ import { type ComponentProps, useMemo, useState } from "react";
 import { useBack } from "./back.ts";
 import { Down } from "./icons.tsx";
 import { search } from "./search.ts";
+import { groupBy } from "../../model/group.ts";
 import "./pickers.css";
 
 type Props = {
@@ -13,6 +14,8 @@ type Props = {
   places: { id: string; name: string; under?: string }[];
   value: string;
   onPick: (id: string) => void;
+  /** The label is also written on the box, where nothing beside it says what it is for. */
+  named?: boolean;
   /** What can be searched, if it is more than countries. */
   search?: string;
   /** Words for the button when the value is none of the places. */
@@ -23,7 +26,7 @@ type Props = {
   finalFocus?: ComponentProps<typeof Select.Popup>["finalFocus"];
 };
 
-export function PlacePicker({ label, places, value, onPick, search: what, says, link, finalFocus }: Props) {
+export function PlacePicker({ label, named, places, value, onPick, search: what, says, link, finalFocus }: Props) {
   const [open, setOpen] = useState(false);
   useBack(open, () => setOpen(false));
   const [typed, setTyped] = useState("");
@@ -53,7 +56,7 @@ export function PlacePicker({ label, places, value, onPick, search: what, says, 
   return (
     <Select.FilterProvider filter={null} value={typed} onValueChange={setTyped} autoHighlight>
       <Select.Root items={items} value={value} onValueChange={(id) => id && onPick(id)} open={open} onOpenChange={setOpen}>
-        <Select.Trigger className={link ? "textlink" : "pick"} aria-label={label} onKeyDown={type}>
+        <Select.Trigger className={link ? "textlink" : "pick"} aria-label={label} data-name={named ? label : undefined} onKeyDown={type}>
           {says ? <span>{says}</span> : <Select.Value />}
           {!link && <Down />}
         </Select.Trigger>
@@ -70,7 +73,7 @@ export function PlacePicker({ label, places, value, onPick, search: what, says, 
                 <p className="places-none">No country matches that.</p>
               </Select.Empty>
               <Select.List className="places-list" aria-label={label}>
-                {[...Map.groupBy(found, (p) => (typed ? undefined : p.under))].map(([under, list]) =>
+                {[...groupBy(found, (p) => (typed ? undefined : p.under))].map(([under, list]) =>
                   under ? (
                     <Select.Group key={under}>
                       <Select.GroupLabel className="places-under">{under}</Select.GroupLabel>

@@ -1,5 +1,5 @@
 tariff,method,epsilon,standard error,low,high,countries,rows
-today,logs,0.5434,0.7891,-1.022,2.108,104,1968
-today,poisson,0.9867,0.7056,-0.3963,2.37,104,1968
-three years ahead,logs,-0.5587,0.8902,-2.326,1.208,104,1968
-three years ahead,poisson,-0.1067,1.261,-2.578,2.365,104,1968
+today,logs,0.657,0.777,-0.8838,2.198,105,1986
+today,poisson,1.001,0.7047,-0.3798,2.382,105,1986
+three years ahead,logs,-0.5907,0.8766,-2.33,1.149,105,1986
+three years ahead,poisson,-0.111,1.262,-2.584,2.362,105,1986

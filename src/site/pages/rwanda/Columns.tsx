@@ -16,7 +16,7 @@ const YEARS = 22;
 type Props<T> = {
   all: T[];
   /** One above the other and on one scale. */
-  rows: { title?: ReactNode; of: (item: T) => number }[];
+  rows: { title?: ReactNode; /** After the title, unless the words at the line need that room. */ unit?: string; of: (item: T) => number }[];
   /** In ink: what the text is about. */
   dark?: (item: T) => boolean;
   /** With its number. */
@@ -171,9 +171,9 @@ export function Columns<T extends { year: number; month?: number }>({ all, rows,
           ))}
         </svg>
       )}
-      {width > 0 && drawn.map(({ k, title, top }) => title && (
+      {width > 0 && drawn.map(({ k, title, unit, top }) => title && (
         <p key={k} className="titled" style={{ top }}>
-          {title}
+          {title} {!low && unit}
         </p>
       ))}
       {near !== undefined && (

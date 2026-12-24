@@ -1,7 +1,7 @@
 // Thirty years as thirty columns, which are also the slider for the year. The picked years are in ink.
 import { Slider } from "@base-ui/react/slider";
 import { useEffect, useState, type PointerEvent, type ReactNode } from "react";
-import { isWhole, reasons, yearLabel, type Doubts } from "../doubts.ts";
+import { isWhole, largest, reasons, yearLabel, type Doubts } from "../doubts.ts";
 import { amount as inWords, type Unit } from "../numbers.ts";
 import { useFinger } from "./finger.ts";
 import { Play, Stop } from "./icons.tsx";
@@ -41,9 +41,12 @@ export function YearStrip({ history, years, unit, label, title, doubts, onPick, 
   const [box, { width }] = useSize();
   const first = history[0]?.year ?? 0;
   const last = history.at(-1)?.year ?? 0;
-  const most = Math.max(...history.map((h) => h.amount));
-  const tall = (amount: number) => (most ? Math.max(amount > 0 ? 1.5 : 0, (amount / most) * (high - 2)) : 0);
+  const most = largest(history, doubts);
+  const tall = (amount: number) => (most ? Math.min(high, Math.max(amount > 0 ? 1.5 : 0, (amount / most) * (high - 2))) : 0);
+  /** One that may be a mistake can be higher than the chart. Its outline has no top. */
+  const beyond = (amount: number) => amount > most;
   const hollow = history.filter((h) => doubts[h.year] && tall(h.amount) >= HOLLOW).map((h) => h.year);
+  const tooHigh = history.filter((h) => beyond(h.amount)).map((h) => h.year);
   const step = width / history.length;
 
   // The columns follow the finger at once, and the page follows when it rests.
@@ -102,7 +105,13 @@ export function YearStrip({ history, years, unit, label, title, doubts, onPick, 
             const color = shown.includes(h.year) ? "var(--ink)" : "var(--offcut)";
             // An outline is drawn over its own edge, so it stands half its width further in.
             return hollow.includes(h.year) ? (
-              <rect key={h.year} x={at(h.year) + 1.75} y={y + 0.75} width={step - 3.5} height={high - y - 0.75} fill="none" stroke={color} strokeWidth="1.5" />
+              <path
+                key={h.year}
+                d={`M${at(h.year) + 1.75},${high}V${beyond(h.amount) ? 0 : y + 0.75}${beyond(h.amount) ? "m" : "h"}${step - 3.5}${beyond(h.amount) ? ",0" : ""}V${high}`}
+                fill="none"
+                stroke={color}
+                strokeWidth="1.5"
+              />
             ) : (
               <rect key={h.year} x={at(h.year) + 1} y={y} width={step - 2} height={high - y} fill={color} fillOpacity={doubts[h.year] ? 0.5 : undefined} />
             );
@@ -125,6 +134,7 @@ export function YearStrip({ history, years, unit, label, title, doubts, onPick, 
         {hollow.length > 0 && (
           <span className="note hollow">
             <i /> {reasons(hollow, doubts)}
+            {tooHigh.length > 0 && `. ${tooHigh.join(" and ")} ${tooHigh.length > 1 ? "are" : "is"} too high for this chart`}
           </span>
         )}
       </p>

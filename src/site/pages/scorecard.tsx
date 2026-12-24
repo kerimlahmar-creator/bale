@@ -11,7 +11,7 @@ import "./scorecard/page.css";
 import { Forecast, NotTested, Numbers, TakenOut } from "./scorecard/Rest.tsx";
 import { Rows } from "./scorecard/Rows.tsx";
 import { Corrections, Scores } from "./scorecard/Scores.tsx";
-import { answer, atFirst, byLuck, isScored, MEANS, QUESTION, sameInDollars, WEAK } from "./scorecard/words.ts";
+import { answer, byLuck, isScored, MEANS, QUESTION, since, WEAK } from "./scorecard/words.ts";
 
 const load = async () => {
   const [card, countries] = await Promise.all([loadCard(), loadCountries()]);
@@ -70,6 +70,7 @@ export default function ScorecardPage() {
     );
   };
   const bans = inOrder.filter((r) => r.ban);
+  const { first, dollars } = since(card);
   const seenNames = [...new Set(seen.map((r) => names(r.country)))].join(" and ");
   return (
     <div className="frame card">
@@ -78,15 +79,27 @@ export default function ScorecardPage() {
         <div>
           <p className="lead">{answer(card.rows)}</p>
           <p>
-            {sameInDollars(card, names)} {atFirst(card)}
+            Each row is a test: a real tariff change, what the model said it would do to imports, and what they did next to similar countries. The tests, the
+            rules for scoring them and the model’s numbers were all{" "}
+            {REPOSITORY ? <a href={`${REPOSITORY}/commit/${card.rules}`}>fixed before the first run</a> : "fixed before the first run"}.
           </p>
           <p>
             {WEAK} {byLuck(card.rows)}
           </p>
-          <p>
-            The tests, the rules for scoring them and the model’s numbers were all fixed before the first run, in commit{" "}
-            {REPOSITORY ? <a href={`${REPOSITORY}/commit/${card.rules}`}>{card.rules}</a> : card.rules}.
-          </p>
+          {(first || dollars) && (
+            <p>
+              {first && (
+                <>
+                  {first} <a href="#corrections">What that changed</a>.{" "}
+                </>
+              )}
+              {dollars && (
+                <>
+                  {dollars} <a href="#in-dollars">Which ones</a>.
+                </>
+              )}
+            </p>
+          )}
         </div>
         <DoublingKey means={MEANS} />
       </div>
@@ -147,7 +160,7 @@ export default function ScorecardPage() {
           “First year” is what happened in the first full year alone. “Factor off” is the factor between what the model said and what happened, so 1.0 is exactly
           right. “Normal” is how far nine in ten similar countries moved, up or down.
         </p>
-        <Numbers rows={inOrder} names={names} />
+        <Numbers rows={[...known, ...record, ...seen, ...bans, ...takenOut]} first={known.length + record.length + seen.length} names={names} />
       </section>
       <section>
         <h2>Not tested</h2>

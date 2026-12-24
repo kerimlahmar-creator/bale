@@ -7,6 +7,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { judgeWeights, type JudgedFlow } from "../src/data/clean.ts";
 import { codes, readFlows } from "./flows.ts";
+import { groupBy } from "../src/model/group.ts";
 
 /** Tonnes that the usual price would add or take away. */
 const LEAST = 1000;
@@ -18,7 +19,7 @@ mkdirSync(dir, { recursive: true });
 type Row = { reporterCode: number; partnerCode: number; netWgt: number | null; isNetWgtEstimated: boolean; primaryValue: number };
 type Report = { value: number; tonnes: number; how: "weighed" | "estimated" };
 
-const numbers = Map.groupBy([...codes.keys()], (number) => codes.get(number)!.iso3);
+const numbers = groupBy([...codes.keys()], (number) => codes.get(number)!.iso3);
 const wait = (seconds: number) => new Promise((done) => setTimeout(done, seconds * 1000));
 
 async function ask(year: number, flow: "X" | "M", pairs: JudgedFlow[], part: number): Promise<Row[]> {
@@ -62,7 +63,7 @@ function reported(rows: Row[], reporter: string, partner: string): Report | unde
 const odd = judgeWeights(readFlows())
   .filter((f) => f.fault === "odd" && Math.abs(f.instead - f.tonnes) >= LEAST)
   .sort((a, b) => a.year - b.year || (`${a.from}${a.to}` < `${b.from}${b.to}` ? -1 : 1));
-const years = [...Map.groupBy(odd, (f) => f.year)].reverse();
+const years = [...groupBy(odd, (f) => f.year)].reverse();
 console.log(`${odd.length} odd weights to ask about, in ${years.length} years`);
 
 const far = (a: number, b: number) => Math.abs(Math.log(a / b));

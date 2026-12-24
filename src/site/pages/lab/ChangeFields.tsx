@@ -1,6 +1,6 @@
 // The fields for one change: who does it, to whose clothes, and what it is.
 import { Checkbox } from "@base-ui/react/checkbox";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Country } from "../../../data/format.ts";
 import type { Change, Outcome } from "../../../model/types.ts";
 import { Either } from "../../parts/Either.tsx";
@@ -41,6 +41,19 @@ export function ChangeFields({ change, onSet, duties, naming, ids, base }: Props
   const asks = ASKS[kind];
   const charge = today(who, duties);
   const now = rare ? [] : todayNotes(who, duties, naming);
+  /** The other kinds as they were left, for whoever comes back to one. A case, a reset or the Back button ends that. */
+  const left = useRef<{ here?: Change; kinds: Partial<Record<Kind, Change>> }>({ kinds: {} });
+  const kinds = () => (left.current.here === change ? left.current.kinds : {});
+  const set = (next: Change) => {
+    left.current = { here: next, kinds: kinds() };
+    onSet(next);
+  };
+  const setKindTo = (next: Kind) => {
+    const was = kinds();
+    const here = setKind(change, next, duties, was[next]);
+    left.current = { here, kinds: { ...was, [kind]: change } };
+    onSet(here);
+  };
 
   return (
     <>
@@ -51,7 +64,7 @@ export function ChangeFields({ change, onSet, duties, naming, ids, base }: Props
           naming={naming}
           value={who}
           note={unionNote(who, kind, naming)}
-          onPick={(ids) => ids !== "all" && onSet(setWho(change, ids, duties))}
+          onPick={(ids) => ids !== "all" && set(setWho(change, ids, duties))}
         />
         {asks.partners && (
           <Who
@@ -60,14 +73,14 @@ export function ChangeFields({ change, onSet, duties, naming, ids, base }: Props
             naming={naming}
             value={partnersOf(change)}
             everyone="Everywhere"
-            onPick={(ids) => onSet(setPartners(change, ids))}
+            onPick={(ids) => set(setPartners(change, ids))}
           />
         )}
         <div className="kinds" data-all={more || rare || undefined}>
-          <Either label="What changes?" value={kind} choices={more || rare ? KINDS : KINDS.slice(0, 2)} onPick={(next) => onSet(setKind(change, next, duties))} />
+          <Either label="What changes?" value={kind} choices={more || rare ? KINDS : KINDS.slice(0, 2)} onPick={setKindTo} />
           {!rare && (
             <button type="button" className="button" aria-expanded={more} onClick={() => setMore(!more)}>
-              {more ? "Less" : "More"}
+              {more ? "Hide" : "Other"}
             </button>
           )}
         </div>
@@ -79,14 +92,14 @@ export function ChangeFields({ change, onSet, duties, naming, ids, base }: Props
           now={charge.same && !charge.unknown ? charge.duty : undefined}
           price={base && priceOf(who, base)}
           notes={now}
-          onSet={(duty) => onSet(setDuty(change, duty, ids))}
+          onSet={(duty) => set(setDuty(change, duty, ids))}
         />
       ) : (
         now.length > 0 && <p className="note">{now.join(" ")}</p>
       )}
       {change.kind === "duty" && typeof change.exporters === "string" && haveDeals(who, duties) && (
         <label className="tick">
-          <Checkbox.Root checked={change.exporters === "all"} onCheckedChange={(end) => onSet(endDeals(change, end))} className="tick-box">
+          <Checkbox.Root checked={change.exporters === "all"} onCheckedChange={(end) => set(endDeals(change, end))} className="tick-box">
             <Checkbox.Indicator>
               <Check />
             </Checkbox.Indicator>
@@ -94,7 +107,7 @@ export function ChangeFields({ change, onSet, duties, naming, ids, base }: Props
           End trade deals too
         </label>
       )}
-      {change.kind === "supply" && <Giving factor={change.factor} onSet={(factor) => onSet(setFactor(change, factor, ids))} />}
+      {change.kind === "supply" && <Giving factor={change.factor} onSet={(factor) => set(setFactor(change, factor, ids))} />}
     </>
   );
 }
@@ -118,7 +131,7 @@ function Giving({ factor, onSet }: { factor: number; onSet: (factor: number) => 
         <NumberBox label="Percent more or less" value={percent} {...GIVING.typed} step={1} large={10} format={{ maximumFractionDigits: 2, signDisplay: "exceptZero" }} onType={set} />
         <span>% of what they give now</span>
       </div>
-      <Slide label="Percent more or less" value={percent} {...GIVING.line} step={1} large={10} say={words} mark={{ at: 0, text: "Now" }} onSlide={(x) => set(x)} />
+      <Slide label="Percent more or less" value={percent} {...GIVING.line} step={1} large={10} say={words} mark={{ at: 0, text: "Now" }} ends={["Half", "Twice"]} onSlide={(x) => set(x)} />
       <Limit>{beyond}</Limit>
       {!beyond && percent !== 0 && <p className="note">{`At today’s prices they would ship ${words}. Prices then move, so shipments change by less than that.`}</p>}
     </div>

@@ -16,13 +16,15 @@ type Props = {
   say: string;
   /** A tick under the line, such as today's tariff. The line is thick from there to the handle. */
   mark?: { at: number; text: string };
+  /** What the two ends of the line stand for: "Slowly" and "Quickly". */
+  ends: [string, string];
   onSlide: (value: number) => void;
 };
 
 /** Where the middle of the handle is. The handle is 24 px wide and stops at the ends of the line. */
 const place = (share: number) => `calc(12px + (100% - 24px) * ${share})`;
 
-export function Slide({ label, value, least = 0, most, step, large, say, mark, onSlide }: Props) {
+export function Slide({ label, value, least = 0, most, step, large, say, mark, ends, onSlide }: Props) {
   const inside = (x: number) => Math.min(most, Math.max(least, x));
   const share = (x: number) => (inside(x) - least) / (most - least);
   const at = mark && share(mark.at);
@@ -36,13 +38,17 @@ export function Slide({ label, value, least = 0, most, step, large, say, mark, o
           <Slider.Thumb className="slide-thumb" aria-label={label} getAriaValueText={() => say} />
         </Slider.Track>
       </Slider.Control>
-      {at !== undefined && (
-        <div className="slide-marks">
-          <i style={{ left: place(at) }} />
-          {/* The word leans inward near the ends, so that it never sticks out. */}
-          <span style={{ left: place(at), transform: `translateX(${-at * 100}%)` }}>{mark!.text}</span>
-        </div>
-      )}
+      <div className="slide-marks">
+        {at !== undefined && (
+          <>
+            <i style={{ left: place(at) }} />
+            {/* The word leans inward near the ends, so that it never sticks out. */}
+            <span style={{ left: place(at), transform: `translateX(${-at * 100}%)` }}>{mark!.text}</span>
+          </>
+        )}
+        {/* The ends make room for it. A screen reader hears them with the slider. */}
+        {ends.map((text, n) => (Math.abs((at ?? 0.5) - n) > 0.3 ? <span key={n} className="slide-end" aria-hidden="true" style={n ? { right: 0 } : { left: 0 }}>{text}</span> : null))}
+      </div>
     </Slider.Root>
   );
 }

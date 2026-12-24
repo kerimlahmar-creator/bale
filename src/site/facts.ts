@@ -69,7 +69,7 @@ export function placeFacts(trade: Trade, id: string, unit: Unit, asked?: Side): 
     sentence: sentence({
       name: nameInSentence(country),
       side, unit, years, history: all,
-      top: top && totals[last]! > 0 ? { name: nameInSentence(top.country), share: top.amounts[last]! / totals[last]! } : undefined,
+      top: top && totals[last]! > 0 ? { name: nameInSentence(top.country), share: top.amounts[last]! / totals[last]!, guessed: top.guessed.includes(years[last]!) } : undefined,
       missing: missingFrom(id, side),
       estimated,
       odd,

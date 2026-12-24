@@ -18,6 +18,7 @@ import type { Change, Duty, Params } from "../src/model/types.ts";
 import { average, comparing, logRatio, mean, span, TONNES, tonnesIn, type Unit } from "./compare.ts";
 import type { Found } from "./find-changes.ts";
 import { FROZEN } from "./frozen.ts";
+import { groupBy } from "../src/model/group.ts";
 
 /** One policy change found in laws, trade reviews or news. The file is frozen before anything is scored. */
 export type KnownEvent = {
@@ -184,10 +185,19 @@ function collected(country: string, year: number, before: Record<string, Duty>, 
   const [then, now, later] = [[year - 1], span(year + 1, year + 3), years].map((list) => mean(list.map((y) => collectedIn(records, yearly, y)))) as [number, number, number];
   return { ...predict("revenue", country, year, before, changes), happened: logRatio(now, then), later: { years, happened: logRatio(later, then) } };
 }
+/** The model's side sum for new clothes, next to the ones that its customs counted coming in, over the same years. */
+function replaced(country: string, year: number, before: Record<string, Duty>, changes: Change[]): Row["newClothes"] {
+  const { years, newClothes }: RwandaRecords = read("public/data/rwanda.json");
+  const came = (list: number[]) => mean(list.map((y) => newClothes[years.indexOf(y)]!));
+  const base = loadBase(span(year - 3, year - 1), before);
+  const policy = policyFor(base, { changes });
+  const { importers } = byCountry(base, policy, solve(base, policy, MIDDLE), MIDDLE);
+  return { model: importers.find((c) => c.id === country)!.newClothes, happened: came(span(year + 1, year + 3)) - came([year - 1]) };
+}
 const percent = (share: number): Duty => ({ percent: share, perKg: 0, rule: "sum" });
 /**
  * What a search for every import tax found after the first scores: docs/research/import-taxes.md. The two frozen lists stay
- * as they are, and these three files say what is different.
+ * as they are, and these files say what is different.
  */
 const foundLater = <T extends { id: string }>(file: string): T[] => (real ? read(`src/model/events/${file}`) : []);
 /** Changes that break a rule of docs/MODEL.md section 10.1 once every import tax is counted. */
@@ -197,6 +207,8 @@ const outOf = (id: string) => (takenOut.has(id) ? { takenOut: takenOut.get(id)! 
 const corrected = new Map(foundLater<{ id: string; before: number; after: number; why: string; sources: Source[] }>("corrected.json").map((c) => [c.id, c]));
 /** The same tests with their first rates, for the scores from before. */
 const asFirst = new Map<string, Scored>();
+/** Reasons that the first list has wrong, for events that were never tests. */
+const reworded = new Map(foundLater<{ id: string; why: string }>("reworded.json").map(({ id, why }) => [id, why]));
 /** Decisions that were near a rule, on either side of it. `before` is the old rate it really had, where the first test had another. */
 const closeCalls = foundLater<{ id: string; why: string; before?: number }>("close-calls.json");
 /** Those with another old rate, as they would be tested had the decision gone the other way. */
@@ -206,7 +218,8 @@ const notScored: Scorecard["notScored"] = [];
 
 for (const e of known) {
   // An event that is scored for some of its countries says in `why` what kept the others out.
-  const { id, title, countries, effective, why, sources = [] } = e;
+  const { id, title, countries, effective, sources = [] } = e;
+  const why = reworded.get(id) ?? e.why;
   if (why) notScored.push({ id, title, countries, effective, why, sources });
   if (!e.clean) continue;
   const year = Number(e.effective.slice(0, 4));
@@ -217,7 +230,7 @@ for (const e of known) {
     const row = e.score.length > 1 ? `${id}-${country}` : id;
     const test = { id: row, set: "known", title, country, year, first, until, caution, sources, seen: !!e.seen, kept: false, ban, ...outOf(row) } as const;
     const ran = runTest(test, e.before, e.changes);
-    tests.push(real && e.ownRecords ? { ...ran, row: { ...ran.row, collected: collected(country, year, e.before, e.changes) } } : ran);
+    tests.push(real && e.ownRecords ? { ...ran, row: { ...ran.row, collected: collected(country, year, e.before, e.changes), newClothes: replaced(country, year, e.before, e.changes) } } : ran);
     const percent = closeCalls.find((c) => c.id === row)?.before;
     if (percent !== undefined) otherWay.set(row, runTest(test, { ...e.before, [country]: { ...e.before[country]!, percent } }, e.changes));
     if (e.ownRecords) tests.push(runTest({ ...test, id: `${row}-kept`, kept: true }, e.before, e.changes, kept(e.ownRecords)));
@@ -287,7 +300,7 @@ const fitsOf = (list: Scored[]): Scorecard["fits"] => ({
   record: fit(list.filter((t) => t.row.set === "record")),
 });
 const verdictsOf = (rows: Row[]): Earlier["verdicts"] =>
-  Object.fromEntries([...Map.groupBy(rows, verdict)].map(([word, list]) => [word, list.length]));
+  Object.fromEntries([...groupBy(rows, verdict)].map(([word, list]) => [word, list.length]));
 
 /** Section 10.5, rule 2: the scores of December 22, 2026, and those with the weights corrected but no test taken out yet. */
 function earlier(): Earlier[] {

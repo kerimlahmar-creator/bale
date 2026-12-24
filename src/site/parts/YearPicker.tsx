@@ -25,7 +25,7 @@ export function YearPicker({ years, onPick, doubts }: Props) {
   useBack(open, () => setOpen(false));
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger className="pick pick-years">
+      <Popover.Trigger className="pick pick-years" data-name={other ? "Years" : "Year"}>
         <span>
           <span className="unseen">Years: </span>
           {other ? `${other} and ${year}` : yearLabel(year, doubts, 1)}
@@ -48,6 +48,7 @@ export function YearPicker({ years, onPick, doubts }: Props) {
               onPick={(y) => onPick(y ? [y, year] : [year])}
               list={[{ value: 0, text: "No other year" }, ...YEARS.filter((y) => y < year).map((y) => ({ value: y, text: yearLabel(y, doubts) }))]}
             />
+            <Popover.Close className="button narrow-only">Close</Popover.Close>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>

@@ -8,8 +8,8 @@ import { fileOnGitHub, REPOSITORY } from "../../repository.ts";
 import type { Names } from "./Rows.tsx";
 import { curl, forecast, list, miss, month, policy, range, said, says, untested, wasJudged } from "./words.ts";
 
-/** All the rows in one order, whichever group they are in. */
-export function Numbers({ rows, names }: { rows: Row[]; names: Names }) {
+/** All the rows in one table. The `first` ones show before anyone asks for the rest. */
+export function Numbers({ rows, first, names }: { rows: Row[]; first: number; names: Names }) {
   const what = (row: Row) => (row.kept ? ", what stayed" : row.seen ? ", imports" : "");
   return (
     <Table
@@ -20,7 +20,7 @@ export function Numbers({ rows, names }: { rows: Row[]; names: Names }) {
         name: `${names(row.country)} ${row.year}${what(row)}`,
         cells: [<Said key="said" row={row} />, range(row), change(row.happened), change(row.firstYear), miss(row), times(row.normal), says(row).word],
       }))}
-      first={8}
+      first={first}
       beside={
         <>
           <a className="button" href={dataAddress("scorecard.csv")} download>
@@ -88,7 +88,7 @@ export function NotTested({ card, names }: { card: Scorecard; names: Names }) {
   return (
     <>
       <ul className="untested">
-        {card.notScored.map((event) => (
+        {card.notScored.toSorted((a, b) => a.effective.localeCompare(b.effective)).map((event) => (
           <li key={event.id}>
             <h3>
               <b>{list((untested(event, card.rows).length ? untested(event, card.rows) : event.countries).map(names))}</b> <span>{month(event.effective)}</span>

@@ -10,6 +10,7 @@ import { decode, describe as inWords, encode, validate } from "../src/model/scen
 import { policyFor, solve, type Policy } from "../src/model/solve.ts";
 import type { Base, Change, Duty, Params, Scenario, Solution, WorkerReply } from "../src/model/types.ts";
 import { ban, BAN, duty, EXAMPLE, exportBan, GSIM, HEAVY, PER_KILO, percent, perKg, world } from "./fixtures.ts";
+import { groupBy } from "../src/model/group.ts";
 
 const lab = loadBase();
 const run = (base: Base, changes: Change[], params: Params = MIDDLE) => {
@@ -38,6 +39,7 @@ describe("the starting trade", () => {
     to: Uint8Array.from(value, () => 3),
     value: Float32Array.from(value),
     tonnes: Float32Array.from(tonnes),
+    estimated: new Uint8Array(value.length),
   });
 
   it("is the average of the years, with a missing flow counted as zero", () => {
@@ -88,13 +90,23 @@ describe("the worked examples of section 12", () => {
     }
   });
 
-  it("gives GSIM's own answer to GSIM's own example", () => {
-    const { base, params } = GSIM;
-    const byRoute = (factors: number[][]) => routes(base).map((r) => percent(factors[base.from[r]!]![base.to[r]!]! - 1));
-    const policy: Policy = { ...policyFor(base, { changes: [] }), before: byRoute(GSIM.before), after: byRoute(GSIM.after) };
-    const { exportPrice, importPrice } = solve(base, policy, params);
-    matches(exportPrice, GSIM.exportPrice);
-    matches(importPrice, GSIM.importPrice);
+  describe("with the example that comes with GSIM", () => {
+    const { base, params, before } = GSIM;
+    const answerTo = (after: number[][]) => {
+      const byRoute = (factors: number[][]) => routes(base).map((r) => percent(factors[base.from[r]!]![base.to[r]!]! - 1));
+      const policy: Policy = { ...policyFor(base, { changes: [] }), before: byRoute(before), after: byRoute(after) };
+      return solve(base, policy, params);
+    };
+    it("gives GSIM's published answer when the change is small, which is where a linear model is right", () => {
+      const part = 1e-5;
+      const { exportPrice } = answerTo(before.map((row, i) => row.map((t, j) => t + part * (GSIM.after[i]![j]! - t))));
+      GSIM.published.forEach((change, i) => expect((exportPrice[i]! - 1) / part).toBeCloseTo(change, 5));
+    });
+    it("gives the numbers of MODEL.md for the whole change", () => {
+      const { exportPrice, importPrice } = answerTo(GSIM.after);
+      matches(exportPrice, GSIM.exportPrice);
+      matches(importPrice, GSIM.importPrice);
+    });
   });
 
   it("gets the ban right", () => {
@@ -254,7 +266,7 @@ function largestError(base: Base, { before, after, supply }: Policy, params: Par
   });
   if (rows.some((row) => row.tooDear)) return Infinity; // section 7 should have closed that route
   const errors: number[] = [];
-  for (const [j, list] of Map.groupBy(rows, (row) => row.j)) {
+  for (const [j, list] of groupBy(rows, (row) => row.j)) {
     const spending = total(list.map((row) => row.spent));
     const index =
       sigma === 1
@@ -265,7 +277,7 @@ function largestError(base: Base, { before, after, supply }: Policy, params: Par
       if (!s.closed[row.r]) errors.push(Math.log((row.paid ** -sigma * index ** (sigma - epsilon)) / s.quantity[row.r]!));
     }
   }
-  for (const [i, list] of Map.groupBy(rows, (row) => row.i)) {
+  for (const [i, list] of groupBy(rows, (row) => row.i)) {
     const demand = total(list.map((row) => row.x * s.quantity[row.r]!)) / total(list.map((row) => row.x));
     if (demand > 0) errors.push(Math.log(demand / (supply[i]! * s.exportPrice[i]! ** params.eta)));
   }
@@ -557,6 +569,18 @@ describe("scenarios as text", () => {
     expect(say(ban(["AUT", "BEL", "DEU", "FRA", "ITA", "ESP"]))).toBe(
       "Austria, Belgium, Germany and 3 more countries ban used clothes from every country.",
     );
+  });
+});
+
+describe("grouping", () => {
+  it("does what the browser's own function does", () => {
+    const list = [5, 2, 8, 3, 2, 9, 1];
+    const ways: ((n: number) => unknown)[] = [(n) => n % 3, (n) => (n > 4 ? "large" : undefined), (n) => n];
+    for (const by of ways) {
+      const own = (Map as unknown as { groupBy: typeof groupBy }).groupBy(list, by);
+      expect([...groupBy(list, by)]).toEqual([...own]);
+    }
+    expect(groupBy([], String).size).toBe(0);
   });
 });
 

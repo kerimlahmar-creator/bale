@@ -4,6 +4,7 @@ import { cloth, endToEnd, wireEvery } from "../../bale/cloth.ts";
 import { useSize } from "../../parts/measure.ts";
 import { paint } from "../../places.ts";
 import { sumOf, type Row } from "../../rows.ts";
+import { groupBy } from "../../../model/group.ts";
 
 const HEIGHT = 16;
 /** Room for the bulges of the cloth. */
@@ -16,7 +17,7 @@ export function SmallBales({ rows = [], alone }: { rows?: Row[]; alone?: boolean
   const totals = [sumOf(rows, 0), sumOf(rows, 1)] as const;
   const longest = Math.max(...totals);
   const px = longest && width / longest;
-  const colors = [...Map.groupBy(rows, (r) => r.color)];
+  const colors = [...groupBy(rows, (r) => r.color)];
   return (
     <span ref={box} className="small-bales" aria-hidden="true">
       {px > 0 &&

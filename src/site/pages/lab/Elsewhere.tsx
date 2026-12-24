@@ -8,7 +8,9 @@ import { Table } from "../../parts/Table.tsx";
 import { alsoResells, regionOf, shortName } from "../../places.ts";
 import { movedBy, type Subject } from "./answer.ts";
 import { said, type Naming } from "./groups.ts";
+import { hubsNote } from "./notes.ts";
 import { movedWords, shifted } from "./tables.ts";
+import { groupBy } from "../../../model/group.ts";
 
 const ROUTES = { phone: 8, desktop: 12 };
 /** Suppliers with less of the drawn tonnes than this are named only when they are behind the globe. So are buyers, on a phone. */
@@ -31,7 +33,7 @@ export const Elsewhere = memo(function Elsewhere({ changes, outcome, subject, na
     const world = outcome.worldTonnes.before;
     const trade = (side: "importers" | "exporters", id: string) => outcome[side].find((c) => c.id === id)?.tonnes.before ?? 0;
     const parts = (end: "from" | "to") =>
-      [...Map.groupBy(routes, (r) => r[end])].map(([id, list]) => [id, list.reduce((sum, r) => sum + r.amount, 0) / moved.drawn] as const).sort((a, b) => b[1] - a[1]);
+      [...groupBy(routes, (r) => r[end])].map(([id, list]) => [id, list.reduce((sum, r) => sum + r.amount, 0) / moved.drawn] as const).sort((a, b) => b[1] - a[1]);
     // Where the clothes go is what the picture is about, so those names come before the names of the suppliers.
     const going = parts("to");
     const names = [
@@ -49,6 +51,7 @@ export const Elsewhere = memo(function Elsewhere({ changes, outcome, subject, na
   const tonnesOf = (id: string) => outcome.importers.find((c) => c.id === id)?.tonnes;
   const nameOf = (id: string) => byId.get(id)?.name ?? id;
   const alone = subject.ids.length === 1 ? subject.ids[0] : undefined;
+  const hubs = moved.way === "more" ? hubsNote(moved.countries.map((c) => c.id), outcome, naming) : undefined;
   return (
     <section className="elsewhere">
       <h2>{words.title}</h2>
@@ -94,8 +97,9 @@ export const Elsewhere = memo(function Elsewhere({ changes, outcome, subject, na
           marked={marked}
           onMark={setMarked}
         />
+        {hubs && <p className="note">{hubs}</p>}
         <button type="button" className="textlink" aria-expanded={asTable} onClick={() => setAsTable(!asTable)}>
-          {asTable ? "Hide the routes" : "Show the arrows as a table"}
+          {asTable ? "Hide the table" : "Show the arrows as a table"}
         </button>
       </div>
       {asTable && (

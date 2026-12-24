@@ -1,6 +1,7 @@
 // A real table with an optional square of color beside each name. Every drawing on the site has one next to it.
 import { useState, type ReactNode } from "react";
 import { paint, type Color } from "../places.ts";
+import { Go } from "./small.tsx";
 
 export type TableRow = {
   id: string;
@@ -8,6 +9,8 @@ export type TableRow = {
   color?: Color;
   /** One for each heading after the first. */
   cells: ReactNode[];
+  /** Where its name leads. */
+  href?: string;
 };
 
 type Props = {
@@ -25,9 +28,11 @@ type Props = {
   /** The row being pointed at, here or in a drawing. */
   marked?: string;
   onMark?: (id: string | undefined) => void;
+  /** Follows the link of a row on the same page. */
+  onOpen?: (id: string) => void;
 };
 
-export function Table({ caption, head, rows, foot, first = Infinity, beside, marked, onMark }: Props) {
+export function Table({ caption, head, rows, foot, first = Infinity, beside, marked, onMark, onOpen }: Props) {
   const [all, setAll] = useState(false);
   const shown = all ? rows : rows.slice(0, first);
   return (
@@ -54,7 +59,13 @@ export function Table({ caption, head, rows, foot, first = Infinity, beside, mar
               <th scope="row">
                 <span className="named">
                   {r.color && <i className="swatch" style={{ "--swatch": paint(r.color) }} />}
-                  {r.name}
+                  {r.href ? (
+                    <Go to={r.href} onGo={() => onOpen?.(r.id)}>
+                      {r.name}
+                    </Go>
+                  ) : (
+                    r.name
+                  )}
                 </span>
               </th>
               {r.cells.map((c, n) => (

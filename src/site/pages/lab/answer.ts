@@ -46,7 +46,7 @@ export function partnersIn({ routes }: Outcome, { side, ids }: Subject, byId: Ma
     found.set(other, [amounts[0] + tonnes.before, amounts[1] + tonnes.after]);
   }
   return [...found]
-    .flatMap(([id, amounts]) => (byId.has(id) ? [{ country: byId.get(id)!, amounts }] : []))
+    .flatMap(([id, amounts]) => (byId.has(id) ? [{ country: byId.get(id)!, amounts, guessed: [] }] : []))
     .sort((a, b) => b.amounts[0]! - a.amounts[0]!);
 }
 
@@ -189,7 +189,8 @@ export function moneyOf({ side, ids, tonnes }: Subject, outcome: Outcome, ranges
       { id: "sellers", unit: "dollars", after: sum(outcome.exporters.map((c) => c.sellers)) * THOUSAND, range: times(ranges?.worldSellers, THOUSAND) },
     ],
     rough: [
-      { id: "newClothes", unit: "tonnes", after: sum(all.map((c) => c.newClothes)), range: spread?.newClothes },
+      // Only for clothes that are gone. The other way round it could take away more new clothes than a country buys.
+      ...(tonnes.after < tonnes.before ? [{ id: "newClothes", unit: "tonnes", after: sum(all.map((c) => c.newClothes)), range: spread?.newClothes } as const] : []),
       ...(single ? [{ id: "shopPrice", unit: "times", after: single.shopPrice, range: own?.shopPrice } as const] : []),
     ],
   };

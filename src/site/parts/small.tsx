@@ -4,6 +4,22 @@ import { paint, type Color } from "../places.ts";
 import { toCsv } from "../rows.ts";
 import { textStart, textWidth, useFont, useSize } from "./measure.ts";
 
+/** A link to another view of the same page. A plain click goes there without loading the page again. */
+export function Go({ to, onGo, children }: { to: string; onGo: () => void; children: ReactNode }) {
+  return (
+    <a
+      href={to}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return; // opens a new tab, as any link would
+        e.preventDefault();
+        onGo();
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
 /** What went wrong and what to do about it. */
 export function Failed({ what, onRetry }: { what: string; onRetry: () => void }) {
   return (
@@ -57,7 +73,17 @@ export function Late({ what }: { what: string }) {
  * A tooltip above a point in a drawing, pushed sideways so that it never leaves it. A drawing that is `clipped` hides
  * what goes over its edges. So there it goes under a point near the top, and stays clear of the sides.
  */
-export function Tip({ x, y, width, title, clipped, children }: { x: number; y: number; width: number; title: string; clipped?: boolean; children: ReactNode }) {
+type TipProps = {
+  x: number;
+  y: number;
+  width: number;
+  title: string;
+  clipped?: boolean;
+  /** Another place for it, once its size is known. */
+  place?: (own: { width: number; height: number }) => { left: number; top: number };
+  children: ReactNode;
+};
+export function Tip({ x, y, width, title, clipped, place, children }: TipProps) {
   const [box, own] = useSize();
   const [wide, high] = [own.width + 4, own.height + 4]; // with its border
   const above = y - high - 12;
@@ -67,8 +93,10 @@ export function Tip({ x, y, width, title, clipped, children }: { x: number; y: n
       ref={box}
       className="tip"
       style={{
-        left: Math.max(side, Math.min(width - wide - side, x - wide / 2)),
-        top: clipped && above < 0 ? y + 20 : above,
+        ...(place?.({ width: wide, height: high }) ?? {
+          left: Math.max(side, Math.min(width - wide - side, x - wide / 2)),
+          top: clipped && above < 0 ? y + 20 : above,
+        }),
         width: "max-content", // or it would get narrower near the right edge
         maxWidth: width - 2 * side,
         whiteSpace: "normal",
@@ -139,7 +167,7 @@ export function PlaceName({ children, sizes, as: Tag = "h1" }: { children: strin
   }, [children, fonts]);
   const size = sizes.find((s) => (at100 * s) / 100 <= width) ?? sizes.at(-1);
   return (
-    <Tag ref={box} className="place" style={{ "--place": `${size}px`, textIndent: `${-start}em` }}>
+    <Tag ref={box} className="place" data-accents={children.normalize("NFD") !== children || undefined} style={{ "--place": `${size}px`, textIndent: `${-start}em` }}>
       {children}
     </Tag>
   );

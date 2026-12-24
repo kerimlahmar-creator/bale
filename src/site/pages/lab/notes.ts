@@ -7,7 +7,7 @@ import type { Change, Outcome } from "../../../model/types.ts";
 import { against, span } from "../../changes.ts";
 import { estimatedShares, history, type Atlas } from "../../data.ts";
 import { oddYears } from "../../doubts.ts";
-import { amount, share } from "../../numbers.ts";
+import { amount, bare, share, threeDigits } from "../../numbers.ts";
 import { alsoResells, missingYears, nameInSentence, sentOn, startSentence } from "../../places.ts";
 import { times } from "../../words.ts";
 import { isScored } from "../scorecard/words.ts";
@@ -49,13 +49,12 @@ export function unionNote(who: string[], kind: Change["kind"], naming: Naming): 
 
 /** Under the answer: outside the EU too, a member of a customs union can't set a tariff by itself. */
 export const agreeNotes = (changes: Change[], naming: Naming): string[] =>
-  changes.flatMap((c) => (c.kind === "duty" ? otherUnion(c.importers, naming) ?? [] : []));
+  changes.flatMap((c) => (c.kind === "duty" ? UNIONS.flatMap((union) => shared(union, c.importers, naming) ?? []) : []));
 
 /** These unions let a member leave the shared tariff only when the rest agree. */
-function otherUnion(who: string[], naming: Naming): string | undefined {
-  const union = UNIONS.find(({ ids }) => who.some((id) => ids.includes(id)));
-  const inside = who.filter((id) => union?.ids.includes(id));
-  if (!union || inside.length === union.ids.length) return undefined;
+function shared(union: (typeof UNIONS)[number], who: string[], naming: Naming): string | undefined {
+  const inside = who.filter((id) => union.ids.includes(id));
+  if (!inside.length || inside.length === union.ids.length) return undefined;
   const names = startSentence(inARow(inside.map((id) => nameOf(naming, id))));
   return [`${names} ${inside.length === 1 ? "shares" : "share"} one tariff with the rest of ${union.said}, which has to agree to an exception.`, ...(union.precedent ? [union.precedent] : [])].join(" ");
 }
@@ -95,7 +94,8 @@ export function closedNotes(outcome: Outcome, who: string[], naming: Naming): st
 }
 
 /** What the trade before the change rests on: weights worked out from the price, and years that stand out from both of their neighbors. */
-export function startNotes({ ids, side }: Pick<Subject, "ids" | "side">, atlas: Atlas | undefined, naming: Naming): string[] {
+export function startNotes({ ids, side }: Pick<Subject, "ids" | "side">, atlas: Atlas | undefined, naming: Naming, failed = false): string[] {
+  if (failed) return ["The records of each year did not load, so this page can’t say whether the years that the model starts from can be trusted. Reload it to see."];
   if (!atlas) return [];
   let [all, guessed] = [0, 0];
   const odd: string[] = [];
@@ -133,6 +133,24 @@ export function resellNote(outcome: Outcome, ids: string[], naming: Naming): str
   return `${startSentence(names)} also ${found.length === 1 ? "resells" : "resell"}. ${rest}`;
 }
 
+/** Resellers among the countries that would buy more. The model doesn't see that those who sell less also need less. */
+export function hubsNote(ids: string[], outcome: Outcome, naming: Naming): string | undefined {
+  const world = outcome.worldTonnes.before;
+  const found = ids.flatMap((id) => {
+    const bought = outcome.importers.find((c) => c.id === id)?.tonnes.before ?? 0;
+    const sold = outcome.exporters.find((c) => c.id === id)?.tonnes;
+    const lost = sold ? sold.before - sold.after : 0;
+    return sold && lost > 0 && alsoResells(bought, sold.before, world) ? [{ id, lost }] : [];
+  });
+  if (!found.length) return undefined;
+  const named = found.slice(0, 3);
+  const [resell, sell, buy] = named.length === 1 ? ["resells", "it sells", "it"] : ["resell", "they sell", "they"];
+  return (
+    `${startSentence(inARow(named.map((c) => nameOf(naming, c.id))))} also ${resell}. In this answer ${sell} ${inARow(named.map((c) => bare(threeDigits(c.lost), "tonnes")))} tonnes less a year. ` +
+    `The model does not see that ${buy} would then need less, so don’t count on ${named.length === 1 ? "it" : "them"} buying more.`
+  );
+}
+
 /** How much of a group's total never leaves the group. */
 export function insideNote({ ids, tonnes }: Subject, outcome: Outcome): string | undefined {
   if (ids.length < 2 || !tonnes.before) return undefined;
@@ -156,21 +174,32 @@ export function heavierNote({ side, ids, tonnes }: Subject, { worldTonnes }: Pic
 /** Something to know about an answer: its first sentence in bold, then the rest. */
 export type Remark = { bold: string; text: string };
 
+/** The tests were of much smaller changes than most of what can be asked here. */
+function beyondTests(scored: Row[], { before, after }: Subject["tonnes"]): string {
+  const size = (x: number) => Math.abs(x - 1);
+  const tested = scored.map((r) => size(Math.exp(r.model)));
+  const here = before ? size(after / before) : 0;
+  if (here <= Math.max(...tested)) return "";
+  return ` In those tests the model moves trade by ${share(Math.min(...tested))} to ${share(Math.max(...tested))}, and here by ${share(here)}. Nothing this large was tested.`;
+}
+
 /** What the scorecard says about every answer here. By rule, from the scores, so that it changes with them. */
-export function trackRecord(rows: Row[] | undefined): Remark {
+export function trackRecord(rows: Row[] | undefined, tonnes?: Subject["tonnes"]): Remark {
   const bold = "The model has not been shown to work.";
   if (!rows) return { bold, text: "" }; // this much is true whatever the scores say
-  const words = rows.filter(isScored).map(verdict);
+  const scored = rows.filter(isScored);
+  const words = scored.map(verdict);
+  const beyond = tonnes ? beyondTests(scored, tonnes) : "";
   const all = words.length;
   const judged = words.filter((w) => w !== "Can't tell");
   const right = judged.filter((w) => w === "In range").length;
   const start = `It was tested on ${all} real tariff changes`;
   const why = "because trade often moves that much by itself";
-  if (!judged.length) return { bold, text: `${start}. None of them can be judged, ${why}.` };
+  if (!judged.length) return { bold, text: `${start}. None of them can be judged, ${why}.${beyond}` };
   const [unclear, rest] = [all - judged.length, judged.length === 1 ? "one" : judged.length];
   const which = unclear ? `the other ${rest}` : "them";
   const how = right === judged.length ? `was in range for ${which}` : right ? `was in range for ${right} of ${which}` : `was wrong about ${which}`;
-  return { bold, text: unclear ? `${start}. ${unclear} of them can’t be judged, ${why}, and it ${how}.` : `${start}, and it ${how}.` };
+  return { bold, text: `${unclear ? `${start}. ${unclear} of them can’t be judged, ${why}, and it ${how}.` : `${start}, and it ${how}.`}${beyond}` };
 }
 
 /** Somebody else's tariff is what Rwanda's has been since 2016. Then what happened there stands beside the answer. */
@@ -183,7 +212,7 @@ export function asInRwanda(changes: Change[], rows: Row[] | undefined): Remark |
     bold: "Rwanda has charged this since 2016.",
     text:
       `For Rwanda the model says ${against(came.model).much}. Next to similar countries, ${against(came.happened).much} came in there ` +
-      `and ${against(stayed.happened).much} stayed, because most of what came in went on to ${on.to}. The model can’t say whether traders would do the same here.`,
+      `and ${against(stayed.happened).much} stayed, because by its own records most of what came in went on to ${on.to}. The model can’t say whether traders would do the same here.`,
   };
 }
 
@@ -192,13 +221,22 @@ export function takenNote(money: Pick<Line, "id" | "before" | "after">[], rows: 
   const rwanda = rows?.find((r) => r.collected);
   const there = rwanda?.collected;
   const line = money.find((l) => l.id === "revenue");
+  // Up to a tenth either way hangs on what is guessed for freight: docs/MODEL.md, section 11.
+  const brought = (x: number) => (Math.abs(Math.exp(x) - 1) < 0.1 ? "about as much as before" : against(x).much);
   if (!rwanda || !there || !line || !(line.after > (line.before ?? 0))) return undefined;
   return {
     bold: "Don’t count on the tariff collected.",
     text:
       `The model taxes every bale that still comes in. For Rwanda it says that the tariff brings in ${against(there.model).much}. ` +
-      `By the tonnes that Rwanda’s customs cleared to stay there, it brought in ${against(there.happened).much} in ${span(rwanda.windowYears)}, and ${against(there.later.happened).much} in ${span(there.later.years)}.`,
+      `By the tonnes that Rwanda’s customs cleared to stay there, it brought in ${brought(there.happened)} in ${span(rwanda.windowYears)}, and ${brought(there.later.happened)} in ${span(there.later.years)}.`,
   };
+}
+
+/** What the guess about new clothes is worth: the same sum for Rwanda, next to what its customs counted. */
+export function newClothesNote(rows: Row[] | undefined): string | undefined {
+  const there = rows?.find((r) => r.newClothes)?.newClothes;
+  const about = (x: number) => bare(Math.round(x / 100) * 100, "tonnes");
+  return there && `For Rwanda’s tariff of 2016 the same sum says ${about(there.model)} tonnes more a year. Its customs counted only about ${about(there.happened)} more than in 2015, so this may be far too high.`;
 }
 
 /** Why an answer can't be trusted. It stands above the answer, and the line on top of a phone warns too. */

@@ -3,6 +3,7 @@ import { weightedMedian } from "../data/clean.ts";
 import type { Flows } from "../data/format.ts";
 import { members } from "./eu.ts";
 import type { Base, Duty, PresentDuty } from "./types.ts";
+import { groupBy } from "./group.ts";
 
 /** The policy lab's base. 2024 is left out because CEPII says the latest year is often incomplete. */
 export const LAB_YEARS = [2021, 2022, 2023];
@@ -44,7 +45,7 @@ export function buildBase(flows: Flows[], ids: string[], duties: Record<string, 
 
   const price = value.map((x, r) => x / tonnes[r]!); // thousand US$ per tonne is US$ per kg
   const normal = new Map<number, number>();
-  for (const [j, routes] of Map.groupBy(price.keys(), (r) => to[r]!)) {
+  for (const [j, routes] of groupBy(price.keys(), (r) => to[r]!)) {
     normal.set(j, weightedMedian(routes.map((r) => ({ x: price[r]!, w: value[r]! }))));
   }
 

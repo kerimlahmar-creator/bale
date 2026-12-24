@@ -51,7 +51,8 @@ describe("the README", () => {
     const [bought, stayed] = [row("eac-2016-rwanda"), row("eac-2016-rwanda-kept")];
     says(`cuts purchases by ${percent(bought.model)} (${percent(bought.high)} to ${percent(bought.low)}). Next to similar countries, imports fell by ${percent(bought.happened)}`);
     says(`What stayed in the country fell by ${percent(stayed.happened)}, so`);
-    says(`brings in ${Math.exp(bought.collected!.model).toFixed(1)} times as much, and by the tonnes that stayed it brought in ${percent(bought.collected!.happened)} less in 2017 to 2019, and ${percent(bought.collected!.later.happened)} less in 2020 and 2021`);
+    says(`brings in ${Math.exp(bought.collected!.model).toFixed(1)} times as much, and by the tonnes that stayed it brought in ${percent(bought.collected!.happened)} less in 2017 to 2019, and about as much as before in 2020 and 2021`);
+    expect(Math.abs(Math.exp(bought.collected!.later.happened) - 1)).toBeLessThan(0.1);
     expect([bought.windowYears, bought.collected!.later.years]).toEqual([[2017, 2018, 2019], [2020, 2021]]);
     says(`will cut its imports by ${percent(forecast.model)} (${percent(forecast.high)} to ${percent(forecast.low)}) in ${forecast.windowYears[0]} to ${forecast.windowYears.at(-1)}`);
   });
@@ -62,7 +63,7 @@ describe("the README", () => {
     const stayed = (year: number) => stayedIn(rwanda, year);
     says(`from ${tonnes(month(2016, 6))} tonnes in June to ${tonnes(month(2016, 7))} in July`);
     says(`over the years, imports fell by ${below(imports, [2017, 2018, 2019])}`);
-    says(`What stayed in the country fell by ${below(stayed, [2017, 2018, 2019])}, or by ${below(stayed, [2017, 2018])} without 2019`);
+    says(`If Rwanda's are right, what stayed in the country fell by ${below(stayed, [2017, 2018, 2019])}, or by ${below(stayed, [2017, 2018])} without 2019`);
     expect(stayed(2019)).toBeLessThan(0);
     says(`over all eight years to 2024 the fall was ${below(stayed, [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024])}`);
     expect(below(stayed, [2022, 2023])).toBe("50%");

@@ -30,6 +30,16 @@ export async function open(page: Page, link = ""): Promise<void> {
 }
 export const globe = (page: Page, how: "live" | "flat" = "live") => page.locator(`.globe[data-drawn=${how}]`);
 
+/** Where the page is once it no longer coasts. */
+export const scrolled = (page: Page): Promise<number> =>
+  page.evaluate(async () => {
+    for (let last = NaN; last !== scrollY; ) {
+      last = scrollY;
+      await new Promise((done) => setTimeout(done, 200));
+    }
+    return scrollY;
+  });
+
 export async function noSideways(page: Page): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 }

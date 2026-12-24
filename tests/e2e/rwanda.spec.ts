@@ -88,7 +88,7 @@ test.describe("with made-up scores", () => {
     await expect(shown(page)).toHaveClass(/layer-every/);
     await expect(shown(page)).toContainText("−3,546");
     await readStep(page, 9);
-    await expect(shown(page).locator(".similar .key")).toHaveText("Rwanda28 similar countries, until 2023");
+    await expect(shown(page).locator(".similar .key")).toHaveText("Rwanda28 similar countries, until 2023Off the scale");
     // The first and the last year are named, and every year in which Rwanda's line is below the picture has an arrow there.
     const names = (await shown(page).locator(".similar-drawn text").allTextContents()).filter((text) => /^\d{4}$/.test(text));
     expect([names[0], names.at(-1)]).toEqual(["2011", "2024"]);

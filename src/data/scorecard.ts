@@ -31,6 +31,8 @@ export type Row = {
    * from the last year before to the first full ones after, and to the `later` ones that it goes on for. Changes too.
    */
   collected?: { model: number; low: number; high: number; happened: number; later: { years: number[]; happened: number } };
+  /** New clothes bought instead, in tonnes a year: the side sum in section 8 of docs/MODEL.md, and how much more its customs counted. */
+  newClothes?: { model: number; happened: number };
   model: number;
   low: number;
   high: number;

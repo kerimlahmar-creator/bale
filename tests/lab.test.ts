@@ -1,6 +1,6 @@
 // The policy lab: its ready-made cases, its form and link, and what it says beside a result.
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RwandaRecords, Yearly } from "../src/data/format.ts";
 import type { Row, Scorecard } from "../src/data/scorecard.ts";
 import { countries, labDuties, loadBase } from "../src/model/node.ts";
@@ -10,15 +10,17 @@ import { outcomeOf } from "../src/model/outcome.ts";
 import { LAB_YEARS } from "../src/model/base.ts";
 import { actorsOf, decode, encode } from "../src/model/scenario.ts";
 import { policyFor, solve } from "../src/model/solve.ts";
-import type { Change, Outcome, Range, Ranges } from "../src/model/types.ts";
+import type { Change, Outcome, Range, Ranges, WorkerReply, WorkerRequest } from "../src/model/types.ts";
+import type { StartMessage } from "../src/model/worker.ts";
 import { closedTo, cutOff, lostBy, membersOf, moneyOf, movedBy, partnersIn, priceOf, rowsOf, subjectOf } from "../src/site/pages/lab/answer.ts";
 import { askOf, caseOf, CASES } from "../src/site/pages/lab/cases.ts";
 import { fileFor, toLines } from "../src/site/pages/lab/csv.ts";
 import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, partsOf, readNumber, reset, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
 import { groupOf, groupsOf, said, titled, UNIONS } from "../src/site/pages/lab/groups.ts";
 import { readLink, start, writeLink } from "../src/site/pages/lab/link.ts";
-import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, rwandaNote, silentNote, startNotes, takenNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
+import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, hubsNote, insideNote, newClothesNote, onPage, resellNote, rwandaNote, silentNote, startNotes, takenNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
 import { askedInShort, cutOffLine, headline, inShort, lostInWords, rangeInWords, ruleInWords } from "../src/site/pages/lab/say.ts";
+import type { Answer } from "../src/site/pages/lab/model.ts";
 import { moneyRow, movedWords, shifted, spreadInTable } from "../src/site/pages/lab/tables.ts";
 import { LEFT_OUT, WHO } from "../src/site/pages/globe/beside.ts";
 
@@ -40,11 +42,28 @@ function ranges(code: string, draws = 30): Ranges {
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 
 describe("what stands beside the film on the front page", () => {
-  const [last, range, right] = LEFT_OUT.map(({ bold, text }) => `${bold} ${text}`);
-  it("the years after the fall", () => {
-    const { years, imports } = JSON.parse(readFileSync("public/data/rwanda.json", "utf8")) as RwandaRecords;
+  const [last, congo, range, hubs, right] = LEFT_OUT.map(({ bold, text }) => `${bold} ${text}`);
+  const { years, imports, toCongo, congoGot, months } = JSON.parse(readFileSync("public/data/rwanda.json", "utf8")) as RwandaRecords;
+  it("whose word it is that the clothes went on to Congo", () => {
+    expect(congo).toBe("Only Rwanda’s records say that it went on to Congo. DR Congo’s own have less than 5% of it. The film uses Rwanda’s, so its totals are not quite those of this page.");
+    const parts = years.flatMap((year, n) => (year >= 2017 && congoGot[n] ? [congoGot[n] / toCongo[n]!] : []));
+    expect(parts).toHaveLength(7);
+    expect(Math.max(...parts)).toBeLessThan(0.05);
+  });
+  it("why Pakistan may not buy more", () => {
+    expect(hubs).toMatch(/^Pakistan and Angola are the least sure part\. Pakistan sells used clothes to Kenya too/);
+    const { outcome: o } = outcome(CASES[0]!.code);
+    const sold = o.routes.find((r) => r.from === "PAK" && r.to === "KEN")!.tonnes;
+    expect(sold.after).toBeLessThan(sold.before / 2);
+    // The two that Kerim names are the two that the model has gaining most.
+    const gains = o.importers.map((c) => ({ id: c.id, more: c.tonnes.after - c.tonnes.before })).sort((a, b) => b.more - a.more);
+    expect(gains.slice(0, 2).map((c) => c.id)).toEqual(["PAK", "AGO"]);
+  });
+  it("the peak before the fall, and the years after it", () => {
     const came = (year: number) => imports[years.indexOf(year)]!;
-    expect(last).toBe("The fall didn’t last. In 2022 Rwanda brought in almost as much as in 2015.");
+    expect(last).toBe("The fall started from a peak, and it didn’t last. June 2016 is the highest of the 48 months we have. In 2022 Rwanda brought in almost as much as in 2015.");
+    expect(months.imports).toHaveLength(48);
+    expect(months.imports.indexOf(Math.max(...months.imports))).toBe(12 * (2016 - months.from) + 5);
     expect(came(2017) / came(2015)).toBeLessThan(0.5);
     expect(Math.round((100 * came(2022)) / came(2015))).toBe(95);
   });
@@ -54,11 +73,11 @@ describe("what stands beside the film on the front page", () => {
     const { low, high } = ranges(code, 400).together!.buyers.tonnes;
     const less = (tonnes: number) => `${Math.round(100 * (1 - tonnes / before!))}%`;
     expect(readFileSync("public/film/bale.vtt", "utf8")).toContain(`The model says Kenya would buy ${less(after)} less.`);
-    expect(range).toBe(`${less(after)} is the middle of a range. The model says that Kenya would buy between ${less(high)} and ${less(low)} less.`);
+    expect(range).toBe(`${less(after)} is the middle of a range. The model says that Kenya would buy between ${less(high)} and ${less(low)} less. Where in between is a guess about buyers.`);
   });
   it("the answer to the question in it, and whose work it is", () => {
     const { bold, text } = trackRecord((JSON.parse(readFileSync("public/data/scorecard.json", "utf8")) as Scorecard).rows);
-    expect(right).toBe(`${bold} ${text.replace(", because trade often moves that much by itself", "")}`);
+    expect(right).toBe(`${bold} ${text}`);
     expect(WHO).toContain("Claude, an AI model, wrote the code and the model");
   });
 });
@@ -79,6 +98,47 @@ describe("numbers as people type them", () => {
     ["5,", 5], // half typed
   ])("%s is %d", (typed, number) => expect(readNumber(typed)).toBe(number));
   it.each(["", "-", ",", "1.2.3", "1,5,5"])("%s is no number", (typed) => expect(readNumber(typed)).toBeUndefined());
+});
+
+describe("the page and its worker", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  it("leaves out a range that arrives after a newer question", async () => {
+    const sent: WorkerRequest[] = [];
+    const worker = {
+      postMessage: (m: WorkerRequest | StartMessage) => void ("id" in m && sent.push(m)),
+      terminate: () => {},
+      onmessage: undefined as ((event: { data: WorkerReply }) => void) | undefined,
+    };
+    vi.stubGlobal("document", { documentElement: { dataset: { root: "../" } } });
+    vi.stubGlobal("location", { href: "https://bale.test/lab/" });
+    vi.stubGlobal("Worker", function () {
+      return worker;
+    });
+    vi.useFakeTimers();
+    const { startModel } = await import("../src/site/pages/lab/model.ts");
+    const told: Answer[] = [];
+    const model = startModel(labDuties, (answer) => told.push(answer), () => {});
+    const reply = (data: WorkerReply) => worker.onmessage!({ data });
+    const [kenya, uganda] = ["KEN.ban", "UGA.ban"].map((code) => ({ ask: { changes: decode(code, ids).changes, buyers: BUYERS.middle }, outcome: outcome(code).outcome, ranges: ranges(code, 3) }));
+
+    model.ask(kenya!.ask);
+    reply({ id: 1, kind: "outcome", outcome: kenya!.outcome, notes: [] });
+    model.ask(uganda!.ask); // the worker is still at the range for Kenya
+    reply({ id: 2, kind: "outcome", outcome: uganda!.outcome, notes: [] });
+    vi.advanceTimersByTime(1000); // the form rests, so the range is asked for
+    expect(sent.map((m) => [m.id, m.draws > 1])).toEqual([[1, true], [2, false], [3, true]]);
+    const before = told.length;
+    reply({ id: 1, kind: "ranges", ranges: kenya!.ranges });
+    reply({ id: 2, kind: "ranges", ranges: kenya!.ranges });
+    expect(told).toHaveLength(before);
+    reply({ id: 3, kind: "outcome", outcome: uganda!.outcome, notes: [] });
+    reply({ id: 3, kind: "ranges", ranges: uganda!.ranges });
+    expect(told.at(-1)).toMatchObject({ ask: uganda!.ask, outcome: uganda!.outcome, ranges: uganda!.ranges });
+    model.end();
+  });
 });
 
 describe("the ready-made cases", () => {
@@ -104,7 +164,7 @@ describe("the ready-made cases", () => {
     expect(name("KEN.duty.0p-2.5kg.sum.general")).toBe("Kenya does what Rwanda did");
     // The same question written differently: a rule with one part has nothing to choose between, and lists have no order.
     expect(name("KEN.duty.0p-2.5kg.max.general")).toBe("Kenya does what Rwanda did");
-    expect(name("BDI-KEN-TZA-UGA.duty.0p-2.5kg.sum.general")).toBe("Four more countries do it too");
+    expect(name("BDI-KEN-TZA-UGA.duty.0p-2.5kg.sum.general")).toBe("Four countries do what Rwanda did");
     for (const code of ["KEN.duty.0p-2.45kg.sum.general", "KEN.duty.0p-2.5kg.sum", "KEN.duty.0p-2.5kg.sum.CHN", "KEN.duty.0p-2.5kg.sum.general_UGA.ban", "KEN-UGA.duty.0p-2.5kg.sum.general", "USA.supply.1.3x"]) {
       expect(name(code), code).toBeUndefined();
     }
@@ -187,6 +247,13 @@ describe("the form", () => {
     const part = change("KEN-UGA.duty.60p-0kg.sum.USA-GBR");
     expect(setKind(part, "ban", labDuties)).toEqual(change("KEN-UGA.ban.USA-GBR"));
     expect(setKind(part, "exportBan", labDuties)).toEqual(change("KEN-UGA.exportBan"));
+    // Whoever compares a tariff with a ban finds the tariff again, for the countries that are picked now.
+    const [mine, ban] = [change("KEN.duty.120p-0kg.sum.general"), change("KEN.ban")];
+    expect(setKind(ban, "duty", labDuties, mine)).toEqual(mine);
+    expect(setKind(setWho(ban, ["UGA"], labDuties), "duty", labDuties, mine)).toEqual(change("UGA.duty.120p-0kg.sum.general"));
+    expect(setKind(setPartners(ban, ["USA"]), "duty", labDuties, mine)).toEqual(change("KEN.duty.120p-0kg.sum.USA"));
+    expect(setKind(ban, "duty", labDuties, endDeals(mine, true))).toEqual(endDeals(mine, true));
+    expect(setKind(ban, "duty", labDuties, setKind(ban, "supply", labDuties))).toEqual(setKind(ban, "duty", labDuties));
     expect(setKind(change("USA.exportBan.KEN"), "supply", labDuties)).toEqual(change("USA.supply.1.2x"));
     expect(setPartners(change("KEN.duty.60p-0kg.sum.USA"), "all")).toMatchObject({ exporters: "general" });
     expect(setPartners(change("KEN.ban.USA"), "all")).toMatchObject({ exporters: "all" });
@@ -328,15 +395,13 @@ describe("the sentence", () => {
   });
 
   it("puts the range in words", () => {
-    expect(rangeInWords({ low: 42_563, high: 111_756 }, false)).toBe("With other plausible numbers: 42,600 to 112,000 tonnes.");
+    expect(rangeInWords({ low: 42_563, high: 111_756 })).toBe("With other plausible numbers: 42,600 to 112,000 tonnes.");
     // A guess makes the range narrower, and nobody knows more than before.
-    expect(rangeInWords({ low: 55_010, high: 70_030 }, true)).toBe("Only if your guess is exactly right: 55,000 to 70,000 tonnes.");
-    expect(rangeInWords({ low: 55_010, high: 70_030 }, true, { low: 42_563, high: 111_756 })).toBe(
-      "Only if your guess is exactly right: 55,000 to 70,000 tonnes. If it could be off as much as the model’s own: 42,600 to 112,000 tonnes.",
-    );
-    expect(rangeInWords({ low: 0, high: 0 }, false)).toBe("Other plausible numbers give the same answer.");
-    expect(rangeInWords({ low: 162_011, high: 162_049 }, false)).toBe("Other plausible numbers give about the same answer."); // to three digits
-    expect(rangeInWords({ low: 162_011, high: 162_049 }, true)).toBe("Only if your guess is exactly right: about the same answer.");
+    expect(rangeInWords({ low: 55_010, high: 70_030 }, "reader")).toBe("If your guess is exactly right: 55,000 to 70,000 tonnes.");
+    expect(rangeInWords({ low: 42_563, high: 111_756 }, "model")).toBe("With the model’s own guesses: 42,600 to 112,000 tonnes.");
+    expect(rangeInWords({ low: 0, high: 0 })).toBe("Other plausible numbers give the same answer.");
+    expect(rangeInWords({ low: 162_011, high: 162_049 })).toBe("Other plausible numbers give about the same answer."); // to three digits
+    expect(rangeInWords({ low: 162_011, high: 162_049 }, "reader")).toBe("If your guess is exactly right: about the same answer.");
   });
 
   it("says where the lost tonnes go, for screens too small for the boxes", () => {
@@ -487,7 +552,7 @@ describe.each([
     const [before, after] = [Math.round(kenya.tonnes.before).toLocaleString("en-US"), three(kenya.tonnes.after)];
     expect(headline(told)).toBe(`${opening}, the model says Kenya would buy ${after} tonnes a year, ${way} ${by}% from ${before}.`);
     expect(inShort(told)).toBe(`Model: Kenya buys ${after} tonnes, ${way} ${by}%`);
-    expect(rangeInWords(all.together.buyers.tonnes, false)).toBe(`With other plausible numbers: ${three(spread.tonnes.low)} to ${three(spread.tonnes.high)} tonnes.`);
+    expect(rangeInWords(all.together.buyers.tonnes)).toBe(`With other plausible numbers: ${three(spread.tonnes.low)} to ${three(spread.tonnes.high)} tonnes.`);
   });
 
   it("has the model's tonnes in its two bales, for each supplier", () => {
@@ -510,7 +575,7 @@ describe.each([
     });
     const sellers = sum(o.exporters.map((c) => c.sellers));
     const others = sum(o.importers.filter((c) => c.id !== "KEN").map((c) => c.buyers));
-    const [some, most] = [spread.newClothes.low, spread.newClothes.high].map(Math.abs).sort((a, b) => a - b);
+    const [some, most] = [spread.newClothes.low, spread.newClothes.high];
     expect(table).toEqual([
       ["Value of imports, before freight", dollars(kenya.value.before), dollars(kenya.value.after), between(spread.value, dollars)],
       ["Tariff collected", dollars(kenya.revenue.before), dollars(kenya.revenue.after), between(spread.revenue, dollars)],
@@ -518,7 +583,8 @@ describe.each([
       ["Buyers’ gain or loss", "", gain(kenya.buyers), between(spread.buyers, gain)],
       ["Buyers’ gain or loss, elsewhere", "", gain(others), between(all.otherBuyers, gain)],
       ["Sellers’ gain or loss, worldwide", "", gain(sellers), between(all.worldSellers, gain)],
-      [sign < 0 ? "New clothes bought instead" : "New clothes no longer bought", "", `${three(kenya.newClothes)} t`, `${three(some!)} to ${three(most!)} t`],
+      // The other way round it could take away more new clothes than a country buys.
+      ...(sign < 0 ? [["New clothes bought instead", "", `${three(kenya.newClothes)} t`, `${three(some)} to ${three(most)} t`]] : []),
       ["Price in shops", "", percent(kenya.shopPrice), between(spread.shopPrice, percent)],
     ]);
     // A range is about the same thing as the number beside it, so it has that number in it.
@@ -538,7 +604,7 @@ describe.each([
   });
 
   it("is in the file as the model has it, for every country", () => {
-    const lines = toLines({ ask: { changes, buyers: 1 }, link: "", outcome: o, ranges: all }, naming);
+    const lines = toLines({ ask: { changes, buyers: 1 }, link: "", outcome: o, ranges: all, careful: [] }, naming);
     const top = lines.findIndex((l) => l[0] === "country");
     expect(lines[top]).toEqual(["country", "code", "as", "before", "after", "low", "high"]);
     const written = new Map(lines.slice(top + 1).map((l) => [`${l[2]} ${l[1]}`, l.slice(3)]));
@@ -546,7 +612,7 @@ describe.each([
     const check = (as: string, list: { id: string; tonnes: { before: number; after: number } }[], spreads: { id: string; tonnes: Range }[]) => {
       for (const { id, tonnes } of list) {
         const { low, high } = spreads.find((r) => r.id === id)!.tonnes;
-        expect(written.get(`${as} ${id}`), `${as} ${id}`).toEqual([tonnes.before, tonnes.after, low, high].map((x) => expect.closeTo(x, 5)));
+        expect(written.get(`${as} ${id}`), `${as} ${id}`).toEqual([tonnes.before, tonnes.after, low, high].map((x) => expect.closeTo(x, 2))); // the file goes to the kilo
       }
     };
     check("buyer", o.importers, all.importers);
@@ -576,7 +642,7 @@ describe("the tables", () => {
 
   it("give a change its direction, unless it is next to nothing", () => {
     const plain = (text: string) => text.replaceAll("\u00A0", " ");
-    expect([7_712, -7_712, 0.25, 0.0004, 0].map((x) => plain(shifted(x)))).toEqual(["+7,710 t", "−7,710 t", "+250 kg", "under 1 kg", "none"]);
+    expect([7_712, -7_712, 0.25, 0.0004, 0].map((x) => plain(shifted(x)))).toEqual(["+7,710 t", "−7,710 t", "+0.3 t", "<0.1 t", "none"]);
     expect(plain(spreadInTable({ low: 41_234, high: 115_678 }))).toBe("41,200 to 116,000 t");
     expect(spreadInTable({ low: 0, high: 0 })).toBe("none");
     expect(plain(spreadInTable({ low: 162_011, high: 162_049 }))).toBe("162,000 t");
@@ -624,12 +690,51 @@ describe("notes appear only when they apply", () => {
     expect(agree("KEN.duty.0p-2.5kg.sum.general")).toEqual(["Kenya shares one tariff with the rest of the East African Community, which has to agree to an exception. It did for Rwanda in 2016."]);
     expect(agree("KEN-UGA-USA.duty.0p-2.5kg.sum.general")[0]).toMatch(/^Kenya and Uganda share one tariff with the rest of the East African Community, /);
     expect(agree("BWA.duty.0p-2.5kg.sum.general")).toEqual(["Botswana shares one tariff with the rest of the Southern African Customs Union, which has to agree to an exception."]);
+    // One change can take in members of two unions.
+    expect(agree("KEN-ZAF.duty.0p-2.5kg.sum.general")).toEqual([
+      "Kenya shares one tariff with the rest of the East African Community, which has to agree to an exception. It did for Rwanda in 2016.",
+      "South Africa shares one tariff with the rest of the Southern African Customs Union, which has to agree to an exception.",
+    ]);
     const together = naming.groups.find((g) => g.name === "East African Community")!.ids.join("-");
     for (const code of [`${together}.duty.0p-2.5kg.sum.general`, "KEN.ban", "KEN.supply.1.2x", "KEN.exportBan", "USA.duty.0p-2.5kg.sum.general", "DEU.duty.0p-2.5kg.sum.general"]) {
       expect(agree(code), code).toEqual([]);
     }
     expect(unionNote(["KEN"], "duty", naming)).toBeUndefined(); // the form has no room for it
     for (const { ids: theirs, said: name } of UNIONS) for (const id of theirs) expect(naming.byId.has(id), `${id} in ${name}`).toBe(true);
+  });
+
+  it("what the guess about new clothes is worth, from Rwanda", () => {
+    const { rows } = JSON.parse(readFileSync("public/data/scorecard.json", "utf8")) as Scorecard;
+    expect(newClothesNote(rows)).toBe(
+      "For Rwanda’s tariff of 2016 the same sum says 7,300 tonnes more a year. Its customs counted only about 1,000 more than in 2015, so this may be far too high.",
+    );
+    expect(newClothesNote(undefined)).toBeUndefined();
+  });
+
+  it("when those who would buy more also resell", () => {
+    const { outcome: o } = outcome("KEN.duty.0p-2.5kg.sum.general");
+    const less = (id: string) => {
+      const { before, after } = o.exporters.find((c) => c.id === id)!.tonnes;
+      return Number((before - after).toPrecision(3)).toLocaleString("en-US");
+    };
+    expect(hubsNote(["PAK", "AGO", "ARE"], o, naming)).toBe(
+      `Pakistan and the United Arab Emirates also resell. In this answer they sell ${less("PAK")} and ${less("ARE")} tonnes less a year. ` +
+        "The model does not see that they would then need less, so don’t count on them buying more.",
+    );
+    expect(hubsNote(["PAK"], o, naming)).toBe(
+      `Pakistan also resells. In this answer it sells ${less("PAK")} tonnes less a year. The model does not see that it would then need less, so don’t count on it buying more.`,
+    );
+    expect(hubsNote(["AGO", "UGA"], o, naming)).toBeUndefined();
+  });
+
+  it("when a change is larger than anything the model was tested on", () => {
+    const { rows } = JSON.parse(readFileSync("public/data/scorecard.json", "utf8")) as Scorecard;
+    const plain = trackRecord(rows).text;
+    expect(trackRecord(rows, { before: 100, after: 39 }).text).toBe(
+      `${plain} In those tests the model moves trade by 8% to 22%, and here by 61%. Nothing this large was tested.`,
+    );
+    for (const after of [100, 110, 85]) expect(trackRecord(rows, { before: 100, after }).text).toBe(plain);
+    expect(trackRecord(rows, { before: 0, after: 0 }).text).toBe(plain);
   });
 
   it("where the model says a tariff brings in more, what Rwanda’s brought in", () => {
@@ -645,8 +750,10 @@ describe("notes appear only when they apply", () => {
       bold: "Don’t count on the tariff collected.",
       text:
         `The model taxes every bale that still comes in. For Rwanda it says that the tariff brings in ${Math.exp(model).toFixed(1)} times as much. ` +
-        `By the tonnes that Rwanda’s customs cleared to stay there, it brought in ${less(happened)} in 2017 to 2019, and ${less(later.happened)} in 2020 and 2021.`,
+        `By the tonnes that Rwanda’s customs cleared to stay there, it brought in ${less(happened)} in 2017 to 2019, and about as much as before in 2020 and 2021.`,
     });
+    // Six percent less with a tenth guessed for freight, and six percent more with the price that Rwanda's customs have.
+    expect(less(later.happened)).toBe("6% less");
     expect(note(rise)).toBeUndefined(); // the scores did not load
     expect(note("KEN.duty.0p-0kg.sum.general", rows)).toBeUndefined(); // no tariff brings in nothing
     expect(note("KEN.ban", rows)).toBeUndefined();
@@ -677,7 +784,10 @@ describe("notes appear only when they apply", () => {
       "The model starts from the average of 2021 to 2023, and what Tajikistan bought in 2022 is 6.8 times the year before’s total and 26 times the year after’s. It may be a mistake in the records.",
     ]);
     for (const { ids: who } of CASES.map(({ code }) => outcome(code)).map((o) => subjectOf(o.changes, o.outcome)).filter((s) => s.ids.length === 1 && !["PAK", "USA"].includes(s.ids[0]!))) expect(notes("buys", who)).toEqual([]);
-    expect(startNotes({ side: "buys", ids: ["PAK"] }, undefined, naming)).toEqual([]); // not loaded
+    expect(startNotes({ side: "buys", ids: ["PAK"] }, undefined, naming)).toEqual([]); // on its way
+    expect(startNotes({ side: "buys", ids: ["PAK"] }, undefined, naming, true)).toEqual([
+      "The records of each year did not load, so this page can’t say whether the years that the model starts from can be trusted. Reload it to see.",
+    ]);
   });
 
   it("a tariff that works like a ban, on some suppliers or on all", () => {
@@ -765,7 +875,7 @@ describe("how far to trust an answer", () => {
     expect(note(CASES[0]!.code)!.bold).toBe("Rwanda has charged this since 2016.");
     expect(note(CASES[0]!.code)!.text).toBe(
       `For Rwanda the model says ${less("eac-2016-rwanda", "model")}. Next to similar countries, ${less("eac-2016-rwanda", "happened")} came in there ` +
-        `and ${less("eac-2016-rwanda-kept", "happened")} stayed, because most of what came in went on to DR Congo. The model can’t say whether traders would do the same here.`,
+        `and ${less("eac-2016-rwanda-kept", "happened")} stayed, because by its own records most of what came in went on to DR Congo. The model can’t say whether traders would do the same here.`,
     );
     expect(note(CASES[1]!.code)).toEqual(note(CASES[0]!.code));
     expect(asInRwanda(decode(CASES[0]!.code, ids).changes, undefined)).toBeUndefined();
@@ -782,15 +892,18 @@ describe("the CSV file", () => {
     const code = "KEN.ban";
     const { changes, outcome: o } = outcome(code);
     const all = ranges(code, 5);
-    const lines = toLines({ ask: { changes, buyers: 1 }, link: "https://example.org/lab/?v=1&do=KEN.ban", outcome: o, ranges: all }, naming);
-    expect(lines[1]).toEqual(["What was asked", "Kenya bans used clothes from every country."]);
-    expect(lines[2]![1]).toMatch(/do=KEN\.ban$/);
+    const careful = ["The model has not been shown to work.", "Don’t trust this answer."];
+    const lines = toLines({ ask: { changes, buyers: 1 }, link: "https://example.org/lab/?v=1&do=KEN.ban", outcome: o, ranges: all, careful }, naming);
+    // The file gets passed on without the page, so what to be careful about comes first.
+    expect(lines.slice(1, 3)).toEqual(careful.map((text) => ["Careful", text]));
+    expect(lines[3]).toEqual(["What was asked", "Kenya bans used clothes from every country."]);
+    expect(lines[4]![1]).toMatch(/do=KEN\.ban$/);
     const top = lines.findIndex((l) => l[0] === "country");
     const rows = lines.slice(top + 1);
     expect(rows).toHaveLength(o.importers.length + o.exporters.length);
     expect(rows.every((r) => r.length === lines[top]!.length && typeof r[3] === "number" && typeof r[6] === "number")).toBe(true);
     expect(rows.find((r) => r[1] === "KEN" && r[2] === "buyer")!.slice(4)).toEqual([0, 0, 0]);
-    const early = toLines({ ask: { changes, buyers: 1.4 }, link: "", outcome: o }, naming);
+    const early = toLines({ ask: { changes, buyers: 1.4 }, link: "", outcome: o, careful: [] }, naming);
     expect(early.find((l) => l[0] === "Low and high")![1]).toContain("not worked out yet");
     expect(early.find((l) => String(l[0]).includes("epsilon"))![2]).toContain("set by the reader");
   });

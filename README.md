@@ -10,7 +10,7 @@ A 3D globe and trade model of the world's used clothes. See who has shipped them
 
 ## What happened in Rwanda
 
-In July 2016 Rwanda raised its tariff on used clothes from 35% to $2.50 a kilo, about three times what the clothes cost before freight. Its customs records show imports falling that very month, from 5,673 tonnes in June to 1,547 in July. June was a peak, though: over the years, imports fell by 27%. And of what still came in, 98% was sent on, almost all of it to DR Congo. What stayed in the country fell by 99%, or by 94% without 2019, a year when the records have more going out than coming in.
+In July 2016 Rwanda raised its tariff on used clothes from 35% to $2.50 a kilo, about three times what the clothes cost before freight. Its customs records show imports falling that very month, from 5,673 tonnes in June to 1,547 in July. June was a peak, though: over the years, imports fell by 27%. And of what still came in, 98% was sent on, almost all of it to DR Congo, by Rwanda's own records. (DR Congo's have less than 5% of that.) If Rwanda's are right, what stayed in the country fell by 99%, or by 94% without 2019, a year when the records have more going out than coming in.
 
 It did not last. In 2022 and 2023 about half as much as before the tariff was staying again, and over all eight years to 2024 the fall was 84%. These are records, so they leave out what was smuggled.
 
@@ -36,9 +36,9 @@ It has not been shown to work. The rules, the numbers and the list of tests were
 - **The tests can't show that it is right.** After 8 of the 9 changes, trade moved no more than it often does by itself. And for 7 of the 9, how imports had moved was already known when the list was made.
 - **It got the ninth wrong.** Algeria cut its taxes on used clothes in 2002, and the model said its imports would grow by 22%. Compared with similar countries, they grew to ten times as much. Part of that was a return to normal, because they had collapsed three years before.
 - **In dollars it looks no better.** The tests count tonnes. By the same rules in dollars, Algeria can't be judged, and for Burundi in 2016 the model was wrong about the direction.
-- **Its score settles nothing.** That is 0.16, where guessing "nothing happens" gets 0. A model that was exactly right would get between -0.12 and 0.13 on these tests, because trade moves for so many other reasons. If countries under one policy share their luck, that becomes -0.30 to 0.16.
+- **Its score settles nothing.** That is 0.16, where guessing "nothing happens" gets 0. A model that was exactly right would get between -0.13 and 0.13 on these tests, because trade moves for so many other reasons. If countries under one policy share their luck, that becomes -0.30 to 0.16.
 - **The first score was 0.06.** The model has not changed since then. Only the data and the list of tests have, and [every set of scores is kept](docs/SCORECARD.md#corrections).
-- **Rwanda is not in the score,** because its result was known first. The model says a tariff like that cuts purchases by 63% (40% to 79%). Next to similar countries, imports fell by 43%, which is too little to judge. What stayed in the country fell by 99%, so for that the model was too weak. It was wrong about the money, too: it says that the tariff brings in 2.8 times as much, and by the tonnes that stayed it brought in 81% less in 2017 to 2019, and 6% less in 2020 and 2021.
+- **Rwanda is not in the score,** because its result was known first. The model says a tariff like that cuts purchases by 63% (40% to 79%). Next to similar countries, imports fell by 43%, which is too little to judge. What stayed in the country fell by 99%, so for that the model was too weak. It was wrong about the money, too: it says that the tariff brings in 2.8 times as much, and by the tonnes that stayed it brought in 81% less in 2017 to 2019, and about as much as before in 2020 and 2021.
 
 On December 22, 2026 it also made a forecast that can't be known yet: Uganda's new levy will cut its imports by 9% (5% to 14%) in 2027 to 2029. [The whole scorecard](docs/SCORECARD.md)
 

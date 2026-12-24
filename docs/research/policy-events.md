@@ -126,7 +126,8 @@ Source: World Bank WITS, Rwanda as reporter, one page a year for [imports][witsm
 
 What could be wrong with it:
 - Before 2016 some bales may have gone to DR Congo without being recorded. Then less was worn in Rwanda than the 2013–15 figures say, and the true fall is smaller. Not confirmed.
-- Imports rose 66% in 2015, before the change. Why: not confirmed. The three-year base softens this.
+- Imports rose 66% in 2015, before the change. The countries that shipped the clothes report only 5% more (`data/rwanda-other-side.csv`). Over three-year averages the two agree better: 2017–19 against 2013–15 is down 27% by Rwanda's reports and 23% by the sellers'. Why 2015 stands out: not confirmed. The plan was public by then. East Africa's heads of state had discussed a ban in February 2015, and Rwanda's cabinet called for phasing used clothes out on November 3, 2015 ([ministry paper][strat22], PDF pp. 12–14). So traders may have stocked up, from stores in Kenya or Tanzania among others.
+- Only Rwanda has the exports to DR Congo on paper. DR Congo reports 579 tonnes from Rwanda in 2017, where Rwanda has 15,427, and never more than 5% of Rwanda's figure since the duty. Its list names mostly the countries where clothes come from, such as the US, China and Canada, so bales from Rwanda may be listed under those. If they never got there, more stayed in Rwanda than the table says.
 - Imports minus exports climbed back to 12–14 kt in 2022 and 2023 with the duty unchanged. Not explained. Customs' count was rising too, to 3.6 kt in 2021.
 - Customs count 28.9 kt for 2015, not the 35.8 in the table. Not explained. From 2017 to 2021 the two stay within 3.5 kt of each other.
 - UNCTAD's adjusted copy of BACI has only 17.7 kt going into Rwanda in 2015, half of BACI's 35.9 ([its data][unctadw]).
@@ -301,7 +302,7 @@ A large buyer: 122 kt a year in 2017–19, about tenth in the world (my count fr
 | Zimbabwe, Sep 1, 2015 ([July 31, 2015][zw1]) | $5/kg | Licence needed | Badly. A minister said in [January 2017][zw2] it could not be enforced | 0.4 kt a year in the base. The [September 2017 rules][zw3] kept the licence, so there was no lift |
 | Peru, May 2005 ([law 28514][pe]) | 20% | Ban, donations allowed | Not confirmed | A ban, on 1.1 kt a year |
 | Sudan, Apr 2022 (Library of Congress, p. 17) | 40% | Ban | Not confirmed | 0.8 kt a year in the base |
-| Argentina, May 2022 ([decree 333/2017][ar1] ran out) | Ban | 35% | Imports only began in 2024, and reached 4.6 kt in 2025 ([Chequeado, April 6, 2026][ar2]) | BACI stops too early. Keep it as a future test |
+| Argentina, May 2022 ([decree 333/2017][ar1] ran out) | Ban | 35% | Small amounts came in all along: 12 to 33 tonnes a year in 2019–21 and 78 in 2024 (BACI). Then 4.6 kt in 2025 ([Chequeado, April 6, 2026][ar2]) | BACI stops too early. Keep it as a future test |
 
 Too new for the data, which end in 2024: Uganda's 30% levy, [Zimbabwe's formal ban of 2026][zw4] (charities excepted) and [Argentina's 2026 ban][ar3] on used shoes and underwear.
 
@@ -408,7 +409,7 @@ Two countries charge more than the duty on record:
 
 ## 12. Not confirmed
 
-1. Why BACI leaves out most of what Rwanda sends to DR Congo.
+1. Why BACI leaves out most of what Rwanda sends to DR Congo. My reading: BACI weighs both countries' reports against each other, and DR Congo reports hardly any of it.
 2. Rwanda's 2021 gazette, the East African gazette of July 2005, and the ones that renewed the 2009 rates up to 2015.
 3. Whether Vietnam stopped used clothes in April 2013 or February 2014.
 4. How many importers used the CAFTA-DR zero rate, and what El Salvador charged just before it.

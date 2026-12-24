@@ -13,6 +13,8 @@ export type Country = {
   shape: string | null;
   /** The years for which there is no report of its own trade, so all that is known comes from its partners. */
   unreported?: number[];
+  /** What its rules say about buying used clothes, where they are banned or nearly so. From data/bans.csv. */
+  ban?: string;
 };
 
 /** One year of used-clothing trade. Column arrays, one entry per exporter-importer pair. */
@@ -24,6 +26,8 @@ export type Flows = {
   value: Float32Array;
   /** Tonnes, after `clean.ts`. */
   tonnes: Float32Array;
+  /** 1 where `clean.ts` replaced the weight, so that it is an estimate from the value. */
+  estimated: Uint8Array;
 };
 
 /** What each country bought and shipped in every year, by its id, with one number per year. Values are thousand US dollars. */
@@ -49,6 +53,12 @@ export type RwandaRecords = {
   toCongo: number[];
   /** Customs' count of used clothes cleared into the country. Null where the source stops. */
   cleared: (number | null)[];
+  /** What all other countries together say they shipped to Rwanda. Null for years we didn't ask about. */
+  sellers: (number | null)[];
+  /** What DR Congo says it got from Rwanda. Null for years without a report. */
+  congoGot: (number | null)[];
+  /** New clothes that Rwanda's customs counted coming in: for babies, men and women, and T-shirts. Null where the source stops. */
+  newClothes: (number | null)[];
   /** How many people lived there, from the World Bank. */
   people: number[];
   /** The years around the tariff again, by month. The first is a January. */
@@ -71,26 +81,28 @@ export type DutyRecord = PresentDuty & {
 
 const HEADER = 8;
 
-/** Bytes: year (u32), pair count (u32), values (f32 each), tonnes (f32 each), from (u8 each), to (u8 each). */
+/** Bytes: year (u32), pair count (u32), values (f32 each), tonnes (f32 each), from (u8 each), to (u8 each), estimated (u8 each). */
 export function encodeFlows(f: Flows): ArrayBuffer {
   const n = f.from.length;
-  const buffer = new ArrayBuffer(HEADER + n * 10);
+  const buffer = new ArrayBuffer(HEADER + n * 11);
   new Uint32Array(buffer, 0, 2).set([f.year, n]);
   new Float32Array(buffer, HEADER, n).set(f.value);
   new Float32Array(buffer, HEADER + n * 4, n).set(f.tonnes);
   new Uint8Array(buffer, HEADER + n * 8, n).set(f.from);
   new Uint8Array(buffer, HEADER + n * 9, n).set(f.to);
+  new Uint8Array(buffer, HEADER + n * 10, n).set(f.estimated);
   return buffer;
 }
 
 export function decodeFlows(buffer: ArrayBuffer): Flows {
   const [year = 0, n = 0] = new Uint32Array(buffer, 0, 2);
-  if (buffer.byteLength !== HEADER + n * 10) throw new Error("This year's trade file is damaged.");
+  if (buffer.byteLength !== HEADER + n * 11) throw new Error("This year's trade file is damaged.");
   return {
     year,
     value: new Float32Array(buffer, HEADER, n),
     tonnes: new Float32Array(buffer, HEADER + n * 4, n),
     from: new Uint8Array(buffer, HEADER + n * 8, n),
     to: new Uint8Array(buffer, HEADER + n * 9, n),
+    estimated: new Uint8Array(buffer, HEADER + n * 10, n),
   };
 }

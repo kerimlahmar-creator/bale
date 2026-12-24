@@ -6,7 +6,7 @@ import { Down } from "../parts/icons.tsx";
 import { useCalm } from "../parts/motion.ts";
 import { Download, Failed, Waiting } from "../parts/small.tsx";
 import { Answer, Head } from "./lab/Answer.tsx";
-import { isStill, rowsOf, subjectOf } from "./lab/answer.ts";
+import { isStill, rowsOf, subjectOf, type Subject } from "./lab/answer.ts";
 import { caseOf } from "./lab/cases.ts";
 import { CopyLink } from "./lab/CopyLink.tsx";
 import { fileFor, toLines } from "./lab/csv.ts";
@@ -17,7 +17,7 @@ import { groupsOf, said, titled, type Naming } from "./lab/groups.ts";
 import { useAnswer, useAsk, useRwanda, useThings, type Things } from "./lab/hooks.ts";
 import { writeLink } from "./lab/link.ts";
 import { Money } from "./lab/Money.tsx";
-import { rwandaNote } from "./lab/notes.ts";
+import { rwandaNote, trackRecord } from "./lab/notes.ts";
 import "./lab/page.css";
 import { askedInShort, inShort, isQuiet, type Told } from "./lab/say.ts";
 import { SmallBales } from "./lab/SmallBales.tsx";
@@ -79,6 +79,7 @@ function Lab({ countries, duties }: Things) {
   const quiet = told && isQuiet(told);
   /** Why this answer can't be trusted. More places can get one here: the page and the line on top of a phone both follow it. */
   const warning = shown && rwandaNote(shown.subject, shown.answer.outcome, rwanda);
+  const careful = ({ tonnes }: Subject) => [trackRecord(tests, tonnes), ...(warning ? [warning] : [])].map(({ bold, text }) => `${bold} ${text}`.trim());
   const late = (answer && answer.ask !== ask) || undefined;
   const linkTo = (what: typeof ask) => location.origin + location.pathname + writeLink(what);
   return (
@@ -110,11 +111,11 @@ function Lab({ countries, duties }: Things) {
           {shown && told ? (
             <div className="answer" data-waiting={late}>
               <Head told={told} title={titled(shown.subject.ids, naming)} warning={warning}>
-                {!quiet && <TrackRecord tests={tests} />}
+                {!quiet && <TrackRecord tests={tests} tonnes={shown.subject.tonnes} />}
               </Head>
               <Answer {...shown} told={told} naming={naming}>
                 <CopyLink link={() => linkTo(ask)} />
-                <Download file={fileFor(titled(whoOf(shown.answer.ask.changes[0]!), naming))} lines={() => toLines({ ...shown.answer, link: linkTo(shown.answer.ask) }, naming)} />
+                <Download file={fileFor(titled(whoOf(shown.answer.ask.changes[0]!), naming))} lines={() => toLines({ ...shown.answer, link: linkTo(shown.answer.ask), careful: careful(shown.subject) }, naming)} />
               </Answer>
               <Precedent changes={shown.answer.ask.changes} from={caseOf(shown.answer.ask, ids)} tests={tests} />
               {later && !quiet && (

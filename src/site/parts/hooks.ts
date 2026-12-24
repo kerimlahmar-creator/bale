@@ -3,16 +3,19 @@ import { useCallback, useEffect, useState } from "react";
 import { loadTrade, type Trade } from "../data.ts";
 import { readLink, writeLink, type View } from "../link.ts";
 import { followAddress, writeAddress } from "./back.ts";
+import { keepGlobe } from "./keep.ts";
 
-/** The view, kept in the address. Only a new place adds a step to the Back button. */
-export function useView(): [View, (change: Partial<View>) => void] {
+/** The view, kept in the address. Only a new place adds a step to the Back button, and `instead` replaces an address that leads nowhere. */
+export function useView(): [View, (change: Partial<View>, instead?: boolean) => void] {
   const [view, setView] = useState(() => readLink(location.search));
   useEffect(() => followAddress(() => setView(readLink(location.search))), []);
-  const change = useCallback((part: Partial<View>) => {
+  useEffect(() => keepGlobe(writeLink(view)), [view]);
+  const change = useCallback((part: Partial<View>, instead = false) => {
     // Read from the address, so that two changes in one moment both count.
     const old = readLink(location.search);
     const next = { ...old, ...part };
-    writeAddress(location.pathname + writeLink(next) + location.hash, next.place !== old.place);
+    // Back undoes another place, and one year where there were two to compare, as when the years start to play.
+    writeAddress(location.pathname + writeLink(next) + location.hash, !instead && (next.place !== old.place || next.years.length < old.years.length));
     setView(next);
   }, []);
   return [view, change];

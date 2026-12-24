@@ -31,7 +31,7 @@ React pages over the files in `public/data`. The design and its reasons are in `
 | `useSize()`, `useNarrow()`, `useMedia()` | `parts/measure.ts` | a `ref` and the size of the element it is given to, whether the phone's layout applies, and any other media query |
 | `usePoint()`, `useOpened()` | `parts/point.ts` | where a mouse or a finger points in a drawing, and something that opens by pointing. Scrolling or the next touch closes it |
 | `useFinger()` | `parts/finger.ts` | for a slider in the way of someone who only scrolls the page |
-| `arrive` | `parts/arrive.ts` | the `ref` of a part that links lead to, such as `rwanda/#found` |
+| `arrive` | `parts/keep.ts` | the `ref` of a part that links lead to, such as `rwanda/#found` |
 
 `marked` is the id being pointed at. Give one state to the bale, the globe and the table, and they dim together.
 The same bale twice on a page needs the same `longest`, so that lengths can be compared.

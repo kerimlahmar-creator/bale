@@ -8,7 +8,7 @@ import { outcomeOf } from "../../src/model/outcome.ts";
 import { decode } from "../../src/model/scenario.ts";
 import { policyFor, solve } from "../../src/model/solve.ts";
 import { CASES } from "../../src/site/pages/lab/cases.ts";
-import { accessible, expect, globe, noSideways, open, test } from "./test.ts";
+import { accessible, expect, globe, noSideways, open, scrolled, test } from "./test.ts";
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -21,7 +21,7 @@ const lab = (page: Page, link = "") => open(page, `lab/${link}`);
 const lead = (page: Page) => page.locator(".lead");
 const range = (page: Page) => page.locator(".spread p").first();
 /** The range is 400 runs of the model. On a busy computer that takes a while. */
-const ready = (page: Page) => expect(range(page)).toHaveText(/other plausible numbers|as the model’s own/i, { timeout: 60_000 });
+const ready = (page: Page) => expect(range(page)).toHaveText(/other plausible numbers|your guess is exactly right/i, { timeout: 60_000 });
 const pick = (page: Page, name: string) => page.getByRole("combobox", { name, exact: true });
 const box = (page: Page, name: string) => page.getByRole("textbox", { name });
 const line = (page: Page, name: string) => page.getByRole("slider", { name });
@@ -103,12 +103,13 @@ for (const { is, code } of [
     for (const [name, before, after] of [
       ["Value of imports, before freight", [million(kenya.value.before)], million(kenya.value.after)],
       ["Tariff collected", [million(kenya.revenue.before)], million(kenya.revenue.after)],
-      ["Price at the border, tariff included", [], percent(kenya.borderPrice)],
-      ["Buyers’ gain or loss", [], million(kenya.buyers)],
-      ["Sellers’ gain or loss, worldwide", [], million(exporters.reduce((sum, c) => sum + c.sellers, 0))],
+      ["Price at the border, tariff included", undefined, percent(kenya.borderPrice)],
+      ["Buyers’ gain or loss", undefined, million(kenya.buyers)],
+      ["Sellers’ gain or loss, worldwide", undefined, million(exporters.reduce((sum, c) => sum + c.sellers, 0))],
     ] as const) {
-      const [first, second, range] = await numbers(name);
-      expect([first, second], name).toEqual([before, [after]]);
+      const cells = await numbers(name);
+      const range = cells.pop();
+      expect(cells, name).toEqual(before ? [before, [after]] : [[after]]); // a change has no column for what was before
       expect(range![0]!, name).toBeLessThanOrEqual(after);
       expect(range!.at(-1)!, name).toBeGreaterThanOrEqual(after);
     }
@@ -151,7 +152,7 @@ test("the slider and the box move the answer, and the range follows when they re
   await line(page, "How fast buyers walk away").focus();
   await page.keyboard.press("End");
   await ready(page);
-  await expect(range(page)).toHaveText(/^Only if your guess is exactly right: [\d,]+ to [\d,]+ tonnes\. If it could be off as much as the model’s own: [\d,]+ to [\d,]+ tonnes\.$/);
+  await expect(page.locator(".spread p:not(.note, .unseen)")).toHaveText([/^If your guess is exactly right: [\d,]+ to [\d,]+ tonnes\.$/, /^With the model’s own guesses: [\d,]+ to [\d,]+ tonnes\.$/]);
   await expect(page).toHaveURL(/&buyers=1\.6$/);
 });
 
@@ -160,7 +161,7 @@ test("a guess of the reader's own keeps every table on the narrowest phone", asy
   await page.setViewportSize({ width: 320, height: 640 });
   await lab(page);
   await page.locator(".slide-control input").last().press("PageDown");
-  await expect(page.getByRole("columnheader", { name: "Range, if your guess is right" })).toHaveCount(1);
+  await expect(page.getByRole("columnheader", { name: "Range, if your guess is right" })).toHaveCount(2); // amounts and changes
   await expect(page.locator(".money td").last()).toHaveText(/ to /);
   await noSideways(page);
 });
@@ -194,15 +195,6 @@ for (const name of ["New tariff, dollars a kilo", "How fast buyers walk away"]) 
     await ready(page);
     const slider = line(page, name);
     const [value, sentence] = [await slider.inputValue(), await lead(page).textContent()];
-    /** Where the page is once it no longer coasts. */
-    const scrolled = () =>
-      page.evaluate(async () => {
-        for (let last = NaN; last !== scrollY; ) {
-          last = scrollY;
-          await new Promise((done) => setTimeout(done, 200));
-        }
-        return scrollY;
-      });
     /** The line in the middle of the screen, so that there is room to scroll both ways. */
     const middle = async () => {
       await slider.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -211,19 +203,19 @@ for (const name of ["New tariff, dollars a kilo", "How fast buyers walk away"]) 
     };
     for (const [x, far] of [[290, -200], [60, -160], [290, 150]] as const) {
       const y = await middle();
-      const before = await scrolled();
+      const before = await scrolled(page);
       await swipe(page, [x, y], [x + 5, y + far]);
-      expect(Math.abs((await scrolled()) - before)).toBeGreaterThan(80); // it did scroll
+      expect(Math.abs((await scrolled(page)) - before)).toBeGreaterThan(80); // it did scroll
       await expect(slider).toHaveValue(value);
     }
     await expect(lead(page)).toHaveText(sentence!);
 
     // Sideways, the finger has the handle, and the page stays where it is.
     const y = await middle();
-    const before = await scrolled();
+    const before = await scrolled(page);
     await swipe(page, [120, y], [300, y + 10]);
     await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(Number(value));
-    expect(await scrolled()).toBe(before);
+    expect(await scrolled(page)).toBe(before);
     await expect(lead(page)).not.toHaveText(sentence!);
     // A tap puts it where the finger was, and the arrow keys still work.
     await page.touchscreen.tap(60, y);
@@ -359,9 +351,24 @@ test("a ban stops everything", async ({ page }) => {
   await accessible(page);
 });
 
+test("a tariff that was set is still there after a look at a ban", async ({ page }) => {
+  await lab(page);
+  const tariff = box(page, "New tariff, dollars a kilo");
+  await tariff.fill("1.5");
+  await tariff.press("Enter");
+  await expect(page).toHaveURL(/KEN\.duty\.0p-1\.5kg/);
+  await ready(page);
+  const said = await lead(page).textContent();
+  await page.getByRole("button", { name: "Ban", exact: true }).click();
+  await expect(lead(page)).toContainText("would buy no used clothes");
+  await page.getByRole("button", { name: "Tariff", exact: true }).click();
+  await expect(lead(page)).toHaveText(said!);
+  await expect(page).toHaveURL(/KEN\.duty\.0p-1\.5kg/);
+});
+
 test("a seller's change is about the seller", async ({ page }) => {
   await lab(page);
-  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("button", { name: "Other", exact: true }).click();
   await page.getByRole("button", { name: "Stop exports" }).click();
   await choose(page, "Who stops shipping?", "uk", "United Kingdom");
   await choose(page, "To", "ghana", "Ghana");
@@ -456,7 +463,7 @@ test("reset goes back to today's rules, and a rule can have two parts", async ({
   await expect(box(page, "New tariff, dollars a kilo")).toHaveValue("0.20");
   await expect(page.getByText("They pay 35% of the price or $0.20 a kilo, whichever is higher.")).toBeVisible();
   await expect(page.locator(".globe")).toHaveCount(0);
-  await page.getByRole("button", { name: "Use one part" }).click();
+  await page.getByRole("button", { name: "Only charge a %" }).click();
   await expect(box(page, "New tariff, dollars a kilo")).toHaveCount(0);
   await page.getByRole("checkbox", { name: "End trade deals too" }).click();
   await expect(page).toHaveURL(/do=KEN\.duty\.35p-0kg\.sum$/);
@@ -493,7 +500,7 @@ test("the CSV file has the question, the link and every country", async ({ page 
   const text = readFileSync(await file.path(), "utf8");
   expect(text).toContain("What was asked,Kenya bans used clothes from every country.");
   expect(text).toContain("/lab/?v=1&do=KEN.ban");
-  expect(text).toContain(`\nKenya,KEN,buyer,${+bought.toFixed(6)},0,0,0\n`);
+  expect(text).toContain(`\nKenya,KEN,buyer,${+bought.toFixed(3)},0,0,0\n`);
   expect(text.split("\n").length).toBeGreaterThan(300);
 });
 
@@ -567,7 +574,7 @@ test("on a phone, each half of the page keeps a line about the other on top", as
   await expect(lead(page)).toBeInViewport({ ratio: 1 });
   await expect(page.getByText("The model has not been shown to work.")).toBeInViewport({ ratio: 1 });
   await expect(question).toBeInViewport({ ratio: 1 });
-  await expect(answer).not.toBeInViewport();
+  await expect(answer).not.toBeInViewport({ ratio: 0.05 }); // a part of a pixel can be
   await expect(question).toHaveAccessibleName("Tariff of $2.00 a kilo in Kenya Change it");
   // It is still there further down, and it leads back.
   await page.getByRole("heading", { name: "Money" }).evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
@@ -583,8 +590,10 @@ for (const [width, height] of [[1280, 800], [1440, 789], [1920, 970], [820, 1180
     await lab(page);
     await ready(page);
     const [tariff, buyers] = [page.locator(".slide-control").first(), page.locator(".slide-control").last()];
-    const parts = [tariff, buyers, page.getByRole("button", { name: "Reset to today’s rules" }), lead(page), page.getByText("The model has not been shown to work."), page.locator(".bales-drawn")];
+    const parts = [tariff, buyers, page.getByRole("button", { name: "Reset to today’s rules" }), lead(page), page.getByText("The model has not been shown to work.")];
     for (const part of parts) await expect(part).toBeInViewport({ ratio: 1 });
+    // On a tablet held upright, the end of the second bale can be further down.
+    await expect(page.locator(".bales-drawn")).toBeInViewport({ ratio: width < 1000 ? 0.7 : 1 });
     if (width >= 1600) await expect(globe(page)).toBeInViewport({ ratio: 1 });
     // Nothing has a scroll bar of its own.
     const scrolls = (all: Element[]) => all.filter((e) => e.scrollHeight > e.clientHeight && /auto|scroll/.test(getComputedStyle(e).overflowY)).length;
@@ -604,6 +613,21 @@ test("in a window lower than the form, its lower end stays in view", async ({ pa
   // The keyboard brings its upper end back.
   await pick(page, "Start from").focus();
   await expect(pick(page, "Start from")).toBeInViewport({ ratio: 1 });
+});
+
+test("says so when it can't tell whether the start is to be trusted", async ({ page, quiet }) => {
+  const doubt = page.getByText("may be a mistake in the records");
+  const unknown = page.getByText("The records of each year did not load, so this page can’t say whether the years that the model starts from can be trusted.");
+  const link = "lab/?v=1&do=TJK.duty.50p-0kg.sum.general";
+  await page.goto(`./${link}`);
+  await ready(page);
+  await expect(doubt).toBeVisible();
+  await expect(unknown).toHaveCount(0);
+  await page.route("**/data/yearly.json*", (r) => r.abort());
+  await page.goto(`./${link}`);
+  await expect(unknown).toBeVisible();
+  await expect(doubt).toHaveCount(0);
+  quiet.length = 0;
 });
 
 test("a model that does not load says so and tries again", async ({ page, quiet }) => {

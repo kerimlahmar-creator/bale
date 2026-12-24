@@ -108,12 +108,9 @@ export function Form({ ask, onAsk, ...known }: Props) {
           step={BUYERS.step}
           large={BUYERS.step * 5}
           say={`${buyLess(ask.buyers)} less for every 10% that prices rise`}
+          ends={["Slowly", "Quickly"]}
           onSlide={(speed) => onAsk({ ...ask, buyers: +speed.toFixed(1) })}
         />
-        <div className="ends" aria-hidden="true">
-          <span>Slowly</span>
-          <span>Quickly</span>
-        </div>
         <p className="note">
           If prices rise by 10%, they buy {buyLess(ask.buyers)} less: an elasticity of {ask.buyers.toLocaleString("en-US", { minimumFractionDigits: 1 })}
           {ask.buyers === BUYERS.middle ? ", the model’s middle guess" : ""}. Under a tariff, no other number matters as much.

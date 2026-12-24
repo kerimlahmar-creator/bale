@@ -39,6 +39,8 @@ const inSet = (set: Row["set"]) => scored.filter((r) => r.set === set);
 const GROUPS = ["all", "known", "record"] as const;
 const two = (x: number) => x.toFixed(2);
 const between = ({ low, high }: { low: number; high: number }, show = two) => `${show(low)} to ${show(high)}`;
+/** The ends of the slope's range. The upper one moves by about 1 with other draws of luck. */
+const whole = (x: number) => String(Math.round(x) || 0);
 /** One line of the table of scores: a label, and something about each group of tests that is large enough. */
 const score = (label: string, show: (fit: Fit) => string) => [
   label,
@@ -88,12 +90,13 @@ ${table(
     ["**Skill**", ...sets.map((s) => `**${two(s.fit.skill)}**`)],
     ["A perfect model would get", ...sets.map((s) => between(s.fit.perfect.skill))],
     ["**Slope**", ...sets.map((s) => `**${two(s.fit.slope)}**`)],
-    ["A perfect model would get", ...sets.map((s) => between(s.fit.perfect.slope))],
+    ["A perfect model would get", ...sets.map((s) => between(s.fit.perfect.slope, whole))],
   ],
 )}
 
 - **The weights.** The old rule for repairing weights had replaced many that were right. The new one asks what customs offices weighed ([MODEL.md](MODEL.md), section 2).
 - **The taxes.** The tests were built on customs duty. Some countries also had other taxes that only imports pay, and those changed too. All ${sets[0]!.fit.tests} changes were checked for them, whatever they had scored: [import-taxes.md](research/import-taxes.md). One that breaks a rule of [section 10.1](MODEL.md) with every import tax counted is no longer a test, and one that stays has the rates it really had. Those rules are older than the scores.
+- **Four missing tariffs.** On December 24 the tariffs of Serbia, of Serbia and Montenegro, of Taiwan and of Sudan before 2012 were added. The World Bank files them under numbers of its own, so nobody had asked for them. Every column but the first was worked out again. Sudan's tariff had changed, so it is no longer one of the countries that the tests around 2005 are compared with. No verdict changed, and the skill stayed the same to three decimals.
 ${calls.length ? closeCalls() : ""}
 `;
 const calls = card.closeCalls?.calls ?? [];
@@ -185,12 +188,12 @@ ${table(
   [
     score("Tests", (f) => String(f.tests)),
     score("Inside the model's range", (f) => String(f.inRange)),
-    score("A perfect model would get", (f) => between(f.perfect.inRange, (x) => String(Math.round(x)))),
+    score("A perfect model would get", (f) => between(f.perfect.inRange, whole)),
     score("**Skill**", (f) => `**${two(f.skill)}**`),
     score("A perfect model would get", (f) => between(f.perfect.skill)),
     score("**Slope**", (f) => `**${two(f.slope)}**`),
-    score("A perfect model would get", (f) => between(f.perfect.slope)),
-    score("Luck alone gives", (f) => between(f.luck)),
+    score("A perfect model would get", (f) => between(f.perfect.slope, whole)),
+    score("Luck alone gives", (f) => between(f.luck, whole)),
     score("Luck does as well", (f) => `${Math.round(f.luck.share * 100)}% of the time`),
     score("Closer than guessing no change", (f) => String(f.closer)),
   ],
@@ -198,7 +201,7 @@ ${table(
 
 - **Skill:** 0 is no better than guessing that nothing happens. 1 would be perfect if nothing but tariffs moved trade.
 - **Slope:** 1 means trade moved as much as the model said, 0 means the model's numbers say nothing, 2 means trade moved twice as much.
-- **A perfect model** still misses, because trade moves for many other reasons. The lines above show where 90% of models that were exactly right would land. A score inside those lines can't be told apart from a perfect one.
+- **A perfect model** still misses, because trade moves for many other reasons. The lines above show where 90% of models that were exactly right would land. A score inside those lines can't be told apart from a perfect one. The lines come from 2,000 draws of luck. With other draws, the upper end for the slope moves by about 1, so those are whole numbers.
 - **Together:** ${card.fits.all ? plain(`${overall(card.fits.all)} ${perPolicy(card)}`.trim()) : "there are too few tests to say."}
 - **These tests are weak**, and that was known before they were run ([MODEL.md](MODEL.md), section 10.5). They can show that the model is badly wrong. They cannot show that it is right.
 

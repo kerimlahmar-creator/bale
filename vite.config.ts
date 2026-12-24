@@ -30,6 +30,13 @@ const version = readdirSync("public/data", { recursive: true, withFileTypes: tru
   .digest("hex")
   .slice(0, 10);
 
+const BACI = '<a href="https://www.cepii.fr/DATA_DOWNLOAD/baci/doc/baci_webpage.html">CEPII’s BACI</a>, version 202601';
+/** Where the numbers of a page come from. One page has records of its own. */
+const records = (page: Page) =>
+  page.id === "rwanda"
+    ? `Records: Rwanda’s own reports to <a href="https://comtradeplus.un.org/">the United Nations</a>, and for the similar countries ${BACI}.`
+    : `Records: ${BACI}.`;
+
 /** Fills in the template for one page. Links are relative, so the site works in any folder. */
 function fill(template: string, page: Page): string {
   const root = page.folder ? "../" : "./";
@@ -44,6 +51,7 @@ function fill(template: string, page: Page): string {
     .replaceAll("{{description}}", escape(page.description))
     .replaceAll("{{preview}}", shared ?? "")
     .replaceAll("{{links}}", links.join("\n        "))
+    .replaceAll("{{records}}", records(page))
     .replaceAll("{{code}}", repository && `<p><a href="${repository}">The code, the data and the tests</a> are on GitHub.</p>`)
     .replaceAll('"./assets/', `"${root}assets/`);
 }

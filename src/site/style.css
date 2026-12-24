@@ -127,6 +127,11 @@ main:focus {
   text-transform: uppercase;
   text-wrap: balance;
 }
+/* Capitals with accents are taller than the line that is made for the others. */
+.place[data-accents] {
+  padding-top: 0.12em;
+  line-height: 1.1;
+}
 .lead {
   font-size: var(--lead);
   font-weight: 500;
@@ -332,6 +337,22 @@ main:has(.waiting) {
   min-width: 0;
   padding: 0 10px 0 12px;
   text-align: left;
+}
+/* What the box is for, on its border, as over a group of a paper form. */
+.pick[data-name] {
+  position: relative;
+}
+.pick[data-name]::before {
+  position: absolute;
+  top: -10px;
+  left: 7px;
+  padding: 0 5px;
+  background: var(--cotton);
+  color: var(--soft-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  content: attr(data-name);
 }
 .pick > :first-child {
   overflow: hidden;

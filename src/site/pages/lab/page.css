@@ -126,6 +126,11 @@
 .lab .box > .textlink {
   grid-area: 1 / 1;
 }
+/* Its focus ring is not cut off by the next box. */
+.box:has(:focus-visible) {
+  position: relative;
+  z-index: 1;
+}
 .box > .pick {
   height: 58px;
   padding-top: 24px;
@@ -300,10 +305,11 @@
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
+/* Just below the handle, which can stand over either end. */
 .slide-marks {
   position: relative;
   height: 18px;
-  margin-top: -8px;
+  margin-top: -6px;
   font-size: 14px;
   line-height: 18px;
 }
@@ -312,11 +318,14 @@
   top: 0;
 }
 .slide-marks i {
-  top: -12px;
+  top: -14px;
   width: 2px;
   height: 10px;
   margin-left: -1px;
   background: var(--ink);
+}
+.slide-end {
+  color: var(--soft-ink);
 }
 /* High contrast on Windows paints over every background, and the slider is drawn with nothing else. */
 @media (forced-colors: active) {
@@ -327,13 +336,6 @@
     background: CanvasText;
   }
 }
-.ends {
-  display: flex;
-  justify-content: space-between;
-  margin-top: -12px;
-  font-size: 14px;
-}
-
 .tick {
   display: flex;
   align-items: center;
@@ -497,7 +499,10 @@
 .end {
   white-space: nowrap;
 }
-/* Two tables, one above the other: their last two columns line up. */
+/* Tables one above the other: their last two columns line up. */
+.money .table + .table {
+  margin-top: 20px;
+}
 @media (min-width: 700px) {
   .money th:last-child {
     width: 28%;
@@ -563,8 +568,7 @@
   .pinned:not(.up) {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
-  .change-fields,
-  .buyers {
+  .change-fields {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 24px;
   }
@@ -576,10 +580,6 @@
   }
   .change-fields > .tick {
     grid-area: 2 / 1;
-  }
-  .buyers > .note {
-    grid-area: 1 / 2 / span 3;
-    align-self: center;
   }
 }
 /* Where the answer shows right under the form, a line about it on top is one too many. */

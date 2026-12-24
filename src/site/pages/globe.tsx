@@ -1,28 +1,28 @@
 // The first page: one country's trade in used clothes, or the whole world's. docs/research/design-references.md, part 1.6.
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { noReport } from "../../model/notes.ts";
 import { Bales, type Bale } from "../bale/Bales.tsx";
 import { largerSide } from "../data.ts";
 import { yearInSentence, yearLabel } from "../doubts.ts";
 import { placeFacts, worldFacts, type PlaceFacts } from "../facts.ts";
 import { Globe } from "../globe/Globe.tsx";
-import { goTo, HOME, writeLink, type Side } from "../link.ts";
+import { goTo, HOME, placeInLink, start, writeLink, type Side } from "../link.ts";
 import { amount, percent, type Unit } from "../numbers.ts";
 import { Either } from "../parts/Either.tsx";
 import { useTrade, useView } from "../parts/hooks.ts";
 import { Play } from "../parts/icons.tsx";
 import { useNarrow, useSize } from "../parts/measure.ts";
 import { PlacePicker } from "../parts/PlacePicker.tsx";
-import { Download, Failed, Late, PlaceName, Said, Waiting } from "../parts/small.tsx";
+import { Download, Failed, Go, Late, PlaceName, Said, Waiting } from "../parts/small.tsx";
 import { Table } from "../parts/Table.tsx";
 import { YearPicker } from "../parts/YearPicker.tsx";
 import { EveryYear, YearStrip } from "../parts/YearStrip.tsx";
-import { countedIn, missingFrom, missingNote, nameInSentence, plainName, regionOf, REGIONS, startSentence, WORLD } from "../places.ts";
+import { nameInSentence, plainName, regionOf, REGIONS, startSentence, WORLD } from "../places.ts";
 import { NAMED } from "../rows.ts";
 import { Film, type Player } from "./globe/Film.tsx";
+import { notesOn } from "./globe/notes.ts";
 import "./globe/page.css";
 import { placeOnGlobe, worldOnGlobe } from "./globe/onGlobe.ts";
-import { cells, everyone, headings, placeCsv, rowsOf, totalLine, worldCsv } from "./globe/tables.ts";
+import { cells, ESTIMATE, everyone, hasEstimate, headings, placeCsv, rowsOf, totalLine, worldCsv } from "./globe/tables.ts";
 
 const Sheet = lazy(() => import("./globe/Sheet.tsx"));
 
@@ -59,8 +59,15 @@ export default function GlobePage() {
   const film = useRef<Player>(null);
 
   const atlas = trade?.atlas;
-  const place = !atlas || view.place === WORLD || atlas.byId.has(view.place) ? view.place : HOME;
+  const { place } = view;
   const country = atlas?.byId.get(place);
+  // A link can name a place that is not in the records. The page opens on Rwanda then, and says so.
+  const [linked, setLinked] = useState(() => placeInLink(location.search));
+  const lost = atlas && linked && linked !== WORLD && !atlas.byId.has(linked) ? linked : undefined;
+  const nowhere = atlas && !country && place !== WORLD;
+  useEffect(() => {
+    if (lost) change({ ...start(HOME), side: undefined }, true);
+  }, [lost, change]);
   const at = useMemo(() => (trade && country ? placeFacts(trade, country.id, view.unit, view.side) : undefined), [trade, country, view.unit, view.side]);
   const world = useMemo(() => (trade && !country ? worldFacts(trade, view.unit) : undefined), [trade, country, view.unit]);
   const facts = at ?? world;
@@ -79,6 +86,7 @@ export default function GlobePage() {
   const open = useCallback(
     (id: string) => {
       setMarked(undefined);
+      setLinked(undefined);
       setTapped((old) => old && { ...old, open: false });
       change(goTo(view, id));
       scrollTo(0, 0);
@@ -87,7 +95,7 @@ export default function GlobePage() {
   );
   const setYears = useCallback((years: number[]) => change({ years }), [change]);
 
-  if (!trade || !facts || !onGlobe || !atlas) {
+  if (!trade || !facts || !onGlobe || !atlas || nowhere) {
     return (
       <div className="frame">
         <h1 className="unseen">The world’s used-clothing trade</h1>
@@ -105,6 +113,7 @@ export default function GlobePage() {
   const bales = years.map((year, k): Bale => ({
     id: `${k - last}`, // the later year keeps its bale when an earlier one is added, so it slides
     title: yearLabel(year, doubts),
+    total: totals[k]!,
     folds: facts.rows.map((r) => ({ id: r.id, name: r.name, short: r.short, color: r.color, amount: r.amounts[k]! })),
   }));
   const colors = at?.side === "ships"
@@ -114,17 +123,19 @@ export default function GlobePage() {
   const n = atlas.yearly.years.indexOf(years[last]!);
   const inYear = (id: string) => ({ bought: atlas.yearly.usedInTonnes[id]?.[n] ?? 0, shipped: atlas.yearly.usedOutTonnes[id]?.[n] ?? 0 });
   const inThatYear = `in ${yearInSentence(years[last]!, doubts)}`;
+  const onRoute = (guessed: number[]) => `in ${yearInSentence(years[last]!, doubts, true)}${guessed.includes(years[last]!) ? ", an estimate from the price" : ""}`;
   function about(id: string, kind: "arrow" | "place"): string {
     const ofAll = (part: number) => `${percent(part / totals[last]!)} of ${at ? "the total" : "the world’s"}`;
     if (at) {
       if (id === at.country.id) return `${startSentence(side === "buys" ? "bought" : "shipped")} ${amount(totals[last]!, unit)} ${inThatYear}`;
-      const partner = at.partners.find((p) => p.country.id === id)?.amounts[last] ?? 0;
+      const { amounts = [], guessed = [] } = at.partners.find((p) => p.country.id === id) ?? {};
+      const partner = amounts[last] ?? 0;
       if (!partner) return `Nothing ${side === "buys" ? "shipped to" : "bought from"} ${name} ${inThatYear}`;
       // An arrow's title has both ends of it, and a country's has only its own name.
-      return `${amount(partner, unit)} ${kind === "arrow" ? "" : `${side === "buys" ? "to" : "from"} ${name} `}${inThatYear}, ${ofAll(partner)}`;
+      return `${amount(partner, unit)} ${kind === "arrow" ? "" : `${side === "buys" ? "to" : "from"} ${name} `}${onRoute(guessed)}, ${ofAll(partner)}`;
     }
-    const route = world!.routes.find((r) => `${r.from.id}-${r.to.id}` === id)?.amounts[last];
-    if (route) return `${amount(route, unit)} ${inThatYear}, ${ofAll(route)}`;
+    const route = world!.routes.find((r) => `${r.from.id}-${r.to.id}` === id);
+    if (route?.amounts[last]) return `${amount(route.amounts[last], unit)} ${onRoute(route.guessed)}, ${ofAll(route.amounts[last])}`;
     const { bought, shipped } = inYear(id);
     return `Bought ${amount(bought, "tonnes")} and shipped ${amount(shipped, "tonnes")} ${inThatYear}`;
   }
@@ -133,15 +144,7 @@ export default function GlobePage() {
   const pointed = world?.routes.find((r) => `${r.from.id}-${r.to.id}` === marked);
   const fold = !world || world.rows.some((r) => r.id === marked) ? marked : pointed && regionOf(pointed.from).color;
 
-  const missing = missingFrom(place, at?.side);
-  const before = countedIn(place);
-  const incomplete = missing && years.some((y) => missing.years.includes(y));
-  const notes = [
-    // The sentence has said what is missing if one of the years on the page is without it.
-    incomplete ? missing.more : missingNote(place, at?.side),
-    country && !incomplete ? noReport(name, country.unreported, years) : undefined,
-    before && `Until ${before.until}, ${name} was counted in ${nameInSentence(atlas.byId.get(before.as)!)}.`,
-  ].filter((note) => note !== undefined);
+  const notes = notesOn(atlas, place, years, at);
   const rings = onGlobe.names.some((g) => g.ring);
   const switches = (
     <div className="controls switches">
@@ -169,32 +172,42 @@ export default function GlobePage() {
       high={large ? 76 : undefined}
     />
   );
+  const addressOf = (id: string) => writeLink({ ...view, ...goTo(view, id) });
   const toWorld = country && (
-    <a
-      href={writeLink(goToWorld(view))}
-      onClick={(e) => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey) return; // opens a new tab, as any link would
-        e.preventDefault();
-        open(WORLD);
-      }}
-    >
+    <Go to={addressOf(WORLD)} onGo={() => open(WORLD)}>
       See the whole world
-    </a>
+    </Go>
   );
+  const words = (
+    <>
+      {failed && <Failed what={`The data for ${view.years.join(" and ")}`} onRetry={retry} />}
+      {waiting && <Late key={view.years.join()} what={`The data for ${view.years.join(" and ")}`} />}
+      <Sentence key={place}>{facts.sentence}</Sentence>
+      <Said>{facts.sentence}</Said>
+    </>
+  );
+  const arrows = onGlobe.title && <p className="note globe-title">{onGlobe.title}</p>;
+  const largest = world?.routes.slice(0, 80).map((r) => ({
+    id: `${r.from.id}-${r.to.id}`,
+    name: `${r.from.name} to ${r.to.name}`,
+    color: regionOf(r.from).color,
+    cells: cells(r, world),
+  })) ?? [];
   const download = <Download file={`used-clothing-${place}-${years.join("-")}.csv`} lines={() => (at ? placeCsv(at) : worldCsv(world!))} />;
   return (
     <>
+      {lost && <p className="frame trouble">There is no place with the code “{lost.slice(0, 20)}” in the records, so this link opened on Rwanda.</p>}
       <div className="frame page" ref={page}>
         <div className="intro">
           <p>
             <span>Many of the clothes people give away are sold abroad in bales.</span> <span>Bale shows who ships them and who buys them, every year since 1995.</span>
           </p>
           <a className="button" href="#film" onClick={(e) => e.metaKey || e.ctrlKey || e.shiftKey || film.current?.play()}>
-            <Play /> Watch Bale in 41 seconds
+            <Play /> Watch Bale in 41 seconds, with sound
           </a>
         </div>
         <div className="controls">
-          <PlacePicker label="Country" places={places} value={place} onPick={open} />
+          <PlacePicker label="Country" named places={places} value={place} onPick={open} />
           <YearPicker years={view.years} doubts={doubts} onPick={setYears} />
         </div>
         {!phone && switches}
@@ -209,6 +222,7 @@ export default function GlobePage() {
         </div>
 
         <div className="side" data-waiting={waiting || undefined}>
+          {!phone && arrows}
           <Globe
             countries={atlas.byId}
             routes={onGlobe.routes}
@@ -216,7 +230,7 @@ export default function GlobePage() {
             focus={country?.id}
             scale={onGlobe.scale}
             unit={unit}
-            label={`A globe. ${facts.sentence} ${onGlobe.caption && `${onGlobe.caption} The same numbers are in the table.`}`}
+            label={`A globe. ${facts.sentence} ${onGlobe.title && `${onGlobe.title} ${onGlobe.caption} The same numbers are in the table.`}`}
             marked={marked}
             onMark={setMarked}
             about={about}
@@ -224,18 +238,18 @@ export default function GlobePage() {
             onPick={(id, by) => (by === "mouse" ? open(id) : setTapped({ id, open: true }))}
             beside={!phone && toWorld}
           >
-            {phone && strip /* So that someone who plays the years sees the arrows change. */}
+            {/* On a phone the globe comes higher, then the answer, and then what changes the arrows, so that they are still in view. */}
+            {phone && arrows}
+            {phone && words}
+            {phone && strip}
+            {phone && switches}
           </Globe>
           <p className="note">{onGlobe.caption}</p>
           {phone && toWorld}
         </div>
 
-        {phone && switches /* Above the globe, they would push it off the first screen. */}
         <div className="numbers" data-waiting={waiting || undefined}>
-          {failed && <Failed what={`The data for ${view.years.join(" and ")}`} onRetry={retry} />}
-          {waiting && <Late key={view.years.join()} what={`The data for ${view.years.join(" and ")}`} />}
-          <Sentence key={place}>{facts.sentence}</Sentence>
-          <Said>{facts.sentence}</Said>
+          {!phone && words}
           {!phone && strip}
           {totals.some((t) => t > 0) && (
             <Bales
@@ -255,7 +269,7 @@ export default function GlobePage() {
 
         <div className="rest" data-waiting={waiting || undefined}>
           {at && totals.some((t) => t > 0) && (
-            <Partners key={`${place}${side}`} at={at} caption={`${startSentence(doing)}, by ${side === "buys" ? "where it was shipped from" : "buyer"}`} marked={marked} onMark={setMarked}>
+            <Partners key={`${place}${side}`} at={at} caption={`${startSentence(doing)}, by ${side === "buys" ? "where it was shipped from" : "buyer"}`} marked={marked} onMark={setMarked} addressOf={addressOf} onOpen={open}>
               {download}
             </Partners>
           )}
@@ -266,17 +280,13 @@ export default function GlobePage() {
               <Table
                 caption="The largest routes"
                 head={headings("From and to", years, doubts)}
-                rows={world.routes.slice(0, 80).map((r) => ({
-                  id: `${r.from.id}-${r.to.id}`,
-                  name: `${r.from.name} to ${r.to.name}`,
-                  color: regionOf(r.from).color,
-                  cells: cells(r, totals, unit),
-                }))}
+                rows={largest}
                 first={10}
                 beside={download}
                 marked={marked}
                 onMark={setMarked}
               />
+              {hasEstimate(largest) && <p className="note">{ESTIMATE}</p>}
             </>
           )}
           {rings && (
@@ -297,8 +307,6 @@ export default function GlobePage() {
   );
 }
 
-const goToWorld = (view: Parameters<typeof goTo>[0]) => ({ ...view, ...goTo(view, WORLD) });
-
 /** A note that names the Rwanda page leads there. */
 function withLink(note: string) {
   const name = "the Rwanda page";
@@ -312,14 +320,17 @@ function withLink(note: string) {
   );
 }
 
-type PartnersProps = { at: PlaceFacts; caption: string; marked?: string; onMark: (id: string | undefined) => void; children: ReactNode };
+type PartnersProps = { at: PlaceFacts; caption: string; marked?: string; onMark: (id: string | undefined) => void; addressOf: (id: string) => string; onOpen: (id: string) => void; children: ReactNode };
 /** The folds of the bale as a table, which can also list every supplier or buyer by itself. */
-function Partners({ at, caption, marked, onMark, children }: PartnersProps) {
+function Partners({ at, caption, marked, onMark, addressOf, onOpen, children }: PartnersProps) {
   const [all, setAll] = useState(false);
   const [first, who] = at.side === "ships" ? ["Bought by", "buyers"] : ["Shipped from", "suppliers"];
+  const partners = new Set(at.partners.map((p) => p.country.id));
+  const rows = (all ? everyone(at) : rowsOf(at)).map((r) => (partners.has(r.id) ? { ...r, href: addressOf(r.id) } : r));
   return (
     <>
-      <Table caption={caption} head={headings(first, at.years, at.doubts)} rows={all ? everyone(at) : rowsOf(at)} foot={totalLine(at)} marked={marked} onMark={onMark} />
+      <Table caption={caption} head={headings(first, at.years, at.doubts)} rows={rows} foot={totalLine(at)} marked={marked} onMark={onMark} onOpen={onOpen} />
+      {hasEstimate(rows) && <p className="note">{ESTIMATE}</p>}
       <div className="buttons">
         {at.partners.length > NAMED && (
           <button type="button" className="button" aria-expanded={all} onClick={() => setAll(!all)}>

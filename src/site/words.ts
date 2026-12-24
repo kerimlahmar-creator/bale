@@ -1,7 +1,7 @@
 // The sentence at the top of the page. Written by rule from the data, so it can never disagree with the drawing.
 import type { Odd } from "./doubts.ts";
 import type { Side } from "./link.ts";
-import { amount, bare, percent, share, type Unit } from "./numbers.ts";
+import { amount, percent, share, type Unit } from "./numbers.ts";
 import { LAST_FINAL_YEAR, startSentence, type Missing } from "./places.ts";
 
 export type Facts = {
@@ -13,8 +13,8 @@ export type Facts = {
   years: number[];
   /** Every year in the data: what the place traded on this side, and on the other. */
   history: { year: number; amount: number; other: number }[];
-  /** The largest partner in the later year, and its share. */
-  top?: { name: string; share: number };
+  /** The largest partner in the later year, its share, and whether its weight is an estimate. */
+  top?: { name: string; share: number; guessed?: boolean };
   /** What the records leave out, and in which years. The sentence never rests on those. */
   missing?: Pick<Missing, "years" | "what">;
   /** How much of the tonnes are estimates, by year (`Yearly.estimated`). */
@@ -85,16 +85,18 @@ export function sentence(facts: Facts): string {
 
   /** "Bought" sounds like "wore", so say when it was not. Two years are always followed up to the newest sound one. */
   const onward = sentOn && side === "buys" && Math.max(last, years.length > 1 ? (sound?.year ?? 0) : 0) >= sentOn.since
-    ? ` Since ${sentOn.since} most of it has gone on to ${sentOn.to}.`
+    ? ` By ${name}’s own records, most of it has gone on to ${sentOn.to} since ${sentOn.since}.`
     : "";
   const total = (year: number) => (years.length > 1 ? `the ${year} total` : "the total");
+  /** "31% of it to Pakistan", and an estimate for 31% of the total: that is one fact, not two. */
+  const guessedTop = years.length === 1 && top?.guessed && (estimated[last] ?? 0) < top.share + 0.02;
   const guessed = years.filter((y) => estimated[y] && at(y).amount > 0).map((y) => `${part(estimated[y]!)} of ${total(y)}`);
   const strange = odd
     .filter((o) => years.includes(o.year))
     .map((o) => ` ${startSentence(total(o.year))} is ${times(o.before)} the year before’s and ${times(o.after)} the year after’s, so it may be a mistake in the records.`);
   /** What to keep in mind about the years on the page. */
   const care = [
-    guessed.length ? ` For ${guessed.join(" and ")}, the weight is an estimate from the price.` : "",
+    guessedTop ? " The weight of that part is an estimate from the price." : guessed.length ? ` For ${guessed.join(" and ")}, the weight is an estimate from the price.` : "",
     ...strange,
   ].join("");
   /** The newest sound year ends the sentence, also when much of it is an estimate. */
@@ -102,8 +104,8 @@ export function sentence(facts: Facts): string {
 
   const unsure = years.filter((y) => without.includes(y));
   if (unsure.length) {
-    const start = `World trade records for ${list(unsure)} leave out ${missing!.what}, so nothing here should rest on them.`;
-    return sound ? `${start} In ${sound.year} it ${past} ${amount(sound.amount, unit)}${rough}.${onward}` : start;
+    const start = `World trade records for ${list(unsure)} leave out ${missing!.what}.`;
+    return sound ? `${start} The last year without that gap is ${sound.year}, with ${amount(sound.amount, unit)}${rough}.${onward}` : start;
   }
 
   const recorded = years.filter((y) => at(y).amount > 0);
@@ -147,7 +149,7 @@ export function sentence(facts: Facts): string {
     return now < was * 0.9 && rest.every((h) => h.amount < was) && was > 1.25 * (three.reduce((a, b) => a + b) / 3);
   }
 
-  /** Two years alone can mislead, so say where things stand now. "Again" and "back" are for a level it has been at before. */
+  /** Two years alone can mislead, so say where things stand now. "Back" is for a level it has been at before. */
   function since(): string {
     if (!sound || sound.year <= last) return "";
     const then = sound.amount;
@@ -155,9 +157,9 @@ export function sentence(facts: Facts): string {
     const before = history.filter((h) => h.year <= last && h.amount > 0 && !without.includes(h.year) && !odd.some((o) => o.year === h.year)).map((h) => h.amount);
     const cameBack = now < was * 0.9 && then >= was * 0.9 && then <= Math.max(...before) * 1.1;
     if (now > was * 1.1 && then <= was * 1.1) {
-      return ` By ${sound.year} it was ${then >= Math.min(...before) * 0.9 ? "back" : "down"} to ${bare(then, unit)}${rough}.`;
+      return ` By ${sound.year} it was ${then >= Math.min(...before) * 0.9 ? "back" : "down"} to ${amount(then, unit)}${rough}.`;
     }
-    return ` By ${sound.year} it was ${ing} ${bare(then, unit)}${cameBack ? " again" : ""}${rough}.`;
+    return ` By ${sound.year} it was ${cameBack ? "back to" : ing} ${amount(then, unit)}${rough}.`;
   }
 }
 
@@ -170,6 +172,6 @@ export function worldSentence(facts: Pick<Facts, "unit" | "years" | "history" | 
   const opening = `${amount(at(last), unit)} of used clothing crossed a border in ${said(last)}`;
   if (years.length === 1) return top ? `${opening}, ${part(top.share)} of it shipped from ${top.name}.` : `${opening}.`;
   const compared = change(at(years[0]!), at(last), when(years[0]!, last));
-  const now = last < LAST_FINAL_YEAR ? ` By ${LAST_FINAL_YEAR} it was ${bare(at(LAST_FINAL_YEAR), unit)}.` : "";
+  const now = last < LAST_FINAL_YEAR ? ` By ${LAST_FINAL_YEAR} it was ${amount(at(LAST_FINAL_YEAR), unit)}.` : "";
   return `${opening}, ${compared}.${now}`;
 }

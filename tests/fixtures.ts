@@ -39,13 +39,14 @@ export function world({ exporters, importers, value, price, duties = {} }: World
     to: Uint8Array.from(routes, (r) => ids.indexOf(importers[r.j]!)),
     value: Float32Array.from(routes, (r) => r.x),
     tonnes: Float32Array.from(routes, (r) => r.x / r.kilo),
+    estimated: new Uint8Array(routes.length),
   };
   return buildBase([flows], ids, duties, { union: new Set() });
 }
 
 const FOUR = ["USA", "Japan", "EU", "rest of world"];
 
-/** The example that comes with GSIM. Home sales are included, and each origin meets its own duty. */
+/** The example that comes with GSIM, in GSIM4x4.XLS. Home sales are included, and each origin meets its own duty. */
 export const GSIM = {
   base: world({
     exporters: FOUR,
@@ -55,6 +56,9 @@ export const GSIM = {
   before: [[1, 1.21, 1.41, 1.22], [1.37, 1, 1.31, 1.23], [1.32, 1.36, 1, 1.18], [1.57, 1.41, 1.25, 1.15]],
   after: [[1, 1.21, 1, 1.22], [1.37, 1, 1.31, 1.23], [1, 1.36, 1, 1.18], [1.57, 1.41, 1.25, 1.15]],
   params: { ...EXAMPLE, sigma: 5, epsilon: 1.25, eta: 1.5 },
+  /** GSIM's own answer: the change of each export price. It is a linear model, so it is only right for small changes. */
+  published: [0.079181, -0.031621, 0.048049, -0.018372],
+  /** What this model has to give for the whole change. Worked out for section 12 of MODEL.md, before there was any code. */
   exportPrice: [1.12646, 0.96771, 1.079329, 0.982674],
   importPrice: [0.90206, 1.039549, 0.90599, 1.053765],
 };

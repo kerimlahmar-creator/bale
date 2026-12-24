@@ -37,10 +37,10 @@ export const CASES: Case[] = [
     ],
   },
   {
-    name: "Four more countries do it too",
+    name: "Four countries do what Rwanda did",
     code: "KEN-UGA-TZA-BDI.duty.0p-2.5kg.sum.general",
     about:
-      "In March 2016 East Africa’s leaders talked about phasing out used clothes within three years. The United States then threatened to end " +
+      "In March 2016 East Africa’s leaders agreed to phase out used clothes within three years. The United States then threatened to end " +
       "their duty-free access, and only Rwanda went ahead with a tariff this high. The model leaves such answers out.",
     sources: [
       { title: "ODI, March 2016", url: "https://odi.org/en/insights/banning-used-clothes-imports-into-east-africa-will-not-help-its-manufacturing-sector/" },

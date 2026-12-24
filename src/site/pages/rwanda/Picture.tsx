@@ -46,7 +46,7 @@ export function Picture({ steps, now, records, atlas }: { steps: Step[]; now: nu
         <Columns
           all={months}
           rows={[
-            { title: <><b>Came in, every month</b> in tonnes</>, of: (m) => m.came },
+            { title: <b>Came in, every month</b>, unit: "in tonnes", of: (m) => m.came },
             { title: <b>Went out again, every month</b>, of: (m) => m.out },
           ]}
           dark={aroundTheStart}
@@ -95,7 +95,7 @@ export function Picture({ steps, now, records, atlas }: { steps: Step[]; now: nu
   );
 }
 
-const STAYED = [{ title: <><b>Stayed in Rwanda, every year</b> in tonnes</>, of: (y: Year) => y.stayed }];
+const STAYED = [{ title: <b>Stayed in Rwanda, every year</b>, unit: "in tonnes", of: (y: Year) => y.stayed }];
 const sayStayed = (y: Year) => `${bare(y.came, "tonnes")} in, ${bare(y.out, "tonnes")} out, ${signed(y.stayed)} stayed`;
 /** The last month under the old tariff, and the first under the new one. */
 const aroundTheStart = ({ year, month }: Month) => year === STARTS.year && (month === STARTS.month || month === STARTS.month - 1);
@@ -151,7 +151,7 @@ function InYear({ year, look, all }: { year: Year; look?: "came" | "out"; all: Y
       <Bales bales={bales} unit="tonnes" label="" longest={longest} colors={[]} marked={marked ?? ""} onMark={mark} high={phone ? undefined : Math.min(150, Math.max(56, (height - 236) * 0.28))} />
       <Columns
         all={all}
-        rows={[{ title: <><b>Came in, every year</b>{!phone && " in tonnes"}</>, of: (y) => y.came }]}
+        rows={[{ title: <b>Came in, every year</b>, unit: phone ? undefined : "in tonnes", of: (y) => y.came }]}
         dark={(y) => y.year === year.year}
         named={(y) => y.year === year.year}
         tip={sayStayed}

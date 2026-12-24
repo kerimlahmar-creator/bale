@@ -39,10 +39,21 @@ const SIDE = 16;
 /** Between two years, so that both can be named. */
 const NAMES = 36;
 
+/** Arrows of years that follow each other, on the same side. */
+function runs<T extends { n: number; side: number }>(list: T[]): T[][] {
+  const all: T[][] = [];
+  for (const g of list) {
+    const last = all.at(-1)?.at(-1);
+    if (last && last.n === g.n - 1 && last.side === g.side) all.at(-1)!.push(g);
+    else all.push([g]);
+  }
+  return all;
+}
+
 type Props = Lines & {
   /** At the line where it starts, before the year: "New tariff". */
   policy: string;
-  /** The grey lines: "29 similar countries". */
+  /** The gray lines: "29 similar countries". */
   who: string;
   /** Leave it out to fill the box it is in. */
   high?: number;
@@ -97,8 +108,19 @@ export function Similar({ years, me, others, starts, before, after, averaged, po
     };
     const text = inYear(me, year, n);
     const [from, to, half] = [free(-1), free(1), fonts ? textWidth(text, BOLD) / 2 : Infinity];
-    return [{ year, side, words: to - from >= 2 * half && text, at: Math.max(from + half, Math.min(to - half, across(year))) }];
+    const words = to - from >= 2 * half && text;
+    return [{ year, n, side, from, to, half, text, words, at: Math.max(from + half, Math.min(to - half, across(year))) }];
   });
+  // Arrows too close together for a number each: of those side by side, the one farthest out gets one, over the others' room.
+  const farOut = (g: (typeof gone)[number]) => (me.below?.includes(g.year) ? Infinity : Math.abs(me.changes[g.n]!));
+  for (const run of runs(gone)) {
+    if (run.some((g) => g.words)) continue;
+    const [from, to] = [run[0]!.from, run.at(-1)!.to];
+    const most = run.toSorted((a, b) => farOut(b) - farOut(a)).find((g) => to - from >= 2 * g.half);
+    if (!most) continue;
+    most.words = most.text;
+    most.at = Math.max(from + most.half, Math.min(to - most.half, across(most.year)));
+  }
 
   const last = years.length - 1;
   /** Every year is named if there is room, or else every second one. The first and the last always are. */
@@ -124,6 +146,14 @@ export function Similar({ years, me, others, starts, before, after, averaged, po
           {who}
           {lastOther < years.at(-1)! && `, until ${lastOther}`}
         </li>
+        {gone.length > 0 && (
+          <li>
+            <svg width="12" height="16" aria-hidden="true">
+              <path d={gone.some((g) => g.side > 0) ? "M6,13l-6,-10h12z" : "M6,3l-6,10h12z"} fill="var(--ink)" />
+            </svg>
+            Off the scale
+          </li>
+        )}
       </ul>
       <div ref={box} className="similar-drawn" role="img" aria-label={label} style={{ height: asked }} {...pointing}>
         {width > 0 && tall > 0 && (

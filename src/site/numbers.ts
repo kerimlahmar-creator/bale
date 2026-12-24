@@ -29,11 +29,11 @@ export function bare(x: number, unit: Unit): string {
   return x < 0.001 ? "under 1 kg" : `${whole(x * 1000)} kg`;
 }
 
-/** For tables and labels. Every tonne is shown, and dollars stay in millions so that a column lines up. */
+/** For tables and labels. Every tonne is shown. Dollars stay in millions and weights in tonnes, so that a column can be compared. */
 export function brief(x: number, unit: Unit): string {
   if (x === 0) return "none";
   if (unit === "dollars") return x < 5000 ? "under $0.01m" : `$${(x / 1e6).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}m`;
-  return x < 1 ? bare(x, unit) : `${x < 9.95 ? x.toFixed(1) : whole(x)} t`;
+  return x < 0.05 ? "<0.1 t" : `${x < 9.95 ? x.toFixed(1) : whole(x)} t`;
 }
 
 /** The model's numbers deserve no more than three digits: 72,068 becomes 72,100. */

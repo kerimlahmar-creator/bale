@@ -1,6 +1,7 @@
 // The film on the front page. Only its first picture is fetched before someone plays it.
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { Play } from "../../parts/icons.tsx";
+import { arrive } from "../../parts/keep.ts";
 import { LEFT_OUT, WHO } from "./beside.ts";
 
 export type Player = { play: () => void };
@@ -20,8 +21,18 @@ export function Film({ ref }: { ref: Ref<Player> }) {
   }, []);
 
   // A link can end in #film. The page is drawn after its data has come, too late for the browser to go there itself.
+  useEffect(() => arrive(section.current), []);
+
+  // Back leads to the top of the page. The voice must not go on from where nothing can stop it.
   useEffect(() => {
-    if (location.hash === "#film") section.current!.scrollIntoView();
+    const film = video.current!;
+    let seen = false;
+    const watch = new IntersectionObserver(([now]) => {
+      if (now!.isIntersecting) seen = true;
+      else if (seen && document.pictureInPictureElement !== film) film.pause();
+    });
+    watch.observe(film);
+    return () => watch.disconnect();
   }, []);
 
   function start() {

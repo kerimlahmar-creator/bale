@@ -51,10 +51,13 @@ export function Rule({ duty, now, price, notes, onSet }: Props) {
   };
   const only = parts.length === 1 ? parts[0]! : undefined;
   const main = now && mainPart(now, price);
+  /** The part that stays when the other one goes. */
+  const kept = mainPart(duty, price) ?? "percent";
 
   const field = (part: Part) => {
     const { name, line, typed, step, large, format } = SCALE[part];
     const [value, today] = [read(duty, part), now && read(now, part)];
+    const most = Math.max(line, Math.ceil(today ?? 0));
     const marked = today !== undefined && (only ? main === part || sameDuty(now!, NONE) : partsOf(now!).includes(part));
     const type = (x: number, asked?: number) => {
       const highest = ruleInWords(write(NONE, part, typed)).replaceAll(" ", "\u00A0");
@@ -73,11 +76,12 @@ export function Rule({ duty, now, price, notes, onSet }: Props) {
         <Slide
           label={`New tariff, ${name}`}
           value={value}
-          most={Math.max(line, Math.ceil(today ?? 0))}
+          most={most}
           step={step}
           large={large}
           say={ruleInWords(write(NONE, part, value))}
           mark={marked ? { at: today, text: "Before" } : undefined}
+          ends={part === "percent" ? ["0%", percent(most / 100)] : ["$0", `$${most}`]}
           onSlide={(x) => set(write(duty, part, x))}
         />
       </div>
@@ -90,11 +94,11 @@ export function Rule({ duty, now, price, notes, onSet }: Props) {
         <span className="label">New tariff</span>
         {only ? (
           <button type="button" className="textlink" onClick={() => set({ ...duty, rule: "max" }, ["percent", "perKg"])}>
-            Add a second part
+            {only === "percent" ? "Also charge by the kilo" : "Also charge a %"}
           </button>
         ) : (
-          <button type="button" className="textlink" onClick={() => onePart(inOnePart(duty, mainPart(duty, price) ?? "percent", undefined))}>
-            Use one part
+          <button type="button" className="textlink" onClick={() => onePart(inOnePart(duty, kept, undefined))}>
+            {`Only charge ${kept === "percent" ? "a %" : "by the kilo"}`}
           </button>
         )}
       </div>

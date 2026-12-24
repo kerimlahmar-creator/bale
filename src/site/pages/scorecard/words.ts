@@ -4,14 +4,14 @@
 // words they would have got anyway. Added since: MEANS, byLuck, enforced, moreOut, tooFew, atFirst, inDollars, and what
 // the corrections need. Rewritten since: what overall says of a score above the line, when the corrected skill had come out
 // there (it said less about luck before). And on December 24, answer says that trade moved no more than usual, where it said
-// that a change was "too small to judge", and overall says first what it comes to.
+// that a change was "too small to judge", and overall says first what it comes to, and how rare a score above the line is.
 import { isScored, verdict, type Fit, type Forecast, type Judged, type Row, type Scorecard, type Verdict } from "../../../data/scorecard.ts";
 import { against, change, changeFrom, moved, ofBefore, span, times } from "../../changes.ts";
 import { amount, share } from "../../numbers.ts";
 import { average } from "./lines.ts";
 
-/** The data files have straight apostrophes. */
-export const curl = (text: string): string => text.replaceAll("'", "’");
+/** The data files have straight apostrophes, and in some places British spelling. */
+export const curl = (text: string): string => text.replaceAll("'", "’").replace(/icence/g, "icense");
 /** "one, two and three". */
 export const list = (parts: string[]): string => (parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : (parts[0] ?? ""));
 
@@ -73,6 +73,17 @@ export function atFirst({ rows, earlier }: Pick<Scorecard, "rows" | "earlier">):
   return `The first run had ${fits.all.tests} tests.${model} The next day, better sources took ${out.length === 1 ? "1 test" : `${out.length} tests`} out${lost ? `, ${lost} of those ${judged} among them` : ""}.`;
 }
 
+/** The same in short, for the top of the page, where nobody knows yet what a test is. The rest is further down. */
+export function since(card: Pick<Scorecard, "rows" | "earlier" | "dollars">): { first: string; dollars: string } {
+  const first = card.earlier?.find(({ what }) => what === "first")?.fits.all?.tests;
+  const out = card.rows.filter((r) => r.takenOut).length;
+  const [all, others] = [card.rows.filter(isScored).length, otherWords(card).length];
+  return {
+    first: first && out ? `The first run had ${first} tests, and better sources took ${out} of them out.` : "",
+    dollars: others ? `In dollars instead of tonnes, ${others} of the ${all} answers would be ${others > 1 ? "different ones" : "a different one"}.` : "",
+  };
+}
+
 type Named = (id: string) => string;
 /** The rows that get another word when the same rules count dollars: docs/MODEL.md, section 11. */
 const otherWords = ({ rows, dollars }: Pick<Scorecard, "rows" | "dollars">) =>
@@ -80,7 +91,7 @@ const otherWords = ({ rows, dollars }: Pick<Scorecard, "rows" | "dollars">) =>
     const here = rows.find((r) => r.id === there.id)!;
     return verdict(here) === verdict(there) ? [] : [{ here, there }];
   });
-/** At the top, right after the answer: what would be another answer in dollars. */
+/** After the answer in docs/SCORECARD.md: what would be another answer in dollars. */
 export function sameInDollars(card: Pick<Scorecard, "rows" | "dollars">, names: Named): string {
   const each = otherWords(card)
     .map(({ here, there }) => ({ name: `${names(here.country)} ${here.year}`, word: verdict(there) }))
@@ -136,10 +147,15 @@ export function says(row: Row): { word: string; because: string } {
   return { word: SHORT[verdict(row)], because: BECAUSE[verdict(row)] };
 }
 
-/** For a ban, which gets no such word: whether trade moved by more than it does anyway, and which way. */
+/**
+ * For a ban, which gets no such word: whether trade moved by more than it does anyway, and which way. Both can be past the
+ * edge of the drawing, so the words say how far normal ups and downs go.
+ */
 export const enforced = (row: Row): { word: string; because: string } =>
   row.clear
-    ? { word: `Imports ${row.happened < 0 ? "fell" : "rose"}`, because: "That is more than normal ups and downs." }
+    ? row.happened < 0
+      ? { word: "Imports fell", because: `That is more than normal ups and downs, which go down to ${change(-row.normal)}.` }
+      : { word: "Imports rose", because: `That is more than normal ups and downs, which go up to ${change(row.normal)}.` }
     : { word: UNCLEAR, because: "That is no bigger than normal ups and downs." };
 
 /** "10% to 20%". The numbers say by themselves whether a tariff was raised or cut. */
@@ -192,6 +208,8 @@ export function moreOut(after: { year: number; stayed: number }[], before: numbe
 }
 
 /** With a real minus sign, and never "−0.00". */
+/** For the ends of a range that can fall between two whole numbers, or that move by 1 with other draws of luck, as the slope's do. */
+export const whole = (x: number): string => two(Math.round(x)).replace(/\.00$/, "");
 export function two(x: number): string {
   const digits = Math.abs(x).toFixed(2);
   return `${x < 0 && Number(digits) ? "−" : ""}${digits}`;
@@ -212,8 +230,8 @@ export function overall(fit: Fit): string {
     return `The scores count against the model. Its ${list(low)} ${low.length > 1 ? "are" : "is"} lower than 95% of models that were exactly right would get. L${luck.slice(1)}.`;
   }
   if (high.length) {
-    const why = high.join() === SCORES[2]![1] ? "That took luck." : "Either luck helped, or trade reacts more than the model says.";
-    return `The scores don’t show that the model is right. Its ${list(high)} ${high.length > 1 ? "are" : "is"} higher than 95% of models that were exactly right would get. ${why} L${luck.slice(1)}.`;
+    const why = high.join() === SCORES[2]![1] ? "That took luck." : "So either luck helped, or trade reacts more than the model says.";
+    return `The scores don’t show that the model is right. Even of models that were exactly right, fewer than 1 in 20 would get a ${list(high)} this high. ${why} L${luck.slice(1)}.`;
   }
   const start = `The scores ${rare ? "don’t show that the model is right" : "say little"}. All three are where a model that was exactly right could land`;
   return `${start}, ${rare ? "and" : "but"} ${luck}.`;

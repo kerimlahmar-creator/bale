@@ -150,7 +150,7 @@ test.describe("with made-up scores", () => {
   test("puts beside each score what a perfect model would get", async ({ page }) => {
     await open(page, "scorecard/");
     const scores = group(page, "The scores");
-    await expect(scores).toContainText("A score inside the line can’t be told apart from a perfect one.");
+    await expect(scores).toContainText("a score inside that line can’t be told apart from theirs.");
     const skill = scores.locator(".score", { hasText: "Skill" });
     await expect(skill.locator("li").nth(1)).toHaveText(/^All 14 changes0\.07A model that was exactly right would get −0\.06 to 0\.31$/);
     await expect(scores.locator(".score-line svg")).toHaveCount(9);
@@ -191,7 +191,7 @@ test.describe("with made-up scores", () => {
     await open(page, "scorecard/");
     const numbers = group(page, "All the numbers");
     const table = numbers.getByRole("table", { name: "Every test in numbers" });
-    await expect(table.locator("tbody tr")).toHaveCount(8);
+    await expect(table.locator("tbody tr")).toHaveCount(16); // all but the bans and what was taken out
     await numbers.getByRole("button", { name: "Show all 18" }).click();
     await expect(table.locator("tbody tr")).toHaveCount(18);
     await expect(table.getByRole("row", { name: "Morocco 2004" })).toContainText("Taken out");

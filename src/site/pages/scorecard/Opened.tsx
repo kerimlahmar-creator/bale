@@ -13,7 +13,7 @@ import { Failed, Waiting } from "../../parts/small.tsx";
 import { nameInSentence, plainName, REGIONS } from "../../places.ts";
 import { sumOf, toRows } from "../../rows.ts";
 import { loadRwanda, useLoaded } from "./files.ts";
-import { average, linesOf, stayedIn } from "./lines.ts";
+import { congoShare, average, linesOf, stayedIn } from "./lines.ts";
 import { compared, curl, list, missed, moreOut, others, range, said, wasTested } from "./words.ts";
 
 const loadLines = () => Promise.all([loadAtlas(), loadRwanda()]).then(([atlas, own]) => ({ atlas, own }));
@@ -49,7 +49,7 @@ export function Opened({ row, name, because }: { row: Row; name: string; because
               </p>
               <details>
                 <summary>{row.wholeWorld ? "The countries it is compared with" : "The similar countries"}</summary>
-                <p>{list(lines.others.map((l) => nameInSentence(got.atlas.byId.get(l.id)!)))}.</p>
+                <p>{list(lines.others.toSorted((a, b) => a.name.localeCompare(b.name)).map((l) => nameInSentence(got.atlas.byId.get(l.id)!)))}.</p>
               </details>
             </>
           ) : failed ? (
@@ -142,6 +142,7 @@ function Stayed({ row, name, own }: { row: Row; name: string; own: RwandaRecords
       <Bales bales={bales} unit="tonnes" label={`${bales.map((b) => `${amount(b.folds[0]!.amount, "tonnes")} stayed in ${name} in an average year in ${b.title}`).join(", and ")}.`} colors={[]} />
       <p className="note">
         Imports less exports, from {name}’s own reports. These are totals that don’t say where it was shipped from, so it is one plain cloth.{" "}
+        Only {name} has those exports on paper: DR Congo, where most of them went, never reports more than {Math.ceil(100 * congoShare(own, row.first))}% of them.{" "}
         {moreOut(row.windowYears.map((year) => ({ year, stayed: stayedIn(own, year) })), mean(row.baseYears))}
       </p>
     </>

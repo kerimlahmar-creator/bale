@@ -266,6 +266,9 @@
   font-size: 18px;
   font-weight: 700;
 }
+.corrections p + p {
+  margin-top: 10px;
+}
 .corrections .table {
   margin-top: 10px;
 }

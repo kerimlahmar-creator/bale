@@ -4,6 +4,7 @@ import { Earcut } from "three/src/extras/Earcut.js";
 import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import { onBall } from "./sphere.ts";
+import { groupBy } from "../../model/group.ts";
 
 export type Shape = {
   /** Three digits, as in Country.shape. Empty for the few places the atlas gives no number. */
@@ -116,7 +117,7 @@ function outlines(map: Topology, arcs: Line[]) {
     return { id: String(id ?? ""), pieces: pieces.map((rings) => (rings as Line[]).filter(real).map((ring) => closed(unwrap(ring)))) };
   });
   // The file has Australia and Ashmore Reef apart, with the same number. Here a number is one country.
-  return [...Map.groupBy(all, (s) => s.id)].map(([id, same]) => ({ id, pieces: same.flatMap((s) => s.pieces) }));
+  return [...groupBy(all, (s) => s.id)].map(([id, same]) => ({ id, pieces: same.flatMap((s) => s.pieces) }));
 }
 
 /** Drops the repeated last point. Antarctica goes all the way round, so it is closed through the pole. */

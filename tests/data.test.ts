@@ -122,7 +122,7 @@ describe("repairing weights", () => {
 it("reads back the bytes it writes", () => {
   const f = {
     year: 2001, from: Uint8Array.of(1, 2), to: Uint8Array.of(3, 4),
-    value: Float32Array.of(1.5, 2.5), tonnes: Float32Array.of(3, 4),
+    value: Float32Array.of(1.5, 2.5), tonnes: Float32Array.of(3, 4), estimated: Uint8Array.of(0, 1),
   };
   expect(decodeFlows(encodeFlows(f))).toEqual(f);
   expect(() => decodeFlows(encodeFlows(f).slice(0, 20))).toThrow();

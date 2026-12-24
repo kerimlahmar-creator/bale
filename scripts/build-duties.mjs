@@ -7,21 +7,24 @@
 //   lines       number of tariff lines under 630900
 //   per_kilo    how many of those lines are not a percentage (per kilo, or mixed). WITS cannot value them, so when
 //               this is above zero, `rate` leaves them out and is not the real duty
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
+//
+// It wants an answer for every place that was asked for. A lost one would look like a country without a tariff.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { KEPT_LIST, placeOf, toAsk } from "./wits.mjs";
 
-const iso = createRequire(import.meta.url)("i18n-iso-countries");
 const dir = "data-raw/wits";
+const asked = [...toAsk(readFileSync(KEPT_LIST, "utf8"))];
+const lost = asked.filter(([code]) => !existsSync(`${dir}/${code}.json`));
+if (lost.length) throw new Error(`No answer on file for ${lost.map(([code, name]) => `${name} (${code})`).join(", ")}. Run scripts/fetch-tariffs.mjs. Nothing was written.`);
+
 const rows = [];
 let empty = 0;
-for (const file of readdirSync(dir).sort()) {
-  const answer = JSON.parse(readFileSync(`${dir}/${file}`, "utf8"));
-  const code = file.replace(".json", "");
+for (const [code, name] of asked) {
+  const answer = JSON.parse(readFileSync(`${dir}/${code}.json`, "utf8"));
   if (!answer) {
     empty++;
     continue;
   }
-  const id = code === "918" ? "EU" : iso.numericToAlpha3(code);
   const attributes = answer.structure.attributes.observation;
   const place = (name) => attributes.findIndex((a) => a.id === name);
   const years = answer.structure.dimensions.observation[0].values.map((v) => Number(v.id));
@@ -32,7 +35,12 @@ for (const file of readdirSync(dir).sort()) {
       const value = codes[at];
       return value === null || value === undefined ? "" : (attributes[at].values[value]?.id ?? "");
     };
-    rows.push([id, years[n], +Number(rate).toFixed(3), read("MIN_RATE"), read("MAX_RATE"), read("TOTALNOOFLINES"), read("NBR_NA_LINES"), read("TARIFFTYPE")]);
+    const id = placeOf(code, years[n]);
+    const row = [id, years[n], +Number(rate).toFixed(3), read("MIN_RATE"), read("MAX_RATE"), read("TOTALNOOFLINES"), read("NBR_NA_LINES"), read("TARIFFTYPE")];
+    // Sudan has some years under both of its numbers.
+    const twin = rows.find((r) => r[0] === id && r[1] === years[n]);
+    if (twin && twin.join() !== row.join()) throw new Error(`${name} has two tariffs for ${years[n]}: ${twin[2]}% and ${row[2]}%.`);
+    if (!twin) rows.push(row);
   }
 }
 rows.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]));
