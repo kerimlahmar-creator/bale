@@ -264,7 +264,7 @@ for (const [what, link, says] of [
   test(`shows ${what}`, async ({ page }) => {
     await open(page, link);
     await expect(page.locator(".lead")).toHaveText(says);
-    await expect(page.getByRole("button", { name: "Play the years" })).toHaveCount(what === "a place without records" ? 0 : 1);
+    await expect(page.locator(".globe-name[data-inked]")).toHaveCount(what === "the world" ? 0 : 1); // even in a crowd of islands
     await noSideways(page);
     await accessible(page);
   });

@@ -12,6 +12,7 @@ import { plainName, shortName } from "../places.ts";
 import { Flat } from "./Flat.tsx";
 import "./globe.css";
 import type { Live } from "./live.ts";
+import { MISTAKEN } from "./names.ts";
 import { pick, type Found, type Place } from "./pick.ts";
 import { boldOf, draw, lettersOf, makeReady, radiusOf, samplesOf, scaleBy, widthsOf, type Route } from "./picture.ts";
 import type { Scale } from "./routes.ts";
@@ -120,9 +121,10 @@ export function Globe(props: Props) {
   const widths = useSliding(goal, scene);
   const black = useMemo(() => [...(focus ? [focus] : []), ...(group ?? [])].flatMap((id) => countries.get(id) ?? []), [countries, focus, group]);
   const labels = useMemo(() => {
-    // The black countries and the most important of the others always have their names, and the rest if there is room.
-    const own = black.length > FEW ? [] : black.map((c) => ({ id: c.id, text: shortName(c), inked: true, sure: true }));
-    return [...own, ...names.map((n, k) => ({ ...n, inked: false, sure: !k }))].map((n) => ({ ...n, width: Math.ceil(textWidth(n.text, font)) + 2 + (n.inked ? 2 * INKED : 0) }));
+    // One black country always has its name. Several may cover arrows with theirs, and so may the most important of the
+    // others, but not stand beside the wrong place. The rest are written if there is room.
+    const own = black.length > FEW ? [] : black.map((c) => ({ id: c.id, text: shortName(c), inked: true, most: black.length > 1 ? MISTAKEN : Infinity }));
+    return [...own, ...names.map((n, k) => ({ ...n, inked: false, most: k ? undefined : MISTAKEN }))].map((n) => ({ ...n, width: Math.ceil(textWidth(n.text, font)) + 2 + (n.inked ? 2 * INKED : 0) }));
   }, [black, names, font]);
   const ready = useMemo(
     () => makeReady({ countries, routes, widths, focus, labels: fonts ? labels : [], shapes: land?.shapes, ball: radius * trip.to.near }),

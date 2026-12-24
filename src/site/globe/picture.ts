@@ -12,9 +12,9 @@ export type Route = { id: string; from: string; to: string; amount: number; colo
 export type Widths = Record<string, number>;
 /**
  * A name to write beside a place. `ring` marks a place that also resells. `small` is only written if it is behind the
- * globe, and `sure` even where it covers arrows.
+ * globe. `most` is what it may cost (names.ts), for one that has to be there.
  */
-export type Label = { id: string; width: number; ring?: boolean; small?: boolean; sure?: boolean };
+export type Label = { id: string; width: number; ring?: boolean; small?: boolean; most?: number };
 
 /** `id` is the country it stands for. A place too small to see has a dot without one. */
 export type Dot = { id?: string; x: number; y: number; r: number; fill: Color | "cotton"; edge: "ink" | "cotton" | "seam" | "none" };
@@ -174,13 +174,13 @@ export function draw(ready: Ready, view: View, keep: Map<string, number>): Pictu
     if (at && l.small) return [];
     if (at) {
       const line = paths.find((p) => p.from === l.id)?.line ?? back(paths.find((p) => p.to === l.id)?.line ?? []);
-      return [{ id: l.id, x: at[0], y: at[1], width: l.width, height: high, arrow: wayFrom(line), ring: l.ring, sure: l.sure }];
+      return [{ id: l.id, x: at[0], y: at[1], width: l.width, height: high, arrow: wayFrom(line), ring: l.ring, most: l.most }];
     }
     // It is behind the globe, so its name goes outside, where its widest arrow passes the edge.
     const mine = paths.find((p) => p.from === l.id || p.to === l.id);
     if (!mine) return [];
     const [x, y] = (mine.from === l.id ? mine.line.slice(0, 2) : mine.line.slice(-2)) as [number, number];
-    return [{ id: l.id, x, y, width: l.width, height: high, arrow: [-x / radius, -y / radius], hidden: true, sure: l.sure }];
+    return [{ id: l.id, x, y, width: l.width, height: high, arrow: [-x / radius, -y / radius], hidden: true, most: l.most }];
   });
   const around = (id: string, x: number, y: number, r: number) => ({ id, x: x - r, y: y - r, width: 2 * r, height: 2 * r });
   const blocked = rings.map((r) => around(r.id, r.x, r.y, wide));
