@@ -55,7 +55,7 @@ const Sources = ({ of }: { of: Source[] }) =>
     </details>
   );
 
-/** Changes that the tariff database has and customs did not make. */
+/** Changes that were tests until every import tax was counted. */
 export const TakenOut = ({ rows, names }: { rows: Row[]; names: Names }) => (
   <ul className="untested">
     {rows.map((row) => (
@@ -63,7 +63,7 @@ export const TakenOut = ({ rows, names }: { rows: Row[]; names: Names }) => (
         <h3>
           <b>{names(row.country)}</b> {row.year}
         </h3>
-        <p className="note">In the database: {policy(row)}</p>
+        <p className="note">As tested: {policy(row)}</p>
         <div className="untested-why">
           <p>
             {curl(row.takenOut!.why)} {wasJudged(row)}

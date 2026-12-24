@@ -111,7 +111,7 @@ export function Corrections({ card }: { card: Scorecard }) {
       <h3>What the corrections did</h3>
       <p>
         {out ? "Two mistakes" : "A mistake"} in the data turned up after the first scores had been seen. Many weights in the trade records had been replaced though they
-        were right{out && ", and some changes in the tariff database had never happened"}. The model, its numbers and the rules stayed as they were. “Judged” counts the
+        were right{out && ", and some of the tax changes had not happened the way the tests assumed"}. The model, its numbers and the rules stayed as they were. “Judged” counts the
         changes after which trade moved more than its normal ups and downs.
       </p>
       <Table

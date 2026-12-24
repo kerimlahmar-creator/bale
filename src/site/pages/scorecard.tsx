@@ -1,5 +1,6 @@
 // Every real policy change the model was tested on: what it said, what happened, and what that says about the model.
 // docs/research/design-references.md, part 1.9. The words are in scorecard/words.ts, and the rules in docs/MODEL.md, section 10.
+import type { Row } from "../../data/scorecard.ts";
 import { loadCountries } from "../data.ts";
 import { DoublingKey } from "../parts/Doubling.tsx";
 import { Failed, Waiting } from "../parts/small.tsx";
@@ -11,7 +12,7 @@ import { Record } from "./scorecard/Record.tsx";
 import { Forecast, NotTested, Numbers, TakenOut } from "./scorecard/Rest.tsx";
 import { Rows } from "./scorecard/Rows.tsx";
 import { Corrections, Scores } from "./scorecard/Scores.tsx";
-import { answer, byLuck, MEANS, QUESTION, WEAK } from "./scorecard/words.ts";
+import { answer, byLuck, isScored, MEANS, QUESTION, WEAK } from "./scorecard/words.ts";
 
 const load = async () => {
   const [card, countries] = await Promise.all([loadCard(), loadCountries()]);
@@ -52,11 +53,23 @@ export default function ScorecardPage() {
   }
 
   const inOrder = card.rows.toSorted((a, b) => a.year - b.year);
-  const known = inOrder.filter((r) => r.set === "known" && !r.ban && !r.seen);
+  const known = inOrder.filter((r) => r.set === "known" && isScored(r));
   // What stayed is the main one of Rwanda's two: section 10.3.
   const seen = inOrder.filter((r) => r.seen).sort((a, b) => Number(b.kept) - Number(a.kept));
-  const record = inOrder.filter((r) => r.set === "record" && !r.takenOut);
+  const record = inOrder.filter((r) => r.set === "record" && isScored(r));
   const takenOut = inOrder.filter((r) => r.takenOut);
+  /** Each group says how many of its own are further down. */
+  const less = (set: Row["set"]) => {
+    const of = takenOut.filter((r) => r.set === set).length;
+    return (
+      of > 0 && (
+        <>
+          {" "}
+          {of} more {of > 1 ? "were" : "was"} <a href="#taken-out">taken out later</a>.
+        </>
+      )
+    );
+  };
   const bans = inOrder.filter((r) => r.ban);
   const seenNames = [...new Set(seen.map((r) => names(r.country)))].join(" and ");
   return (
@@ -80,7 +93,7 @@ export default function ScorecardPage() {
         <h2>Policy changes found in laws and news</h2>
         <p className="note">
           How imports moved was already known when these were sorted, so they count for less. Rows of one policy share a year and a region, so they are fewer
-          tests than they look. Open a row for its sources and the countries it is compared with.
+          tests than they look. Open a row for its sources and the countries it is compared with.{less("known")}
         </p>
         <Rows rows={known} names={names} />
       </section>
@@ -95,13 +108,7 @@ export default function ScorecardPage() {
         <section>
           <h2>Big tariff changes on record</h2>
           <p className="note">
-            A program picked these from tariffs and earlier trade alone, so they count for more.
-            {takenOut.length > 0 && (
-              <>
-                {" "}
-                It also picked {takenOut.length} that <a href="#taken-out">were taken out later</a>.
-              </>
-            )}
+            A program picked these from tariffs and earlier trade alone, so they count for more.{less("record")}
           </p>
           <Record rows={record} names={names} />
         </section>
@@ -115,8 +122,9 @@ export default function ScorecardPage() {
         <section id="taken-out">
           <h2>Taken out after the first scores</h2>
           <p className="note">
-            The tariff database has these changes, but better sources show that the import taxes on used clothes did not move that way. By a rule that is older than
-            the scores, such a change is not a test. It stays here with what it had scored.
+            The tests looked at customs duty, but some countries had other import taxes too. Better sources show that with all of them counted, these changes were
+            too small, came in another year, came right after another one or never happened. By rules that are older than the scores, such a change is not a test. It
+            stays here with what it had scored.
           </p>
           <TakenOut rows={takenOut} names={names} />
         </section>

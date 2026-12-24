@@ -23,7 +23,7 @@ React pages over the files in `public/data`. The design and its reasons are in `
 | `Doubling`, `DoublingAxis`, `DoublingKey` | `parts/Doubling.tsx` | one test on the axis from ¼ to 4 times: `model` (`value`, `low`, `high`), `happened`, `normal`, `label`. The axis can name other lines (`ticks`), and the key can say what each mark means (`means`) |
 | `Similar` | `parts/Similar.tsx` | one country's line against similar ones, on the same axis. `linesOf` in `pages/scorecard/lines.ts` makes the lines. `averaged` is the change over the years compared, and an arrow marks every year in which the line leaves the picture. Leave out `high` to fill its box |
 | `Table` | `parts/Table.tsx` | `caption`, `head`, `rows`, `foot`, `first` (how many rows before "Show all"), `beside` (more buttons), `marked`, `onMark` |
-| `PlacePicker`, `YearPicker`, `Either` | `parts/` | a value, `onPick`, and the choices. `PlacePicker` also takes headings (`under` on a place), `says` for a value that is not in the list, `search`, and `link` for a line of text instead of a box |
+| `PlacePicker`, `YearPicker`, `Either` | `parts/` | a value, `onPick`, and the choices. `PlacePicker` also takes headings (`under` on a place), `says` for a value that is not in the list, `search`, `link` for a line of text instead of a box, and `finalFocus`, where the keyboard goes after a pick |
 | `PlaceName`, `Tip`, `Said`, `Failed`, `Waiting`, `Late`, `Download` | `parts/small.tsx` | the stencil name (`sizes`, the largest first, and `as="p"` where a question is the heading), a tooltip that stays inside its drawing, words for screen readers, trouble with a retry, waiting, waiting for long, a CSV file |
 | `useTrade(years)`, `useView()` | `parts/hooks.ts` | the data for some years, and the view kept in the address |
 | `useSliding(amounts)`, `useCalm()` | `parts/motion.ts` | numbers that slide to new values, and "reduce motion" |
@@ -63,10 +63,12 @@ length is in the heading and in a link, and a test compares them with the file. 
   - The story's heading is its question. What the marks on the scorecard mean, and what "Can't tell" means, is said once,
     beside the answer, and a row gives its reason only if it was judged. A ban's row draws only what happened, because the
     model says the same of every ban.
-  - The line that stays on top of a phone in the lab says who and how much, not the old amount.
+  - On small screens the lab's form and answer each keep a line about the other on top. The form's line shows both bales
+    (`SmallBales`), which move with the slider.
   - The method page has a list of its parts beside the column, and draws the ranges of the six numbers.
 - The lab shows the question the model has answered (`answer.ask`), not the one on the form, so a name never stands over
   another country's numbers. `pages/lab/model.ts` asks for 1 run while a slider moves and for 400 once it has rested.
+- "Start from" names a case only while everything on the form matches it (`caseOf` in `pages/lab/cases.ts`).
 - In Windows' high contrast every drawing keeps its colors on white, by one rule in `style.css`. An icon is told from a
   drawing by its `currentColor`. A bar that shows what is on is a border there, because shadows are taken away.
 - Safari's canvas gives narrow letters the width of normal ones. `textWidth` in `parts/measure.ts` corrects it.

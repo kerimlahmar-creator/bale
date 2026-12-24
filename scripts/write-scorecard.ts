@@ -88,16 +88,16 @@ ${table(
 )}
 
 - **The weights.** The old rule for repairing weights had replaced many that were right. The new one asks what customs offices weighed ([MODEL.md](MODEL.md), section 2).
-- **The taxes.** The database has a country's customs duty, but not the other taxes that only imports pay. Every change that the program had picked was checked for those, whatever it had scored. By rule 9 of section 10.1, which is older than the scores, a change is no test when a better source contradicts the database.
+- **The taxes.** The tests were built on customs duty. Some countries also had other taxes that only imports pay, and those changed too. All ${sets[0]!.fit.tests} changes were checked for them, whatever they had scored. One that breaks a rule of [section 10.1](MODEL.md) with every import tax counted is no longer a test. Those rules are older than the scores.
 
 `;
 const out = card.rows.filter((r) => r.takenOut);
 const takenOut = () => `## Taken out after the first scores
 
-In the database these taxes changed. Better sources show that they did not, or not in that year.
+Each of these was a test at first. Better sources show that with every import tax counted, the change was too small, came in another year, came right after another one or never happened.
 
 ${table(
-  ["Country", "Year", "In the database", "Why it is not a test", "What it had scored", "Sources"],
+  ["Country", "Year", "As tested", "Why it is not a test", "What it had scored", "Sources"],
   out.map((r) => [
     names.get(r.country) ?? r.country,
     String(r.year),
