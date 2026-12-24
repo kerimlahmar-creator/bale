@@ -3,13 +3,17 @@ import type { ReactNode } from "react";
 import cleaning from "../../../data/cleaning-report.csv?raw";
 import epsilon from "../../../data/epsilon.csv?raw";
 import { NUMBERS } from "../../model/draws.ts";
-import { dataAddress } from "../data.ts";
-import { percent } from "../numbers.ts";
+import { against, changeFrom } from "../changes.ts";
+import { dataAddress, loadAtlas } from "../data.ts";
+import { bare, percent } from "../numbers.ts";
+import { arrive } from "../parts/arrive.ts";
 import { Doubling, DoublingAxis } from "../parts/Doubling.tsx";
 import { fileOnGitHub, REPOSITORY } from "../repository.ts";
 import { BUYERS } from "./lab/form.ts";
-import { estimated, repaired, tested } from "./method/words.ts";
-import { loadCard, useLoaded } from "./scorecard/files.ts";
+import { Equation, Letter, Route, Sum } from "./method/maths.tsx";
+import { estimated, nextToUnctad, repaired, tested } from "./method/words.ts";
+import { loadCard, loadRwanda, useLoaded } from "./scorecard/files.ts";
+import { INTO_RWANDA, MAP, TONNES } from "./unctad.ts";
 import "./method/page.css";
 
 /** The parts of the page, in order. The list beside the text links to them. */
@@ -24,19 +28,27 @@ const PARTS = {
   others: "Others who work on this",
   licenses: "Licenses",
 };
-const Part = ({ id }: { id: keyof typeof PARTS }) => <h2 id={id}>{PARTS[id]}</h2>;
+const Part = ({ id }: { id: keyof typeof PARTS }) => (
+  <h2 id={id} ref={arrive}>
+    {PARTS[id]}
+  </h2>
+);
 const Source = ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>;
 
 const share = (x: number) => (x < 0.1 ? `${+(x * 100).toFixed(1)}%` : percent(x));
 
 /** `term` is what an economist calls it, with its letter if the equations above have one. */
-type Unsure = { key: keyof typeof NUMBERS; name: string; term: string; from: ReactNode; show?: (x: number) => string };
+type Unsure = { key: keyof typeof NUMBERS; name: string; term: ReactNode; from: ReactNode; show?: (x: number) => string };
 /** Section 9 of MODEL.md. The numbers themselves come from the model. */
 const ROWS: Unsure[] = [
   {
     key: "epsilon",
     name: "How fast buyers give up used clothes when they get dearer",
-    term: "Elasticity of demand, ε",
+    term: (
+      <>
+        Elasticity of demand, <Letter>ε</Letter>
+      </>
+    ),
     from: (
       <>
         A guess. Two published estimates came out near the middle, and were found after it was set. They are weak support, because their method pulls
@@ -49,7 +61,11 @@ const ROWS: Unsure[] = [
   {
     key: "sigma",
     name: "How easily buyers swap one country’s clothes for another’s",
-    term: "Elasticity of substitution, σ",
+    term: (
+      <>
+        Elasticity of substitution, <Letter>σ</Letter>
+      </>
+    ),
     from: (
       <>
         Three estimates for this product, one by <Source to="https://sites.google.com/view/product-level-trade-elasticity">Fontagné, Guimbard and Orefice</Source> and two by{" "}
@@ -61,7 +77,11 @@ const ROWS: Unsure[] = [
   {
     key: "eta",
     name: "How much less is sent when the price falls",
-    term: "Elasticity of export supply, η",
+    term: (
+      <>
+        Elasticity of export supply, <Letter>η</Letter>
+      </>
+    ),
     from: (
       <>
         A guess, from what happened in Britain when <Source to="https://www.letsrecycle.com/news/wrap-finds-textiles-export-value-remains-high/">prices</Source> fell and{" "}
@@ -100,15 +120,16 @@ const TICKS = [
 ];
 const drawn = ({ middle, low, high }: (typeof NUMBERS)[keyof typeof NUMBERS]) => ({ value: 0, low: Math.log(low / middle), high: Math.log(high / middle), text: "" });
 
-const Equation = ({ says, children }: { says: string; children: ReactNode }) => (
-  <div className="equation">
-    <dt>{says}</dt>
-    <dd>{children}</dd>
-  </div>
-);
+/** Rwanda's own two numbers for the same thing. */
+const loadOwn = async () => {
+  const { years, imports } = await loadRwanda();
+  return [2015, 2017].map((year) => imports[years.indexOf(year)]!) as [number, number];
+};
 
 export default function MethodPage() {
   const { got: card } = useLoaded(loadCard);
+  const { got: atlas } = useLoaded(loadAtlas);
+  const { got: own } = useLoaded(loadOwn);
   return (
     <article className="frame reading">
       <h1 className="heading">How it works</h1>
@@ -171,40 +192,100 @@ export default function MethodPage() {
 
       <h3>The equations</h3>
       <p>
-        Clothes go from country <var>i</var> to country <var>j</var>. <var>P</var>, <var>p</var> and <var>M</var> are new values divided by old ones, so 1 means no
-        change, and <var>p</var> is the price at the port they leave from. <var>X</var> is the trade the model starts from, <var>w</var> is a supplier’s share of what a
-        country spends, and <var>T</var> is 1 plus the tariff, as a share of the price.
+        Clothes go from country <Letter>i</Letter> to country <Letter>j</Letter>. <Letter>P</Letter>, <Letter>p</Letter> and <Letter>M</Letter> are new values divided by old ones, so 1
+        means no change. <Letter>P</Letter> is what buyers pay, <Letter>p</Letter> is the price at the port the clothes leave from, and <Letter>M</Letter> is the
+        tonnes. <Letter>X</Letter> is the trade the model starts from, in dollars. <Letter>w</Letter> is a supplier’s share of what a country spends, and <Letter>T</Letter> is 1 plus the
+        tariff, as a share of the price. <Letter>σ</Letter>, <Letter>ε</Letter> and <Letter>η</Letter> are three of the six numbers in the next part.
       </p>
       <dl className="equations">
         <Equation says="The price on one route">
-          <var>P</var>
-          <sub>ij</sub> = <var>p</var>
-          <sub>i</sub> × <var>T</var>
-          <sub>new</sub> / <var>T</var>
-          <sub>old</sub>
+          <Route of="P" />
+          <mo>=</mo>
+          <msub>
+            <mi>p</mi>
+            <mi>i</mi>
+          </msub>
+          <mo>×</mo>
+          <mfrac>
+            <Route of="T" power={<mtext>new</mtext>} />
+            <Route of="T" power={<mtext>old</mtext>} />
+          </mfrac>
         </Equation>
         <Equation says="The price for a whole country">
-          <var>P</var>
-          <sub>j</sub> = ( Σ<sub>i</sub> <var>w</var>
-          <sub>ij</sub> <var>P</var>
-          <sub>ij</sub>
-          <sup>1−σ</sup> )<sup>1/(1−σ)</sup>
+          <msub>
+            <mi>P</mi>
+            <mi>j</mi>
+          </msub>
+          <mo>=</mo>
+          <msup>
+            <mrow>
+              <mo>(</mo>
+              <Sum over="i" />
+              <Route of="w" />
+              <Route
+                of="P"
+                power={
+                  <>
+                    <mn>1</mn>
+                    <mo>−</mo>
+                    <mi>σ</mi>
+                  </>
+                }
+              />
+              <mo>)</mo>
+            </mrow>
+            <mrow>
+              <mn>1</mn>
+              <mo>/</mo>
+              <mo>(</mo>
+              <mn>1</mn>
+              <mo>−</mo>
+              <mi>σ</mi>
+              <mo>)</mo>
+            </mrow>
+          </msup>
         </Equation>
         <Equation says="The tonnes on one route">
-          <var>M</var>
-          <sub>ij</sub> = <var>P</var>
-          <sub>ij</sub>
-          <sup>−σ</sup> × <var>P</var>
-          <sub>j</sub>
-          <sup>σ−ε</sup>
+          <Route of="M" />
+          <mo>=</mo>
+          <Route
+            of="P"
+            power={
+              <>
+                <mo>−</mo>
+                <mi>σ</mi>
+              </>
+            }
+          />
+          <mo>×</mo>
+          <msubsup>
+            <mi>P</mi>
+            <mi>j</mi>
+            <mrow>
+              <mi>σ</mi>
+              <mo>−</mo>
+              <mi>ε</mi>
+            </mrow>
+          </msubsup>
         </Equation>
         <Equation says="What the world buys from a country is what it sends">
-          Σ<sub>j</sub> <var>X</var>
-          <sub>ij</sub> <var>M</var>
-          <sub>ij</sub> / Σ<sub>j</sub> <var>X</var>
-          <sub>ij</sub> = <var>p</var>
-          <sub>i</sub>
-          <sup>η</sup>
+          <mfrac>
+            <mrow>
+              <Sum over="j" />
+              <Route of="X" />
+              <Route of="M" />
+            </mrow>
+            <mrow>
+              <Sum over="j" />
+              <Route of="X" />
+            </mrow>
+          </mfrac>
+          <mo>=</mo>
+          <msubsup>
+            <mi>p</mi>
+            <mi>i</mi>
+            <mi>η</mi>
+          </msubsup>
         </Equation>
       </dl>
 
@@ -289,8 +370,8 @@ export default function MethodPage() {
         <b>Against the data.</b> The first of the six numbers was also estimated here from trade and tariffs alone. {estimated(epsilon)} That settles nothing, so the guess stays a guess.
       </p>
       <p>
-        <b>Against itself.</b> The model was written twice, in two programming languages. The second version was first written from the rules alone, without a look at the first. A
-        few rules came later and were added to both. The two give the same answers.
+        <b>Against itself.</b> The model was written twice, in two programming languages. The second version was first written from the rules alone, without a look at the first. Rules
+        that changed later were added to both by someone who had seen both, so there they check each other less. The two give the same answers.
       </p>
 
       <Part id="limits" />
@@ -332,9 +413,14 @@ export default function MethodPage() {
 
       <Part id="others" />
       <p>
-        UNCTAD, the United Nations’ trade body, has <Source to="https://unctad-ted.github.io/SHC-trade-visualization/">a map of the same trade</Source> from 2015 on. It also starts
-        from BACI, and adjusts figures that look odd, so its numbers can be far from these. For 2021 to 2023 Bale has about a fifth more tonnes for the whole world and half as much
-        again for Pakistan, but almost the same for Kenya. For Rwanda in 2015 Bale has twice as much.
+        UNCTAD, the United Nations’ trade body, has <Source to={MAP.url}>a map of the same trade</Source> from 2015 on. It also starts from BACI, and adjusts figures that look odd,
+        so its numbers can be far from these. {atlas && nextToUnctad(atlas.yearly)} The policy lab starts from Bale’s tonnes, so its answers in tonnes differ from that map as much. We
+        added up <Source to={TONNES.url}>the tonnes behind the map (a JSON file)</Source>.
+      </p>
+      <p>
+        For Rwanda it changes the story. By that map it bought {bare(INTO_RWANDA[2015], "tonnes")} tonnes in 2015 and {bare(INTO_RWANDA[2017], "tonnes")} in 2017,{" "}
+        {against(changeFrom(INTO_RWANDA[2015], INTO_RWANDA[2017])).much}
+        {own && `. By Rwanda’s own reports it was ${against(changeFrom(...own)).much}`}. The Rwanda page says <a href="../rwanda/#records">why it uses those</a>.
       </p>
       <p>
         The <Source to="https://oec.world/en/blog/oec-tariff-simulator">OEC</Source> has a tariff simulator for wider groups of goods. Bale adds the years back to 1995, a model for

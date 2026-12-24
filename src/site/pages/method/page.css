@@ -45,6 +45,22 @@
   margin-top: 0;
 }
 
+/* On a wide screen everything is a little larger, so the column is wider too. */
+@media (min-width: 1600px) {
+  .reading {
+    font-size: 18px;
+  }
+  .reading h2 {
+    font-size: 24px;
+  }
+  .reading h3 {
+    font-size: 19px;
+  }
+  .reading .table {
+    font-size: 16px;
+  }
+}
+
 /* The parts of the page, beside the column where there is room, and in view all the way down. */
 .contents {
   display: none;
@@ -92,13 +108,13 @@
 }
 .equation dd {
   margin: 0;
-  font-size: 18px;
-  line-height: 1.5;
-  white-space: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
-.equation :is(sub, sup) {
-  font-size: 0.72em;
-  line-height: 0;
+.equation math {
+  width: max-content;
+  padding: 3px 0;
+  font-size: 21px;
 }
 
 /* Each number has two rows: what it is and its range, and under them where it comes from. */
