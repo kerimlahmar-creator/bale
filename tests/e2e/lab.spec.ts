@@ -398,7 +398,15 @@ test("another change asks who makes it, and up to three stand under each other",
   await expect(pick(page, "Who changes the rules?")).toHaveText("Nigeria");
   await expect(pick(page, "Who changes the rules?")).toBeFocused();
   await page.getByRole("button", { name: "Ban", exact: true }).click();
-  await expect(lead(page)).toHaveText(/^With these changes, the model says Kenya and Nigeria would buy/);
+  const both = /^With these changes, the model says Kenya and Nigeria would buy/;
+  await expect(lead(page)).toHaveText(both);
+  // Back takes it away and stays in the lab. Forward brings it back.
+  await expect(page).toHaveURL(/_NGA\.ban/);
+  await page.goBack();
+  await expect(page.getByText("Change 2 of 2")).toHaveCount(0);
+  await expect(lead(page)).toHaveText(sentence!);
+  await page.goForward();
+  await expect(lead(page)).toHaveText(both);
   await another("ghana", "Ghana");
   await expect(add).toHaveCount(0);
   await page.getByRole("button", { name: "Edit change 1" }).click();
