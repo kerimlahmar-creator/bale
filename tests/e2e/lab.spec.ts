@@ -577,12 +577,12 @@ test("in a window lower than the form, its lower end stays in view", async ({ pa
 });
 
 test("a model that does not load says so and tries again", async ({ page, quiet }) => {
-  await page.route("**/data/yearly.json", (r) => r.abort());
+  await page.route("**/data/yearly.json*", (r) => r.abort());
   await page.route("**/data/flows/**", (r) => r.abort());
   await page.goto("./lab/");
   await expect(page.getByRole("alert")).toHaveText(/The model did not load\. Check your connection and try again\./);
   await page.unroute("**/data/flows/**");
-  await page.unroute("**/data/yearly.json");
+  await page.unroute("**/data/yearly.json*");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(lead(page)).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);

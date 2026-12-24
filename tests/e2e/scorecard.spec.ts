@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import type { Scorecard } from "../../src/data/scorecard.ts";
+import { spot } from "../../src/site/changes.ts";
 import { accessible, expect, noSideways, open, test } from "./test.ts";
 
 const read = <T>(file: string) => JSON.parse(readFileSync(file, "utf8")) as T;
@@ -11,8 +12,8 @@ const FORECAST: unknown = read("tests/fixtures/forecast-made-up.json");
 const REAL = "public/data/scorecard.json";
 
 async function serve(page: Page, card: unknown, forecast: unknown) {
-  await page.route("**/data/scorecard.json", (route) => route.fulfill({ json: card }));
-  await page.route("**/data/forecast.json", (route) => route.fulfill({ json: forecast }));
+  await page.route("**/data/scorecard.json*", (route) => route.fulfill({ json: card }));
+  await page.route("**/data/forecast.json*", (route) => route.fulfill({ json: forecast }));
 }
 const group = (page: Page, heading: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: heading }) });
 
@@ -73,6 +74,28 @@ test.describe("with made-up scores", () => {
     await expect(page.locator(".doubling-axis:visible").first()).toHaveText("¼HalfNo changeDouble4 times");
   });
 
+  test("puts every mark of a row where its numbers say", async ({ page }) => {
+    await open(page, "scorecard/");
+    // A fall and a rise, so that a drawing that is the wrong way round can't pass.
+    for (const id of ["made-up-per-kilo", "made-up-cut"]) {
+      const row = MADE_UP.rows.find((r) => r.id === id)!;
+      const { width, circles, range, band } = await page.locator(`#${id} .doubling svg`).evaluate((svg) => {
+        const of = (element: Element | null, name: string) => Number(element?.getAttribute(name));
+        const rect = svg.querySelector("rect");
+        return {
+          width: of(svg, "width"),
+          circles: [...svg.querySelectorAll("circle")].map((c) => of(c, "cx")),
+          range: svg.querySelector("path[stroke-dasharray]")!.getAttribute("d")!.match(/[\d.]+/g)!.map(Number),
+          band: [of(rect, "x"), of(rect, "x") + of(rect, "width")],
+        };
+      });
+      const at = (x: number) => Math.round(spot(x, width));
+      expect(circles.map(Math.round), id).toEqual([at(row.model), at(row.happened)]);
+      expect([range[0], range[2]].map((x) => Math.round(x!)), id).toEqual([at(row.low), at(row.high)]);
+      expect(band.map(Math.round), id).toEqual([at(-row.normal), at(row.normal)]);
+    }
+  });
+
   test("a row opens and closes by keyboard, and shows its sources, its numbers and the chart", async ({ page }) => {
     await open(page, "scorecard/");
     const row = page.locator("#made-up-per-kilo");
@@ -130,6 +153,14 @@ test.describe("with made-up scores", () => {
     const skill = scores.locator(".score", { hasText: "Skill" });
     await expect(skill.locator("li").nth(1)).toHaveText(/^All 14 changes0\.07A model that was exactly right would get −0\.06 to 0\.31$/);
     await expect(scores.locator(".score-line svg")).toHaveCount(9);
+    // The lines at 0 and 1 are the ruler for everything else on the drawing.
+    const drawn = await skill.locator(".score-line svg").first().evaluate((svg) => {
+      const [zero, one, ends] = [...svg.querySelectorAll("path")].map((p) => p.getAttribute("d")!.match(/-?[\d.]+/g)!.map(Number));
+      const read = (x: number) => (x - zero![0]!) / (one![0]! - zero![0]!);
+      return [Number(svg.querySelector("circle")!.getAttribute("cx")), ends![0]!, ends![2]!].map(read);
+    });
+    const { skill: score, perfect } = MADE_UP.fits.all!;
+    [score, perfect.skill.low, perfect.skill.high].forEach((x, n) => expect(drawn[n]).toBeCloseTo(x, 2));
     await expect(scores).toContainText("But luck alone gives a slope at least this high 41% of the time, so that says little.");
   });
 
@@ -196,7 +227,7 @@ test("shows a forecast that came before the tests", async ({ page }) => {
 
 test("says when the scores did not load, and tries again", async ({ page, quiet }) => {
   let broken = true;
-  await page.route("**/data/scorecard.json", (route) => (broken ? route.abort() : route.fulfill({ json: MADE_UP })));
+  await page.route("**/data/scorecard.json*", (route) => (broken ? route.abort() : route.fulfill({ json: MADE_UP })));
   await page.goto("./scorecard/");
   await expect(page.getByRole("alert")).toContainText("The scores did not load. Check your connection and try again.");
   await accessible(page);
@@ -208,8 +239,8 @@ test("says when the scores did not load, and tries again", async ({ page, quiet 
 
 test("shows the scores when only the forecast did not load", async ({ page, quiet }) => {
   let broken = true;
-  await page.route("**/data/scorecard.json", (route) => route.fulfill({ json: MADE_UP }));
-  await page.route("**/data/forecast.json", (route) => (broken ? route.abort() : route.fulfill({ json: FORECAST })));
+  await page.route("**/data/scorecard.json*", (route) => route.fulfill({ json: MADE_UP }));
+  await page.route("**/data/forecast.json*", (route) => (broken ? route.abort() : route.fulfill({ json: FORECAST })));
   await page.goto("./scorecard/");
   await expect(page.locator(".lead")).toContainText("6 of 14 changes were too small to judge.");
   const forecast = group(page, "A forecast on the record");

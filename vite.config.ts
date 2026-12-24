@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { PAGES, type Page } from "./src/site/pages.ts";
@@ -15,6 +16,18 @@ const shared = preview && [
   `<meta property="og:image:alt" content="Rwanda’s used-clothing imports in 2015 and 2017, on a globe and as two bales" />`,
   `<meta name="twitter:card" content="summary_large_image" />`,
 ].join("\n    ");
+
+/**
+ * Made from the files in public/data. It goes at the end of their addresses, so that a browser that kept yesterday's
+ * files never reads them with today's code.
+ */
+const version = readdirSync("public/data", { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile())
+  .map((entry) => `${entry.parentPath}/${entry.name}`)
+  .sort()
+  .reduce((hash, file) => hash.update(file).update(readFileSync(file)), createHash("sha256"))
+  .digest("hex")
+  .slice(0, 10);
 
 /** Fills in the template for one page. Links are relative, so the site works in any folder. */
 function fill(template: string, page: Page): string {
@@ -57,7 +70,7 @@ function pages(): Plugin {
         const fonts = Object.keys(bundle).filter((file) => /-latin-w[a-z]+-normal.*\.woff2$/.test(file));
         const font = (file: string) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="./${file}" />`;
         const script = (file: string) => `<link rel="modulepreload" crossorigin href="./${file}" />`;
-        const data = (file: string) => `<link rel="preload" as="fetch" crossorigin href="{{root}}data/${file}" />`;
+        const data = (file: string) => `<link rel="preload" as="fetch" crossorigin href="{{root}}data/${file}?v=${version}" />`;
 
         for (const page of PAGES) {
           const chunk = Object.values(bundle).find((c) => c.type === "chunk" && c.facadeModuleId?.endsWith(`/pages/${page.id}.tsx`));
@@ -96,7 +109,7 @@ function later(): Plugin {
 // Relative paths, so the built site works at any address, GitHub Pages included.
 export default defineConfig({
   base: "./",
-  define: { __REPOSITORY__: JSON.stringify(repository) },
+  define: { __REPOSITORY__: JSON.stringify(repository), __DATA__: JSON.stringify(version) },
   plugins: [react(), pages(), later()],
   worker: { format: "es" },
   // three.js is one piece of 530 kB. It has a chunk to itself, which only loads once the page can be read.
