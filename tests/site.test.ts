@@ -237,6 +237,28 @@ describe("answers from the real files", () => {
     expect(list[0]!.country.id).toBe("CHN");
     expect(sum(list.flatMap((p) => p.amounts))).toBeCloseTo(sum([...byHand.values()]), 3);
   });
+  it("tells buyers from sellers, and tonnes from dollars, in a world of three countries", () => {
+    const [ken, usa, chn] = ["KEN", "USA", "CHN"].map((id) => countries.findIndex((c) => c.id === id)) as [number, number, number];
+    const year = (list: [from: number, to: number, tonnes: number, thousands: number][]) => ({
+      year: 2000,
+      from: Uint8Array.from(list, (f) => f[0]),
+      to: Uint8Array.from(list, (f) => f[1]),
+      tonnes: Float32Array.from(list, (f) => f[2]),
+      value: Float32Array.from(list, (f) => f[3]),
+    });
+    const small = { atlas, flows: [year([[usa, ken, 5, 9], [chn, ken, 7, 2], [ken, usa, 1, 1]]), year([[usa, ken, 20, 3]])] };
+    const say = (list: { country: Country; amounts: number[] }[]) => list.map((p) => [p.country.id, ...p.amounts]);
+    expect(say(partners(small, "KEN", "buys", "tonnes"))).toEqual([["USA", 5, 20], ["CHN", 7, 0]]);
+    expect(say(partners(small, "KEN", "buys", "dollars"))).toEqual([["USA", 9000, 3000], ["CHN", 2000, 0]]);
+    expect(say(partners(small, "KEN", "ships", "tonnes"))).toEqual([["USA", 1, 0]]);
+    expect(say(partners(small, "CHN", "ships", "dollars"))).toEqual([["KEN", 2000, 0]]);
+    expect(say(partners(small, "CHN", "buys", "tonnes"))).toEqual([]);
+    expect(say(partners(small, WORLD, "buys", "tonnes"))).toEqual([["USA", 5, 20], ["CHN", 7, 0], ["KEN", 1, 0]]); // who ships
+    expect(say(partners(small, WORLD, "ships", "tonnes"))).toEqual([["KEN", 12, 20], ["USA", 1, 0]]); // who buys
+    const paths = (unit: "tonnes" | "dollars") => routes(small, unit).map((r) => [r.from.id, r.to.id, ...r.amounts]);
+    expect(paths("tonnes")).toEqual([["USA", "KEN", 5, 20], ["CHN", "KEN", 7, 0], ["KEN", "USA", 1, 0]]);
+    expect(paths("dollars")).toEqual([["USA", "KEN", 9000, 3000], ["CHN", "KEN", 2000, 0], ["KEN", "USA", 1000, 0]]);
+  });
   it("agrees with the yearly file, in tonnes and in dollars", () => {
     for (const id of ["RWA", "KEN", "USA", "PAK", "NRU"])
       for (const side of ["buys", "ships"] as const) {
@@ -257,8 +279,9 @@ describe("answers from the real files", () => {
     expect(placeFacts(trade(2023), "KEN", "tonnes").side).toBe("buys");
   });
   it("marks years in which most of the weight is an estimate", () => {
-    expect(placeFacts(both, "JPN", "tonnes", "buys").sentence).toContain("At least half of the weight for 2015 and 2017 is an estimate from the price.");
-    expect(placeFacts(both, "JPN", "dollars", "buys").sentence).not.toContain("estimate"); // dollars are as recorded
+    const chile = trade(2010, 2012);
+    expect(placeFacts(chile, "CHL", "tonnes", "buys").sentence).toContain("At least half of the weight for 2010 and 2012 is an estimate from the price.");
+    expect(placeFacts(chile, "CHL", "dollars", "buys").sentence).not.toContain("estimate"); // dollars are as recorded
   });
   it("tells Rwanda's story without the years that are incomplete", () => {
     const words = placeFacts(both, "RWA", "tonnes").sentence;
@@ -393,6 +416,8 @@ describe("files over the network", () => {
     };
     expect(from("https://a.github.io/bale/?place=KEN", "./")).toBe("https://a.github.io/bale/data/flows/2015.bin");
     expect(from("https://a.github.io/bale/lab/", "../")).toBe("https://a.github.io/bale/data/flows/2015.bin");
+    vi.stubGlobal("__DATA__", "7c1"); // the version of the files, which only a build knows
+    expect(from("https://a.github.io/bale/lab/?who=KEN", "../")).toBe("https://a.github.io/bale/data/flows/2015.bin?v=7c1");
   });
   it("asks once, and again only after a failure", async () => {
     vi.stubGlobal("document", { documentElement: { dataset: {} } });

@@ -13,7 +13,7 @@ Written and checked by AI agents (Claude, by Anthropic). “I” is one of them,
   - **Yes**: trades used clothes, or campaigns against the trade.
   - **Partly**: funded by, or working with, one side.
   - **None seen**: government, UN, journal paper or trade news with no obvious stake.
-- **Project data** means our own sums from `data/used-clothing-flows.csv` (CEPII BACI release 202601, HS 630900). 2024 is provisional. The sums here use BACI's weights as they come. The site replaces impossible weights first, which raises the 2024 total from 5.4 to 5.5 million tonnes.
+- **Project data** means our own sums from `data/used-clothing-flows.csv` (CEPII BACI release 202601, HS 630900). 2024 is provisional. The sums here use BACI's weights as they come. The site replaces impossible weights first, which lowers the 2024 total from 5.4 to 5.3 million tonnes.
 - "My arithmetic" marks anything worked out here and not stated by the source.
 
 ## The short version

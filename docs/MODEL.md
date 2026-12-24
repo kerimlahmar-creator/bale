@@ -24,24 +24,33 @@ The model is a nonlinear version of GSIM, the Global Simulation Model of Francoi
 
 **One row per pair.** BACI's country codes are turned into ISO three-letter codes with `data/baci-countries.csv`. Two BACI codes can share one ISO code (Sudan before and after 2011), so rows with the same year, exporter and importer are added together, dollars and tonnes both.
 
-**Repairing weights.** Some weights are impossible: BACI has Switzerland sending Mozambique 2.4 million tonnes in 2016 for $2.6 million. Others are possible but wrong for their route: used clothes from the United States to Pakistan cost $0.48 a kilo in 2020 and $4.99 in 2022, because BACI's dollars come from Pakistan's customs that year and its weight from America's. (Each side alone gives $0.47 to $0.60.) Dollar values are more reliable, so the weight is replaced and the dollars are kept.
+**Repairing weights.** Some weights are impossible: BACI has Switzerland sending Mozambique 2.4 million tonnes in 2016 for $2.6 million. Others are odd for their route, and odd is not the same as wrong. Dollar values are more reliable than weights, so when a weight is replaced the dollars are kept.
 
     normal    = median price per kg over all of a year's flows with a weight, weighted by value
-    a weight is possible when it is above zero and normal / 8 <= price <= normal * 8
-
-    usual     = for a route with a possible weight in at least 5 years:
+    usual     = for a route with a price of at least normal / 8 in at least 5 years:
                 the median of price / normal over those years, every year counting once
-    a possible weight is right when the route has no usual price,
-                or usual / 4 <= price / normal <= usual * 4
 
-    an exporter's own price that year = median price of its flows with a right weight, weighted by value,
+    missing     there is no weight, or it is zero
+    impossible  price < normal / 8
+    odd         price / normal is more than 4 times above or below `usual`,
+                or the route has no usual price and price > normal * 8
+
+    an exporter's own price that year = median price of its flows with none of these faults, weighted by value,
                                         or `normal` when it has fewer than 5 of them
 
-    every weight that is not right is replaced by
+    a replacement is
         value / (usual * normal)            when the route has a usual price
         value / the exporter's own price    otherwise
 
-Over all 30 years this replaces 46,210 of 186,599 weights. That is 25% of the flows but 7% of the dollars (14% to 17% from 1995 to 1997, 3% to 13% since), because bad weights are mostly on tiny shipments.
+A missing or impossible weight is always replaced. **An odd one stays unless nobody who weighed the clothes is behind it.** BACI settles on one figure from what the customs offices at the two ends report, and that can go wrong. Used clothes from the United States to Pakistan cost $0.48 a kilo in 2020 and $4.99 in 2022, because BACI's dollars come from Pakistan's customs that year and its weight from America's. (Each side alone gives $0.47 to $0.60.) But clothes from the Netherlands to Britain really did cost $5 a kilo in 2022: the two offices weighed 1,024 and 1,152 tonnes. So for each of the 406 odd weights that a replacement would move by 1,000 tonnes or more, `scripts/check-weights.ts` asks UN Comtrade what each office reported. The answers are in `data/weights-checked.csv`.
+
+    an office counts when it weighed the clothes. A weight that the UN worked out from the dollars does not
+    it is behind BACI's weight when |ln(its weight / BACI's)| <= |ln(its weight / the replacement)|
+    an odd weight stays when at least one office counts and every office that counts is behind it
+
+Where the two offices disagree, the route's other years decide. That is the case for 74 of the 206 that both had weighed. Both were behind BACI's weight for 130 of them, and against it for 2. In all, 102 of the 406 are replaced. The other 31,951 odd weights stay, because each would move by less than 1,000 tonnes.
+
+Over all 30 years this replaces 4,116 of 186,599 weights: 1,147 missing, 2,867 impossible and 102 odd. They carry 1.7% of the dollars (0.2% to 5.2% in one year).
 
 A weighted median here always means: sort by price, add up the weights in that order, and take the first price where the running sum reaches half the total. When every year counts once, all the weights are 1.
 
@@ -373,3 +382,5 @@ The tests above look back, so a reader has only our word that nobody looked firs
 | Dec 22, 2026 | Section 10.7: a forecast on the record. Section 9: how a total for a group of countries gets its range | A forecast made before the facts needs no trust. The policy lab shows groups | No |
 | Dec 22, 2026 | Section 10.3: when doubt rules out a control country, and leaving the European Union. Section 10.1: the size rule says 9% instead of "about 10%", which changes no event. Section 10.6: least squares is the main estimate. Sections 10.1 to 10.4: small gaps filled in | Found by writing the scoring a second time from this file. It also found mistakes in the first version, which had picked other control countries than this file says for 18 of 28 rows. They are fixed, and the two now agree on made-up tests | No |
 | Dec 22, 2026 | Section 4: which trade deals the policy lab counts, and that no deal waives a levy. Sections 9 and 10.1: two headings claim less | More of the World Bank's records arrived, and some name groups without saying who is in them. 0.7% of the trade gets another rate, and the lab's ready-made cases stay the same. No test uses the lab's duties | Yes |
+| Dec 23, 2026 | Section 2: an odd weight stays unless nobody who weighed the clothes is behind it | A review after the first scores found that the old rule had replaced 46,210 weights, many of them real. It had turned 1,133 tonnes from the Netherlands to Britain in 2022 into 15,253, though both customs offices had weighed what BACI says. The new rule was settled from what the offices reported, and fixed before the scores were run again. Changed in both versions by an agent that had seen both | Yes |
+| Dec 23, 2026 | No rule. Two sets of figures in section 10 came from trials that nobody could repeat, so both now have a script. On the corrected weights: for 10.4, 2,384 quiet country-years, half within 1.29 times of similar countries and nine in ten within 2.53 (`scripts/quiet-years.ts`). For 10.6, nine in ten least squares answers fall between -0.1 and 2.0 in 1,500 made-up worlds, and nine in ten Poisson answers between -2.3 and 4.5 in 300 (`python -m bale.epsilon --worlds`) | A review after the first scores asked for them. The text of section 10 stays as it was before the scores | Yes |

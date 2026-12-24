@@ -1,13 +1,15 @@
 // Writes docs/SCORECARD.md from the scores, so that no number in it is typed by hand.
 //   node scripts/write-scorecard.ts [scores.json docs/SCORECARD.md]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { verdict, type Fit, type Forecast, type Row, type Scorecard, type Verdict } from "../src/data/scorecard.ts";
+import type { RwandaRecords, Yearly } from "../src/data/format.ts";
+import { isScored, verdict, type Fit, type Forecast, type Row, type Scorecard, type Source, type Verdict } from "../src/data/scorecard.ts";
+import { average, middleOfOthers, stayedIn } from "../src/site/pages/scorecard/lines.ts";
+import { corrections } from "../src/site/pages/scorecard/words.ts";
 
 const [from = "public/data/scorecard.json", to = "docs/SCORECARD.md"] = process.argv.slice(2);
-const card: Scorecard = JSON.parse(readFileSync(from, "utf8"));
-const names = new Map<string, string>(
-  JSON.parse(readFileSync("public/data/countries.json", "utf8")).map((c: { id: string; name: string }) => [c.id, c.name]),
-);
+const read = <T>(file: string): T => JSON.parse(readFileSync(file, "utf8"));
+const card = read<Scorecard>(from);
+const names = new Map(read<{ id: string; name: string }[]>("public/data/countries.json").map((c) => [c.id, c.name]));
 
 /** -0.69 becomes -50%. A rise past double reads better as a multiple. */
 const change = (x: number) => {
@@ -32,7 +34,7 @@ const line = (r: Row) => [
 const HEAD = ["Country", "Year", "Policy", "Model said (range)", "What happened", "Normal ups and downs", "Verdict", "What else was going on"];
 const show = (rows: Row[]) => table(HEAD, rows.map(line));
 
-const scored = card.rows.filter((r) => !r.ban && !r.seen);
+const scored = card.rows.filter(isScored);
 const inSet = (set: Row["set"]) => scored.filter((r) => r.set === set);
 const GROUPS = ["all", "known", "record"] as const;
 const two = (x: number) => x.toFixed(2);
@@ -65,6 +67,78 @@ const leftOut = readFileSync("data/changes-left-out.csv", "utf8").trim().split("
 const all = (x: number) => estimates.every((e) => !e.today || (e.low <= x && x <= e.high));
 if (!all(0) || !all(1)) throw new Error("The sentence below about epsilon no longer fits the estimates.");
 
+const links = (sources: Source[]) => sources.map((s) => `[${s.title}](${s.url})`).join("; ");
+const sets = corrections(card);
+/** Section 10.5, rule 2: a bug fix reruns everything, and the old and new scores are both kept. */
+const corrected = () => `## Corrections
+
+The first scores were made on December 22, 2026, and are kept in [first-scores.json](../data/first-scores.json). A review the next day found two mistakes in the data. Every set of scores is here, so that anyone can see what the corrections did to them.
+
+${table(
+  ["", ...sets.map((s) => s.name)],
+  [
+    ["Tests", ...sets.map((s) => String(s.fit.tests))],
+    ["Could be judged", ...sets.map((s) => String(s.judged))],
+    ["Inside the model's range", ...sets.map((s) => String(s.fit.inRange))],
+    ["**Skill**", ...sets.map((s) => `**${two(s.fit.skill)}**`)],
+    ["A perfect model would get", ...sets.map((s) => between(s.fit.perfect.skill))],
+    ["**Slope**", ...sets.map((s) => `**${two(s.fit.slope)}**`)],
+    ["A perfect model would get", ...sets.map((s) => between(s.fit.perfect.slope))],
+  ],
+)}
+
+- **The weights.** The old rule for repairing weights had replaced many that were right. The new one asks what customs offices weighed ([MODEL.md](MODEL.md), section 2).
+- **The taxes.** The database has a country's customs duty, but not the other taxes that only imports pay. Every change that the program had picked was checked for those, whatever it had scored. By rule 9 of section 10.1, which is older than the scores, a change is no test when a better source contradicts the database.
+
+`;
+const out = card.rows.filter((r) => r.takenOut);
+const takenOut = () => `## Taken out after the first scores
+
+In the database these taxes changed. Better sources show that they did not, or not in that year.
+
+${table(
+  ["Country", "Year", "In the database", "Why it is not a test", "What it had scored", "Sources"],
+  out.map((r) => [
+    names.get(r.country) ?? r.country,
+    String(r.year),
+    r.title,
+    r.takenOut!.why,
+    `${verdict(r)}: the model said ${change(r.model)}, and it was ${change(r.happened)}`,
+    links(r.takenOut!.sources),
+  ]),
+)}
+
+`;
+
+/** What its own records and its neighbors do to Rwanda's two results. */
+function aboutRwanda([imports, stayed]: Row[]): string {
+  if (!imports || !stayed) return "";
+  const own = read<RwandaRecords>("public/data/rwanda.json");
+  const yearly = read<Yearly>("public/data/yearly.json");
+  const [below, rest] = [true, false].map((minus) => stayed.windowYears.filter((year) => stayedIn(own, year) < 0 === minus)) as [number[], number[]];
+  const mean = (years: number[]) => average(years.map((year) => stayedIn(own, year)));
+  // Next to similar countries, as the row itself is.
+  const without = Math.log(mean(rest) / mean(stayed.baseYears)) - (stayed.raw - stayed.happened);
+  const alone = imports.raw - middleOfOthers(imports, yearly, ["COD"]);
+  if (below.join() !== "2019" || without > stayed.low || !imports.controls.includes("COD")) throw new Error("The sentences below about Rwanda no longer fit its records.");
+  return `- **What stayed** is an average of three years, and in 2019 Rwanda's records have more going out than coming in. Without that year it is ${change(without)} next to similar countries, and not ${change(stayed.happened)}. That is still outside the model's range.
+- **DR Congo is one of the similar countries**, though it received most of what Rwanda sent on. Without it, imports are ${change(alone)} and not ${change(imports.happened)}.`;
+}
+
+/** The columns of the spreadsheet that need a word: scripts/score.ts, asTable. */
+const COLUMNS = {
+  measured: "Imports, or imports less exports from the country's own records",
+  years_before: "The years that the change is measured from",
+  tonnes_before: "Average tonnes in those years",
+  "model_percent, with low and high": "What the model said, and the middle 90% of its range",
+  happened_percent: "What happened, next to similar countries",
+  first_year_percent: "The same, for the first full year alone",
+  own_change_percent: "The country's own change, before similar countries are taken off",
+  normal_times: "Nine in ten similar countries moved by less than this many times, up or down",
+  in_the_score: "Whether the row counts, and why not",
+  compared_with: "The similar countries, by their three-letter codes",
+};
+
 /** -0.09 becomes "9% less". */
 const lessOrMore = (x: number) => `${Math.abs(Math.round((Math.exp(x) - 1) * 100))}% ${x < 0 ? "less" : "more"}`;
 const FORECAST = "public/data/forecast.json";
@@ -77,14 +151,14 @@ ${about} The model expects ${names.get(country)} to buy ${lessOrMore(model)} in 
 
 Nine in ten similar countries moved by up to ${Math.exp(normal).toFixed(1)} times by themselves over as many years, so one country cannot settle much either way.
 
-Sources: ${sources.map((s) => `[${s.title}](${s.url})`).join("; ")}.
+Sources: ${links(sources)}.
 
 `;
 }
 
 const text = `# Scorecard
 
-Written by \`scripts/write-scorecard.ts\` from \`${from}\`. The rules are in section 10 of [MODEL.md](MODEL.md). They, the list of tests and the model's numbers were fixed in commit \`${card.rules}\`, before the model was run on any of these changes.
+Written by \`scripts/write-scorecard.ts\` from \`${from}\`. The rules are in section 10 of [MODEL.md](MODEL.md). They, the list of tests and the model's numbers were fixed in commit \`${card.rules}\`, before the model was run on any of these changes.${sets.length ? " What was corrected since is below." : ""}
 
 ## What the tests show
 
@@ -111,26 +185,27 @@ ${table(
 - **A perfect model** still misses, because trade moves for many other reasons. The lines above show where 90% of models that were exactly right would land. A score inside those lines can't be told apart from a perfect one.
 - **These tests are weak**, and that was known before they were run ([MODEL.md](MODEL.md), section 10.5). They can show that the model is badly wrong. They cannot show that it is right.
 
+${sets.length ? corrected() : ""}## The tests
+
 In the tables below, **what happened** is the change in tonnes compared with similar countries over the same years. **Normal ups and downs** is how far nine in ten of those countries moved when no tariff changed.
 
-## Policy changes found in laws and news
+### Policy changes found in laws and news
 
 How imports moved was already known when these were sorted, so they count for less.
 
 ${show(inSet("known"))}
 
-## Big tariff changes on record
+### Big tariff changes on record
 
 A program picked these from tariffs and earlier trade alone. By its rules it left out [${leftOut} others](../data/changes-left-out.csv).
 
 ${show(inSet("record"))}
 
-## Rwanda, already seen
+${out.length ? takenOut() : ""}## Rwanda, already seen
 
 Its figures were known before the model's numbers were set, so it is in no score.
 
-- **What stayed** is an average of three years, and in 2019 Rwanda's records have more going out than coming in. Without that year the fall is 94%, still outside the model's range.
-- **DR Congo is one of the similar countries**, though it received most of what Rwanda sent on. Without it, imports fell by 39% and not 40%.
+${aboutRwanda(card.rows.filter((r) => r.seen))}
 
 ${show(card.rows.filter((r) => r.seen))}
 
@@ -157,6 +232,12 @@ ${table(
   ["Countries", "Policy", "Date", "Why not"],
   card.notScored.map((e) => [e.countries.map((c) => names.get(c) ?? c).join(", "), e.title, e.effective, e.why]),
 )}
+
+## The spreadsheet
+
+[scorecard.csv](../public/data/scorecard.csv) has every row above. Changes are in percent, so -50 is half. The columns whose names don't explain themselves:
+
+${table(["Column", "What it holds"], Object.entries(COLUMNS).map(([name, what]) => [name.replace(/^\w+/, "`$&`"), what]))}
 `;
 writeFileSync(to, text);
 console.log(`${card.rows.length} rows written to ${to}`);

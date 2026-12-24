@@ -335,6 +335,17 @@
   display: block;
 }
 
+.corrections {
+  margin-top: 32px;
+}
+.corrections h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.corrections .table {
+  margin-top: 10px;
+}
+
 /* ---- The rest ---- */
 
 /* The forecast doesn't open, so it doesn't look as if it could. */

@@ -34,7 +34,7 @@ The rules, the numbers and the list of tests were fixed before the model ran on 
 - **The tests can't show that it is right.** Most tariffs are too small to see in yearly trade data. In 19 of the 21 cases trade moved no more than it moves by itself.
 - **Its score is about what a perfect model would get.** That is 0.06, where guessing "nothing happens" gets 0. A model that was exactly right would get between -0.04 and 0.11 on these tests, because trade moves for so many other reasons.
 - **It missed the other two.** Compared with similar countries, Algeria's imports quadrupled after a tariff cut that the model said would add 7%. Madagascar's rose 3.7 times after a tariff rise that should have cut them by 14%. Luck alone would make about two in 21 stand out.
-- **Rwanda is not in the score,** because its result was known first. The model says a tariff like that cuts purchases by 63% (39% to 79%). What stayed in the country fell by 99%, so the model was too weak.
+- **Rwanda is not in the score,** because its result was known first. The model says a tariff like that cuts purchases by 63% (39% to 79%). Next to similar countries, imports fell by 43%, which is too little to judge. What stayed in the country fell by 99%, so for that the model was too weak.
 
 On December 22, 2026 it also made a forecast that can't be known yet: Uganda's new levy will cut its imports by 9% (5% to 14%) in 2027 to 2029. [The whole scorecard](docs/SCORECARD.md)
 
@@ -78,7 +78,7 @@ npm run sim -- --country KEN --duty 2.5/kg
 
 ```
 Kenya                                 before      after        low       high    change
-Imports, tonnes                      186,199     72,068     41,171    115,531    -61.3%
+Imports, tonnes                      185,363     71,540     40,760    114,540    -61.4%
 ```
 
 The Python version has [its own page](python/README.md).
@@ -98,7 +98,7 @@ The question comes from my research on donated clothes and Rwanda's tariff. I as
 
 ## Data and licenses
 
-- **Trade:** [BACI](https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37) from CEPII, version 202601, under the [Etalab 2.0](https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf) license. Some weights are impossible and were replaced by one rule. [What changed](data/cleaning-report.csv).
+- **Trade:** [BACI](https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37) from CEPII, version 202601, under the [Etalab 2.0](https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf) license. Some weights are impossible or have nobody behind them, and were replaced by [one rule](docs/MODEL.md#2-data). [What changed](data/cleaning-report.csv), and [what the customs offices said](data/weights-checked.csv).
 - **Tariffs:** the World Bank's [WITS](https://wits.worldbank.org/) with data from UNCTAD TRAINS, and laws and tariff lists named in `data/`.
 - **Rwanda's own records:** its reports to [UN Comtrade](https://comtrade.un.org/), by year and by month.
 - **Population and income:** World Bank, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

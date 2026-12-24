@@ -8,12 +8,15 @@ moved, beside its neighbors.
 
     uv run python -m bale.epsilon                    prints the estimates
     uv run python -m bale.epsilon ../data/epsilon.csv   also writes them, for the scorecard
+    uv run python -m bale.epsilon --worlds           how sharp the two methods are, in made-up worlds
 
 This is a check on the guess in section 9, not a replacement for it. It is reported whatever it says.
 """
 
 import sys
 import warnings
+from concurrent.futures import ProcessPoolExecutor
+from itertools import repeat
 
 import numpy as np
 import pandas as pd
@@ -25,6 +28,9 @@ from bale.score import region_of
 
 YEARS = range(1996, 2024)
 YEARS_AHEAD = 3
+WORLDS = 1500
+SLOW_WORLDS = 300  # for the Poisson method, which takes about a second for each
+SEED = 6309
 
 
 def load_panel():
@@ -93,8 +99,48 @@ def report(panel):
     return pd.DataFrame.from_dict(rows, orient="index").rename_axis(["tariff", "method"])
 
 
+def made_up_worlds(panel, how_many):
+    """The same countries, years and tariffs with a true `epsilon` of 1: the logarithm of tonnes, a column per world.
+
+    Everything else that moves a country's trade is the whole history of a country picked at random, itself included,
+    without that country's own level and its region's years.
+    """
+    imports = yearly_tonnes("importer").loc[panel["iso3"].unique(), list(YEARS)]
+    logs = np.log(imports[(imports > 0).all(axis="columns")])  # a history with a year of no trade has no logarithm
+    own = logs.sub(logs.mean(axis="columns"), axis="index")
+    history = (own - own.groupby(region_of().reindex(own.index)).transform("mean")).to_numpy()
+
+    country, countries = pd.factorize(panel["iso3"])
+    donor = np.random.default_rng(SEED).integers(len(history), size=(len(countries), how_many))
+    moved = history[donor[country], panel["year"].to_numpy()[:, None] - YEARS[0]]
+    level = np.log(panel["tonnes"]).groupby(panel["iso3"]).transform("mean")
+    return (level + panel["tariff"]).to_numpy()[:, None] + moved
+
+
+def poisson_answer(panel, logs):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # it says which rows its fixed effects explain by themselves
+        fitted = pf.fepois("tonnes ~ tariff | iso3 + region:year", data=panel.assign(tonnes=np.exp(logs)), vcov="iid")
+    return fitted.coef()["tariff"]
+
+
+def sharpness(panel):
+    """Where nine in ten answers fall when the truth is 1, for each of the two methods."""
+    worlds = made_up_worlds(panel, WORLDS)
+    # Only the tonnes differ from world to world. So what the effects leave of the tariff is worked out once, and least
+    # squares comes down to one sum for each world.
+    left = pf.feols("tariff ~ 1 | iso3 + region:year", data=panel, vcov="iid", fixef_rm="none").resid()
+    logs = left @ worlds / (left @ left)
+    with ProcessPoolExecutor(4) as pool:
+        poisson = list(pool.map(poisson_answer, repeat(panel), worlds.T[:SLOW_WORLDS], chunksize=10))
+    ends = [np.percentile(answers, [5, 50, 95]) for answers in (logs, poisson)]
+    return pd.DataFrame(ends, ["logs", "poisson"], ["low", "middle", "high"]).assign(worlds=[WORLDS, SLOW_WORLDS])
+
+
 if __name__ == "__main__":
     panel = load_panel()
+    if sys.argv[1:] == ["--worlds"]:
+        sys.exit(print(sharpness(panel).round(2).to_string()))
     without = (panel["tonnes"] == 0).sum()
     print(f"{panel['iso3'].nunique()} countries, {len(panel)} rows, {without} of them without trade")
     table = report(panel)

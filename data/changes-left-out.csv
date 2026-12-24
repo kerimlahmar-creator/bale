@@ -1,169 +1,169 @@
 iso3,year,old_rate,new_rate,tonnes_before,why
-AGO,2021,10,20,80487,a known event covers it
-ARG,2001,23,2.8,501,did not last
-ARG,2002,2.8,21.5,428,not steady before
-ARG,2003,21.5,35,444,not steady before
-ARG,2004,35,21.5,359,not steady before
-ARG,2009,20,35,236,under 500 tonnes
-ARM,2015,10,0,2503,a duty per kilo
-ARM,2018,0,15,1198,a duty per kilo
-ARM,2020,15,0,746,a duty per kilo
-BDI,2009,30,0,3465,a duty per kilo
-BDI,2010,0,45,3700,a duty per kilo
-BDI,2011,45,35,4144,a duty per kilo
-BDI,2014,35,0,7760,a duty per kilo
-BGR,1999,40,30,4214,main suppliers have a special rate
-BGR,2000,30,20,5653,not steady before
-BLR,2002,0,20,6248,a duty per kilo
-BLR,2014,20,0,16221,a duty per kilo
-BLR,2018,0,15,30129,a duty per kilo
-BLR,2020,15,0,36921,a duty per kilo
-BOL,2009,10,20,1439,a known event covers it
-BRA,2008,20,35,624,a ban decides: used clothes banned except donations (US Commerce list of 2017)
+AGO,2021,10,20,80174,a known event covers it
+ARG,2001,23,2.8,462,did not last
+ARG,2002,2.8,21.5,388,not steady before
+ARG,2003,21.5,35,366,not steady before
+ARG,2004,35,21.5,320,not steady before
+ARG,2009,20,35,157,under 500 tonnes
+ARM,2015,10,0,1266,a duty per kilo
+ARM,2018,0,15,317,a duty per kilo
+ARM,2020,15,0,304,a duty per kilo
+BDI,2009,30,0,3173,a duty per kilo
+BDI,2010,0,45,3312,a duty per kilo
+BDI,2011,45,35,3971,a duty per kilo
+BDI,2014,35,0,7776,a duty per kilo
+BGR,1999,40,30,4761,main suppliers have a special rate
+BGR,2000,30,20,5693,not steady before
+BLR,2002,0,20,5256,a duty per kilo
+BLR,2014,20,0,16067,a duty per kilo
+BLR,2018,0,15,30218,a duty per kilo
+BLR,2020,15,0,37151,a duty per kilo
+BOL,2009,10,20,1437,a known event covers it
+BRA,2008,20,35,562,a ban decides: used clothes banned except donations (US Commerce list of 2017)
 BTN,2021,30,10,22,under 500 tonnes
-BWA,2004,46.667,35.25,546,a duty per kilo
-BWA,2005,35.25,46.667,628,a duty per kilo
-BWA,2014,46.667,20,1024,a duty per kilo
-BWA,2018,20,46.667,717,a duty per kilo
-BWA,2021,46.667,20,712,a duty per kilo
-CAN,1998,22.9,11,28351,a hub
-COG,2015,30,20,24481,a better source disagrees: US Commerce still listed 30% in 2017 and its customs-union partners stayed at 30%
-COL,2011,20,5,544,a licence decides: not given in practice (US Commerce list of 2017)
-COM,2013,10,20,333,under 500 tonnes
-DMA,1999,30,20,14,a duty per kilo
-DMA,2000,20,0,8,a duty per kilo
+BWA,2004,46.667,35.25,100,a duty per kilo
+BWA,2005,35.25,46.667,177,a duty per kilo
+BWA,2014,46.667,20,212,a duty per kilo
+BWA,2018,20,46.667,426,a duty per kilo
+BWA,2021,46.667,20,723,a duty per kilo
+CAN,1998,22.9,11,28149,a hub
+COG,2015,30,20,24441,a better source disagrees: US Commerce still listed 30% in 2017 and its customs-union partners stayed at 30%
+COL,2011,20,5,478,under 500 tonnes
+COM,2013,10,20,360,under 500 tonnes
+DMA,1999,30,20,17,a duty per kilo
+DMA,2000,20,0,11,a duty per kilo
 DMA,2001,0,20,3,a duty per kilo
-ECU,2008,20,30,270,under 500 tonnes
-ECU,2011,30,10,74,a duty per kilo
-ECU,2013,10,0,348,a duty per kilo
-EGY,1998,0,40,4783,a duty per kilo
-FJI,2005,27,0,1409,a duty per kilo
-FJI,2007,0,27,1559,a duty per kilo
-FJI,2012,32,0,1482,a duty per kilo
-FJI,2013,0,32,1501,a duty per kilo
-FJI,2014,32,0,1573,a duty per kilo
-FJI,2018,0,32,2921,a duty per kilo
-FJI,2020,32,0,2878,a duty per kilo
-GHA,2001,40,20,69860,a known event covers it
-HND,1999,25,10.5,3548,did not last
-HND,2000,10.5,25,4380,not steady before
-HND,2002,25,15,4690,not steady before
-IDN,1998,60,20,10613,not steady before
-IDN,2015,15,25,24299,a known event covers it
-IDN,2016,25,35,24919,not steady before
-IND,2005,30,15,66552,a known event covers it
-IRN,2004,120,140,648,a ban decides: used clothes banned (US Commerce list of 2017)
-ISL,2016,10,0,353,under 500 tonnes
-KAZ,2014,20,0,2358,a duty per kilo
-KAZ,2018,0,15,1520,a duty per kilo
-KEN,2000,25,35,40082,a duty per kilo
-KEN,2002,35,0,49186,a duty per kilo
-KEN,2003,0,35,47834,a duty per kilo
-KEN,2005,35,50,43897,a duty per kilo
-KEN,2011,45,35,67350,a known event covers it
-KEN,2014,35,0,93103,a duty per kilo
-KEN,2018,0,35,124673,a duty per kilo
-KEN,2020,35,0,163558,a duty per kilo
-KGZ,2015,12,0,1090,a duty per kilo
-KGZ,2018,0,15,1516,a duty per kilo
-KGZ,2020,15,0,1664,a duty per kilo
-KNA,2000,20,10,84,under 500 tonnes
-KNA,2012,10,20,30,did not last
-KNA,2014,20,10,12,not steady before
-LBR,2018,20,7.5,17300,did not last
-LBR,2019,7.5,20,15763,not steady before
-LCA,2001,20,30,227,under 500 tonnes
-LKA,2016,20,0,11680,a better source disagrees: a 30% cess and a port levy were charged on top of the zero tariff
-LSO,2004,46.667,35.25,1923,a duty per kilo
-LSO,2005,35.25,46.667,2279,a duty per kilo
-LSO,2014,46.667,20,255,a duty per kilo
-LSO,2018,20,46.667,556,a duty per kilo
-LSO,2021,46.667,20,1254,a duty per kilo
-MAR,1998,35,50,1156,not steady before
-MAR,2008,50,40,5266,a licence decides: not given in practice (US Commerce list of 2017)
-MAR,2021,25,40,21841,main suppliers have a special rate
-MDA,2013,12.5,125,6634,did not last
-MDA,2014,125,12.5,6505,not steady before
-MDV,2012,25,0,35,under 500 tonnes
-MDV,2015,0,15,35,under 500 tonnes
-MMR,2017,5,20,7415,main suppliers have a special rate
-MNG,1998,15,0,556,a better source disagrees: the duty went in 1997 and not 1998 so the base years already include months without it (IMF Public Information Notice 97/25)
+ECU,2008,20,30,246,under 500 tonnes
+ECU,2011,30,10,66,a duty per kilo
+ECU,2013,10,0,225,a duty per kilo
+EGY,1998,0,40,4768,a duty per kilo
+FJI,2005,27,0,1260,a duty per kilo
+FJI,2007,0,27,1569,a duty per kilo
+FJI,2012,32,0,1489,a duty per kilo
+FJI,2013,0,32,1499,a duty per kilo
+FJI,2014,32,0,1572,a duty per kilo
+FJI,2018,0,32,2919,a duty per kilo
+FJI,2020,32,0,2864,a duty per kilo
+GHA,2001,40,20,49217,a known event covers it
+HND,1999,25,10.5,3546,did not last
+HND,2000,10.5,25,4340,not steady before
+HND,2002,25,15,4657,not steady before
+IDN,1998,60,20,6513,not steady before
+IDN,2015,15,25,24148,a known event covers it
+IDN,2016,25,35,24649,not steady before
+IND,2005,30,15,65886,a known event covers it
+IRN,2004,120,140,625,a ban decides: used clothes banned (US Commerce list of 2017)
+ISL,2016,10,0,50,under 500 tonnes
+KAZ,2014,20,0,2106,a duty per kilo
+KAZ,2018,0,15,1443,a duty per kilo
+KEN,2000,25,35,40023,a duty per kilo
+KEN,2002,35,0,49010,a duty per kilo
+KEN,2003,0,35,47270,a duty per kilo
+KEN,2005,35,50,43399,a duty per kilo
+KEN,2011,45,35,67226,a known event covers it
+KEN,2014,35,0,90413,a duty per kilo
+KEN,2018,0,35,124303,a duty per kilo
+KEN,2020,35,0,163207,a duty per kilo
+KGZ,2015,12,0,1071,a duty per kilo
+KGZ,2018,0,15,1465,a duty per kilo
+KGZ,2020,15,0,1634,a duty per kilo
+KNA,2000,20,10,81,under 500 tonnes
+KNA,2012,10,20,29,did not last
+KNA,2014,20,10,10,not steady before
+LBR,2018,20,7.5,17213,did not last
+LBR,2019,7.5,20,15627,not steady before
+LCA,2001,20,30,43,under 500 tonnes
+LKA,2016,20,0,11684,a better source disagrees: a 30% cess and a port levy were charged on top of the zero tariff
+LSO,2004,46.667,35.25,1900,a duty per kilo
+LSO,2005,35.25,46.667,2113,a duty per kilo
+LSO,2014,46.667,20,223,a duty per kilo
+LSO,2018,20,46.667,557,a duty per kilo
+LSO,2021,46.667,20,1266,a duty per kilo
+MAR,1998,35,50,1135,not steady before
+MAR,2008,50,40,4496,a licence decides: not given in practice (US Commerce list of 2017)
+MAR,2021,25,40,21814,main suppliers have a special rate
+MDA,2013,12.5,125,6623,did not last
+MDA,2014,125,12.5,6479,not steady before
+MDV,2012,25,0,26,under 500 tonnes
+MDV,2015,0,15,22,under 500 tonnes
+MMR,2017,5,20,7408,main suppliers have a special rate
+MNG,1998,15,0,344,under 500 tonnes
 MSR,2013,20,30,2,under 500 tonnes
-MUS,1998,80,5,224,did not last
-MUS,1999,5,80,326,not steady before
-MUS,2005,80,0,240,under 500 tonnes
-MWI,2011,25,0,19149,a duty per kilo
-MWI,2012,0,25,21102,a duty per kilo
-NAM,2002,46.667,20,269,a duty per kilo
-NAM,2003,20,46.667,438,a duty per kilo
-NAM,2004,46.667,35.25,381,a duty per kilo
-NAM,2005,35.25,20,421,a duty per kilo
-NAM,2007,20,46.667,407,a duty per kilo
-NAM,2008,46.667,20,469,a duty per kilo
-NAM,2009,20,46.667,448,a duty per kilo
-NAM,2011,46.667,20,757,a duty per kilo
-NAM,2012,20,46.667,811,a duty per kilo
-NAM,2014,46.667,20,621,a duty per kilo
-NAM,2018,20,46.667,1123,a duty per kilo
-NAM,2021,46.667,20,380,a duty per kilo
-PAK,1998,10,25,61949,not steady before
-PAK,1999,25,10,61782,not steady before
-PHL,2004,10,20,43739,not steady before
-POL,2004,18,5.3,57536,joined the European Union
-RUS,2014,20,0,38666,a duty per kilo
-RUS,2018,0,15,35725,a duty per kilo
-RUS,2020,15,0,52212,a duty per kilo
-RWA,2009,30,45,13259,a known event covers it
-RWA,2011,45,35,14928,not steady before
-RWA,2014,35,0,19989,a duty per kilo
-SAU,2004,12.5,0,3587,a duty per kilo
-SLV,1998,25,0,1962,did not last
-SLV,1999,0,25,1791,not steady before
-SLV,2005,25,15,3620,did not last
-SLV,2006,15,25,4133,not steady before
-SLV,2007,25,15,5088,not steady before
-SUR,2000,20,0,156,a duty per kilo
-SWZ,2002,46.667,20,667,a duty per kilo
-SWZ,2003,20,35.25,803,a duty per kilo
-SWZ,2005,35.25,46.667,295,a duty per kilo
-SWZ,2014,46.667,20,163,a duty per kilo
-SWZ,2016,20,46.667,126,a duty per kilo
-SWZ,2017,46.667,20,117,a duty per kilo
-SWZ,2018,20,46.667,190,a duty per kilo
-SWZ,2021,46.667,20,651,a duty per kilo
-THA,2000,60,30,518,a hub
-TUR,1999,5.3,53,1857,did not last
-TUR,2000,53,5.3,5000,not steady before
-TZA,1998,0,20,26165,a duty per kilo
-TZA,2005,25,50,48145,a known event covers it
-TZA,2008,45,0,45111,a duty per kilo
-TZA,2010,0,45,62798,a duty per kilo
-TZA,2011,45,35,71510,a duty per kilo
-TZA,2014,35,0,98398,a duty per kilo
-TZA,2018,0,35,95321,a duty per kilo
-UGA,2005,15,50,21079,a duty per kilo
-UGA,2006,50,0,21243,a duty per kilo
-UGA,2007,0,45,23423,a duty per kilo
-UGA,2011,45,35,38471,a known event covers it
-UGA,2014,35,0,57805,a duty per kilo
-UGA,2018,0,35,70394,a duty per kilo
-VEN,2017,20,35,681,a ban decides: used clothes banned (US Commerce list of 2017)
+MUS,1998,80,5,96,did not last
+MUS,1999,5,80,161,not steady before
+MUS,2005,80,0,238,under 500 tonnes
+MWI,2011,25,0,19176,a duty per kilo
+MWI,2012,0,25,21112,a duty per kilo
+NAM,2002,46.667,20,265,a duty per kilo
+NAM,2003,20,46.667,402,a duty per kilo
+NAM,2004,46.667,35.25,346,a duty per kilo
+NAM,2005,35.25,20,390,a duty per kilo
+NAM,2007,20,46.667,380,a duty per kilo
+NAM,2008,46.667,20,437,a duty per kilo
+NAM,2009,20,46.667,414,a duty per kilo
+NAM,2011,46.667,20,752,a duty per kilo
+NAM,2012,20,46.667,807,a duty per kilo
+NAM,2014,46.667,20,595,a duty per kilo
+NAM,2018,20,46.667,324,a duty per kilo
+NAM,2021,46.667,20,366,a duty per kilo
+PAK,1998,10,25,61907,not steady before
+PAK,1999,25,10,60477,not steady before
+PHL,2004,10,20,40642,not steady before
+POL,2004,18,5.3,57279,joined the European Union
+RUS,2014,20,0,38872,a duty per kilo
+RUS,2018,0,15,35632,a duty per kilo
+RUS,2020,15,0,59977,a duty per kilo
+RWA,2009,30,45,12654,a known event covers it
+RWA,2011,45,35,14472,not steady before
+RWA,2014,35,0,19846,a duty per kilo
+SAU,2004,12.5,0,3537,a duty per kilo
+SLV,1998,25,0,1946,did not last
+SLV,1999,0,25,1120,not steady before
+SLV,2005,25,15,3565,did not last
+SLV,2006,15,25,4083,not steady before
+SLV,2007,25,15,5025,not steady before
+SUR,2000,20,0,145,a duty per kilo
+SWZ,2002,46.667,20,610,a duty per kilo
+SWZ,2003,20,35.25,745,a duty per kilo
+SWZ,2005,35.25,46.667,293,a duty per kilo
+SWZ,2014,46.667,20,127,a duty per kilo
+SWZ,2016,20,46.667,131,a duty per kilo
+SWZ,2017,46.667,20,116,a duty per kilo
+SWZ,2018,20,46.667,182,a duty per kilo
+SWZ,2021,46.667,20,642,a duty per kilo
+THA,2000,60,30,565,a hub
+TUR,1999,5.3,53,1765,did not last
+TUR,2000,53,5.3,4719,not steady before
+TZA,1998,0,20,23214,a duty per kilo
+TZA,2005,25,50,47940,a known event covers it
+TZA,2008,45,0,44854,a duty per kilo
+TZA,2010,0,45,62899,a duty per kilo
+TZA,2011,45,35,71628,a duty per kilo
+TZA,2014,35,0,98361,a duty per kilo
+TZA,2018,0,35,95289,a duty per kilo
+UGA,2005,15,50,20779,a duty per kilo
+UGA,2006,50,0,20825,a duty per kilo
+UGA,2007,0,45,22882,a duty per kilo
+UGA,2011,45,35,38251,a known event covers it
+UGA,2014,35,0,57677,a duty per kilo
+UGA,2018,0,35,70397,a duty per kilo
+VEN,2017,20,35,397,under 500 tonnes
 ZAF,2000,46.667,20,0,a duty per kilo
-ZAF,2001,20,46.667,5381,a duty per kilo
-ZAF,2002,46.667,20,11012,a duty per kilo
-ZAF,2004,20,35.25,17830,a duty per kilo
-ZAF,2005,35.25,46.667,18934,a duty per kilo
-ZAF,2009,46.667,20,26086,a duty per kilo
-ZAF,2010,20,46.667,26922,a duty per kilo
-ZAF,2014,46.667,20,20603,a duty per kilo
-ZAF,2018,20,46.667,20104,a duty per kilo
-ZAF,2021,46.667,20,19202,a duty per kilo
-ZMB,2002,0,25,9107,a duty per kilo
-ZMB,2004,25,0,5098,a duty per kilo
-ZMB,2005,0,25,5023,a duty per kilo
-ZMB,2006,25,0,5211,a duty per kilo
-ZMB,2008,0,25,5757,a duty per kilo
-ZMB,2014,25,0,23107,a duty per kilo
-ZWE,1999,200,0,982,a duty per kilo
-ZWE,2011,0,40,350,a duty per kilo
-ZWE,2012,40,0,428,a duty per kilo
+ZAF,2001,20,46.667,4941,a duty per kilo
+ZAF,2002,46.667,20,10396,a duty per kilo
+ZAF,2004,20,35.25,17446,a duty per kilo
+ZAF,2005,35.25,46.667,18871,a duty per kilo
+ZAF,2009,46.667,20,25874,a duty per kilo
+ZAF,2010,20,46.667,26758,a duty per kilo
+ZAF,2014,46.667,20,20236,a duty per kilo
+ZAF,2018,20,46.667,20003,a duty per kilo
+ZAF,2021,46.667,20,19333,a duty per kilo
+ZMB,2002,0,25,6929,a duty per kilo
+ZMB,2004,25,0,4988,a duty per kilo
+ZMB,2005,0,25,4939,a duty per kilo
+ZMB,2006,25,0,5160,a duty per kilo
+ZMB,2008,0,25,5641,a duty per kilo
+ZMB,2014,25,0,23156,a duty per kilo
+ZWE,1999,200,0,898,a duty per kilo
+ZWE,2011,0,40,327,a duty per kilo
+ZWE,2012,40,0,397,a duty per kilo

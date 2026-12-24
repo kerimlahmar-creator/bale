@@ -6,7 +6,7 @@ import type { Scorecard } from "../../src/data/scorecard.ts";
 import { accessible, expect, noSideways, open, test } from "./test.ts";
 
 const MADE_UP = JSON.parse(readFileSync("tests/fixtures/scorecard-made-up.json", "utf8")) as Scorecard;
-const serve = (page: Page, card: Scorecard | null) => page.route("**/data/scorecard.json", (route) => route.fulfill({ json: card }));
+const serve = (page: Page, card: Scorecard | null) => page.route("**/data/scorecard.json*", (route) => route.fulfill({ json: card }));
 
 const steps = (page: Page) => page.locator(".telling ol > li");
 const shown = (page: Page) => page.locator(".layer[data-on]");
@@ -167,7 +167,7 @@ test("does without the last two steps while there are no scores, and still leads
 
 test("says when the records did not load, and tries again", async ({ page, quiet }) => {
   let broken = true;
-  await page.route("**/data/rwanda.json", (route) => (broken ? route.abort() : route.continue()));
+  await page.route("**/data/rwanda.json*", (route) => (broken ? route.abort() : route.continue()));
   await page.goto("./rwanda/");
   await expect(page.getByRole("alert")).toContainText("Rwanda’s records did not load. Check your connection and try again.");
   await accessible(page);

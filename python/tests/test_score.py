@@ -29,9 +29,10 @@ RANDOM = [f"{name}{end}" for name in RANGES for end in ("low", "high")] + ["luck
 
 
 def test_the_same_changes_are_found():
+    # The list was frozen before any score was seen. Its tonnes are those of that day, before the weights were corrected.
     mine, first = found.find_changes(), pd.read_json(found.EVENTS / "found.json")
     assert mine["id"].tolist() == first["id"].tolist()
-    for column, last_digit in {"before": 1e-4, "after": 1e-4, "tonnes": 1, "special": 1e-3}.items():
+    for column, last_digit in {"before": 1e-4, "after": 1e-4, "special": 1e-3}.items():
         assert first[column].tolist() == pytest.approx(mine[column].tolist(), abs=last_digit), column
 
 
@@ -132,11 +133,11 @@ def test_windows(effective, until, window):
 
 
 def test_controls_stay_quiet_until_the_window_ends():
-    known = [event("2013-05-01", ["NOR"])]
+    known = [event("2013-05-01", ["TUR"])]
     [january, july] = score.cases_from_known([event("2010-01-01"), event("2010-07-01")])
     # Croatia joined the European Union in 2013. Only the change of July is still being measured then.
-    assert {"HRV", "NOR"} <= set(score.find_controls(january, known)[0])
-    assert not {"HRV", "NOR"} & set(score.find_controls(july, known)[0])
+    assert {"HRV", "TUR"} <= set(score.find_controls(january, known)[0])
+    assert not {"HRV", "TUR"} & set(score.find_controls(july, known)[0])
 
 
 def test_joining_the_union_in_the_first_base_year_counts():

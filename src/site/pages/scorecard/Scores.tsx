@@ -2,7 +2,8 @@
 // score: docs/MODEL.md, section 10.4, point 6.
 import type { Fit, Scorecard } from "../../../data/scorecard.ts";
 import { useSize } from "../../parts/measure.ts";
-import { misses, overall, two, type Score } from "./words.ts";
+import { Table } from "../../parts/Table.tsx";
+import { corrections, misses, overall, two, type Score } from "./words.ts";
 
 const GROUPS = [
   { key: "all", name: (n: number) => `All ${n} changes` },
@@ -97,6 +98,32 @@ export function Scores({ fits }: { fits: Scorecard["fits"] }) {
         );
       })}
     </>
+  );
+}
+
+/** A correction must not look like a way to a better score, so every set of scores stays. */
+export function Corrections({ card }: { card: Scorecard }) {
+  const sets = corrections(card);
+  if (!sets.length) return null;
+  const out = card.rows.some((r) => r.takenOut);
+  return (
+    <div className="corrections">
+      <h3>What the corrections did</h3>
+      <p>
+        {out ? "Two mistakes" : "A mistake"} in the data turned up after the first scores had been seen. Many weights in the trade records had been replaced though they
+        were right{out && ", and some changes in the tariff database had never happened"}. The model, its numbers and the rules stayed as they were. “Judged” counts the
+        changes after which trade moved more than its normal ups and downs.
+      </p>
+      <Table
+        caption="The scores before and after each correction"
+        head={["Scores", "Tests", "Judged", "In range", "Skill", "Slope"]}
+        rows={sets.map(({ name, fit, judged }) => ({
+          id: name,
+          name,
+          cells: [String(fit.tests), String(judged), String(fit.inRange), two(fit.skill), two(fit.slope)],
+        }))}
+      />
+    </div>
   );
 }
 
