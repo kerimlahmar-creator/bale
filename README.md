@@ -98,7 +98,7 @@ The question comes from my research on donated clothes and Rwanda's tariff. I as
 
 ## Data and licenses
 
-- **Trade:** [BACI](https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37) from CEPII, version 202601, under the [Etalab 2.0](https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf) license. Some weights are impossible and were replaced by one rule. [What changed](data/cleaning-report.csv).
+- **Trade:** [BACI](https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37) from CEPII, version 202601, under the [Etalab 2.0](https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf) license. Some weights are impossible or have nobody behind them, and were replaced by [one rule](docs/MODEL.md#2-data). [What changed](data/cleaning-report.csv), and [what the customs offices said](data/weights-checked.csv).
 - **Tariffs:** the World Bank's [WITS](https://wits.worldbank.org/) with data from UNCTAD TRAINS, and laws and tariff lists named in `data/`.
 - **Rwanda's own records:** its reports to [UN Comtrade](https://comtrade.un.org/), by year and by month.
 - **Population and income:** World Bank, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

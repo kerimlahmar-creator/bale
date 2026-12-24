@@ -3,8 +3,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { feature } from "topojson-client";
-import { repairWeights, type RawFlow } from "../src/data/clean.ts";
+import { repairWeights } from "../src/data/clean.ts";
 import { encodeFlows, type Country, type RwandaRecords, type Yearly } from "../src/data/format.ts";
+import { codes, readUnbacked, readFlows, readReported } from "./flows.ts";
 import { presentDuties } from "./present-duties.ts";
 
 const require = createRequire(import.meta.url);
@@ -37,29 +38,9 @@ const NAMES: Record<string, string> = JSON.parse(readFileSync("scripts/country-n
 const REGIONS: Record<string, string> = JSON.parse(readFileSync("data/regions.json", "utf8"));
 
 // ---- Trade --------------------------------------------------------------------------------------
-const codes = new Map(read("baci-countries.csv").map((l) => {
-  const cells = l.split(",");
-  return [cells[0]!, { iso3: cells.at(-1)!.trim(), name: cells.slice(1, -2).join(",").replaceAll('"', "") }];
-}));
-const id = (code: string) => {
-  const found = codes.get(code)?.iso3;
-  if (!found) throw new Error(`BACI country ${code} has no code`);
-  return found;
-};
-
-const merged = new Map<string, RawFlow>(); // two BACI codes can share an ISO code (Sudan before 2011)
-for (const line of read("used-clothing-flows.csv")) {
-  const [t, i, j, v, q] = line.split(",") as [string, string, string, string, string];
-  const flow = { year: +t, from: id(i), to: id(j), value: +v, tonnes: q === "" ? 0 : +q };
-  const key = `${t} ${flow.from} ${flow.to}`;
-  const old = merged.get(key);
-  if (old) {
-    old.value += flow.value;
-    old.tonnes += flow.tonnes;
-  } else merged.set(key, flow);
-}
-const byYear = Map.groupBy(merged.values(), (f) => f.year);
-const repaired = Map.groupBy(repairWeights([...merged.values()]), (f) => f.year);
+const flows = readFlows();
+const byYear = Map.groupBy(flows, (f) => f.year);
+const repaired = Map.groupBy(repairWeights(flows, readUnbacked()), (f) => f.year);
 const years = [...byYear.keys()].sort();
 
 // ---- Countries ----------------------------------------------------------------------------------
@@ -96,9 +77,13 @@ for (const s of shapes.features) {
   if (biggest.area > (centre.get(s.id)?.area ?? 0)) centre.set(s.id, biggest);
 }
 
-const ids = [...new Set([...merged.values()].flatMap((f) => [f.from, f.to]))].sort();
+const ids = [...new Set(flows.flatMap((f) => [f.from, f.to]))].sort();
 if (ids.length > 255) throw new Error("Too many countries for one byte each");
 const nameOf = new Map([...codes.values()].map((c) => [c.iso3, c.name]));
+/** The years in which a place traded and sent no report. */
+const reported = readReported();
+const traded = Map.groupBy(flows.flatMap((f) => [{ id: f.from, year: f.year }, { id: f.to, year: f.year }]), (x) => x.id);
+const unreported = (c: string) => [...new Set(traded.get(c)!.map((x) => x.year))].filter((y) => !reported.get(c)?.has(y)).sort();
 const countries: Country[] = ids.map((c) => {
   const shape = c in SPECIAL ? SPECIAL[c]![1] : (iso.alpha3ToNumeric(c) ?? null);
   const at = POINTS[c] ? { lat: POINTS[c][0], lon: POINTS[c][1] } : shape ? centre.get(shape) : undefined;
@@ -110,6 +95,7 @@ const countries: Country[] = ids.map((c) => {
     lon: +at.lon.toFixed(2),
     region: REGIONS[c] ?? REGIONS[ALONGSIDE[c] ?? ""] ?? "Other",
     shape: shape && centre.has(shape) ? shape : null,
+    ...(unreported(c).length && { unreported: unreported(c) }),
   };
 });
 const index = new Map(ids.map((c, n) => [c, n]));
@@ -177,4 +163,4 @@ writeFileSync("public/data/duties.json", JSON.stringify(presentDuties(countries.
 writeFileSync("public/data/yearly.json", JSON.stringify(yearly));
 writeFileSync("data/cleaning-report.csv", report.join("\n") + "\n");
 writeFileSync("public/data/world.json", readFileSync("node_modules/world-atlas/countries-50m.json"));
-console.log(`${countries.length} countries, ${years.length} years, ${merged.size} flows`);
+console.log(`${countries.length} countries, ${years.length} years, ${flows.length} flows`);

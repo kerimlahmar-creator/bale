@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { IMPOSSIBLE, repairWeights, UNUSUAL, weightedMedian } from "../src/data/clean.ts";
+import { IMPOSSIBLE, judgeWeights, nameOf, repairWeights, UNUSUAL, weightedMedian } from "../src/data/clean.ts";
 import { decodeFlows, encodeFlows, type Country, type DutyRecord } from "../src/data/format.ts";
 import { members } from "../src/model/eu.ts";
+import { readFlows } from "../scripts/flows.ts";
 
 const countries: Country[] = JSON.parse(readFileSync("public/data/countries.json", "utf8"));
 const year = (y: number) => {
@@ -26,6 +27,14 @@ describe("the site's data files", () => {
     });
   });
 
+  it("knows who reported: every flow in BACI needs a report from at least one side", () => {
+    const silent = new Map(countries.map((c) => [c.id, new Set(c.unreported)]));
+    const alone = readFlows().filter((f) => silent.get(f.from)!.has(f.year) && silent.get(f.to)!.has(f.year));
+    expect(alone).toEqual([]);
+    expect(countries.find((c) => c.id === "RUS")!.unreported).toEqual([1995, 2022, 2023, 2024]);
+    expect(countries.find((c) => c.id === "USA")!.unreported).toBeUndefined();
+  });
+
   it("puts countries where they are", () => {
     const at = (id: string) => countries.find((c) => c.id === id)!;
     expect(at("RUS").lon).toBeGreaterThan(60);
@@ -45,13 +54,17 @@ describe("repairing weights", () => {
   const flow = (year: number, to: string, value: number, tonnes: number, from = "A") => ({ year, from, to, value, tonnes });
   const years = [2000, 2001, 2002, 2003, 2004, 2005, 2006];
   const normal = years.flatMap((y) => Array.from({ length: 10 }, (_, n) => flow(y, `buyer ${n}`, 100 + n, 100 + n)));
-  const replaced = (...extra: ReturnType<typeof flow>[]) => repairWeights([...normal, ...extra]).filter((f) => f.replaced);
+  type Flow = ReturnType<typeof flow>;
+  const replaced = (...extra: Flow[]) => repairWeights([...normal, ...extra], new Set()).filter((f) => f.replaced);
+  /** The same when no customs office is behind any weight in `extra`. */
+  const unbacked = (...extra: Flow[]) => repairWeights([...normal, ...extra], new Set(extra.map(nameOf))).filter((f) => f.replaced);
+  const faults = (...extra: Flow[]) => judgeWeights([...normal, ...extra]).slice(normal.length).map((f) => f.fault);
 
   it("leaves believable weights alone", () => {
     expect(replaced()).toEqual([]);
   });
 
-  it("replaces a weight that makes the price impossible, and keeps the dollars", () => {
+  it("replaces a weight that is missing or makes the price impossibly low, and keeps the dollars", () => {
     const bad = replaced(flow(2000, "X", 100, 100 * IMPOSSIBLE * 2), flow(2000, "Y", 100, 0));
     expect(bad).toHaveLength(2);
     for (const f of bad) {
@@ -60,14 +73,33 @@ describe("repairing weights", () => {
     }
   });
 
+  it("keeps a weight that makes clothes look dear, unless no customs office is behind it", () => {
+    const dear = flow(2000, "X", 10 * IMPOSSIBLE * 2, 10);
+    expect(faults(dear)).toEqual(["odd"]);
+    expect(replaced(dear)).toEqual([]);
+    expect(unbacked(dear)[0]!.tonnes).toBeCloseTo(10 * IMPOSSIBLE * 2, 6);
+    // A weight that isn't odd needs nobody behind it.
+    expect(unbacked(flow(2000, "X", 20, 10))).toEqual([]);
+  });
+
+  it("finds nothing odd about a route that is dear every year", () => {
+    const vintage = years.map((y) => flow(y, "Z", 120, 10, "B"));
+    expect(faults(...vintage)).toEqual(years.map(() => null));
+    expect(faults(...vintage.slice(0, 4)), "four years are too few").toEqual(["odd", "odd", "odd", "odd"]);
+  });
+
   it("compares a route with its own other years once it has five", () => {
     // B sells to Z at $1.50 a kilo. In the last year the weight makes that $7: possible for the world, not for this route.
     const usual = years.slice(0, 5).map((y) => flow(y, "Z", 150, 100, "B"));
     const odd = flow(2006, "Z", 210, 30, "B");
     expect(odd.value / odd.tonnes).toBeLessThan(IMPOSSIBLE);
     expect(odd.value / odd.tonnes / 1.5).toBeGreaterThan(UNUSUAL);
-    expect(replaced(...usual, odd)).toEqual([{ ...odd, tonnes: expect.closeTo(140, 6), replaced: true }]);
-    expect(replaced(...usual.slice(0, 3), odd), "four years are too few").toEqual([]);
+    expect(faults(...usual, odd).at(-1)).toBe("odd");
+    expect(replaced(...usual, odd)).toEqual([]);
+    expect(unbacked(...usual, odd)).toEqual([{ ...odd, tonnes: expect.closeTo(140, 6), replaced: true }]);
+    expect(faults(...usual.slice(0, 3), odd).at(-1), "four years are too few").toBe(null);
+    // Too cheap for the route counts as well.
+    expect(faults(...usual, flow(2006, "Z", 35, 100, "B")).at(-1)).toBe("odd");
     // The route's own price also stands in for a weight that is missing.
     expect(replaced(...usual, { ...odd, tonnes: 0 })[0]!.tonnes).toBeCloseTo(140, 6);
   });

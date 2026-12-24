@@ -44,27 +44,38 @@ def read_flows():
     return flows.groupby(["year", "exporter", "importer"], as_index=False)[["value", "tonnes"]].sum()
 
 
-def repair_weights(flows):
-    """Section 2, "Repairing weights": keep the dollars, replace a weight that gives an impossible or unusual price."""
+def read_unbacked():
+    """data/weights-checked.csv: the odd weights that no customs office is behind, as (year, exporter, importer)."""
+    checked = pd.read_csv(DATA / "weights-checked.csv")
+    checked = checked[checked["verdict"] == "replace"]
+    return set(zip(checked["year"], checked["exporter"], checked["importer"]))
+
+
+def repair_weights(flows, unbacked=frozenset()):
+    """Section 2, "Repairing weights": keep the dollars, and replace a weight that is missing, impossible or unbacked."""
     has_weight = flows["tonnes"] > 0
     flows = flows.assign(price=(flows["value"] / flows["tonnes"]).where(has_weight))
     normal = flows["year"].map(weighted_median(flows[has_weight], by="year"))
-    possible = flows["price"].between(normal / 8, normal * 8)
+    times = flows["price"] / normal
+    possible = times >= 1 / 8
 
     # A route's usual price, as a multiple of each year's normal price. It takes five years, and each counts once.
     route = ["exporter", "importer"]
-    multiples = flows.assign(price=flows["price"] / normal, value=1)[possible]
+    multiples = flows.assign(price=times, value=1)[possible]
     usual = weighted_median(multiples, by=route)[multiples.groupby(route).size() >= 5]
-    usual_price = flows.join(usual.rename("usual"), on=route)["usual"] * normal
-    right = possible & (usual_price.isna() | flows["price"].between(usual_price / 4, usual_price * 4))
+    usual = flows.join(usual.rename("usual"), on=route)["usual"]
+    odd = possible & ((times > usual * 4) | (times < usual / 4) | (usual.isna() & (times > 8)))
+    fine = possible & ~odd
 
-    # An exporter's own price that year counts only if five or more right weights stand behind it.
+    # An exporter's own price that year counts only if five or more fine weights stand behind it.
     exporter_year = ["year", "exporter"]
-    own_price = weighted_median(flows[right], by=exporter_year)
-    own_price = own_price[flows[right].groupby(exporter_year).size() >= 5]
+    own_price = weighted_median(flows[fine], by=exporter_year)
+    own_price = own_price[flows[fine].groupby(exporter_year).size() >= 5]
     own_price = flows.join(own_price.rename("own_price"), on=exporter_year)["own_price"].fillna(normal)
 
-    return flows.assign(tonnes=flows["tonnes"].where(right, flows["value"] / usual_price.fillna(own_price)))
+    names = pd.Series(list(zip(flows["year"], flows["exporter"], flows["importer"])), index=flows.index)
+    kept = fine | (odd & ~names.isin(unbacked))
+    return flows.assign(tonnes=flows["tonnes"].where(kept, flows["value"] / (usual * normal).fillna(own_price)))
 
 
 def average_years(flows, years):
@@ -90,7 +101,7 @@ def average_years(flows, years):
 @cache
 def repaired_flows():
     """Every flow with its weight repaired, kept in memory because every base starts from it."""
-    return repair_weights(read_flows())
+    return repair_weights(read_flows(), read_unbacked())
 
 
 def load_base(years):

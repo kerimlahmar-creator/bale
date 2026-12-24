@@ -1,4 +1,4 @@
-// The small files the site loads. `scripts/build-data.ts` writes them and `load.ts` reads them.
+// The small files the site loads. `scripts/build-data.ts` writes them, and `src/site/data.ts` and `src/model/node.ts` read them.
 import type { PresentDuty } from "../model/types.ts";
 
 export type Country = {
@@ -11,6 +11,8 @@ export type Country = {
   region: string;
   /** ISO numeric code: the id of the country's outline on the map, when it has one. */
   shape: string | null;
+  /** The years for which there is no report of its own trade, so all that is known comes from its partners. */
+  unreported?: number[];
 };
 
 /** One year of used-clothing trade. Column arrays, one entry per exporter-importer pair. */
