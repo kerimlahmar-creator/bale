@@ -16,7 +16,7 @@ import { fileFor, toLines } from "../src/site/pages/lab/csv.ts";
 import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, partsOf, readNumber, reset, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
 import { groupOf, groupsOf, said, titled } from "../src/site/pages/lab/groups.ts";
 import { readLink, start, writeLink } from "../src/site/pages/lab/link.ts";
-import { asInRwanda, banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, rwandaNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
+import { asInRwanda, banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, rwandaNote, silentNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
 import { askedInShort, cutOffLine, headline, inShort, lostInWords, rangeInWords, ruleInWords } from "../src/site/pages/lab/say.ts";
 import { moneyRow, movedWords, shifted, spreadInTable } from "../src/site/pages/lab/tables.ts";
 
@@ -582,6 +582,17 @@ describe("notes appear only when they apply", () => {
     expect(unionNote(["DEU"], "ban", naming)).not.toContain("alone");
     expect(unionNote(["KEN"], "duty", naming)).toBeUndefined();
     expect(unionNote(naming.groups.find((g) => g.name === "European Union")!.ids, "duty", naming)).toBeUndefined();
+  });
+
+  it("a country that sent no report of its own in the years the model starts from", () => {
+    expect(silentNote(["BGD"], naming)).toMatch(/^World trade records have no report from Bangladesh itself for 20\d\d to 20\d\d, only what its partners reported, so some trade may be missing\.$/);
+    expect(silentNote(["KEN", "SSD", "SOM"], naming)).toBe(
+      "World trade records have no report from South Sudan and Somalia themselves for some or all of 2021 to 2023, only what their partners reported, so some of their trade may be missing.",
+    );
+    expect(silentNote(countries.map((c) => c.id), naming)).toMatch(/^World trade records have no report from \d\d of these countries themselves for some or all of 2021 to 2023/);
+    expect(silentNote(["KEN", "UGA"], naming)).toBeUndefined();
+    // Its warning says that most of what it bought in 2023 is left out.
+    expect(silentNote(["RWA"], naming)).toBeUndefined();
   });
 
   it("a tariff that works like a ban, on some suppliers or on all", () => {

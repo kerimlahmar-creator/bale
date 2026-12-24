@@ -405,6 +405,10 @@ export default function MethodPage() {
           reports, and what the United States shipped to Pakistan in 2024.
         </li>
         <li>
+          <b>“No report from a country itself”</b> is said for years in which it sent the United Nations no figures. BACI then has only what its partners reported, and some trade may be
+          missing.{atlas && ` That is so for ${atlas.countries.filter((c) => c.unreported?.length).length} of the ${atlas.countries.length} places in at least one year.`}
+        </li>
+        <li>
           <b>Hollow columns</b> mark years in which at least half of a country’s weight is an estimate from the price, by the rule for weights above.
         </li>
         <li>

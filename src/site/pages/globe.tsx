@@ -1,5 +1,6 @@
 // The first page: one country's trade in used clothes, or the whole world's. docs/research/design-references.md, part 1.6.
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { noReport } from "../../model/notes.ts";
 import { Bales, type Bale } from "../bale/Bales.tsx";
 import { largerSide } from "../data.ts";
 import { placeFacts, worldFacts, type PlaceFacts } from "../facts.ts";
@@ -130,9 +131,11 @@ export default function GlobePage() {
   const missing = missingFrom(place, at?.side);
   const hollow = facts.history.some((h) => h.amount > 0 && at?.estimated.includes(h.year));
   const before = countedIn(place);
+  const incomplete = missing && years.some((y) => missing.years.includes(y));
   const notes = [
     // The sentence has said what is missing if one of the years on the page is without it.
-    missing && years.some((y) => missing.years.includes(y)) ? missing.more : missingNote(place, at?.side),
+    incomplete ? missing.more : missingNote(place, at?.side),
+    country && !incomplete ? noReport(name, country.unreported, years) : undefined,
     before && `Until ${before.until}, ${name} was counted in ${nameInSentence(atlas.byId.get(before.as)!)}.`,
   ].filter((note) => note !== undefined);
   const rings = onGlobe.names.some((g) => g.ring);

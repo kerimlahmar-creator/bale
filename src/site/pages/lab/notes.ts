@@ -2,7 +2,7 @@
 import type { RwandaRecords } from "../../../data/format.ts";
 import { verdict, type Row } from "../../../data/scorecard.ts";
 import { LAB_YEARS } from "../../../model/base.ts";
-import { dutyOnRecord } from "../../../model/notes.ts";
+import { dutyOnRecord, noReport } from "../../../model/notes.ts";
 import type { Change, Outcome } from "../../../model/types.ts";
 import { against } from "../../changes.ts";
 import { amount, share } from "../../numbers.ts";
@@ -45,6 +45,17 @@ export function unionNote(who: string[], kind: Change["kind"], naming: Naming): 
 
 const whose = (name: string) => `${name}${name.endsWith("s") ? "’" : "’s"}`;
 const listed = (names: string[]) => (names.length > 3 ? `${names.length} of these countries` : inARow(names));
+
+/** Who sent no report of their own in the years that the model starts from. Rwanda's warning already says more than this. */
+export function silentNote(ids: string[], naming: Naming): string | undefined {
+  const gaps = (id: string) => naming.byId.get(id)?.unreported ?? [];
+  const silent = ids.filter((id) => id !== "RWA" && gaps(id).some((year) => LAB_YEARS.includes(year)));
+  if (silent.length < 2) return silent[0] && noReport(nameOf(naming, silent[0]), gaps(silent[0]), LAB_YEARS);
+  return (
+    `World trade records have no report from ${listed(silent.map((id) => nameOf(naming, id)))} themselves for some or all of ${LAB_YEARS[0]} to ${LAB_YEARS.at(-1)}, ` +
+    "only what their partners reported, so some of their trade may be missing."
+  );
+}
 
 /** A tariff so high that new clothes would be cheaper, on some routes or on all of them. */
 export function closedNotes(outcome: Outcome, who: string[], naming: Naming): string[] {
