@@ -50,7 +50,7 @@ test("says so when the data does not load, and tries again", async ({ page, quie
 
 test("the map can fail and be loaded again, and the arrows are there without it", async ({ page, quiet }) => {
   let broken = true;
-  await page.route("**/data/world.json", (route) => (broken ? route.abort() : route.continue()));
+  await page.route("**/data/world.json*", (route) => (broken ? route.abort() : route.continue()));
   await open(page);
   const alert = page.getByRole("alert");
   await expect(alert).toContainText("The map did not load. Check your connection and try again.");
@@ -66,7 +66,7 @@ test("says so when a download never ends, and still uses it if it does", async (
   await page.clock.install();
   let arrive = () => {};
   const held = new Promise<void>((done) => (arrive = done));
-  await page.route("**/data/yearly.json", async (route) => (await held, route.continue()));
+  await page.route("**/data/yearly.json*", async (route) => (await held, route.continue()));
   await page.goto("./");
   await expect(page.getByText("Loading the trade data.")).toBeAttached();
   await page.clock.runFor(14_000);

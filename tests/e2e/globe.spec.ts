@@ -156,17 +156,20 @@ test("the button that plays the years stays where it is", async ({ page }) => {
   }
 });
 
-test("the years play from the first to the last complete one, and stop there", async ({ page }) => {
-  await page.clock.install();
+test("the years play from the first to the last complete one, and stop there", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The same on a phone");
+  test.slow(); // it loads every year there is
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install({ time: 0 });
   await open(page);
+  await page.clock.pauseAt(600_000); // from here on a year only passes when the test says so
   await page.getByRole("button", { name: "Play the years" }).click();
   const stop = page.getByRole("button", { name: "Stop" });
   const seen: number[] = [];
   while (await stop.isVisible()) {
     await expect(page.locator(".numbers")).not.toHaveAttribute("data-waiting");
-    const year = Number(new URL(page.url()).searchParams.get("years"));
-    if (year !== seen.at(-1)) seen.push(year);
-    await page.clock.runFor(300);
+    seen.push(Number(new URL(page.url()).searchParams.get("years")));
+    await page.clock.runFor(900);
   }
   expect(seen).toEqual(Array.from({ length: 2022 - 1995 + 1 }, (_, n) => 1995 + n)); // the records for 2023 and 2024 leave out most of it
 });
@@ -261,6 +264,7 @@ for (const [what, link, says] of [
   test(`shows ${what}`, async ({ page }) => {
     await open(page, link);
     await expect(page.locator(".lead")).toHaveText(says);
+    await expect(page.getByRole("button", { name: "Play the years" })).toHaveCount(what === "a place without records" ? 0 : 1);
     await noSideways(page);
     await accessible(page);
   });
@@ -341,6 +345,12 @@ test("a tap on the globe opens a sheet, a click opens the country", async ({ pag
     const sheet = page.getByRole("dialog");
     await expect(sheet).toContainText("China");
     await accessible(page);
+    // Closing it leaves the page where it was.
+    const top = await page.evaluate(() => scrollY);
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toHaveCount(0);
+    expect(await page.evaluate(() => [scrollY, document.activeElement?.tagName])).toEqual([top, "BODY"]);
+    await page.touchscreen.tap(x, y);
     await sheet.getByRole("button", { name: "Open China" }).click();
   } else await page.mouse.click(x, y);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("China");

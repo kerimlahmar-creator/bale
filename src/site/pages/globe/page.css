@@ -219,6 +219,9 @@
   .switches {
     margin: 12px 0 8px;
   }
+  .switches button {
+    padding: 0 4px; /* "Dollars" fits at 320 px too */
+  }
   .numbers .lead {
     margin-bottom: 12px;
   }

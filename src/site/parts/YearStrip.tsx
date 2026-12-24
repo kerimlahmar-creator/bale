@@ -62,7 +62,7 @@ export function YearStrip({ history, years, unit, label, place, side, estimated 
   const [paused, setPaused] = useState<number>();
   const now = years.at(-1)!;
   const sound = history.filter((h) => h.amount > 0 && h.year <= LAST_FINAL_YEAR && !missingYears(place ?? "", side).includes(h.year));
-  const end = sound.at(-1)?.year ?? last;
+  const end = sound.at(-1)?.year ?? first;
   useEffect(() => {
     if (!playing || !ready) return;
     const wait = setTimeout(() => (now < end ? onPick?.([now + 1]) : setPlaying(false)), BEAT);
@@ -71,7 +71,7 @@ export function YearStrip({ history, years, unit, label, place, side, estimated 
   function play() {
     if (playing) setPaused(now);
     // It goes on from where it was stopped, and starts over from anywhere else.
-    else if (years.length > 1 || paused !== now || now >= end) onPick?.([sound[0]?.year ?? first]);
+    else if (years.length > 1 || paused !== now || now >= end) onPick?.([sound[0]!.year]);
     setPlaying(!playing);
   }
 
@@ -120,7 +120,7 @@ export function YearStrip({ history, years, unit, label, place, side, estimated 
   );
   return (
     <div className="strip">
-      {onPick && (
+      {onPick && sound.length > 1 && (
         <button type="button" className="button strip-play" onClick={play} aria-label={playing ? "Stop" : "Play the years"}>
           {playing ? <Stop /> : <Play />}
         </button>
