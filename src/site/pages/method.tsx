@@ -267,9 +267,10 @@ export default function MethodPage() {
         also used shoes, blankets and household linen, with no way to split them.
       </p>
       <p>
-        <b>Weights.</b> Some are impossible. In 2016 Switzerland is down as sending Mozambique 2.4 million tonnes for $2.6 million. One rule finds
-        weights like that and replaces them, using the usual price per kilo on that route. It touches {repaired(cleaning)} of the dollars. The dollars
-        never change.
+        <b>Weights.</b> Some are impossible. In 2016 Switzerland is down as sending Mozambique 2.4 million tonnes for $2.6 million. Those are replaced, using
+        the usual price per kilo on that route. Others are only odd, and most of those turn out to be real. For the big ones, the reports of both customs
+        offices were {REPOSITORY ? <a href={fileOnGitHub("data/weights-checked.csv")}>looked up</a> : "looked up"}, and an odd weight is replaced only when
+        nobody who weighed the clothes is behind it. In all, this touches {repaired(cleaning)} of the dollars. The dollars never change.
       </p>
       <p>
         <b>Tariffs.</b> The World Bank’s <Source to="https://wits.worldbank.org/">WITS</Source> for general rates and trade deals, and laws and tariff

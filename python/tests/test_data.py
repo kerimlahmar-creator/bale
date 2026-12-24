@@ -1,5 +1,6 @@
 """The rules for the data in section 2 of docs/MODEL.md, on tables small enough to check by eye."""
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -28,6 +29,38 @@ def test_impossible_weights_are_replaced_and_dollars_kept():
     assert repaired.loc[("BBB", "Z"), "tonnes"] == 10 / 1
     assert repaired["value"].tolist() == raw["value"].tolist()
     assert repaired["tonnes"].tolist()[:9] == raw["tonnes"].tolist()[:9]
+
+
+def test_an_odd_weight_is_replaced_only_when_nobody_is_behind_it():
+    raw = flows(
+        *[(year, "AAA", importer, 100, 50) for year in range(2001, 2007) for importer in "PQRST"],  # the normal $2 a kg
+        *[(year, "BBB", "Z", 30, 10) for year in range(2001, 2006)],  # $3 a kg in five years
+        (2006, "BBB", "Z", 60, 4),  # then $15: five times this route's usual price
+        (2006, "CCC", "Z", 90, 5),  # $18, nine times the normal price, on a route with no other years
+        *[(year, "DDD", "Z", 240, 10) for year in range(2001, 2007)],  # $24 every year is not odd
+    )
+
+    def tonnes(unbacked=frozenset()):
+        repaired = repair_weights(raw, unbacked).set_index(["year", "exporter", "importer"])["tonnes"]
+        return [repaired[2006, exporter, "Z"] for exporter in ("BBB", "CCC", "DDD")]
+
+    assert tonnes() == [4, 5, 10]
+    everything = {(2006, exporter, "Z") for exporter in ("BBB", "CCC", "DDD")}
+    assert tonnes(everything) == pytest.approx([60 / 3, 90 / 2, 10])
+
+
+def test_a_weight_has_backing_when_everyone_who_weighed_it_comes_closer_to_it():
+    """The verdicts of scripts/check-weights.ts a second time, from what the customs offices said."""
+    checked = pd.read_csv(DATA / "weights-checked.csv")
+    behind = []
+    for office in ("exporter", "importer"):
+        said = np.log(checked[f"{office}_said_tonnes"].where(checked[f"{office}_how"] == "weighed"))
+        from_baci = (said - np.log(checked["baci_tonnes"])).abs()
+        from_usual = (said - np.log(checked["tonnes_at_usual_price"])).abs()
+        behind.append((from_baci <= from_usual).astype(float).where(said.notna()))
+    behind = pd.concat(behind, axis="columns")
+    kept = behind.min(axis="columns") == 1  # nobody who weighed it disagrees, and somebody weighed it
+    assert (checked["verdict"] == "keep").tolist() == kept.tolist()
 
 
 def test_a_year_without_the_flow_counts_as_zero():

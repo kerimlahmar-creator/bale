@@ -472,6 +472,55 @@
    "windowYears": [2002, 2003, 2004]
   },
   {
+   "id": "MAR-2004",
+   "set": "record",
+   "title": "Tariff raised, 5% to 25%",
+   "country": "MAR",
+   "year": 2004,
+   "first": 2004,
+   "caution": "",
+   "sources": [
+    {
+     "title": "A made-up source",
+     "url": "https://example.com/made-up"
+    },
+    {
+     "title": "Another made-up source, p. 5",
+     "url": "https://example.com/another"
+    }
+   ],
+   "seen": false,
+   "kept": false,
+   "ban": false,
+   "takenOut": {
+    "why": "A made-up import tax of 20% was folded into the duty, so it's 25% before and after.",
+    "sources": [
+     {
+      "title": "A made-up finance law, p. 9",
+      "url": "https://example.com/finance-law"
+     },
+     {
+      "title": "A made-up trade review",
+      "url": "https://example.com/review"
+     }
+    ]
+   },
+   "model": -0.17,
+   "low": -0.27,
+   "high": -0.09,
+   "inRange": false,
+   "happened": 0.9,
+   "firstYear": 0.7,
+   "raw": 0.8,
+   "normal": 0.6,
+   "clear": true,
+   "controls": ["ARE", "BHR", "DJI", "EGY", "ISR", "JOR", "SAU", "SYR", "YEM"],
+   "wholeWorld": false,
+   "baseTonnes": 6000,
+   "baseYears": [2001, 2002, 2003],
+   "windowYears": [2004, 2005, 2006]
+  },
+  {
    "id": "ALB-2007",
    "set": "record",
    "title": "Tariff cut, 15% to 2%",
@@ -724,5 +773,9 @@
     }
    }
   }
- }
+ },
+ "earlier": [
+  { "what": "first", "verdicts": { "Can't tell": 8, "In range": 1, "Too weak": 4, "Too strong": 1, "Wrong way": 1 }, "fits": {"all": {"tests": 15, "inRange": 2, "closer": 8, "modelMiss": 0.543571, "nothingMiss": 0.587143, "skill": 0.03, "slope": 0.61, "luck": {"low": -1.56, "high": 2.22, "share": 0.41}, "perfect": {"skill": {"low": -0.06, "high": 0.31}, "slope": {"low": -0.35, "high": 2.6}, "inRange": {"low": 1.95, "high": 8}}}, "known": null, "record": null} },
+  { "what": "weights", "verdicts": { "Can't tell": 6, "In range": 2, "Too weak": 4, "Too strong": 1, "Wrong way": 2 }, "fits": {"all": {"tests": 15, "inRange": 3, "closer": 8, "modelMiss": 0.543571, "nothingMiss": 0.587143, "skill": -0.02, "slope": 0.7, "luck": {"low": -1.56, "high": 2.22, "share": 0.41}, "perfect": {"skill": {"low": -0.06, "high": 0.31}, "slope": {"low": -0.35, "high": 2.6}, "inRange": {"low": 1.95, "high": 8}}}, "known": null, "record": null} }
+ ]
 }

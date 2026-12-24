@@ -47,7 +47,7 @@ export const PAGES: Page[] = [
     link: "Scorecard",
     title: "Bale: scorecard",
     description: "Real policy changes, what the model said about each one, and what happened.",
-    early: ["scorecard.json", "countries.json"],
+    early: ["scorecard.json", "countries.json", "forecast.json"],
   },
   {
     id: "method",

@@ -10,7 +10,7 @@ import { AGAIN, BEFORE, FOUND, monthsOf, shortAnswer, storyOf, unknowns, whyOwn,
 import { estimated, repaired, tested } from "../src/site/pages/method/words.ts";
 import { average, linesOf, middleOfOthers, stayedIn } from "../src/site/pages/scorecard/lines.ts";
 import {
-  answer, byLuck, compared, curl, drawn, enforced, forecast, isScored, list, miss, misses, MEANS, month, moreOut, others, overall, policy, QUESTION, range, said, says, two, UNCLEAR, untested, WEAK,
+  answer, byLuck, compared, corrections, curl, drawn, enforced, forecast, isScored, list, miss, misses, MEANS, month, moreOut, others, overall, policy, QUESTION, range, said, says, two, UNCLEAR, untested, wasJudged, WEAK,
 } from "../src/site/pages/scorecard/words.ts";
 
 const read = <T>(file: string) => JSON.parse(readFileSync(file, "utf8")) as T;
@@ -75,9 +75,9 @@ describe("the answer at the top of the scorecard", () => {
     ["only one, unclear", rows("unclear"), "The only change was too small to judge."],
     ["nothing scored", [], "None of the changes could be scored."],
   ])("is honest when the result is %s", (_, list, words) => expect(answer(list)).toBe(words));
-  it("counts neither Rwanda nor the bans", () => {
+  it("counts neither Rwanda, nor the bans, nor a change that was taken out", () => {
     const out = card.rows.filter((r) => !isScored(r));
-    expect(out.map((r) => r.id)).toEqual(["made-up-ban", "eac-2016-rwanda", "eac-2016-rwanda-kept"]);
+    expect(out.map((r) => r.id)).toEqual(["made-up-ban", "eac-2016-rwanda", "eac-2016-rwanda-kept", "MAR-2004"]);
     expect(answer([...rows("weak"), ...out])).toBe(answer(rows("weak")));
   });
   it("says how many would stand out by luck alone, once there are enough to say it", () => {
@@ -87,6 +87,21 @@ describe("the answer at the top of the scorecard", () => {
     expect(byLuck(some(14, 0))).toBe("By luck alone, about 1 of 14 changes would be bigger than normal ups and downs, and none were.");
     expect(byLuck(some(9, 4))).toBe("");
     expect(byLuck([...some(9, 4), like("made-up-ban"), like("eac-2016-rwanda-kept")])).toBe("");
+  });
+  it("keeps what a change that was taken out had scored", () => {
+    const row = like("MAR-2004");
+    expect(says(row)).toEqual({ word: "Taken out", because: "A made-up import tax of 20% was folded into the duty, so it’s 25% before and after." });
+    expect(wasJudged(row)).toBe("The model said −16% and imports rose to 2.5 times as much, next to similar countries. It had been judged “Wrong way”.");
+  });
+  it("shows the scores before and after each correction", () => {
+    const lines = corrections(card).map(({ name, fit, judged }) => [name, fit.tests, judged, fit.inRange, two(fit.skill), two(fit.slope)]);
+    expect(lines).toEqual([
+      ["First scores, December 22, 2026", 15, 7, 2, "0.03", "0.61"],
+      ["Weights corrected", 15, 9, 3, "−0.02", "0.70"],
+      ["1 change taken out", 14, 8, 3, "0.07", "0.84"],
+    ]);
+    expect(corrections({ ...card, earlier: undefined })).toEqual([]);
+    expect(corrections({ ...card, rows: card.rows.filter((r) => !r.takenOut) }).map((c) => c.name)).toEqual(["First scores, December 22, 2026", "Weights corrected"]);
   });
   it("asks before it answers, and says that the tests are weak whatever they show", () => {
     expect(QUESTION).toMatch(/\?$/);
@@ -379,7 +394,7 @@ describe("the Rwanda story", () => {
     ]);
     for (const { sources } of FOUND) expect(sources!.length).toBeGreaterThan(0);
     expect(whyOwn(records, yearly).text).toBe(
-      "The numbers on this page are what Rwanda itself reported to the United Nations. The globe uses world trade records, which leave much of this out. For 2017 they have 1,906 tonnes going out, and Rwanda has 17,400. For 2023 they have 8,836 coming in, and Rwanda has 32,172. " +
+      "The numbers on this page are what Rwanda itself reported to the United Nations. The globe uses world trade records, which leave much of this out. For 2017 they have 1,742 tonnes going out, and Rwanda has 17,400. For 2023 they have 8,820 coming in, and Rwanda has 32,172. " +
         "The United Nations’ trade body adjusts odd figures in its map of this trade. It has 17,700 coming in in 2015 and 15,300 in 2017.",
     );
   });
@@ -404,11 +419,13 @@ describe("the method page's figures", () => {
 });
 
 /** Everything the pages say about a card. */
-function everything({ rows, notScored, fits }: Scorecard): string[] {
+function everything(card: Scorecard): string[] {
+  const { rows, notScored, fits } = card;
   const names = (id: string) => atlas.byId.get(id)!.name;
   return [
     QUESTION, WEAK, ...Object.values(MEANS), answer(rows), byLuck(rows), shortAnswer(records), whyOwn(records, yearly).text, tested(rows), tested(),
-    ...rows.flatMap((r) => [policy(r), curl(r.caution), said(r), range(r), miss(r), drawn(r), others(r), compared(r, curl(names(r.country))), ...Object.values(says(r)), ...Object.values(enforced(r))]),
+    ...rows.flatMap((r) => [policy(r), curl(r.caution), said(r), range(r), miss(r), drawn(r), others(r), compared(r, curl(names(r.country))), ...Object.values(says(r)), ...Object.values(enforced(r)), ...(r.takenOut ? [wasJudged(r)] : [])]),
+    ...corrections(card).map((c) => c.name),
     ...notScored.flatMap((e) => [curl(e.title), curl(e.why), month(e.effective), list(untested(e, rows).map(names))]),
     ...Object.values(fits).flatMap((f) => (f ? [overall(f), misses(f), two(f.skill), two(f.slope)] : [])),
     ...storyOf(records, yearly, rows).flatMap((s) => [s.text, s.so ?? "", s.note ?? "", s.picture, ...(s.verdicts ?? []).flatMap((v) => Object.values(v))]),

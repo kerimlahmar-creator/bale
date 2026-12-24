@@ -8,18 +8,20 @@ import { REPOSITORY } from "../repository.ts";
 import { loadCard, loadForecast, useLoaded } from "./scorecard/files.ts";
 import "./scorecard/page.css";
 import { Record } from "./scorecard/Record.tsx";
-import { Forecast, NotTested, Numbers } from "./scorecard/Rest.tsx";
+import { Forecast, NotTested, Numbers, TakenOut } from "./scorecard/Rest.tsx";
 import { Rows } from "./scorecard/Rows.tsx";
-import { Scores } from "./scorecard/Scores.tsx";
+import { Corrections, Scores } from "./scorecard/Scores.tsx";
 import { answer, byLuck, MEANS, QUESTION, WEAK } from "./scorecard/words.ts";
 
 const load = async () => {
-  const [card, countries, forecast] = await Promise.all([loadCard(), loadCountries(), loadForecast()]);
-  return { card, forecast, byId: new Map(countries.map((c) => [c.id, c])) };
+  const [card, countries] = await Promise.all([loadCard(), loadCountries()]);
+  return { card, byId: new Map(countries.map((c) => [c.id, c])) };
 };
 
 export default function ScorecardPage() {
   const { got, failed, retry } = useLoaded(load);
+  // It has a file to itself, and the scores can be read without it.
+  const later = useLoaded(loadForecast);
   if (!got) {
     return (
       <div className="frame">
@@ -28,9 +30,17 @@ export default function ScorecardPage() {
       </div>
     );
   }
-  const { card, forecast, byId } = got;
+  const { card, byId } = got;
   const names = (id: string) => plainName(byId.get(id)!);
-  const promise = forecast && <Forecast of={forecast} names={names} name={nameInSentence(byId.get(forecast.country)!)} />;
+  const forecast = later.got;
+  const promise = later.failed ? (
+    <section>
+      <h2>A forecast on the record</h2>
+      <Failed what="The forecast" onRetry={later.retry} />
+    </section>
+  ) : (
+    forecast && <Forecast of={forecast} names={names} name={nameInSentence(byId.get(forecast.country)!)} />
+  );
   if (!card) {
     return (
       <div className="frame card">
@@ -45,7 +55,8 @@ export default function ScorecardPage() {
   const known = inOrder.filter((r) => r.set === "known" && !r.ban && !r.seen);
   // What stayed is the main one of Rwanda's two: section 10.3.
   const seen = inOrder.filter((r) => r.seen).sort((a, b) => Number(b.kept) - Number(a.kept));
-  const record = inOrder.filter((r) => r.set === "record");
+  const record = inOrder.filter((r) => r.set === "record" && !r.takenOut);
+  const takenOut = inOrder.filter((r) => r.takenOut);
   const bans = inOrder.filter((r) => r.ban);
   const seenNames = [...new Set(seen.map((r) => names(r.country)))].join(" and ");
   return (
@@ -83,14 +94,33 @@ export default function ScorecardPage() {
       {record.length > 0 && (
         <section>
           <h2>Big tariff changes on record</h2>
-          <p className="note">A program picked these from tariffs and earlier trade alone, so they count for more.</p>
+          <p className="note">
+            A program picked these from tariffs and earlier trade alone, so they count for more.
+            {takenOut.length > 0 && (
+              <>
+                {" "}
+                It also picked {takenOut.length} that <a href="#taken-out">were taken out later</a>.
+              </>
+            )}
+          </p>
           <Record rows={record} names={names} />
         </section>
       )}
       <section>
         <h2>The scores</h2>
         <Scores fits={card.fits} />
+        <Corrections card={card} />
       </section>
+      {takenOut.length > 0 && (
+        <section id="taken-out">
+          <h2>Taken out after the first scores</h2>
+          <p className="note">
+            The tariff database has these changes, but better sources show that the import taxes on used clothes did not move that way. By a rule that is older than
+            the scores, such a change is not a test. It stays here with what it had scored.
+          </p>
+          <TakenOut rows={takenOut} names={names} />
+        </section>
+      )}
       {promise}
       {bans.length > 0 && (
         <section>

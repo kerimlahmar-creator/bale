@@ -296,7 +296,12 @@ describe("what a policy does", () => {
 
   it("sends the clothes elsewhere, and leaves some unshipped", () => {
     const { outcome, importer } = run(lab, [ban(["PAK"])]);
-    for (const c of outcome.importers) if (c.id !== "PAK") expect(c.tonnes.after).toBeGreaterThan(c.tonnes.before);
+    // It gets cheaper for everyone else, so together they buy more. One that moves to dearer clothes can still end up with
+    // fewer kilos: section 11 of docs/MODEL.md.
+    const others = outcome.importers.filter((c) => c.id !== "PAK" && c.tonnes.before > 0);
+    for (const c of others) expect(c.borderPrice, c.id).toBeLessThan(1);
+    const together = (when: "before" | "after") => others.reduce((sum, c) => sum + c.tonnes[when], 0);
+    expect(together("after")).toBeGreaterThan(together("before"));
     expect(outcome.worldTonnes.after).toBeLessThan(outcome.worldTonnes.before);
     expect(outcome.worldTonnes.after).toBeGreaterThan(outcome.worldTonnes.before - importer("PAK").tonnes.before);
   });
@@ -614,7 +619,8 @@ describe("the command line", () => {
     const table = sim("--country", "KEN", "--duty", "50%").stdout;
     expect(table).toMatch(/^Kenya charges 50% on used clothes from every country without a trade deal\./);
     expect(table).toMatch(/Duty in 2023: 35% or \$0\.20 per kg, whichever is higher\. 4 countries have a trade deal/);
-    expect(table).toMatch(/Imports, tonnes +186,199/);
+    const tonnes = lab.tonnes.reduce((sum, t, r) => sum + (lab.ids[lab.to[r]!] === "KEN" ? t : 0), 0);
+    expect(table).toMatch(new RegExp(`Imports, tonnes +${Math.round(tonnes).toLocaleString("en-US")} `));
     const everyone = sim("--country", "IRQ", "--duty", "50%", "--from", "all").stdout;
     expect(everyone).toMatch(/^Iraq charges 50% on used clothes from every country\./);
     expect(everyone).toMatch(/Duty: not known, so it counts as zero\.$/m);
@@ -623,6 +629,34 @@ describe("the command line", () => {
     expect(json.code).toBe("KEN.duty.35p-0.9kg.max.USA-GBR");
     expect(json.years).toEqual([2019, 2020, 2021]);
     expect(json.outcome.importers.find((c: { id: string }) => c.id === "KEN").revenue.before).toBeGreaterThan(0);
+  }, 60_000);
+
+  it("starts from the same tariffs when somebody writes out the lab's own years", () => {
+    const [plain, spelled] = [[], ["--years", "2021-2023"]].map((years) => sim("--country", "KEN,ken", "--duty", "2.5/kg", ...years).stdout);
+    expect(spelled).toBe(plain);
+    expect(plain!.match(/^Kenya +before/gm)).toHaveLength(1);
+    // Other years don't get today's tariff.
+    expect(sim("--country", "KEN", "--duty", "2.5/kg", "--years", "2018-2020").stdout).toMatch(/^Duty: not known, so it counts as zero\.$/m);
+  }, 60_000);
+
+  it("puts the change beside each number, and gives another program the same notes", () => {
+    const args = ["--country", "KEN", "--duty", "2.5/kg"];
+    const { notes, outcome } = JSON.parse(sim(...args, "--json").stdout);
+    const table = sim(...args).stdout;
+    expect(table.startsWith(`${notes.join("\n")}\n\n`)).toBe(true);
+    const { tonnes } = outcome.importers.find((c: { id: string }) => c.id === "KEN");
+    const change = `${(100 * (tonnes.after / tonnes.before - 1)).toFixed(1)}%`;
+    expect(change).toMatch(/^-\d/);
+    expect(table).toMatch(new RegExp(`^Imports, tonnes .* ${change}$`, "m"));
+    expect(table).toMatch(/^Duty collected.* \+\d+\.\d%$/m); // more money comes in, and it has a plus
+  }, 60_000);
+
+  it("warns when an answer rests on records with holes", () => {
+    const [rwanda, russia, kenya] = ["RWA", "RUS", "KEN"].map((id) => sim("--country", id, "--duty", "35%").stdout);
+    expect(rwanda).toMatch(/^Don't trust the answer for Rwanda\. By Rwanda's own records, 66% of the used clothes it brought in from 2021 to 2023 went on to DR Congo/m);
+    expect(rwanda).toMatch(/no report from Rwanda itself for 2023 and 2024/);
+    expect(russia).toMatch(/^World trade records have no report from Russia itself for 2022 to 2024, only what its partners reported, so some trade may be missing\.$/m);
+    expect(kenya).not.toMatch(/Don't trust|no report/);
   }, 60_000);
 
   it("explains a mistake", () => {

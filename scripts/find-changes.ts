@@ -3,8 +3,9 @@
 //   node scripts/find-changes.ts
 //
 // Reads tariffs and the trade of the three years BEFORE each change. It never looks at what happened afterwards.
-// Writes src/model/events/found.json and data/changes-left-out.csv.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// The list in src/model/events/found.json was frozen on December 22, 2026, before any score was seen. This checks that the rules
+// still find the same changes, and writes the others to data/changes-left-out.csv.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { Yearly } from "../src/data/format.ts";
 
 type Rate = { percent: number; pure: boolean };
@@ -17,7 +18,7 @@ export type Found = {
   /** Average rates on record in the base years and in the three years from the change, as shares. */
   before: number;
   after: number;
-  /** Tonnes a year in the base. */
+  /** Tonnes a year in the base. The frozen list has those of the day it was made, before the weights were corrected. */
   tonnes: number;
   /** Share of base imports from suppliers with a lower special rate on record. */
   special: number;
@@ -114,8 +115,9 @@ for (const [country, byYear] of [...rates].sort(([a], [b]) => (a < b ? -1 : 1)))
     });
   }
 }
-mkdirSync("src/model/events", { recursive: true });
-writeFileSync("src/model/events/found.json", `[\n${found.map((e) => "  " + JSON.stringify(e)).join(",\n")}\n]\n`);
+const names = (list: Found[]) => list.map((e) => `${e.id} from ${e.before} to ${e.after}, special ${e.special}`).join("\n");
+const frozen: Found[] = JSON.parse(readFileSync("src/model/events/found.json", "utf8"));
+if (names(found) !== names(frozen)) throw new Error(`These are not the changes in the frozen list:\n${names(found)}`);
 writeFileSync("data/changes-left-out.csv", "iso3,year,old_rate,new_rate,tonnes_before,why\n" + left.join("\n") + "\n");
 console.log(`${found.length} changes found, ${left.length} left out`);
 for (const e of found) console.log(`${e.country} ${e.year}  ${(e.before * 100).toFixed(1)}% to ${(e.after * 100).toFixed(1)}%  ${e.tonnes} t`);

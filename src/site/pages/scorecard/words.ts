@@ -3,7 +3,7 @@
 // together are as they were before the real scores were opened, so a good result, a bad one and an unclear one get the
 // words they would have got anyway. Added since: MEANS, byLuck, enforced, moreOut, and what overall says of a score
 // above the line, which none of the first real ones is.
-import { verdict, type Fit, type Forecast, type Row, type Scorecard, type Verdict } from "../../../data/scorecard.ts";
+import { isScored, verdict, type Fit, type Forecast, type Row, type Scorecard, type Verdict } from "../../../data/scorecard.ts";
 import { against, change, changeFrom, moved, span, times } from "../../changes.ts";
 import { amount, share } from "../../numbers.ts";
 import { average } from "./lines.ts";
@@ -20,11 +20,9 @@ export const WEAK =
 /** What the marks stand for. Said once, at the top, so that no row has to. */
 export const MEANS = {
   happened: "The change in tonnes next to similar countries, which had no big change of their own and are nearly always in the same region.",
-  normal: "How far nine in ten of those countries moved. “Can’t\u00A0tell” means that a change was no bigger than this.",
+  normal:
+    "How far nine in ten of those countries moved. “Can’t\u00A0tell” means that a change was no bigger than this. Where it runs past the edge, it ends in small arrows.",
 };
-
-/** Rwanda's figures had been seen, and a ban only tests how well it is enforced, so neither is in a score. */
-export const isScored = (row: Pick<Row, "ban" | "seen">): boolean => !row.ban && !row.seen;
 
 const SAID: [Verdict, string][] = [
   ["In range", "in range"],
@@ -32,6 +30,7 @@ const SAID: [Verdict, string][] = [
   ["Too strong", "too strong"],
   ["Wrong way", "wrong about the direction"],
 ];
+export { isScored };
 /** The answer to the question: first what the tests can't tell, then what they can. "In range" is named even at none. */
 export function answer(rows: Row[]): string {
   const words = rows.filter(isScored).map(verdict);
@@ -70,6 +69,7 @@ const BECAUSE: Record<Verdict, string> = {
 /** One word for a row, and what it means. The Rwanda page uses the same two, so the pages can never disagree. */
 export function says(row: Row): { word: string; because: string } {
   if (row.ban) return { word: "Not scored", because: "The model says a ban stops all trade. This shows how well it was enforced." };
+  if (row.takenOut) return { word: "Taken out", because: curl(row.takenOut.why) };
   return { word: curl(verdict(row)), because: BECAUSE[verdict(row)] };
 }
 
@@ -151,6 +151,22 @@ export function overall(fit: Fit): string {
 }
 export const misses = (fit: Fit): string =>
   `On average the model was off by a factor of ${Math.exp(fit.modelMiss).toFixed(2)}, and guessing that nothing happens by ${Math.exp(fit.nothingMiss).toFixed(2)}. The model was closer in ${fit.closer} of ${fit.tests} tests.`;
+
+/** What a change that was taken out had scored, so that nobody has to wonder which way it counted. */
+export const wasJudged = (row: Row): string =>
+  `The model said ${said(row)} and imports ${moved(row.happened)}, next to similar countries. It had been judged “${curl(verdict(row))}”.`;
+
+/** The scores as they were before each correction, oldest first, and as they are now. */
+export function corrections(card: Pick<Scorecard, "rows" | "fits" | "earlier">): { name: string; fit: Fit; judged: number }[] {
+  const names = { first: "First scores, December 22, 2026", weights: "Weights corrected" };
+  const past = (card.earlier ?? []).flatMap(({ what, fits: { all }, verdicts }) =>
+    all ? [{ name: names[what], fit: all, judged: all.tests - (verdicts["Can't tell"] ?? 0) }] : [],
+  );
+  const out = card.rows.filter((r) => r.takenOut).length;
+  if (!past.length || !card.fits.all) return [];
+  const judged = card.rows.filter((r) => isScored(r) && verdict(r) !== "Can't tell").length;
+  return out ? [...past, { name: `${out} ${out > 1 ? "changes" : "change"} taken out`, fit: card.fits.all, judged }] : past;
+}
 
 const day = (date: string, how: Intl.DateTimeFormatOptions) => new Date(`${date}T12:00`).toLocaleDateString("en-US", how);
 /** "April 2022". Some sources give no day, and then the file has the first of the month. */

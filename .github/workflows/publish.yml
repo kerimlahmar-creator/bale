@@ -1,8 +1,10 @@
-# Puts the site on GitHub Pages after every push to main.
+# Puts the site on GitHub Pages after every push to main, once every check has passed.
 # To switch it on: repository Settings, Pages, Source: GitHub Actions.
 name: Publish
 on:
-  push:
+  workflow_run:
+    workflows: [Check]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 permissions:
@@ -14,6 +16,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
+    # A pull request can come from another repository's own main branch, so only a push here counts.
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -21,6 +25,8 @@ jobs:
       url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }} # exactly what was checked
       - uses: actions/setup-node@v7
         with: { node-version: 26, cache: npm }
       - run: npm ci

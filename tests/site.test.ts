@@ -127,8 +127,13 @@ describe("the sentence", () => {
             if (!found) continue;
             const seen = all.slice(0, b + 1).map((h) => h.amount).filter((x) => x > 0);
             const newest = all.find((h) => h.year === LAST_FINAL_YEAR)!.amount;
-            if (found[1]) again++, expect(newest, said).toBeLessThanOrEqual(Math.max(...seen) * 1.1);
-            else back++, expect(newest, said).toBeGreaterThanOrEqual(Math.min(...seen) * 0.9);
+            if (found[1]) {
+              again++;
+              expect(newest, said).toBeLessThanOrEqual(Math.max(...seen) * 1.1);
+            } else {
+              back++;
+              expect(newest, said).toBeGreaterThanOrEqual(Math.min(...seen) * 0.9);
+            }
           }
       }
     expect([again > 1000, back > 1000]).toEqual([true, true]);
@@ -242,8 +247,9 @@ describe("answers from the real files", () => {
     expect(placeFacts(trade(2023), "KEN", "tonnes").side).toBe("buys");
   });
   it("marks years in which most of the weight is an estimate", () => {
-    expect(placeFacts(both, "JPN", "tonnes", "buys").sentence).toContain("At least half of the weight for 2015 and 2017 is an estimate from the price.");
-    expect(placeFacts(both, "JPN", "dollars", "buys").sentence).not.toContain("estimate"); // dollars are as recorded
+    const chile = trade(2010, 2012);
+    expect(placeFacts(chile, "CHL", "tonnes", "buys").sentence).toContain("At least half of the weight for 2010 and 2012 is an estimate from the price.");
+    expect(placeFacts(chile, "CHL", "dollars", "buys").sentence).not.toContain("estimate"); // dollars are as recorded
   });
   it("tells Rwanda's story without the years that are incomplete", () => {
     const words = placeFacts(both, "RWA", "tonnes").sentence;
