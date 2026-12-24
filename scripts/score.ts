@@ -7,7 +7,7 @@
 //                                    Python version (python/bale/score.py) can be compared with this one
 import { readFileSync, writeFileSync } from "node:fs";
 import iso from "i18n-iso-countries";
-import type { Fit, Row, Scorecard, Source } from "../src/data/scorecard.ts";
+import { isScored, verdict, type Earlier, type Fit, type Row, type Scorecard, type Source } from "../src/data/scorecard.ts";
 import { drawParams, generator, MIDDLE, rangeOf } from "../src/model/draws.ts";
 import { countries, loadBase } from "../src/model/node.ts";
 import { policyFor, solve } from "../src/model/solve.ts";
@@ -46,7 +46,7 @@ export type KnownEvent = {
 
 type Test = Pick<
   Row,
-  "id" | "set" | "title" | "country" | "year" | "first" | "until" | "caution" | "sources" | "seen" | "kept" | "ban"
+  "id" | "set" | "title" | "country" | "year" | "first" | "until" | "caution" | "sources" | "seen" | "kept" | "ban" | "takenOut"
 >;
 
 const DRAWS = 400;
@@ -107,8 +107,8 @@ function judge(tests: Pick<Row, "model" | "low" | "high" | "happened">[]) {
   };
 }
 
-function fit(all: { row: Row; placebos: number[] }[]): Fit | null {
-  const tests = all.filter((t) => !t.row.ban && !t.row.seen);
+type Scored = { row: Row; placebos: number[] };
+function fit(tests: Scored[]): Fit | null {
   if (tests.length < 3) return null;
   const real = judge(tests.map((t) => t.row));
   const random = generator(2);
@@ -173,6 +173,12 @@ const notes = new Map(
     return [`${country}-${year}`, note.join(",")] as const;
   }),
 );
+/** Changes that turned out, after the first scores, not to be what the database says: docs/MODEL.md section 10.1 B, rule 9. */
+const takenOut = new Map(
+  (real ? (JSON.parse(readFileSync("src/model/events/taken-out.json", "utf8")) as ({ id: string } & NonNullable<Row["takenOut"]>)[]) : []).map(
+    ({ id, why, sources }) => [id, { why, sources }] as const,
+  ),
+);
 /** Every general rate the database has for a country, as a file. */
 const ratesOf = (country: string) =>
   `https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/${iso.alpha3ToNumeric(country)}/partner/000/product/630900/year/all/datatype/reported`;
@@ -185,7 +191,10 @@ for (const e of recorded) {
   const rate = (x: number) => `${+(x * 100).toFixed(1)}%`;
   const title = `Tariff ${e.after > e.before ? "raised" : "cut"}, ${rate(e.before)} to ${rate(e.after)}`;
   const sources = [{ title: "World Bank WITS / UNCTAD TRAINS", url: ratesOf(e.country) }];
-  const test = { id: e.id, set: "record", title, country: e.country, year: e.year, first: e.year, caution: notes.get(e.id) ?? "", sources, seen: false, kept: false, ban: false } as const;
+  const test = {
+    id: e.id, set: "record", title, country: e.country, year: e.year, first: e.year, caution: notes.get(e.id) ?? "", sources, seen: false, kept: false, ban: false,
+    ...(takenOut.has(e.id) && { takenOut: takenOut.get(e.id)! }),
+  } as const;
   const change: Change = { kind: "duty", importers: [e.country], exporters: "all", duty: percent(e.after) };
   tests.push(runTest(test, { [e.country]: percent(e.before) }, [change]));
 }
@@ -205,15 +214,30 @@ function madeUp(): Found[] {
   return list;
 }
 
+const fitsOf = (list: Scored[]): Scorecard["fits"] => ({
+  all: fit(list),
+  known: fit(list.filter((t) => t.row.set === "known")),
+  record: fit(list.filter((t) => t.row.set === "record")),
+});
+const verdictsOf = (rows: Row[]): Earlier["verdicts"] =>
+  Object.fromEntries([...Map.groupBy(rows, verdict)].map(([word, list]) => [word, list.length]));
+
+/** Section 10.5, rule 2: the scores of December 22, 2026, and those with the weights corrected but no test taken out yet. */
+function earlier(): Earlier[] {
+  const first: Pick<Scorecard, "rows" | "fits"> = JSON.parse(readFileSync("data/first-scores.json", "utf8"));
+  const all = tests.filter((t) => !t.row.ban && !t.row.seen);
+  return [
+    { what: "first", fits: first.fits, verdicts: verdictsOf(first.rows.filter(isScored)) },
+    { what: "weights", fits: fitsOf(all), verdicts: verdictsOf(all.map((t) => t.row)) },
+  ];
+}
+
 const card: Scorecard = {
   rules: FROZEN,
   rows: tests.map((t) => t.row),
   notScored,
-  fits: {
-    all: fit(tests),
-    known: fit(tests.filter((t) => t.row.set === "known")),
-    record: fit(tests.filter((t) => t.row.set === "record")),
-  },
+  fits: fitsOf(tests.filter((t) => isScored(t.row))),
+  ...(real && { earlier: earlier() }),
 };
 
 const factor = (x: number) => Math.exp(x).toFixed(2);
@@ -230,13 +254,35 @@ if (trialScores) writeFileSync(trialScores, JSON.stringify(card, null, 1));
 if (real) {
   const tidy = (_: string, x: unknown) => (typeof x === "number" ? +x.toPrecision(6) : x);
   writeFileSync("public/data/scorecard.json", JSON.stringify(card, tidy));
-  const quote = (s: string) => (/[",]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s);
-  const columns = [
-    "id", "set", "country", "title", "year", "first", "model", "low", "high", "happened", "firstYear", "raw", "normal",
-    "clear", "inRange", "ban", "seen", "kept", "wholeWorld", "baseTonnes", "caution",
-  ] as const;
-  const rows = card.rows.map((r) =>
-    columns.map((c) => (typeof r[c] === "number" ? +r[c].toPrecision(6) : quote(String(r[c] ?? "")))).join(","),
-  );
-  writeFileSync("public/data/scorecard.csv", [...columns, "controls"].join(",") + "\n" + rows.map((l, k) => `${l},${card.rows[k]!.controls.join(" ")}`).join("\n") + "\n");
+  writeFileSync("public/data/scorecard.csv", asTable(card.rows));
+}
+
+/** The rows for a spreadsheet, in percent. docs/SCORECARD.md explains the columns. */
+function asTable(rows: Row[]): string {
+  const percent = (x: number) => +(100 * (Math.exp(x) - 1)).toFixed(1);
+  const quote = (cell: string | number) => (/[",]/.test(`${cell}`) ? `"${`${cell}`.replaceAll('"', '""')}"` : `${cell}`);
+  const lines = rows.map((r) => ({
+    country: nameOf.get(r.country)!,
+    iso3: r.country,
+    year: r.year,
+    policy: r.title,
+    found_by: r.set === "known" ? "laws and news" : "a program",
+    measured: r.kept ? "imports less exports" : "imports",
+    years_before: `${r.baseYears[0]}-${r.baseYears.at(-1)}`,
+    years_after: r.windowYears.length > 1 ? `${r.windowYears[0]}-${r.windowYears.at(-1)}` : r.windowYears[0]!,
+    tonnes_before: Math.round(r.baseTonnes),
+    model_percent: r.ban ? -100 : percent(r.model),
+    model_low_percent: r.ban ? "" : percent(r.low),
+    model_high_percent: r.ban ? "" : percent(r.high),
+    happened_percent: percent(r.happened),
+    first_year_percent: percent(r.firstYear),
+    own_change_percent: percent(r.raw),
+    normal_times: +Math.exp(r.normal).toFixed(2),
+    verdict: r.ban ? "" : verdict(r),
+    in_the_score: isScored(r) ? "yes" : r.ban ? "no: a ban" : r.seen ? "no: its result was known" : "no: the tax had not changed that way",
+    compared_with: r.controls.join(" "),
+    from: r.wholeWorld ? "the whole world" : "the same region",
+    note: r.takenOut?.why ?? r.caution,
+  }));
+  return [Object.keys(lines[0]!), ...lines.map((line) => Object.values(line).map(quote))].map((cells) => cells.join(",")).join("\n") + "\n";
 }

@@ -133,13 +133,34 @@ test.describe("with made-up scores", () => {
     await expect(scores).toContainText("But luck alone gives a slope at least this high 41% of the time, so that says little.");
   });
 
+  test("keeps a change that was taken out, with its reason and what it had scored, and every set of scores", async ({ page }) => {
+    await open(page, "scorecard/");
+    const record = group(page, "Big tariff changes on record");
+    await expect(record).not.toContainText("Morocco");
+    await record.getByRole("link", { name: "were taken out later" }).click();
+    const out = group(page, "Taken out after the first scores");
+    await expect(out.getByRole("heading", { level: 2 })).toBeInViewport();
+    await expect(out.locator("li h3")).toHaveText(["Morocco 2004"]);
+    await expect(out).toContainText("In the database: 5% to 25%");
+    await expect(out).toContainText("so it’s 25% before and after. The model said −16% and imports rose to 2.5 times as much");
+    await expect(out).toContainText("It had been judged “Wrong way”.");
+    await out.getByText("2 sources").click();
+    await expect(out.getByRole("link", { name: "A made-up finance law, p. 9" })).toBeVisible();
+
+    const before = page.getByRole("table", { name: "The scores before and after each correction" });
+    await expect(before.locator("tbody tr")).toHaveText([/^First scores, December 22, 202615720\.030\.61$/, /^Weights corrected1593−0\.020\.70$/, /^1 change taken out14830\.070\.84$/]);
+    await noSideways(page);
+    await accessible(page);
+  });
+
   test("has all the numbers in a table, and as a file", async ({ page }) => {
     await open(page, "scorecard/");
     const numbers = group(page, "All the numbers");
     const table = numbers.getByRole("table", { name: "Every test in numbers" });
     await expect(table.locator("tbody tr")).toHaveCount(8);
-    await numbers.getByRole("button", { name: "Show all 17" }).click();
-    await expect(table.locator("tbody tr")).toHaveCount(17);
+    await numbers.getByRole("button", { name: "Show all 18" }).click();
+    await expect(table.locator("tbody tr")).toHaveCount(18);
+    await expect(table.getByRole("row", { name: "Morocco 2004" })).toContainText("Taken out");
     await expect(table.getByRole("row", { name: "Rwanda 2016, what stayed" })).toContainText("−99%");
     await expect(numbers.getByRole("link", { name: "Download CSV" })).toHaveAttribute("href", /data\/scorecard\.csv$/);
   });
@@ -205,7 +226,9 @@ test.describe("with the real scores", () => {
   test("shows every test that was run, and why the others were not", async ({ page, request }) => {
     const card = read<Scorecard>(REAL);
     await open(page, "scorecard/");
-    await expect(page.locator("main .test-line .opener")).toHaveCount(card.rows.length);
+    const takenOut = card.rows.filter((r) => r.takenOut).length;
+    await expect(page.locator("main .test-line .opener")).toHaveCount(card.rows.length - takenOut);
+    await expect(page.locator("#taken-out li h3")).toHaveCount(takenOut);
     await expect(group(page, "Not tested").locator("li h3")).toHaveCount(card.notScored.length);
     await expect(page.locator("main")).not.toContainText(/NaN|undefined|Infinity/);
     await noSideways(page);

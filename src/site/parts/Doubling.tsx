@@ -35,6 +35,7 @@ export function Doubling({ model, happened, normal, label }: Props) {
   const middle = width / 2;
   // With nothing to compare it with, the model's line has the middle to itself.
   const [modelAt, happenedAt] = [height / 2 - (happened === undefined ? 0 : APART), height / 2 + (model ? APART : 0)];
+  const goesOn = model && happened !== undefined ? height / 2 : INSET + 10;
 
   /**
    * A number beside its mark, which runs from `from` to `to`: on the side away from "No change", so that it never crosses
@@ -66,11 +67,11 @@ export function Doubling({ model, happened, normal, label }: Props) {
             <g>
               <rect x={inside(-normal)} y={INSET} width={inside(normal) - inside(-normal)} height={height - 2 * INSET} fill="var(--sacking)" />
               {[-normal, normal].map((x) =>
-                off(x) ? (
-                  // It goes on past the edge, and says so between the two marks.
-                  <path key={x} d={`M${off(x) < 0 ? 7 : width - 7},${height / 2 - 4}l${off(x) * 4},4l${-off(x) * 4},4`} fill="none" stroke="var(--soft-ink)" strokeWidth="1.5" />
-                ) : (
+                at(x) === inside(x) ? (
                   <path key={x} d={`M${at(x)},${INSET}V${height - INSET}`} stroke="var(--seam)" />
+                ) : (
+                  // It goes on past the edge, and says so where no mark can be.
+                  <path key={x} d={`M${x < 0 ? 7 : width - 7},${goesOn - 4}l${x < 0 ? -4 : 4},4l${x < 0 ? 4 : -4},4`} fill="none" stroke="var(--soft-ink)" strokeWidth="1.5" />
                 ),
               )}
             </g>

@@ -8,9 +8,9 @@ import { REPOSITORY } from "../repository.ts";
 import { loadCard, loadForecast, useLoaded } from "./scorecard/files.ts";
 import "./scorecard/page.css";
 import { Record } from "./scorecard/Record.tsx";
-import { Forecast, NotTested, Numbers } from "./scorecard/Rest.tsx";
+import { Forecast, NotTested, Numbers, TakenOut } from "./scorecard/Rest.tsx";
 import { Rows } from "./scorecard/Rows.tsx";
-import { Scores } from "./scorecard/Scores.tsx";
+import { Corrections, Scores } from "./scorecard/Scores.tsx";
 import { answer, byLuck, MEANS, QUESTION, WEAK } from "./scorecard/words.ts";
 
 const load = async () => {
@@ -55,7 +55,8 @@ export default function ScorecardPage() {
   const known = inOrder.filter((r) => r.set === "known" && !r.ban && !r.seen);
   // What stayed is the main one of Rwanda's two: section 10.3.
   const seen = inOrder.filter((r) => r.seen).sort((a, b) => Number(b.kept) - Number(a.kept));
-  const record = inOrder.filter((r) => r.set === "record");
+  const record = inOrder.filter((r) => r.set === "record" && !r.takenOut);
+  const takenOut = inOrder.filter((r) => r.takenOut);
   const bans = inOrder.filter((r) => r.ban);
   const seenNames = [...new Set(seen.map((r) => names(r.country)))].join(" and ");
   return (
@@ -93,14 +94,33 @@ export default function ScorecardPage() {
       {record.length > 0 && (
         <section>
           <h2>Big tariff changes on record</h2>
-          <p className="note">A program picked these from tariffs and earlier trade alone, so they count for more.</p>
+          <p className="note">
+            A program picked these from tariffs and earlier trade alone, so they count for more.
+            {takenOut.length > 0 && (
+              <>
+                {" "}
+                It also picked {takenOut.length} that <a href="#taken-out">were taken out later</a>.
+              </>
+            )}
+          </p>
           <Record rows={record} names={names} />
         </section>
       )}
       <section>
         <h2>The scores</h2>
         <Scores fits={card.fits} />
+        <Corrections card={card} />
       </section>
+      {takenOut.length > 0 && (
+        <section id="taken-out">
+          <h2>Taken out after the first scores</h2>
+          <p className="note">
+            The tariff database has these changes, but better sources show that the import taxes on used clothes did not move that way. By a rule that is older than
+            the scores, such a change is not a test. It stays here with what it had scored.
+          </p>
+          <TakenOut rows={takenOut} names={names} />
+        </section>
+      )}
       {promise}
       {bans.length > 0 && (
         <section>

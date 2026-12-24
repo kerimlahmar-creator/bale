@@ -15,7 +15,7 @@ const region = new Map<string, string>(Object.entries(JSON.parse(readFileSync("d
 
 export const span = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, k) => from + k);
 export const mean = (list: number[]) => list.reduce((sum, x) => sum + x, 0) / list.length;
-const percentile = (list: number[], share: number) => {
+export const percentile = (list: number[], share: number) => {
   const sorted = [...list].sort((a, b) => a - b);
   const place = share * (sorted.length - 1);
   const below = sorted[Math.floor(place)]!;

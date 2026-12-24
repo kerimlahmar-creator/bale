@@ -1,12 +1,12 @@
 // Under the tests: every number, what could not be tested, and a forecast that nobody can check yet.
-import { type Forecast as Promised, type Row, type Scorecard } from "../../../data/scorecard.ts";
+import type { Forecast as Promised, Row, Scorecard, Source } from "../../../data/scorecard.ts";
 import { change, times } from "../../changes.ts";
 import { dataAddress } from "../../data.ts";
 import { Doubling, DoublingAxis } from "../../parts/Doubling.tsx";
 import { Table } from "../../parts/Table.tsx";
 import { fileOnGitHub, REPOSITORY } from "../../repository.ts";
 import type { Names } from "./Rows.tsx";
-import { curl, forecast, list, miss, month, range, said, says, untested } from "./words.ts";
+import { curl, forecast, list, miss, month, policy, range, said, says, untested, wasJudged } from "./words.ts";
 
 /** All the rows in one order, whichever group they are in. */
 export function Numbers({ rows, names }: { rows: Row[]; names: Names }) {
@@ -37,6 +37,44 @@ export function Numbers({ rows, names }: { rows: Row[]; names: Names }) {
   );
 }
 
+const Links = ({ to }: { to: Source[] }) => (
+  <ul className="sources">
+    {to.map((s) => (
+      <li key={s.url}>
+        <a href={s.url}>{curl(s.title)}</a>
+      </li>
+    ))}
+  </ul>
+);
+/** They stand right after a reason, closed. */
+const Sources = ({ of }: { of: Source[] }) =>
+  of.length > 0 && (
+    <details>
+      <summary>{of.length > 1 ? `${of.length} sources` : "1 source"}</summary>
+      <Links to={of} />
+    </details>
+  );
+
+/** Changes that the tariff database has and customs did not make. */
+export const TakenOut = ({ rows, names }: { rows: Row[]; names: Names }) => (
+  <ul className="untested">
+    {rows.map((row) => (
+      <li key={row.id} id={row.id}>
+        <h3>
+          <b>{names(row.country)}</b> {row.year}
+        </h3>
+        <p className="note">In the database: {policy(row)}</p>
+        <div className="untested-why">
+          <p>
+            {curl(row.takenOut!.why)} {wasJudged(row)}
+          </p>
+          <Sources of={row.takenOut!.sources} />
+        </div>
+      </li>
+    ))}
+  </ul>
+);
+
 const LEFT_OUT = "data/changes-left-out.csv";
 export function NotTested({ card, names }: { card: Scorecard; names: Names }) {
   return (
@@ -50,18 +88,7 @@ export function NotTested({ card, names }: { card: Scorecard; names: Names }) {
             <p className="note">{curl(event.title)}</p>
             <div className="untested-why">
               <p>{curl(event.why)}</p>
-              {event.sources.length > 0 && (
-                <details>
-                  <summary>{event.sources.length > 1 ? `${event.sources.length} sources` : "1 source"}</summary>
-                  <ul className="sources">
-                    {event.sources.map((s) => (
-                      <li key={s.url}>
-                        <a href={s.url}>{curl(s.title)}</a>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
+              <Sources of={event.sources} />
             </div>
           </li>
         ))}
@@ -110,13 +137,7 @@ export function Forecast({ of, names, name }: { of: Promised; names: Names; name
       <p>
         {checked} {small}
       </p>
-      <ul className="sources">
-        {of.sources.map((s) => (
-          <li key={s.url}>
-            <a href={s.url}>{curl(s.title)}</a>
-          </li>
-        ))}
-      </ul>
+      <Links to={of.sources} />
     </section>
   );
 }

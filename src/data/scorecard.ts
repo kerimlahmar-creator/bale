@@ -22,6 +22,8 @@ export type Row = {
   kept: boolean;
   /** A ban is shown but not scored: the model says all trade stops, which only tests how well it is enforced. */
   ban: boolean;
+  /** Why it was taken out of the scores after they were first seen: src/model/events/taken-out.json. */
+  takenOut?: { why: string; sources: Source[] };
   model: number;
   low: number;
   high: number;
@@ -61,6 +63,15 @@ export type Fit = {
   perfect: Record<"skill" | "slope" | "inRange", Between>;
 };
 
+/**
+ * Whether a row counts. Rwanda's figures had been seen, a ban only tests how well it is enforced, and a change that was taken
+ * out had not happened the way the database says.
+ */
+export const isScored = (row: Pick<Row, "ban" | "seen" | "takenOut">): boolean => !row.ban && !row.seen && !row.takenOut;
+
+/** The scores before a correction. They stay beside the new ones, so that anyone can see what the correction did. */
+export type Earlier = { what: "first" | "weights"; fits: Scorecard["fits"]; verdicts: Partial<Record<Verdict, number>> };
+
 export type Scorecard = {
   /** The commit that fixed the tests and the model's numbers. */
   rules: string;
@@ -68,6 +79,8 @@ export type Scorecard = {
   /** Events without a row, and events that have one for only some of their countries, with the reason. */
   notScored: { id: string; title: string; countries: string[]; effective: string; why: string; sources: Source[] }[];
   fits: Record<"all" | "known" | "record", Fit | null>;
+  /** Oldest first. Missing when nothing has been corrected. */
+  earlier?: Earlier[];
 };
 
 /**
