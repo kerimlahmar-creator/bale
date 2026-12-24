@@ -12,7 +12,7 @@ import type { Base, PresentDuty, WorkerReply, WorkerRequest } from "./types.ts";
 
 export type StartMessage = {
   kind: "start";
-  /** The full address of the data folder, with a slash at the end. */
+  /** The full address of the data folder, with a slash at the end. What comes after a "?" goes to every file. */
   address: string;
   /** What countries charge today, where that is known: public/data/duties.json. */
   duties?: Record<string, PresentDuty>;
@@ -28,7 +28,9 @@ const send = (reply: WorkerReply) => self.postMessage(reply);
 
 async function load({ address, duties = {} }: StartMessage): Promise<Base> {
   const get = async (file: string) => {
-    const reply = await fetch(new URL(file, address));
+    const from = new URL(file, address);
+    from.search = new URL(address).search;
+    const reply = await fetch(from);
     if (!reply.ok) throw new Error("The trade data could not be loaded. Check the connection and try again.");
     return reply;
   };

@@ -105,16 +105,18 @@ export function Scores({ fits }: { fits: Scorecard["fits"] }) {
 export function Corrections({ card }: { card: Scorecard }) {
   const sets = corrections(card);
   if (!sets.length) return null;
+  const out = card.rows.some((r) => r.takenOut);
   return (
     <div className="corrections">
       <h3>What the corrections did</h3>
       <p>
-        The first scores had been seen when two mistakes in the data were found. Many weights in the trade records had been replaced though they were right, and some
-        changes in the tariff database had never happened. These are all the scores, before and after.
+        {out ? "Two mistakes" : "A mistake"} in the data turned up after the first scores had been seen. Many weights in the trade records had been replaced though they
+        were right{out && ", and some changes in the tariff database had never happened"}. The model, its numbers and the rules stayed as they were. “Judged” counts the
+        changes after which trade moved more than its normal ups and downs.
       </p>
       <Table
         caption="The scores before and after each correction"
-        head={["Scores", "Changes", "Could be judged", "In range", "Skill", "Slope"]}
+        head={["Scores", "Tests", "Judged", "In range", "Skill", "Slope"]}
         rows={sets.map(({ name, fit, judged }) => ({
           id: name,
           name,

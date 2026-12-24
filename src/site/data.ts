@@ -6,9 +6,15 @@ import type { Side } from "./link.ts";
 import type { Unit } from "./numbers.ts";
 import { WORLD } from "./places.ts";
 
+/** Another one whenever a file changes (vite.config.ts). The tests run without it. */
+declare const __DATA__: string | undefined;
+
 /** Pages sit in folders of their own, so the data is found from the site's root, never from the page. */
-export const dataAddress = (file: string): string =>
-  new URL(`${document.documentElement.dataset.root ?? "./"}data/${file}`, location.href).href;
+export function dataAddress(file: string): string {
+  const address = new URL(`${document.documentElement.dataset.root ?? "./"}data/${file}`, location.href);
+  if (typeof __DATA__ !== "undefined") address.searchParams.set("v", __DATA__);
+  return address.href;
+}
 
 export type Atlas = { countries: Country[]; byId: Map<string, Country>; yearly: Yearly };
 /** Everything known about the years on screen. `flows` has one entry for each year. */

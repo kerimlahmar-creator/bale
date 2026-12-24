@@ -568,7 +568,11 @@ describe("the web worker", () => {
     };
     vi.stubGlobal("self", scope);
     const file = (url: URL) => new URL(`../public${url.pathname}`, import.meta.url);
-    vi.stubGlobal("fetch", async (url: URL) => new Response(readFileSync(file(url))));
+    const versions = new Set<string>();
+    vi.stubGlobal("fetch", async (url: URL) => {
+      versions.add(url.search);
+      return new Response(readFileSync(file(url)));
+    });
     await import("../src/model/worker.ts");
     const tell = (data: unknown) => scope.onmessage!({ data });
     const until = (wanted: (m: WorkerReply) => boolean) =>
@@ -583,12 +587,13 @@ describe("the web worker", () => {
     tell({ id: 1, scenario: { changes: [ban(["PAK"])] }, draws: 5 });
     await until((m) => m.kind === "error");
 
-    tell({ kind: "start", address: "https://example.test/data/", duties });
+    tell({ kind: "start", address: "https://example.test/data/?v=7c1", duties });
     tell({ id: 2, scenario: { changes: [ban(["PAK"])] }, draws: 100_000 }); // overtaken while the data load
     tell({ id: 3, scenario: { changes: [ban(["PAK"])] }, draws: 100_000 }); // overtaken while it draws
     await until((m) => m.id === 3 && m.kind === "progress");
     tell({ id: 4, scenario: { changes: [duty(["KEN"], percent(0.5))] }, draws: 200 });
     await until((m) => m.id === 4 && m.kind === "ranges");
+    expect([...versions]).toEqual(["?v=7c1"]); // on every file, or a browser could mix old ones with new ones
     expect([2, 3, 4].map(kinds)).toEqual([[], ["outcome", "progress"], ["outcome", "progress", "ranges"]]);
     const { outcome } = replies.find((m) => m.id === 4 && m.kind === "outcome") as Extract<WorkerReply, { kind: "outcome" }>;
     expect(outcome).toEqual(run(known, [duty(["KEN"], percent(0.5))]).outcome);
