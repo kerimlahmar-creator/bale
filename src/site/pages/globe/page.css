@@ -29,6 +29,9 @@
 .name p {
   margin-top: 2px;
 }
+.name a {
+  white-space: nowrap;
+}
 .numbers,
 .rest {
   display: grid;

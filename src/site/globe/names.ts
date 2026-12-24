@@ -14,8 +14,8 @@ export type Name = Spot & {
   hidden?: boolean;
   /** It has a ring instead of a dot, and a ring is wider. */
   ring?: boolean;
-  /** It is written even if it covers more of the arrows than `most` allows. */
-  sure?: boolean;
+  /** The most it may cost, if that is not the same as for the others. */
+  most?: number;
 };
 export type Placed = Box & { id: string; spot: number };
 
@@ -128,7 +128,7 @@ function spotsFor(name: Name, all: (Spot & { hidden?: boolean })[], { arrows, en
  */
 export function placeNames(names: Name[], around: Around, keep = new Map<string, number>()): Placed[] {
   const all = [...names, ...around.nameless];
-  const spots = names.map((name) => spotsFor(name, all, around, keep.get(name.id)).filter((s) => s.cost < (name.sure ? MISTAKEN : around.most)));
+  const spots = names.map((name) => spotsFor(name, all, around, keep.get(name.id)).filter((s) => s.cost < (name.most ?? around.most)));
   let at: ((typeof spots)[number][number] | undefined)[] = names.map(() => undefined);
   const inTheWay = (box: Box, of: typeof at, me: number) => of.flatMap((other, n) => (other && n !== me && touch(box, other, 3) ? [n] : []));
   const settle = (of: typeof at, n: number) => (of[n] = spots[n]!.find((s) => !inTheWay(s, of, n).length));

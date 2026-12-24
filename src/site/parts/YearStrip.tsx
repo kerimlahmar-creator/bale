@@ -71,7 +71,7 @@ export function YearStrip({ history, years, unit, label, place, side, estimated 
   function play() {
     if (playing) setPaused(now);
     // It goes on from where it was stopped, and starts over from anywhere else.
-    else if (years.length > 1 || paused !== now || now >= end) onPick?.([sound[0]!.year]);
+    else if (years.length > 1 || paused !== now || now >= end) onPick?.([sound[0]?.year ?? first]);
     setPlaying(!playing);
   }
 
@@ -120,7 +120,7 @@ export function YearStrip({ history, years, unit, label, place, side, estimated 
   );
   return (
     <div className="strip">
-      {onPick && sound.length > 1 && (
+      {onPick && (
         <button type="button" className="button strip-play" onClick={play} aria-label={playing ? "Stop" : "Play the years"}>
           {playing ? <Stop /> : <Play />}
         </button>
