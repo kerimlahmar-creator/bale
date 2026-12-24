@@ -35,7 +35,7 @@ The rules, the numbers and the list of tests were fixed before the model ran on 
 - **It got the ninth wrong.** Algeria cut its taxes on used clothes in 2002, and the model said its imports would grow by 22%. Compared with similar countries, they grew to ten times as much.
 - **Its score settles nothing.** That is 0.16, where guessing "nothing happens" gets 0. A model that was exactly right would get between -0.12 and 0.13 on these tests, because trade moves for so many other reasons. So either luck helped, or trade reacts more than the model says.
 - **The first score was 0.06.** The model has not changed since then. Only the data and the list of tests have, and [every set of scores is kept](docs/SCORECARD.md#corrections).
-- **Rwanda is not in the score,** because its result was known first. The model says a tariff like that cuts purchases by 63% (39% to 79%). Next to similar countries, imports fell by 43%, which is too little to judge. What stayed in the country fell by 99%, so for that the model was too weak.
+- **Rwanda is not in the score,** because its result was known first. The model says a tariff like that cuts purchases by 63% (40% to 79%). Next to similar countries, imports fell by 43%, which is too little to judge. What stayed in the country fell by 99%, so for that the model was too weak.
 
 On December 22, 2026 it also made a forecast that can't be known yet: Uganda's new levy will cut its imports by 9% (5% to 14%) in 2027 to 2029. [The whole scorecard](docs/SCORECARD.md)
 
