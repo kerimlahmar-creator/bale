@@ -31,6 +31,17 @@ export const sameDuty = (a: Duty, b: Duty): boolean =>
   a.percent === b.percent && a.perKg === b.perKg && (a.rule === b.rule || a.percent === 0 || a.perKg === 0);
 const inKey = (d: Duty) => `${d.percent}/${d.perKg}/${d.percent && d.perKg ? d.rule : ""}`;
 
+/** The same words for two questions that are the same, whatever the order of their countries. */
+const inWords = ({ changes, buyers }: Ask): string => {
+  const list = (ids: string[] | string) => (typeof ids === "string" ? ids : ids.toSorted().join());
+  const each = changes.map((c) => {
+    if (c.kind === "supply") return [c.kind, list(c.exporters), c.factor];
+    return [c.kind, list(c.exporters), list(c.importers), c.kind === "duty" ? inKey(c.duty) : ""];
+  });
+  return JSON.stringify([buyers, each]);
+};
+export const sameAsk = (a: Ask, b: Ask): boolean => inWords(a) === inWords(b);
+
 export type Today = {
   /** What most of them charge. */
   duty: Duty;
@@ -147,7 +158,7 @@ export function reset({ changes }: Ask, duties: Duties): Ask {
   return { changes: [change], buyers: BUYERS.middle };
 }
 
-/** One more change, about someone else. It starts at today's tariff, so nothing moves until the reader does something. */
+/** One more change, about whoever the reader picked. It starts at today's tariff, so no trade moves yet. */
 export const addChange = ({ changes, buyers }: Ask, who: string, duties: Duties): Ask => ({
   changes: [...changes, { kind: "duty", importers: [who], exporters: "general", duty: today([who], duties).duty }],
   buyers,

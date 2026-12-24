@@ -13,6 +13,8 @@ type Props = {
   now?: Duty;
   /** What a kilo costs them at the border on average, in dollars. */
   price?: number;
+  /** What to know about the tariff they have now. */
+  notes: string[];
   onSet: (duty: Duty) => void;
 };
 
@@ -35,7 +37,7 @@ const read = (duty: Duty, part: Part) => (part === "percent" ? +(duty.percent * 
 /** "e-2" and not "/ 100", so that it is the very number that a link gives back. */
 const write = (duty: Duty, part: Part, x: number): Duty => ({ ...duty, [part]: part === "percent" ? Number(`${x}e-2`) : x });
 
-export function Rule({ duty, now, price, onSet }: Props) {
+export function Rule({ duty, now, price, notes, onSet }: Props) {
   // A part that is dragged down to nothing keeps its line, so what is shown can't be read off the tariff alone.
   const [mine, setMine] = useState<{ duty: Duty; parts: Part[] }>();
   const parts = mine && sameDuty(mine.duty, duty) ? mine.parts : partsOf(duty);
@@ -99,7 +101,7 @@ export function Rule({ duty, now, price, onSet }: Props) {
       {parts.map(field)}
       {!only && <Either label="Which part counts" value={duty.rule} choices={RULES} onPick={(rule) => set({ ...duty, rule })} />}
       <Limit>{beyond}</Limit>
-      {!beyond && <p className="note">{note()}</p>}
+      <p className="note">{[beyond ? "" : note(), ...notes].join(" ")}</p>
     </div>
   );
 

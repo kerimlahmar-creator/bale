@@ -40,49 +40,49 @@ export function ChangeFields({ change, onSet, duties, naming, ids, base }: Props
   const [mine, theirs] = rare ? (["exporters", "importers"] as const) : (["importers", "exporters"] as const);
   const asks = ASKS[kind];
   const charge = today(who, duties);
-  const union = unionNote(who, kind, naming);
+  const now = rare ? [] : todayNotes(who, duties, naming);
 
   return (
     <>
-      <Who
-        label={asks.who}
-        places={trading(mine)}
-        naming={naming}
-        value={who}
-        onPick={(ids) => ids !== "all" && onSet(setWho(change, ids, duties))}
-      />
-      {union && <p className="note">{union}</p>}
-      {asks.partners && (
+      <div className="boxes">
         <Who
-          label={asks.partners}
-          places={trading(theirs).filter((c) => who.length > 1 || c.id !== who[0])}
+          label={asks.who}
+          places={trading(mine)}
           naming={naming}
-          value={partnersOf(change)}
-          everyone="Everywhere"
-          onPick={(ids) => onSet(setPartners(change, ids))}
+          value={who}
+          note={unionNote(who, kind, naming)}
+          onPick={(ids) => ids !== "all" && onSet(setWho(change, ids, duties))}
         />
-      )}
-      <div className="field">
-        <div className="field-top">
-          <span className="label">What changes?</span>
+        {asks.partners && (
+          <Who
+            label={asks.partners}
+            places={trading(theirs).filter((c) => who.length > 1 || c.id !== who[0])}
+            naming={naming}
+            value={partnersOf(change)}
+            everyone="Everywhere"
+            onPick={(ids) => onSet(setPartners(change, ids))}
+          />
+        )}
+        <div className="kinds" data-all={more || rare || undefined}>
+          <Either label="What changes?" value={kind} choices={more || rare ? KINDS : KINDS.slice(0, 2)} onPick={(next) => onSet(setKind(change, next, duties))} />
           {!rare && (
-            <button type="button" className="textlink" aria-expanded={more} onClick={() => setMore(!more)}>
+            <button type="button" className="button" aria-expanded={more} onClick={() => setMore(!more)}>
               {more ? "Less" : "More"}
             </button>
           )}
         </div>
-        <div className="kinds" data-all={more || rare || undefined}>
-          <Either label="What changes?" value={kind} choices={more || rare ? KINDS : KINDS.slice(0, 2)} onPick={(next) => onSet(setKind(change, next, duties))} />
-        </div>
       </div>
-      {change.kind === "duty" && (
+      {change.kind === "duty" ? (
         <Rule
           key={who.join()}
           duty={change.duty}
           now={charge.same && !charge.unknown ? charge.duty : undefined}
           price={base && priceOf(who, base)}
+          notes={now}
           onSet={(duty) => onSet(setDuty(change, duty, ids))}
         />
+      ) : (
+        now.length > 0 && <p className="note">{now.join(" ")}</p>
       )}
       {change.kind === "duty" && typeof change.exporters === "string" && haveDeals(who, duties) && (
         <label className="tick">
@@ -94,7 +94,6 @@ export function ChangeFields({ change, onSet, duties, naming, ids, base }: Props
           End trade deals too
         </label>
       )}
-      {!rare && <p className="note">{todayNotes(who, duties, naming).join(" ")}</p>}
       {change.kind === "supply" && <Giving factor={change.factor} onSet={(factor) => onSet(setFactor(change, factor, ids))} />}
     </>
   );
