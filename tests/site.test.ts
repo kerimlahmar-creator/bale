@@ -368,9 +368,10 @@ describe("answers from the real files", () => {
 describe("rows and files", () => {
   const partner = (id: string, ...amounts: number[]) => ({ country: atlas.byId.get(id)!, amounts });
   it("folds small suppliers into the rest of their region", () => {
-    const rows = toRows([partner("CHN", 9), partner("DEU", 5), partner("KOR", 2), partner("KEN", 1)], "buys", "denim", 2);
+    const rows = toRows([partner("CHN", 9), partner("DEU", 5), partner("PAK", 4), partner("KOR", 2), partner("KEN", 1), partner("ARE", 1)], "buys", "denim", 3);
     expect(rows.map((r) => [r.name, r.amounts[0], r.count])).toEqual([
-      ["Germany", 5, 1], ["China", 9, 1], ["Rest of East Asia and Pacific", 2, 1], ["Sub-Saharan Africa and Latin America", 1, 1],
+      ["Germany", 5, 1], ["China", 9, 1], ["Rest of East Asia and Pacific", 2, 1],
+      ["Pakistan", 4, 1], ["Rest of the Middle East, North Africa and Pakistan", 1, 1], ["Sub-Saharan Africa and Latin America", 1, 1],
     ]);
   });
   it("gives every buyer the color of the seller", () => {
