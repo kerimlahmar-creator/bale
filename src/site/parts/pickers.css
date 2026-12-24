@@ -5,7 +5,7 @@
 .narrow-only {
   display: none;
 }
-@media (max-width: 699px) {
+@media (max-width: 899px) {
   .pick {
     font-stretch: 88%;
   }

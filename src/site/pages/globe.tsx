@@ -149,12 +149,39 @@ export default function GlobePage() {
       <Either label="Measured in" value={unit} choices={UNITS} onPick={(next) => change({ unit: next })} />
     </div>
   );
+  const strip = (
+    <>
+      <p className="titled">
+        <b>Every year</b> in {unit === "tonnes" ? "tonnes" : "US dollars"}
+        {hollow && (
+          <span className="note hollow">
+            <i /> mostly estimated
+          </span>
+        )}
+      </p>
+      <YearStrip history={facts.history} years={view.years} unit={unit} label={startSentence(doing)} place={place} side={at?.side} estimated={at?.estimated} onPick={setYears} ready={!waiting} high={large ? 76 : undefined} />
+    </>
+  );
+  const toWorld = country && (
+    <a
+      href={writeLink(goToWorld(view))}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return; // opens a new tab, as any link would
+        e.preventDefault();
+        open(WORLD);
+      }}
+    >
+      See the whole world
+    </a>
+  );
   const download = <Download file={`used-clothing-${place}-${years.join("-")}.csv`} lines={() => (at ? placeCsv(at) : worldCsv(world!))} />;
   return (
     <>
       <div className="frame page" ref={page}>
         <div className="intro">
-          <p>Many clothes that people give away are pressed into bales and sold abroad. Bale shows who ships them and who buys them, every year since 1995.</p>
+          <p>
+            <span>Many of the clothes people give away are sold abroad in bales.</span> <span>Bale shows who ships them and who buys them, every year since 1995.</span>
+          </p>
           <a className="button" href="#film">
             <Play /> Watch Bale in 41 seconds
           </a>
@@ -187,22 +214,11 @@ export default function GlobePage() {
             onMark={setMarked}
             about={about}
             onPick={(id, by) => (by === "mouse" ? open(id) : setTapped({ id, open: true }))}
-            beside={
-              country && (
-                <a
-                  href={writeLink(goToWorld(view))}
-                  onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey) return; // opens a new tab, as any link would
-                    e.preventDefault();
-                    open(WORLD);
-                  }}
-                >
-                  See the whole world
-                </a>
-              )
-            }
+            beside={!phone && toWorld}
           />
           <p className="note">{onGlobe.caption}</p>
+          {phone && toWorld}
+          {phone && strip /* So that someone who plays the years sees the arrows change. */}
         </div>
 
         {phone && switches /* Above the globe, they would push it off the first screen. */}
@@ -211,15 +227,7 @@ export default function GlobePage() {
           {waiting && <Late key={view.years.join()} what={`The data for ${view.years.join(" and ")}`} />}
           <Sentence key={place}>{facts.sentence}</Sentence>
           <Said>{facts.sentence}</Said>
-          <p className="titled">
-            <b>Every year</b> in {unit === "tonnes" ? "tonnes" : "US dollars"}
-            {hollow && (
-              <span className="note hollow">
-                <i /> mostly estimated
-              </span>
-            )}
-          </p>
-          <YearStrip history={facts.history} years={view.years} unit={unit} label={startSentence(doing)} place={place} side={at?.side} estimated={at?.estimated} onPick={setYears} ready={!waiting} high={large ? 76 : undefined} />
+          {!phone && strip}
           {totals.some((t) => t > 0) && (
             <Bales
               bales={bales}

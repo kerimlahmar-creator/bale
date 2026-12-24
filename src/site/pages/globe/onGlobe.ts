@@ -10,7 +10,7 @@ import { NAMED } from "../../rows.ts";
 export type OnGlobe = { routes: Route[]; names: GlobeName[]; scale: Scale; caption: string };
 
 /** Names go on suppliers above this share of the trade. A phone has room for fewer. */
-const NAME_ABOVE = { phone: 0.12, desktop: 0.04 };
+const NAME_ABOVE = { phone: 0.04, desktop: 0 };
 /**
  * One scale for every year of a place, so that a thicker arrow always means more. An arrow with all of its largest year
  * would be 15.5 px wide. In the world view, 5.6 px stand for 7% of the largest year, because no route has ever had more.

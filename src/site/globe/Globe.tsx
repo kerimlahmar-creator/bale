@@ -118,8 +118,9 @@ export function Globe(props: Props) {
   const widths = useSliding(goal, scene);
   const black = useMemo(() => [...(focus ? [focus] : []), ...(group ?? [])].flatMap((id) => countries.get(id) ?? []), [countries, focus, group]);
   const labels = useMemo(() => {
-    const own = black.length > FEW ? [] : black.map((c) => ({ id: c.id, text: shortName(c), inked: true }));
-    return [...own, ...names.map((n) => ({ ...n, inked: false }))].map((n) => ({ ...n, width: Math.ceil(textWidth(n.text, font)) + 2 + (n.inked ? 2 * INKED : 0) }));
+    // The black countries and the most important of the others always have their names, and the rest if there is room.
+    const own = black.length > FEW ? [] : black.map((c) => ({ id: c.id, text: shortName(c), inked: true, sure: true }));
+    return [...own, ...names.map((n, k) => ({ ...n, inked: false, sure: !k }))].map((n) => ({ ...n, width: Math.ceil(textWidth(n.text, font)) + 2 + (n.inked ? 2 * INKED : 0) }));
   }, [black, names, font]);
   const ready = useMemo(
     () => makeReady({ countries, routes, widths, focus, labels: fonts ? labels : [], shapes: land?.shapes, ball: radius * trip.to.near }),
@@ -269,7 +270,7 @@ export function Globe(props: Props) {
       </div>
       <p className="note globe-hint">
         <span className="with-mouse">Drag to turn the globe. Point at an arrow or a country for numbers.{onPick && " Click a country to open it."}</span>
-        <span className="with-finger">Swipe sideways to turn the globe. Tap an arrow or a country for numbers.</span>
+        <span className="with-finger">Swipe to turn the globe. Tap arrows or countries.</span>
       </p>
     </>
   );

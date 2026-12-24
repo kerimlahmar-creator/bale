@@ -129,6 +129,16 @@
   transition-delay: 0.25s;
 }
 
+/* Four boxes in one row, and everything else as wide as the page. */
+@media (min-width: 700px) and (max-width: 899px) {
+  .page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+  .page > :not(.controls) {
+    grid-column: 1 / -1;
+  }
+}
 @media (min-width: 900px) {
   .page {
     grid-template-columns: clamp(410px, 47%, 560px) minmax(0, 1fr);
@@ -136,6 +146,10 @@
   }
   .intro {
     grid-column: 1 / -1;
+  }
+  /* One sentence on each line. */
+  .intro span {
+    display: inline-block;
   }
   .switches > * {
     flex: 0 1 200px;
@@ -182,8 +196,28 @@
     gap: 8px;
     padding-top: 10px;
   }
+  /* A line instead of a box, for the same reason, with as much room for a thumb. */
+  .intro .button {
+    position: relative;
+    height: auto;
+    padding: 0;
+    border: 0;
+    line-height: 1.5;
+    text-decoration: underline;
+  }
+  .intro .button::after {
+    position: absolute;
+    inset: -10px 0;
+    content: "";
+  }
   .controls {
     gap: 8px;
+  }
+  .side .titled {
+    margin-top: 20px;
+  }
+  .switches {
+    margin: 8px 0;
   }
   .numbers .lead {
     margin-bottom: 12px;

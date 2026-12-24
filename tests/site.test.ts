@@ -566,9 +566,9 @@ describe("names on the globe", () => {
   it("never lets two touch, or leave the drawing", () => {
     const roll = dice(11);
     for (let round = 0; round < 200; round++) {
-      const names = Array.from({ length: 12 }, (_, n) => name(String(n), roll() * 500 - 250, roll() * 500 - 250));
+      const names = Array.from({ length: 12 }, (_, n) => name(String(n), roll() * 500 - 250, roll() * 500 - 250, { sure: !n }));
       const placed = placeNames(names, around);
-      expect(placed[0]!.id).toBe("0"); // the largest always shows
+      expect(placed[0]!.id).toBe("0"); // the one that is sure always shows
       placed.forEach((a, n) => {
         placed.slice(n + 1).forEach((b) => expect(touching(a, b)).toBe(false));
         expect(a.x >= -300 && a.x + a.width <= 300 && a.y >= -300 && a.y + a.height <= 300).toBe(true);
@@ -589,10 +589,17 @@ describe("names on the globe", () => {
     const ring = { id: "b", x: -40, y: -30, width: 80, height: 24 };
     expect(touching(placeNames([name("a", 0, 0)], { ...around, arrows: [arrow], blocked: [ring] })[0]!, ring)).toBe(false);
   });
-  it("leaves out even the largest where it would name another place, unless their dots touch", () => {
+  it("covers arrows only with a name that has to be there", () => {
+    const across = (y: number): Line => Array.from({ length: 41 }, (_, n) => [n * 10 - 200, y]).flat();
+    const under = { lines: Array.from({ length: 12 }, (_, n) => across(n * 12 - 66)), width: 6 };
+    const [much, sure] = [false, true].map((sure) => placeNames([name("a", 0, 0, { sure })], { ...around, arrows: [under] }));
+    expect([much!.length, sure!.length]).toEqual([0, 1]);
+  });
+  it("leaves out even that one where it would name another place, unless their dots touch", () => {
     const tight = { ...around, frame: { x: -35, y: -40, width: 70, height: 42 } };
-    expect(placeNames([name("a", 0, 0)], { ...tight, nameless: [{ id: "b", x: 12, y: -30 }] })).toEqual([]);
-    expect(placeNames([name("a", 0, 0)], { ...tight, nameless: [{ id: "b", x: 2, y: 0 }] })).toHaveLength(1);
+    const a = name("a", 0, 0, { sure: true });
+    expect(placeNames([a], { ...tight, nameless: [{ id: "b", x: 12, y: -30 }] })).toEqual([]);
+    expect(placeNames([a], { ...tight, nameless: [{ id: "b", x: 2, y: 0 }] })).toHaveLength(1);
   });
   it("never puts a name beside the dot of another place, with or without a name", () => {
     const away = (at: { x: number; y: number; width: number; height: number }, x: number, y: number) =>
