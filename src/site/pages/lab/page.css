@@ -62,10 +62,13 @@
 .pinned.up svg {
   transform: rotate(180deg);
 }
+/* It has its room before the answer is there, so that the form under it stays where it is. */
 .small-bales {
   display: grid;
+  align-content: center;
   gap: 3px;
   min-width: 0;
+  min-height: 39px;
 }
 .small-bales svg {
   display: block;
@@ -118,34 +121,34 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
-.box-top {
+.box-asks,
+.box > .pick,
+.lab .box > .textlink {
   grid-area: 1 / 1;
+}
+.box > .pick {
+  height: 58px;
+  padding-top: 24px;
+}
+.box-asks {
   z-index: 1;
-  display: flex;
-  align-items: start;
-  justify-content: space-between;
-  height: 28px;
+  place-self: start;
   padding: 7px 14px 0;
   color: var(--soft-ink);
   font-size: 14px;
   line-height: 20px;
   pointer-events: none;
 }
-.box > .pick {
-  grid-area: 1 / 1;
-  height: 58px;
-  padding-top: 24px;
-}
-.box:has(> .pick:active) > .box-top {
-  color: var(--cotton);
-}
-/* It reaches the edges of its corner, so that a thumb finds it. */
-.lab .box-top .textlink {
-  margin: -7px -14px 0 0;
+/* It fills its corner, so that a thumb finds it. */
+.lab .box > .textlink {
+  z-index: 1;
+  place-self: start end;
   padding: 7px 14px 5px 16px;
-  color: var(--ink);
+  font-size: 14px;
   line-height: 20px;
-  pointer-events: auto;
+}
+.box:has(> .pick:active) > :is(.box-asks, .textlink) {
+  color: var(--cotton);
 }
 .boxes > * + *,
 .box-more {
@@ -509,8 +512,11 @@
   transition: opacity 0.15s 0.25s;
 }
 
-/* A line on top must not hide what the keyboard is on. */
 @media (max-width: 899px) {
+  .purpose {
+    font-stretch: 88%;
+  }
+  /* A line on top must not hide what the keyboard is on. */
   .lab :is(a, button, input):not(.pinned) {
     scroll-margin-top: 100px;
   }
@@ -522,7 +528,7 @@
   .pinned {
     font-stretch: 88%;
   }
-  .pinned:has(.small-bales) .pinned-says {
+  .pinned:not(.up) .pinned-says {
     grid-column: 1 / -1;
   }
   .slide-control {
@@ -547,7 +553,7 @@
 }
 /* The form in two columns, so that the answer follows on the same screen. */
 @media (min-width: 700px) and (max-width: 899px) {
-  .pinned:has(.small-bales) {
+  .pinned:not(.up) {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
   .change-fields,

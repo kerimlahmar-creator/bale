@@ -39,20 +39,18 @@ export function Who({ label, places, naming, value, everyone, note, onPick }: Pr
   const remarks = [group?.about, note].filter((text) => text !== undefined);
   return (
     <div className="box">
-      <div className="box-top">
-        <span>{label}</span>
-        {picked.length > 0 && !group && (
-          <PlacePicker
-            link
-            says="Add a country"
-            label={`Add a country to “${label}”`}
-            places={countries.filter((c) => !picked.includes(c.id))}
-            value=""
-            onPick={(id) => onPick([...picked, id])}
-          />
-        )}
-      </div>
+      <span className="box-asks">{label}</span>
       <PlacePicker label={label} search="Search countries and groups" places={offered} value={value === "all" ? ALL : (group?.id ?? (several ? "" : picked[0]!))} says={says} onPick={pick} />
+      {picked.length > 0 && !group && (
+        <PlacePicker
+          link
+          says="Add a country"
+          label={`Add a country to “${label}”`}
+          places={countries.filter((c) => !picked.includes(c.id))}
+          value=""
+          onPick={(id) => onPick([...picked, id])}
+        />
+      )}
       {(remarks.length > 0 || picked.length > 1) && (
         <div className="box-more">
           {remarks.map((text) => (

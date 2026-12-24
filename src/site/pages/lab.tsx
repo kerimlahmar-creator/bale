@@ -90,7 +90,7 @@ function Lab({ countries, duties }: Things) {
           {/* On a small screen the question and its answer don't fit together, so each keeps a line about the other on top. */}
           <button type="button" className="pinned" onClick={() => goTo(results)} data-waiting={late}>
             <span className="pinned-says">{failed ? "The model did not load" : told ? inShort(told, !warning?.whole) : "Working it out"}</span>
-            {shown && <SmallBales rows={shown.rows} alone={quiet!} />}{" "}
+            <SmallBales rows={shown?.rows} alone={quiet} />{" "}
             <span className="pinned-to">
               Results
               <Down />

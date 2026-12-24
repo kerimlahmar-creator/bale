@@ -46,7 +46,15 @@ export function Form({ ask, onAsk, ...known }: Props) {
   const unchanged = isUnchanged(ask, duties);
 
   return (
-    <form ref={panel} className="panel" style={{ top: `min(16px, 100vh - ${height + 16}px)` }} aria-label="What changes" onSubmit={(e) => e.preventDefault()}>
+    <form
+      ref={panel}
+      className="panel"
+      style={{ top: `min(16px, 100vh - ${height + 16}px)` }}
+      aria-label="What changes"
+      onSubmit={(e) => e.preventDefault()}
+      // While its upper end is over the edge of the window, no browser can scroll to what the keyboard is on.
+      onFocus={({ target, currentTarget }) => target.getBoundingClientRect().top < 0 && currentTarget.parentElement?.scrollIntoView()}
+    >
       <CasePicker
         ask={ask}
         ids={ids}
@@ -118,8 +126,9 @@ export function Form({ ask, onAsk, ...known }: Props) {
             naming={naming}
             onPick={(id) => {
               onAsk(addChange(ask, id, duties));
-              show(changes.length);
+              setOpen(changes.length);
             }}
+            landing={() => fields.current?.querySelector("button") ?? null}
           />
         )}
         <button type="button" className="textlink" onClick={() => onAsk(reset(ask, duties))} disabled={unchanged && ask.buyers === BUYERS.middle && !several}>
@@ -130,10 +139,31 @@ export function Form({ ask, onAsk, ...known }: Props) {
   );
 }
 
+type Another = { base: Outcome; naming: Naming; onPick: (id: string) => void; /** The first box of the new change. */ landing: () => HTMLElement | null };
+
 /** It asks who, and nothing changes until somebody is picked. */
-function AddAnother({ base, naming, onPick }: { base: Outcome; naming: Naming; onPick: (id: string) => void }) {
+function AddAnother({ base, naming, onPick, landing }: Another) {
   const buyers = useMemo(() => inAList(base.importers.flatMap((c) => naming.byId.get(c.id) ?? [])), [base, naming]);
-  return <PlacePicker link says="Add another change" label="Add another change" search="Who else changes the rules?" places={buyers} value="" onPick={onPick} />;
+  const picked = useRef(false);
+  return (
+    <PlacePicker
+      link
+      says="Add another change"
+      label="Add another change"
+      search="Who else changes the rules?"
+      places={buyers}
+      value=""
+      onPick={(id) => {
+        picked.current = true;
+        onPick(id);
+      }}
+      finalFocus={() => {
+        const target = picked.current ? landing() : true;
+        picked.current = false;
+        return target;
+      }}
+    />
+  );
 }
 
 /** What the slider's number means, for a price 10% higher. */
@@ -144,7 +174,7 @@ function CasePicker({ ask, ids, otherwise, onPick }: { ask: Ask; ids: string[]; 
   const now = useMemo(() => caseOf(ask, ids), [ask, ids]);
   return (
     <div className="box">
-      <div className="box-top">Start from</div>
+      <span className="box-asks">Start from</span>
       <Select.Root
         items={CASES.map((c, n) => ({ value: String(n), label: c.name }))}
         value={now ? String(CASES.indexOf(now)) : null}

@@ -9,8 +9,8 @@ const HEIGHT = 16;
 /** Room for the bulges of the cloth. */
 const AIR = 1;
 
-/** `rows` are the folds of the large ones. With nothing changed there is only the first. */
-export function SmallBales({ rows, alone }: { rows: Row[]; alone: boolean }) {
+/** `rows` are the folds of the large ones, once there is an answer. With nothing to compare there is only the first. */
+export function SmallBales({ rows = [], alone }: { rows?: Row[]; alone?: boolean }) {
   const id = useId();
   const [box, { width }] = useSize();
   const totals = [sumOf(rows, 0), sumOf(rows, 1)] as const;
