@@ -58,7 +58,8 @@ length is in the heading and in a link, and a test compares them with the file. 
   - Names have white around the letters, not a box. One never stands nearer to another place's dot than to its own
     (`globe/names.ts`), and is left out if it has nowhere else to go.
   - The scale of the arrows and "Also resells" are in the key under the globe (`samplesOf` in `globe/picture.ts`).
-  - On a phone, Buys or Ships and Tonnes or Dollars come after the globe, so that its top shows on the first screen.
+  - On a phone the years come right under the globe, so that the arrows change in sight while the years play. Buys or Ships
+    and Tonnes or Dollars come after them, beside the sentence.
 - The other pages differ from it too, for the same reason:
   - The story's heading is its question. What the marks on the scorecard mean, and what "Can't tell" means, is said once,
     beside the answer, and a row gives its reason only if it was judged. A ban's row draws only what happened, because the

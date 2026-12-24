@@ -40,7 +40,7 @@ Used clothes travel in bales: pressed, wrapped in woven sacking and tied at even
 |---|---|---|
 | Length | Tonnes | Every bale on a page uses the same scale |
 | Fold | One supplier | The 8 largest over the years compared. 2 px white gap between folds |
-| Color of a fold | Region that shipped it | Fixed order: North America, Europe and Central Asia, East Asia and Pacific, Middle East and Pakistan, South Asia, everyone else |
+| Color of a fold | Region that shipped it | Fixed order: North America, Europe and Central Asia, East Asia and Pacific, Middle East, North Africa and Pakistan, South Asia, Sub-Saharan Africa and Latin America |
 | Last fold of each color | The rest of that region | "Rest of Europe and Central Asia", in the same color |
 | Grey fold | Everywhere outside those five regions | Never above 4.7% of world tonnes in any year (2006) |
 | Black wire | The scale | "One wire every 5,000 tonnes". 2.5 px wide |
@@ -130,7 +130,7 @@ The photos gave the starting colors. They were then moved until they passed the 
 - Never set text in a region color, and never put text straight on one. Use the white tag.
 - Light theme only at launch (`color-scheme: light`). A dark one would need its own tested colors.
 
-The regions are the World Bank's, in `data/regions.json`. The short name for the fourth is "Middle East and Pakistan"; Method gives the full name.
+The regions are the World Bank's, in `data/regions.json`. The fourth is written "Middle East, North Africa and Pakistan"; Method gives the full name. The last fold holds two of them.
 
 **From:** UNCTAD, Chatham House and Our World in Data all use light maps. Color by origin comes from the trade itself: who supplies a country is what changes when a tariff changes.
 

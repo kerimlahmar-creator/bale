@@ -208,7 +208,7 @@ test.describe("with made-up scores", () => {
 
   test("without the scores the story is told all the same, and they can be asked for again", async ({ page, quiet }) => {
     let broken = true;
-    await page.route("**/data/scorecard.json", (route) => (broken ? route.abort() : route.fulfill({ json: MADE_UP })));
+    await page.route("**/data/scorecard.json*", (route) => (broken ? route.abort() : route.fulfill({ json: MADE_UP })));
     await open(page, "rwanda/");
     await expect(steps(page)).toHaveCount(9);
     await expect(page.getByRole("alert")).toContainText("Rwanda’s scores did not load. Check your connection and try again.");

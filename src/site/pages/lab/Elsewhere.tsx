@@ -68,7 +68,8 @@ export const Elsewhere = memo(function Elsewhere({ changes, outcome, subject, na
           onMark={setMarked}
           about={(id) => {
             const at = tonnesOf(id);
-            return at && `The model says ${at.after === at.before ? "no change" : `${shifted(at.after - at.before)} a year`}`;
+            const change = moved.routes.find((r) => `${r.from}-${r.to}` === id)?.tonnes ?? (at && at.after - at.before);
+            return change === undefined ? undefined : `The model says ${change ? `${shifted(change)} a year` : "no change"}`;
           }}
         />
         <p className="note">

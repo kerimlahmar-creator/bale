@@ -168,11 +168,13 @@ test.describe("with made-up scores", () => {
     await open(page, "scorecard/");
     const record = group(page, "Big tariff changes on record");
     await expect(record).not.toContainText("Morocco");
-    await record.getByRole("link", { name: "were taken out later" }).click();
+    await expect(record).toContainText("1 more was taken out later.");
+    await expect(group(page, "Policy changes found in laws and news")).not.toContainText("taken out");
+    await record.getByRole("link", { name: "taken out later" }).click();
     const out = group(page, "Taken out after the first scores");
     await expect(out.getByRole("heading", { level: 2 })).toBeInViewport();
     await expect(out.locator("li h3")).toHaveText(["Morocco 2004"]);
-    await expect(out).toContainText("In the database: 5% to 25%");
+    await expect(out).toContainText("As tested: 5% to 25%");
     await expect(out).toContainText("so it’s 25% before and after. The model said −16% and imports rose to 2.5 times as much");
     await expect(out).toContainText("It had been judged “Wrong way”.");
     await out.getByText("2 sources").click();
@@ -193,7 +195,7 @@ test.describe("with made-up scores", () => {
     await expect(table.locator("tbody tr")).toHaveCount(18);
     await expect(table.getByRole("row", { name: "Morocco 2004" })).toContainText("Taken out");
     await expect(table.getByRole("row", { name: "Rwanda 2016, what stayed" })).toContainText("−99%");
-    await expect(numbers.getByRole("link", { name: "Download CSV" })).toHaveAttribute("href", /data\/scorecard\.csv$/);
+    await expect(numbers.getByRole("link", { name: "Download CSV" })).toHaveAttribute("href", /data\/scorecard\.csv\?v=\w+$/);
   });
 
   test("has the forecast, the day it was made, and how small it is", async ({ page }) => {
