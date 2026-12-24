@@ -122,13 +122,14 @@ export function describeDuty({ percent, perKg, rule }: Duty): string {
 
 /** Names that need "the": the United States, the Solomon Islands, the Dominican Republic. */
 const NEEDS_THE = /^(United|Netherlands|Philippines|Bahamas|Gambia|Maldives|Comoros)|Islands|Republic|Territor|Union/i;
+export const inSentence = (name: string): string => (NEEDS_THE.test(name) ? `the ${name}` : name);
 
 /** The whole scenario as one sentence. `nameOf` turns a country's id into its name. */
 export function describe({ changes }: Scenario, nameOf: (id: string) => string): string {
   const countries = (list: string[] | "all" | "general") => {
     if (list === "all") return "every country";
     if (list === "general") return "every country without a trade deal";
-    const names = list.map(nameOf).map((name) => (NEEDS_THE.test(name) ? `the ${name}` : name));
+    const names = list.map(nameOf).map(inSentence);
     const shown = names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more countries`] : names;
     return shown.length === 1 ? shown[0]! : `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}`;
   };

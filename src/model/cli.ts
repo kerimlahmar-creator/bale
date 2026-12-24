@@ -2,10 +2,10 @@
 import { parseArgs } from "node:util";
 import { LAB_YEARS } from "./base.ts";
 import { drawRanges, MIDDLE } from "./draws.ts";
-import { countries, labDuties, loadBase } from "./node.ts";
-import { exceptions, dutyOnRecord } from "./notes.ts";
+import { countries, labDuties, loadBase, rwanda } from "./node.ts";
+import { dutyOnRecord, exceptions, noReport, sentOnFromRwanda } from "./notes.ts";
 import { outcomeOf } from "./outcome.ts";
-import { describe, encode, validate } from "./scenario.ts";
+import { describe, encode, inSentence, validate } from "./scenario.ts";
 import { policyFor, solve } from "./solve.ts";
 import type { Change, Duty, Outcome, Pair, PresentDuty, Range, Ranges, Scenario } from "./types.ts";
 
@@ -17,7 +17,7 @@ const HELP = `npm run sim -- --country KEN --duty 50%
   --from USA,GBR       only on clothes from these countries. Without it, a duty leaves trade deals alone;
                        "--from all" ends them
   --now 35%            the duty today, written the same way, if the one on record is not the one you want
-  --years 2021-2023    the years to start from. For other years, give the duty of the time with --now
+  --years 2021-2023    the years to start from. For any others, give the duty of the time with --now
   --json               everything, for another program to read`;
 
 const DUTY = /^(?:(?<percent>[\d.]+)%)?(?<joint>[|+])?(?:(?<perKg>[\d.]+)\/kg)?$/;
@@ -31,7 +31,7 @@ function readDuty(text: string): Duty {
 
 type Partners = Extract<Change, { kind: "duty" }>["exporters"];
 
-const readCountries = (text: string) => text.trim().toUpperCase().split(/\s*,\s*/);
+const readCountries = (text: string) => [...new Set(text.trim().toUpperCase().split(/\s*,\s*/))];
 
 function readYears(text: string): number[] {
   const [first = NaN, last = NaN] = text.split("-").map(Number);
@@ -56,6 +56,13 @@ function table(rows: string[][]): string {
   const widths = rows[0]!.map((_, k) => Math.max(...rows.map((row) => row[k]!.length)));
   const line = (row: string[]) => row.map((cell, k) => (k ? cell.padStart(widths[k]!) : cell.padEnd(widths[k]!)));
   return rows.map((row) => line(row).join("   ").trimEnd()).join("\n");
+}
+
+/** What a reader should know before trusting an answer about one country. */
+function warnings(id: string, years: number[]): string[] {
+  const dont = id === "RWA" ? sentOnFromRwanda(rwanda, years) : undefined;
+  const silent = noReport(inSentence(nameOf(id)), countries.find((c) => c.id === id)?.unreported, years);
+  return [...(dont ? [`Don't trust the answer for ${nameOf(id)}. ${dont}`] : []), ...(silent ? [silent] : [])];
 }
 
 /** What happens to one country, and to those who sell to it. */
@@ -126,9 +133,11 @@ function main(): void {
     throw new Error(`Name a country, and either a duty or a ban.\n\n${HELP}`);
   }
   const importers = readCountries(values.country);
+  const years = values.years === undefined ? LAB_YEARS : readYears(values.years);
   const today = values.now === undefined ? undefined : readDuty(values.now);
   const present: Record<string, PresentDuty> = {
-    ...(values.years === undefined && labDuties),
+    // The duties on record are those of the lab's years. They count when somebody writes those years out, too.
+    ...(years.join() === LAB_YEARS.join() && labDuties),
     ...(today && Object.fromEntries(importers.map((id) => [id, today]))),
   };
   const named = values.from === undefined || values.from === "all" ? "all" : readCountries(values.from);
@@ -141,7 +150,7 @@ function main(): void {
         : { kind: "duty", importers, exporters, duty: readDuty(values.duty) },
     ],
   };
-  const base = loadBase(values.years === undefined ? LAB_YEARS : readYears(values.years), present);
+  const base = loadBase(years, present);
   validate(scenario, base.ids);
   // A slip in today's duty gives absurd results and no error, so it must pass the same test as the new one.
   if (today) validate({ changes: [{ kind: "duty", importers, exporters: "all", duty: today }] }, base.ids);
@@ -149,18 +158,19 @@ function main(): void {
   const policy = policyFor(base, scenario);
   const outcome = outcomeOf(base, policy, solve(base, policy, MIDDLE), MIDDLE);
   const ranges = drawRanges(base, policy);
+  const notes = [
+    describe(scenario, nameOf),
+    ...exceptions(base, scenario),
+    `Starting from the yearly average of ${years[0]} to ${years.at(-1)}.`,
+    ...importers.map((id) => dutyOnRecord(present[id], importers.length > 1 ? ` in ${nameOf(id)}` : "")),
+    ...importers.flatMap((id) => warnings(id, years)),
+  ];
   if (values.json) {
-    return console.log(JSON.stringify({ code: encode(scenario), years: base.years, params: MIDDLE, outcome, ranges }));
+    return console.log(JSON.stringify({ code: encode(scenario), years, params: MIDDLE, notes, outcome, ranges }));
   }
-  const years = `${base.years[0]} to ${base.years.at(-1)}`;
   console.log(
     [
-      [
-        describe(scenario, nameOf),
-        ...exceptions(base, scenario),
-        `Starting from the yearly average of ${years}.`,
-        ...importers.map((id) => dutyOnRecord(present[id], importers.length > 1 ? ` in ${nameOf(id)}` : "")),
-      ].join("\n"),
+      notes.join("\n"),
       ...importers.map((id) => countryTables(id, outcome, ranges)),
       worldTable(importers, outcome),
       `Low and high hold 90% of ${ranges.draws} runs, each with other values for the model's uncertain numbers.`,
