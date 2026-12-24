@@ -31,7 +31,7 @@ const SHARED = `
 const ONE_STEP = ".telling li:not([data-now]) { visibility: hidden; }";
 /** `ready` is something that only stands on the page once it can be photographed, `middle` the words to scroll to. */
 const SHOTS: Shot[] = [
-  { file: "docs/pictures/rwanda.png", address: "rwanda/", width: 1280, height: 700, scale: 1.5, ready: "h1", middle: "Was it the tariff?", style: ONE_STEP },
+  { file: "docs/pictures/rwanda.png", address: "rwanda/", width: 1280, height: 700, scale: 1.5, ready: "h1", middle: "Was it the tariff, or", style: ONE_STEP },
   { file: "docs/pictures/lab.png", address: "lab/", width: 1280, height: 800, scale: 1.5, ready: "text=With other plausible numbers" },
   { file: "docs/pictures/scorecard.png", address: "scorecard/", width: 1280, height: 800, scale: 1.5, ready: "h1" },
   { file: "public/preview.png", address: "", width: 800, height: 420, scale: 1.5, ready: "canvas", style: SHARED },

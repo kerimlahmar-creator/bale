@@ -205,7 +205,7 @@ svg { position: absolute; left: 0; top: 0; width: 34px; transform-origin: 0 0; p
 #sign b { display: block; margin-bottom: 10px; font: 800 168px/0.95 Stencil; text-transform: uppercase; }
 #card { position: absolute; left: 72px; top: 50%; width: 640px; translate: 0 -50%; }
 #card h1 { font-size: 190px; font-weight: 800; line-height: 1; margin-left: -8px; }
-#card p { font-size: 44px; font-weight: 600; line-height: 1.2; margin-top: 28px; }
+#card p { font-size: 44px; font-weight: 600; line-height: 1.2; margin-top: 28px; text-wrap: balance; }
 #card small { display: block; font-size: 25px; font-weight: 450; line-height: 1.4; margin-top: 56px; color: #4c544f; }
 </style>
 ${words ? '<div id="words"></div>' : ""}

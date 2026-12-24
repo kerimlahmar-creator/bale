@@ -106,13 +106,23 @@ const SCENES: Scene[] = [
     name: "scorecard",
     address: "scorecard/",
     window: [1280, 587],
-    seconds: 7,
-    words: [[0, "Is the model right? Every test is shown, even the misses."]],
+    seconds: 3.6,
+    words: [[0, "Is the model right? Most tests can’t tell."]],
     view: [{ at: 0, to: [0, 0, 1280, 0] }],
     scroll: [
       { at: 0, to: [62] },
-      { at: 2, takes: 2.4, to: words("A case already seen: Rwanda", 20) },
+      { at: 1.3, takes: 2, to: words("A case already seen: Rwanda", 580) },
     ],
+  },
+  {
+    name: "miss",
+    address: "scorecard/",
+    // Narrow, so that the test is large.
+    window: [640, 1300],
+    seconds: 3.4,
+    words: [[0, "It missed the one that could."]],
+    view: [{ at: 0, to: hero("#DZA-2002", 12, { under: true }) }],
+    scroll: [{ at: 0, to: words("Big tariff changes on record", 360) }],
   },
   {
     name: "end",
@@ -124,7 +134,7 @@ const SCENES: Scene[] = [
       { at: 0, to: globe(445, 1334, 562) },
       { at: 0, takes: 3.5, to: globe(458, 1334, 562) },
     ],
-    card: "<h1>Bale</h1><p>The world’s used-clothing trade, 1995 to 2024</p><p>Free and open source</p><small>Trade data: CEPII BACI and Rwanda’s own reports.<br>Map: Natural Earth.</small>",
+    card: "<h1>Bale</h1><p>The world’s used-clothing trade, 1995 to 2024</p><p>Built with AI,<br>free and open source</p><small>Trade data: CEPII BACI and Rwanda’s own reports.<br>Map: Natural Earth.</small>",
   },
 ];
 

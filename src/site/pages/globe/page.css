@@ -97,6 +97,10 @@
   display: grid;
   gap: 8px;
   max-width: 66ch;
+  padding-left: 20px;
+}
+.film-rest a {
+  white-space: nowrap;
 }
 /* The film is as white as the page, so it needs an edge. */
 .film-box {
