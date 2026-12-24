@@ -279,6 +279,40 @@ test("the years play from the first to the last complete one, and stop there", a
   expect(seen).toEqual(Array.from({ length: 2022 - 1995 + 1 }, (_, n) => 1995 + n)); // the records for 2023 and 2024 leave out most of it
 });
 
+test("Back while the years play returns to the view before, and it stands still", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install({ time: 0 });
+  await page.goto("./method/");
+  await open(page);
+  await page.clock.pauseAt(600_000);
+  const play = page.getByRole("button", { name: "Play the years" });
+  const said = () => page.locator(".lead").innerText();
+  const loaded = () => expect(page.locator(".numbers")).not.toHaveAttribute("data-waiting");
+  const opening = await said();
+  // Playing one year after another is a step after two years to compare. After one, it goes on from there.
+  for (const place of ["", "China"]) {
+    if (place) {
+      await page.getByRole("table").getByRole("link", { name: place, exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(place);
+      await loaded();
+    }
+    await play.click();
+    for (const year of [1995, 1996, 1997]) {
+      await expect(page).toHaveURL(new RegExp(`years=${year}$`));
+      await loaded();
+      await page.clock.runFor(900);
+    }
+    await page.goBack();
+    await expect(play).toBeVisible();
+    await loaded();
+    await page.clock.runFor(3000);
+    expect(new URL(page.url()).search).toBe("");
+    expect(await said()).toBe(opening);
+  }
+  await page.goBack();
+  await expect(page).toHaveURL(/method/);
+});
+
 test("a finger that scrolls the page over the years changes nothing, but a tap and a slide do", async ({ page, isMobile }) => {
   test.skip(!isMobile, "There is no finger on a desktop");
   await open(page);

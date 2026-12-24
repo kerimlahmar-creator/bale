@@ -1,4 +1,4 @@
-// What a browser forgets when it leaves a page: where the reader stood, and which country was on the globe.
+// What a browser forgets when it leaves a page: where the reader stood, what was open, and which country was on the globe.
 
 /** Set while the page stands where the reader left it, and not where its address leads. */
 let returning = false;
@@ -7,6 +7,10 @@ let returning = false;
 export const arrive = (part: HTMLElement | null): void => {
   if (part && !returning && location.hash === `#${part.id}`) part.scrollIntoView();
 };
+
+/** For what a reader can open on a page. `wasOpen` is only true for somebody who comes back to it. */
+export const keepOpen = (id: string, open: boolean): void => void kept(`open ${id}`, open ? "yes" : "");
+export const wasOpen = (id: string): boolean => returning && kept(`open ${id}`) === "yes";
 
 /** For as long as the tab is open. A browser can refuse to keep anything, and then a page starts as it does for a new reader. */
 function kept(what: string, write?: string): string {

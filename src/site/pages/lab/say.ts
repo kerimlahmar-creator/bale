@@ -50,6 +50,8 @@ function opening(changes: Change[]): string {
     case "duty":
       if (!first.duty.percent && !first.duty.perKg) return all > 1 ? "If none of them charged a tariff," : "Without a tariff,";
       return all > 1 ? `If ${all > 2 ? `all ${all}` : "both"} charged this tariff,` : "At this tariff,";
+    case "today":
+      return "With today’s rules,";
     case "ban":
       return "With this ban,";
     case "exportBan":
@@ -103,7 +105,8 @@ export function inShort({ name, side, tonnes, unchanged, still }: Omit<Told, "ch
 export function askedInShort(changes: Change[], nameOf: (ids: string[]) => string, unchanged = false): string {
   const first = changes[0]!;
   const [who, partners] = [nameOf(whoOf(first)), partnersOf(first)];
-  if (unchanged) return `Today’s rules in ${who}`;
+  const asItIs = `Today’s rules in ${who}`;
+  if (unchanged) return asItIs;
   if (changes.length > 1) return `${changes.length} changes`;
   const only = (word: string) => (partners === "all" ? "" : ` ${word} ${nameOf(partners)}`);
   switch (first.kind) {
@@ -112,6 +115,8 @@ export function askedInShort(changes: Change[], nameOf: (ids: string[]) => strin
       const rule = ruleInWords(first.duty).replace(" of the price", "").replace(/, whichever.*/, "");
       return `${free ? "No tariff" : `Tariff of ${rule}`} in ${who}${only("on clothes from")}`;
     }
+    case "today":
+      return asItIs;
     case "ban":
       return `A ban in ${who}${only("on clothes from")}`;
     case "exportBan":

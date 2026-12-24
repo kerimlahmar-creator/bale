@@ -147,6 +147,35 @@ test.describe("with made-up scores", () => {
     await expect(page.locator("[aria-expanded=true]")).toHaveCount(1);
   });
 
+  test("a test that was open is open again after Back, and stands where it stood", async ({ page }) => {
+    await open(page, "scorecard/");
+    const row = page.locator("#eac-2016-rwanda");
+    const opener = row.getByRole("button").first();
+    await opener.click();
+    await expect(row.locator(".bale-head")).toHaveCount(2);
+    const link = row.getByRole("link", { name: /, on the globe$/ });
+    await link.scrollIntoViewIfNeeded();
+    const stood = (await link.boundingBox())!.y;
+    await link.click();
+    await expect(page).not.toHaveURL(/scorecard/);
+    await page.goBack();
+    await expect(opener).toHaveAttribute("aria-expanded", "true");
+    await expect.poll(async () => Math.abs((await link.boundingBox())!.y - stood)).toBeLessThan(3);
+    await opener.click();
+    await page.reload();
+    await expect(page.locator(".lead")).toBeVisible();
+    await expect(opener).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("a link to a part of the page arrives there", async ({ page }) => {
+    for (const [part, heading] of [["taken-out", "Taken out after the first scores"], ["corrections", "What the corrections did"]] as const) {
+      await page.goto("about:blank"); // so that the page is loaded each time
+      await open(page, `scorecard/#${part}`);
+      const top = async () => (await page.locator(`#${part}`).getByRole("heading", { name: heading }).boundingBox())!.y;
+      await expect.poll(async () => Math.abs(await top())).toBeLessThan(100);
+    }
+  });
+
   test("puts beside each score what a perfect model would get", async ({ page }) => {
     await open(page, "scorecard/");
     const scores = group(page, "The scores");

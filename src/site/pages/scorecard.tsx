@@ -3,6 +3,7 @@
 import type { Row } from "../../data/scorecard.ts";
 import { loadCountries } from "../data.ts";
 import { DoublingKey } from "../parts/Doubling.tsx";
+import { arrive } from "../parts/keep.ts";
 import { Failed, Waiting } from "../parts/small.tsx";
 import { nameInSentence, plainName } from "../places.ts";
 import { REPOSITORY } from "../repository.ts";
@@ -134,7 +135,7 @@ export default function ScorecardPage() {
         <Corrections card={card} />
       </section>
       {takenOut.length > 0 && (
-        <section id="taken-out">
+        <section id="taken-out" ref={arrive}>
           <h2>Taken out after the first scores</h2>
           <p className="note">
             The tests looked at customs duty, but some countries had other import taxes too. Better sources show that with all of them counted, these changes were

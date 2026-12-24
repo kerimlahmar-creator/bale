@@ -8,13 +8,13 @@ import type { Base, Change, Scenario } from "./types.ts";
 export function exceptions(base: Base, { changes }: Scenario): string[] {
   const has = (list: string[] | "all" | "general", n: number) => typeof list === "string" || list.includes(base.ids[n]!);
   const falls = (c: Change, r: number) =>
-    has(c.exporters, base.from[r]!) && (c.kind === "supply" || has(c.importers, base.to[r]!));
+    c.kind === "today" || (has(c.exporters, base.from[r]!) && (c.kind === "supply" || has(c.importers, base.to[r]!)));
   let free = false;
   let works = false;
   for (let r = 0; r < base.to.length; r++) {
     for (const change of changes) {
       if (!falls(change, r)) continue;
-      if (base.free[r] && change.kind !== "supply") free = true;
+      if (base.free[r] && change.kind !== "supply" && change.kind !== "today") free = true;
       else works = true;
     }
   }

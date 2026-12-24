@@ -15,7 +15,7 @@ import type { StartMessage } from "../src/model/worker.ts";
 import { closedTo, cutOff, lostBy, membersOf, moneyOf, movedBy, partnersIn, priceOf, rowsOf, subjectOf } from "../src/site/pages/lab/answer.ts";
 import { askOf, caseOf, CASES } from "../src/site/pages/lab/cases.ts";
 import { fileFor, toLines } from "../src/site/pages/lab/csv.ts";
-import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, partsOf, readNumber, reset, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
+import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, oneTariff, partsOf, readNumber, reset, sameDuty, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
 import { groupOf, groupsOf, said, titled, UNIONS } from "../src/site/pages/lab/groups.ts";
 import { readLink, start, writeLink } from "../src/site/pages/lab/link.ts";
 import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, hubsNote, insideNote, newClothesNote, onPage, resellNote, rwandaNote, silentNote, startNotes, takenNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
@@ -234,6 +234,33 @@ describe("the form", () => {
     expect(setWho(kenya, ["UGA"], labDuties)).toMatchObject({ importers: ["UGA"], duty: { percent: 0.5, perKg: 0 } });
     const mine = change("KEN.duty.0p-2.5kg.sum.general");
     expect(setWho(mine, ["UGA"], labDuties)).toMatchObject({ importers: ["UGA"], duty: { percent: 0, perKg: 2.5 } }); // the reader's own stays
+    const fromUsa = change("KEN.duty.35p-0.2kg.max.USA");
+    expect(setWho(fromUsa, ["UGA"], labDuties)).toEqual(change("UGA.duty.50p-0kg.sum.USA"));
+    expect(setWho(fromUsa, ["KEN", "RWA"], labDuties)).toEqual(change("KEN-RWA.duty.35p-0.2kg.max.USA"));
+  });
+
+  it("changes nothing for countries with different tariffs until somebody sets one for all of them", () => {
+    const kenya = change("KEN.duty.35p-0.2kg.max.general");
+    const both = setWho(kenya, ["KEN", "RWA"], labDuties);
+    expect(both).toEqual(change("KEN-RWA.today"));
+    expect(isUnchanged({ changes: [both] }, labDuties)).toBe(true);
+    expect(setWho(both, ["KEN"], labDuties)).toEqual(kenya);
+    expect(setWho(both, ["DEU", "FRA"], labDuties)).toMatchObject({ kind: "duty", importers: ["DEU", "FRA"], duty: { percent: 0.053 } }); // these two charge the same
+
+    const set = oneTariff(whoOf(both), "all", labDuties);
+    expect(set).toEqual(change("KEN-RWA.duty.35p-0.2kg.max.general"));
+    expect(isUnchanged({ changes: [set] }, labDuties)).toBe(false);
+    expect(setWho(set, ["KEN", "RWA", "UGA"], labDuties)).toEqual(change("KEN-RWA-UGA.duty.35p-0.2kg.max.general")); // now it is the reader's own
+
+    // Whose clothes it is about can only be said of a tariff or a ban, so naming somebody sets one.
+    expect(setPartners(both, ["USA"], labDuties)).toEqual(change("KEN-RWA.duty.35p-0.2kg.max.USA"));
+    expect(setPartners(both, "all", labDuties)).toEqual(both);
+    expect(setKind(both, "duty", labDuties)).toEqual(both);
+    expect(setKind(both, "ban", labDuties)).toEqual(change("KEN-RWA.ban"));
+    expect(setKind(change("KEN-RWA.ban"), "duty", labDuties)).toEqual(both);
+    expect(setKind(change("KEN-RWA.ban"), "duty", labDuties, kenya)).toEqual(both);
+    expect(setKind(change("KEN-RWA.ban.USA"), "duty", labDuties, both)).toEqual(setPartners(both, ["USA"], labDuties));
+    expect(setKind(change("KEN.ban"), "duty", labDuties, both)).toEqual(kenya);
   });
 
   it("takes a group's most common tariff, and counts those not on record", () => {
@@ -251,12 +278,12 @@ describe("the form", () => {
     const [mine, ban] = [change("KEN.duty.120p-0kg.sum.general"), change("KEN.ban")];
     expect(setKind(ban, "duty", labDuties, mine)).toEqual(mine);
     expect(setKind(setWho(ban, ["UGA"], labDuties), "duty", labDuties, mine)).toEqual(change("UGA.duty.120p-0kg.sum.general"));
-    expect(setKind(setPartners(ban, ["USA"]), "duty", labDuties, mine)).toEqual(change("KEN.duty.120p-0kg.sum.USA"));
+    expect(setKind(setPartners(ban, ["USA"], labDuties), "duty", labDuties, mine)).toEqual(change("KEN.duty.120p-0kg.sum.USA"));
     expect(setKind(ban, "duty", labDuties, endDeals(mine, true))).toEqual(endDeals(mine, true));
     expect(setKind(ban, "duty", labDuties, setKind(ban, "supply", labDuties))).toEqual(setKind(ban, "duty", labDuties));
     expect(setKind(change("USA.exportBan.KEN"), "supply", labDuties)).toEqual(change("USA.supply.1.2x"));
-    expect(setPartners(change("KEN.duty.60p-0kg.sum.USA"), "all")).toMatchObject({ exporters: "general" });
-    expect(setPartners(change("KEN.ban.USA"), "all")).toMatchObject({ exporters: "all" });
+    expect(setPartners(change("KEN.duty.60p-0kg.sum.USA"), "all", labDuties)).toMatchObject({ exporters: "general" });
+    expect(setPartners(change("KEN.ban.USA"), "all", labDuties)).toMatchObject({ exporters: "all" });
   });
 
   it("turns a tariff into about the same one in the other unit", () => {
@@ -281,6 +308,19 @@ describe("the form", () => {
     expect(isUnchanged(addChange(back, "UGA", labDuties), labDuties)).toBe(true);
     expect(isUnchanged(reset({ changes: decode("USA.exportBan.KEN", ids).changes, buyers: 1 }, labDuties), labDuties)).toBe(true);
   });
+
+  it("goes back to today's rules for whoever is picked, and to the model too nothing has changed then", () => {
+    const alone = ids.filter((id) => base.ids.includes(id)).map((id) => [id]);
+    const several = [["KEN", "RWA"], ["RWA", "KEN"], ["KEN", "UGA", "TZA", "BDI"], ...UNIONS.map((u) => u.ids), ...naming.groups.map((g) => g.ids)];
+    for (const who of [...alone, ...several]) {
+      const { changes } = reset({ changes: [{ kind: "duty", importers: who, exporters: "all", duty: { percent: 3, perKg: 0, rule: "sum" } }], buyers: 1.4 }, labDuties);
+      expect(changes.map(whoOf)).toEqual([who]);
+      expect(isUnchanged({ changes }, labDuties)).toBe(true);
+      const { before, after, banned } = policyFor(base, { changes });
+      expect(after.filter((duty, r) => !sameDuty(duty, before[r]!))).toEqual([]);
+      expect(banned.some(Boolean)).toBe(false);
+    }
+  });
 });
 
 describe("the link", () => {
@@ -292,7 +332,8 @@ describe("the link", () => {
     const kenya = decode("KEN.duty.0p-0kg.sum.general", ids).changes[0]!;
     for (const percent of [0.12345, 0.07, 0.29, 0.57, 1.1, 2.675]) same({ changes: [setDuty(kenya, { percent, perKg: 0, rule: "sum" }, ids)], buyers: 1 });
     same({ changes: [setDuty(kenya, { percent: 0.35, perKg: 0.2, rule: "max" }, ids)], buyers: 0.5 });
-    same({ changes: [endDeals(kenya, true), setPartners(kenya, ["USA", "CHN"]), setKind(kenya, "supply", labDuties)], buyers: 1.6 });
+    same({ changes: [endDeals(kenya, true), setPartners(kenya, ["USA", "CHN"], labDuties), setKind(kenya, "supply", labDuties)], buyers: 1.6 });
+    same({ changes: [setWho(reset({ changes: [kenya], buyers: 1 }, labDuties).changes[0]!, ["KEN", "RWA"], labDuties)], buyers: 1 });
   });
 
   it("holds only what differs from the start", () => {
@@ -356,6 +397,8 @@ describe("the sentence", () => {
 
   it("says when nothing is changed, or nothing moves", () => {
     expect(says("KEN.duty.35p-0.2kg.max.general", { unchanged: true })).toMatch(/^Kenya bought [\d,]+ tonnes a year\. Nothing is changed yet\.$/);
+    expect(says("KEN-RWA.today", { unchanged: true })).toMatch(/^Kenya and Rwanda bought [\d,]+ tonnes a year\. Nothing is changed yet\.$/);
+    expect(says("KEN-RWA.today_UGA.ban")).toMatch(/^With these changes, the model says Kenya, Rwanda and Uganda would buy [\d,]+ tonnes a year, down \d+% from /);
     expect(says("CHL.ban.TUV", { still: true })).toMatch(/^With this ban, the model says Chile would still buy [\d,]+ tonnes a year\. Nothing changes\.$/);
   });
 
@@ -677,6 +720,7 @@ describe("notes appear only when they apply", () => {
     expect(todayNotes([missing], labDuties, naming)[0]).toMatch(/^We could not find a tariff for .*, so the model starts from zero\.$/);
     expect(todayNotes(["DEU", "FRA"], labDuties, naming)[0]).toBe("They all charge the same: 5.3% of the price.");
     expect(todayNotes(["KEN", "UGA"], labDuties, naming)).toEqual(["They charge different tariffs: 35% or $0.20 a kilo in Kenya and 50% in Uganda."]);
+    expect(todayNotes(naming.groups.find((g) => g.name === "Sub-Saharan Africa")!.ids, labDuties, naming)[0]).toBe("They charge different tariffs. The most common is 20% of the price.");
   });
 
   it("a member of the European Union can't act alone", () => {

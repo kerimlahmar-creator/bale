@@ -1,6 +1,7 @@
 // The three scores. Beside each one stands what a model that is exactly right would get, because that is not a perfect
 // score: docs/MODEL.md, section 10.4, point 6.
 import type { Fit, Scorecard } from "../../../data/scorecard.ts";
+import { arrive } from "../../parts/keep.ts";
 import { useSize } from "../../parts/measure.ts";
 import { Table } from "../../parts/Table.tsx";
 import type { Names } from "./Rows.tsx";
@@ -106,7 +107,7 @@ export function Scores({ card, names }: { card: Scorecard; names: Names }) {
         </p>
       </div>
       {card.dollars && (
-        <div className="corrections" id="in-dollars">
+        <div className="corrections" id="in-dollars" ref={arrive}>
           <h3>The same tests in dollars</h3>
           <p>{inDollars(card, names)}</p>
         </div>
@@ -121,7 +122,7 @@ export function Corrections({ card }: { card: Scorecard }) {
   if (!sets.length) return null;
   const taxes = card.rows.some((r) => r.takenOut || r.corrected);
   return (
-    <div className="corrections" id="corrections">
+    <div className="corrections" id="corrections" ref={arrive}>
       <h3>What the corrections did</h3>
       <p>{atFirst(card)}</p>
       <p>

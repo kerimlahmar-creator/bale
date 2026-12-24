@@ -318,7 +318,7 @@ describe("what a policy does", () => {
     expect(outcome.worldTonnes.after).toBeGreaterThan(outcome.worldTonnes.before - importer("PAK").tonnes.before);
   });
 
-  it("counts the importer's latest duty or ban on each route, and an exporter's ban whatever the importer does", () => {
+  it("counts what was last said of the importer's rules on each route, and an exporter's ban whatever the importer does", () => {
     const into = (changes: Change[], from: string) => {
       const { solution } = run(lab, changes);
       const r = routes(lab).find((r) => nameOf(lab, "from", r) === from && nameOf(lab, "to", r) === "KEN")!;
@@ -332,6 +332,12 @@ describe("what a policy does", () => {
     for (const changes of [[all, exportBan(["USA"])], [exportBan(["USA"]), all]]) {
       expect(["USA", "GBR"].map((id) => into(changes, id))).toEqual(["closed", 0.5]);
     }
+    const asNow: Change = { kind: "today", importers: ["KEN"] };
+    const now = ["USA", "GBR"].map((id) => into([asNow], id));
+    expect(now).toEqual(["USA", "GBR"].map((id) => +(run(lab, []).solution.dutyBefore[routes(lab).find((r) => nameOf(lab, "from", r) === id && nameOf(lab, "to", r) === "KEN")!]! - 1).toFixed(9)));
+    for (const before of [all, some, ban(["KEN"])]) expect(["USA", "GBR"].map((id) => into([before, asNow], id))).toEqual(now);
+    expect(["USA", "GBR"].map((id) => into([exportBan(["USA"]), asNow], id))).toEqual(["closed", now[1]]);
+    expect(["USA", "GBR"].map((id) => into([asNow, some], id))).toEqual([0.1, now[1]]);
     const supply = (factor: number): Change => ({ kind: "supply", exporters: ["USA"], factor });
     expect(run(lab, [supply(3), supply(1.2)]).outcome).toEqual(run(lab, [supply(1.2)]).outcome);
   });
@@ -499,6 +505,7 @@ describe("scenarios as text", () => {
     ["KEN.duty.35p-2.5kg.max", { changes: [duty(["KEN"], { percent: 0.35, perKg: 2.5, rule: "max" })] }],
     ["KEN-UGA.duty.12.345p-0kg.sum.USA-GBR", { changes: [duty(["KEN", "UGA"], percent(0.12345), ["USA", "GBR"])] }],
     ["GTM.duty.20p-0kg.sum.general", { changes: [duty(["GTM"], percent(0.2), "general")] }],
+    ["KEN-RWA.today", { changes: [{ kind: "today", importers: ["KEN", "RWA"] }] }],
     ["PAK.ban", { changes: [ban(["PAK"])] }],
     ["PAK.ban.CHN_CHN.duty.7p-0kg.sum", { changes: [ban(["PAK"], ["CHN"]), duty(["CHN"], percent(0.07))] }],
     ["USA.exportBan_S19.exportBan.KEN", { changes: [exportBan(["USA"]), exportBan(["S19"], ["KEN"])] }],
@@ -535,6 +542,7 @@ describe("scenarios as text", () => {
     "KEN.duty.NaNp-0kg.sum", "KEN.duty.1e3p-0kg.sum", "KEN.duty.Infinityp-0kg.sum", "KEN.duty.99999p-0kg.sum", "KEN.duty.5p-9999kg.sum",
     "KEN.duty.٥p-0kg.sum", "ken.ban", "KEN.ban.general", "KEN.ban.", "KEN-.ban", "KEN.ban.all", "KEN.ban\n", "KEN.ban_", "_KEN.ban", "KEN.ban__KEN.ban",
     "XXX.ban", "KEN.ban.XXX", "USA.supply.0x", "USA.supply.-1x", "USA.supply.1.2", "__proto__.ban", "constructor", "KEN.ban%5F",
+    "KEN.today.USA", "KEN.today.general", ".today", "XXX.today",
     "<script>alert(1)</script>", "KEN.ban<img src=x onerror=alert(1)>", "'; DROP TABLE flows; --", "KEN.ban ".repeat(5000), "\u0000",
   ])("refuses the damaged code %j", (code) => {
     expect(() => decode(code, ids)).toThrow(/damaged|no country|must be|Supply can/);
@@ -543,6 +551,7 @@ describe("scenarios as text", () => {
   it.each<[string, Change[], RegExp]>([
     ["nothing to do", [], /Nothing is changed/],
     ["no importer", [ban([])], /at least one importing/],
+    ["nobody who keeps today's rules", [{ kind: "today", importers: [] }], /at least one importing/],
     ["no exporter", [duty(["KEN"], percent(0.1), [])], /at least one exporting/],
     ["a country that does not exist", [ban(["KEN", "Atlantis"])], /"Atlantis"/],
     ["a negative duty", [duty(["KEN"], percent(-0.1))], /0% to 10,000%/],
@@ -566,6 +575,7 @@ describe("scenarios as text", () => {
     expect(say(exportBan(["USA"]), { kind: "supply", exporters: ["DEU"], factor: 0.8 })).toBe(
       "The United States stops selling used clothes to every country, and Germany gives away 20% fewer used clothes.",
     );
+    expect(say({ kind: "today", importers: ["KEN", "RWA"] })).toBe("Kenya and Rwanda keep today's rules on used clothes.");
     expect(say(ban(["AUT", "BEL", "DEU", "FRA", "ITA", "ESP"]))).toBe(
       "Austria, Belgium, Germany and 3 more countries ban used clothes from every country.",
     );

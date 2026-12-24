@@ -8,7 +8,9 @@ import type { Change, Duty } from "../../../model/types.ts";
 import { groupBy } from "../../../model/group.ts";
 
 export type Duties = Record<string, DutyRecord>;
-export type Kind = Change["kind"];
+/** What the form offers. Keeping today's rules is a tariff that nobody has set yet. */
+export type Kind = Exclude<Change["kind"], "today">;
+export const kindOf = (c: Change): Kind => (c.kind === "today" ? "duty" : c.kind);
 export type Ask = {
   changes: Change[];
   /** How fast buyers walk away when prices rise: `epsilon` in docs/MODEL.md. */
@@ -21,10 +23,10 @@ export const BUYERS = { low: 0.5, middle: NUMBERS.epsilon.middle, high: 1.6, ste
 
 /** Whose rules, or whose giving, a change is about. */
 const SAME_SIDE: Record<Kind, Kind[]> = { duty: ["ban"], ban: ["duty"], exportBan: [], supply: [] };
-export const whoOf = (c: Change): string[] => (c.kind === "duty" || c.kind === "ban" ? c.importers : c.exporters);
+export const whoOf = (c: Change): string[] => (c.kind === "exportBan" || c.kind === "supply" ? c.exporters : c.importers);
 /** Whose clothes, or which buyers, it is limited to. */
 export function partnersOf(c: Change): string[] | "all" {
-  const list = c.kind === "exportBan" ? c.importers : c.kind === "supply" ? "all" : c.exporters;
+  const list = c.kind === "exportBan" ? c.importers : c.kind === "supply" || c.kind === "today" ? "all" : c.exporters;
   return typeof list === "string" ? "all" : list;
 }
 
@@ -37,6 +39,7 @@ const inKey = (d: Duty) => `${d.percent}/${d.perKg}/${d.percent && d.perKg ? d.r
 const inWords = ({ changes, buyers }: Ask): string => {
   const list = (ids: string[] | string) => (typeof ids === "string" ? ids : ids.toSorted().join());
   const each = changes.map((c) => {
+    if (c.kind === "today") return [c.kind, list(c.importers)];
     if (c.kind === "supply") return [c.kind, list(c.exporters), c.factor];
     return [c.kind, list(c.exporters), list(c.importers), c.kind === "duty" ? inKey(c.duty) : ""];
   });
@@ -64,25 +67,40 @@ export const haveDeals = (who: string[], duties: Duties): boolean => who.some((i
 /** What every change goes through, so that a link gives back exactly the same thing. */
 const tidy = <C extends Change>(change: C, ids: string[]): C => decode(encode({ changes: [change] }), ids).changes[0] as C;
 
-const isTodays = (c: Change, duties: Duties) => c.kind === "duty" && sameDuty(c.duty, today(c.importers, duties).duty);
+/** Nobody has touched the tariff: each of them charges it already. */
+const isTodays = (c: Change, duties: Duties) => c.kind === "duty" && c.importers.every((id) => sameDuty(c.duty, today([id], duties).duty));
 
 /** Every change only says today's rules again. */
 export const isUnchanged = ({ changes }: Pick<Ask, "changes">, duties: Duties): boolean =>
   changes.every((c) => {
+    if (c.kind === "today") return true;
     if (c.kind === "supply") return c.factor === 1;
     if (c.kind !== "duty" || !(c.exporters === "general" || (c.exporters === "all" && !haveDeals(c.importers, duties)))) return false;
-    return c.importers.every((id) => sameDuty(c.duty, today([id], duties).duty));
+    return isTodays(c, duties);
   });
+
+/** One tariff for all of them, to begin with the one that most of them charge. */
+export const oneTariff = (who: string[], partners: string[] | "all", duties: Duties): Change => ({
+  kind: "duty",
+  importers: who,
+  exporters: partners === "all" ? "general" : partners,
+  duty: today(who, duties).duty,
+});
+/** Today's rules, which move no trade. There is a tariff to show where they all charge the same. */
+const asToday = (who: string[], duties: Duties): Change => (today(who, duties).same ? oneTariff(who, "all", duties) : { kind: "today", importers: who });
 
 /** Someone else changes the rules. A tariff nobody has touched becomes what they charge today. */
 export function setWho(c: Change, who: string[], duties: Duties): Change {
   if (c.kind === "ban") return { ...c, importers: who };
-  if (c.kind !== "duty") return { ...c, exporters: who };
+  if (c.kind === "exportBan" || c.kind === "supply") return { ...c, exporters: who };
+  if (c.kind === "today" || isUnchanged({ changes: [c] }, duties)) return asToday(who, duties);
   return { ...c, importers: who, duty: isTodays(c, duties) ? today(who, duties).duty : c.duty };
 }
 
-export function setPartners(c: Change, partners: string[] | "all"): Change {
+export function setPartners(c: Change, partners: string[] | "all", duties: Duties): Change {
   switch (c.kind) {
+    case "today":
+      return partners === "all" ? c : oneTariff(c.importers, partners, duties);
     case "duty":
       return { ...c, exporters: partners === "all" ? "general" : partners };
     case "ban":
@@ -99,18 +117,17 @@ export function setPartners(c: Change, partners: string[] | "all"): Change {
  * one of that kind that the reader had here. Then it is that one again, for those who are picked now.
  */
 export function setKind(c: Change, kind: Kind, duties: Duties, left?: Change): Change {
-  if (c.kind === kind) return c;
+  if (kindOf(c) === kind) return c;
   const who = whoOf(c);
-  if (left?.kind === kind) {
+  if (left && kindOf(left) === kind) {
     const again = setWho(left, who, duties);
     const [mine, theirs] = [partnersOf(again), partnersOf(c)];
-    return String(mine) === String(theirs) || !SAME_SIDE[c.kind].includes(kind) ? again : setPartners(again, theirs);
+    return String(mine) === String(theirs) || !SAME_SIDE[kindOf(c)].includes(kind) ? again : setPartners(again, theirs, duties);
   }
-  const buying = c.kind === "duty" || c.kind === "ban";
-  const partners = buying ? partnersOf(c) : "all";
+  const partners = SAME_SIDE[kindOf(c)].includes(kind) ? partnersOf(c) : "all";
   switch (kind) {
     case "duty":
-      return { kind, importers: who, exporters: partners === "all" ? "general" : partners, duty: today(who, duties).duty };
+      return partners === "all" ? asToday(who, duties) : oneTariff(who, partners, duties);
     case "ban":
       return { kind, importers: who, exporters: partners };
     case "exportBan":
@@ -157,19 +174,16 @@ export function mainPart(duty: Duty, price: number | undefined): Part | undefine
   return duty.percent * price >= duty.perKg ? "percent" : "perKg";
 }
 
-/** The same country and today's rules, to start again from. */
+/** The same countries and today's rules, to start again from. */
 export function reset({ changes }: Ask, duties: Duties): Ask {
   const first = changes[0]!;
   const who = whoOf(first);
-  const change: Change =
-    first.kind === "duty" || first.kind === "ban"
-      ? { kind: "duty", importers: who, exporters: "general", duty: today(who, duties).duty }
-      : { kind: "supply", exporters: who, factor: 1 };
-  return { changes: [change], buyers: BUYERS.middle };
+  const sells = first.kind === "exportBan" || first.kind === "supply";
+  return { changes: [sells ? { kind: "supply", exporters: who, factor: 1 } : asToday(who, duties)], buyers: BUYERS.middle };
 }
 
 /** One more change, about whoever the reader picked. It starts at today's tariff, so no trade moves yet. */
 export const addChange = ({ changes, buyers }: Ask, who: string, duties: Duties): Ask => ({
-  changes: [...changes, { kind: "duty", importers: [who], exporters: "general", duty: today([who], duties).duty }],
+  changes: [...changes, asToday([who], duties)],
   buyers,
 });

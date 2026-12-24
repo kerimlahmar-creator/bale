@@ -16,12 +16,14 @@ export type PresentDuty = Duty & { deals?: Record<string, number> };
 export type Change =
   /** "general" changes the general duty, so a supplier with a trade deal keeps its own lower rate. */
   | { kind: "duty"; importers: string[]; exporters: string[] | "all" | "general"; duty: Duty }
+  /** Each of them keeps the duties it has today. No one duty says that when they differ. */
+  | { kind: "today"; importers: string[] }
   | { kind: "ban"; importers: string[]; exporters: string[] | "all" }
   | { kind: "exportBan"; exporters: string[]; importers: string[] | "all" }
   /** Section 6: `factor` 1.2 means the country gives away 20% more used clothes. */
   | { kind: "supply"; exporters: string[]; factor: number };
 
-/** On each route the importer's latest duty or ban counts. An exporter's own ban holds whatever the importer does. */
+/** On each route the last thing said about the importer's rules counts. An exporter's own ban holds whatever the importer does. */
 export type Scenario = { changes: Change[] };
 
 /** Section 9. */

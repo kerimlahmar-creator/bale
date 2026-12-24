@@ -41,7 +41,7 @@ export function policyFor(base: Base, scenario: Scenario): Policy {
       for (const id of change.exporters) supply[find(id)] = change.factor;
       continue;
     }
-    const sells = listed(change.exporters);
+    const sells = listed(change.kind === "today" ? "all" : change.exporters);
     const buys = listed(change.importers);
     for (let r = 0; r < before.length; r++) {
       if (base.free[r] || !sells(base.from[r]!) || !buys(base.to[r]!)) continue;
@@ -50,7 +50,7 @@ export function policyFor(base: Base, scenario: Scenario): Policy {
         continue;
       }
       bannedByBuyer[r] = change.kind === "ban";
-      if (change.kind === "ban") after[r] = before[r]!;
+      if (change.kind !== "duty") after[r] = before[r]!;
       else after[r] = change.exporters === "general" ? orDeal(change.duty, base.deals[r]) : change.duty;
     }
   }

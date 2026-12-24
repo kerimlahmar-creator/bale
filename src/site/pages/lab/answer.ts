@@ -22,11 +22,12 @@ const added = (pairs: Pair[]): Pair => ({ before: sum(pairs.map((p) => p.before)
 const growth = ({ before, after }: Pair) => after - before;
 const one = (id: string, list: string[]) => list.includes(id);
 
+const sideOf = ({ kind }: Change): Side => (kind === "exportBan" || kind === "supply" ? "ships" : "buys");
+
 /** The first change decides whose answer it is. */
 export function subjectOf(changes: Change[], outcome: Outcome): Subject {
   const { buyers, sellers } = actorsOf({ changes });
-  const first = changes[0]!.kind;
-  const side: Side = first === "duty" || first === "ban" ? "buys" : "ships";
+  const side = sideOf(changes[0]!);
   const ids = side === "buys" ? buyers : sellers;
   const all = side === "buys" ? outcome.importers : outcome.exporters;
   return { side, ids, tonnes: added(all.filter((c) => one(c.id, ids)).map((c) => c.tonnes)) };
@@ -70,7 +71,7 @@ export const rowsOf = (subject: Subject, outcome: Outcome, byId: Map<string, Cou
  */
 export function lostBy({ side, tonnes }: Subject, changes: Change[], outcome: Outcome): { elsewhere: number; unshipped: number } | undefined {
   const lost = -growth(tonnes);
-  const oneSided = changes.every((c) => (c.kind === "duty" || c.kind === "ban") === (side === "buys"));
+  const oneSided = changes.every((c) => sideOf(c) === side);
   if (!(lost > 0.01 * tonnes.before) || !oneSided) return undefined;
   const unshipped = Math.min(lost, Math.max(0, -growth(outcome.worldTonnes)));
   return { elsewhere: lost - unshipped, unshipped };

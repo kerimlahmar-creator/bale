@@ -6,7 +6,7 @@ import type { Change, Outcome } from "../../../model/types.ts";
 import { Either } from "../../parts/Either.tsx";
 import { Check } from "../../parts/icons.tsx";
 import { priceOf } from "./answer.ts";
-import { endDeals, haveDeals, partnersOf, setDuty, setFactor, setKind, setPartners, setWho, today, whoOf, type Duties, type Kind } from "./form.ts";
+import { endDeals, haveDeals, kindOf, oneTariff, partnersOf, setDuty, setFactor, setKind, setPartners, setWho, today, whoOf, type Duties, type Kind } from "./form.ts";
 import type { Naming } from "./groups.ts";
 import { todayNotes, unionNote } from "./notes.ts";
 import { Rule } from "./Rule.tsx";
@@ -31,7 +31,7 @@ const ASKS: Record<Kind, { who: string; partners?: string }> = {
 };
 
 export function ChangeFields({ change, onSet, duties, naming, ids, base }: Props) {
-  const { kind } = change;
+  const kind = kindOf(change);
   const who = whoOf(change);
   const rare = kind === "exportBan" || kind === "supply";
   const [more, setMore] = useState(false);
@@ -47,6 +47,13 @@ export function ChangeFields({ change, onSet, duties, naming, ids, base }: Props
   const set = (next: Change) => {
     left.current = { here: next, kinds: kinds() };
     onSet(next);
+  };
+  /** The tariff that has just taken the place of the button that asked for it. */
+  const [asked, setAsked] = useState<Change>();
+  const setOne = () => {
+    const next = oneTariff(who, "all", duties);
+    setAsked(next);
+    set(next);
   };
   const setKindTo = (next: Kind) => {
     const was = kinds();
@@ -73,7 +80,7 @@ export function ChangeFields({ change, onSet, duties, naming, ids, base }: Props
             naming={naming}
             value={partnersOf(change)}
             everyone="Everywhere"
-            onPick={(ids) => set(setPartners(change, ids))}
+            onPick={(ids) => set(setPartners(change, ids, duties))}
           />
         )}
         <div className="kinds" data-all={more || rare || undefined}>
@@ -85,9 +92,18 @@ export function ChangeFields({ change, onSet, duties, naming, ids, base }: Props
           )}
         </div>
       </div>
-      {change.kind === "duty" ? (
+      {change.kind === "today" ? (
+        <div className="field">
+          <span className="label">New tariff</span>
+          <button type="button" className="button" onClick={setOne}>
+            {`Set ${who.length > 1 ? `one tariff for ${who.length > 2 ? `all ${who.length}` : "both"}` : "a tariff"}`}
+          </button>
+          <p className="note">{now.join(" ")}</p>
+        </div>
+      ) : change.kind === "duty" ? (
         <Rule
           key={who.join()}
+          asked={asked === change}
           duty={change.duty}
           now={charge.same && !charge.unknown ? charge.duty : undefined}
           price={base && priceOf(who, base)}

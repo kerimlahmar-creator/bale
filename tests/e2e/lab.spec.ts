@@ -470,6 +470,36 @@ test("reset goes back to today's rules, and a rule can have two parts", async ({
   await expect(lead(page)).toHaveText(/^At this tariff, the model says Kenya would/);
 });
 
+test("countries with different tariffs each go back to their own, until one is set for all of them", async ({ page }) => {
+  await lab(page, "?v=1&do=KEN-RWA.duty.60p-0kg.sum.general&buyers=1.4");
+  await expect(lead(page)).toHaveText(/^If both charged this tariff, the model says Kenya and Rwanda would buy/);
+  const reset = page.getByRole("button", { name: "Reset to today’s rules" });
+  await reset.click();
+  const asNow = /^Kenya and Rwanda bought [\d,]+ tonnes a year\. Nothing is changed yet\.$/;
+  await expect(lead(page)).toHaveText(asNow);
+  await expect(page).toHaveURL(/\?v=1&do=KEN-RWA\.today$/);
+  await expect(pick(page, "Start from")).toHaveText("Today’s rules");
+  await expect(page.getByText("They charge different tariffs: 35% or $0.20 a kilo in Kenya and $2.50 a kilo in Rwanda.")).toBeVisible();
+  await expect(page.locator(".globe")).toHaveCount(0);
+  await expect(reset).toBeDisabled();
+  await accessible(page);
+  await page.reload();
+  await expect(lead(page)).toHaveText(asNow);
+
+  await page.getByRole("button", { name: "Set one tariff for both" }).press("Enter");
+  await expect(lead(page)).toHaveText(/^If both charged this tariff, the model says Kenya and Rwanda would buy/);
+  await expect(line(page, "New tariff, % of the price")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(box(page, "New tariff, % of the price")).toHaveValue("36");
+  await expect(page).toHaveURL(/do=KEN-RWA\.duty\.36p-0\.2kg\.max\.general$/);
+  // The keyboard only goes to the slider when the button has asked for it.
+  await page.getByRole("button", { name: "Ban", exact: true }).click();
+  const tariff = page.getByRole("button", { name: "Tariff", exact: true });
+  await tariff.press("Enter");
+  await expect(box(page, "New tariff, % of the price")).toHaveValue("36");
+  await expect(tariff).toBeFocused();
+});
+
 test("says so when there is nothing to compare, or no tariff to start from", async ({ page }) => {
   await lab(page, "?v=1&do=CHL.ban.TUV");
   await expect(lead(page)).toHaveText(/^With this ban, the model says Chile would still buy [\d,]+ tonnes a year\. Nothing changes\.$/);

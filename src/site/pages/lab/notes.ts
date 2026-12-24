@@ -32,7 +32,7 @@ export function todayNotes(who: string[], duties: Duties, naming: Naming): strin
   }
   const missing = unknown ? [`We could not find a tariff for ${unknown} of them, so the model starts those from zero.`] : [];
   if (same) return [`They all charge the same: ${ruleInWords(duty)}.`, ...(haveDeals(who, duties) ? ["Countries with a trade deal may pay less."] : []), ...missing];
-  if (who.length > 5) return [`They charge different tariffs. The most common is ${ruleInWords(duty)}, and the slider starts there.`, ...missing];
+  if (who.length > 5) return [`They charge different tariffs. The most common is ${ruleInWords(duty)}.`, ...missing];
   const each = who.filter((id) => duties[id]).map((id) => `${ruleInWords(duties[id]!)} in ${nameOf(naming, id)}`);
   return [`They charge different tariffs: ${inARow(each.map((text) => text.replace(" of the price", "").replace(", whichever is higher", "")))}.`, ...missing];
 }

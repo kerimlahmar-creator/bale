@@ -32,6 +32,7 @@ React pages over the files in `public/data`. The design and its reasons are in `
 | `usePoint()`, `useOpened()` | `parts/point.ts` | where a mouse or a finger points in a drawing, and something that opens by pointing. Scrolling or the next touch closes it |
 | `useFinger()` | `parts/finger.ts` | for a slider in the way of someone who only scrolls the page |
 | `arrive` | `parts/keep.ts` | the `ref` of a part that links lead to, such as `rwanda/#found` |
+| `keepOpen`, `wasOpen` | `parts/keep.ts` | what a reader has opened on a page, such as a test on the scorecard, for when Back leads there again |
 
 `marked` is the id being pointed at. Give one state to the bale, the globe and the table, and they dim together.
 The same bale twice on a page needs the same `longest`, so that lengths can be compared.

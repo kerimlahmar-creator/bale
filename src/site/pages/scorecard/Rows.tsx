@@ -3,14 +3,15 @@ import { useCallback, useId, useState, type MouseEvent, type ReactNode } from "r
 import type { Row } from "../../../data/scorecard.ts";
 import { Doubling, DoublingAxis } from "../../parts/Doubling.tsx";
 import { Down } from "../../parts/icons.tsx";
+import { keepOpen, wasOpen } from "../../parts/keep.ts";
 import { Opened } from "./Opened.tsx";
 import { counts, drawn, enforced, policy, said, says, UNCLEAR } from "./words.ts";
 
 export type Names = (id: string) => string;
 
-/** A row is open from the start if the address ends in its name, as links from the Rwanda page do. */
+/** A row is open from the start if the address ends in its name, as links from the Rwanda page do, or if the reader left it open. */
 export function useOpen(id: string) {
-  const [open, setOpen] = useState(() => location.hash === `#${id}`);
+  const [open, setOpen] = useState(() => location.hash === `#${id}` || wasOpen(id));
   // The browser looked for it before the scores had loaded.
   const ref = useCallback((element: HTMLElement | null) => {
     if (element && location.hash === `#${element.id}`) element.scrollIntoView();
@@ -18,7 +19,9 @@ export function useOpen(id: string) {
   /** For the whole row, so that a click anywhere on it counts. The button's clicks end up there too. */
   function flip(e: MouseEvent) {
     const selecting = e.detail > 0 && getSelection()?.toString();
-    if (!selecting) setOpen(!open);
+    if (selecting) return;
+    keepOpen(id, !open);
+    setOpen(!open);
   }
   return { open, flip, ref };
 }

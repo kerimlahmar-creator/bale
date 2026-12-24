@@ -3,6 +3,7 @@ import { Slider } from "@base-ui/react/slider";
 import { useEffect, useState, type PointerEvent, type ReactNode } from "react";
 import { isWhole, largest, reasons, yearLabel, type Doubts } from "../doubts.ts";
 import { amount as inWords, type Unit } from "../numbers.ts";
+import { followAddress } from "./back.ts";
 import { useFinger } from "./finger.ts";
 import { Play, Stop } from "./icons.tsx";
 import { useSize } from "./measure.ts";
@@ -72,6 +73,8 @@ export function YearStrip({ history, years, unit, label, title, doubts, onPick, 
     const wait = setTimeout(() => (now < end ? onPick?.([now + 1]) : setPlaying(false)), BEAT);
     return () => clearTimeout(wait);
   }, [playing, ready, now, end, onPick]);
+  // Back returns to years that stand still, and they stay so.
+  useEffect(() => followAddress(() => setPlaying(false)), []);
   function play() {
     if (playing) setPaused(now);
     // It goes on from where it was stopped, and starts over from anywhere else.

@@ -8,7 +8,7 @@ export function validate({ changes }: Scenario, ids: string[]): void {
   if (changes.length === 0) throw new Error("Nothing is changed yet. Add a duty, a ban or a change in supply.");
   const known = new Set(ids);
   for (const change of changes) {
-    checkCountries(change.exporters, "exporting", known);
+    if (change.kind !== "today") checkCountries(change.exporters, "exporting", known);
     if (change.kind === "supply") {
       // Written so that "not a number" fails too.
       if (!(change.factor >= 0.01 && change.factor <= 100)) {
@@ -37,8 +37,8 @@ export function actorsOf({ changes }: Scenario): Actors {
     ...new Set(changes.filter((c) => kinds.includes(c.kind)).flatMap(pick)),
   ];
   return {
-    buyers: named(["duty", "ban"], (c) => ("importers" in c && c.importers !== "all" ? c.importers : [])),
-    sellers: named(["exportBan", "supply"], (c) => (typeof c.exporters === "string" ? [] : c.exporters)),
+    buyers: named(["duty", "today", "ban"], (c) => ("importers" in c && c.importers !== "all" ? c.importers : [])),
+    sellers: named(["exportBan", "supply"], (c) => ("exporters" in c && typeof c.exporters !== "string" ? c.exporters : [])),
   };
 }
 
@@ -47,6 +47,7 @@ export function actorsOf({ changes }: Scenario): Actors {
 //   KEN.duty.50p-0kg.sum                  Kenya charges 50%
 //   KEN-UGA.duty.35p-2.5kg.max.USA-GBR    35% or $2.50 per kg, whichever is higher, on two origins
 //   GTM.duty.20p-0kg.sum.general          20% on everyone in Guatemala, but suppliers with a trade deal keep their rate
+//   KEN-RWA.today                         Kenya and Rwanda each keep the duties they have today
 //   KEN.ban                               Kenya bans imports; KEN.ban.USA only those from the United States
 //   USA.exportBan.KEN                     the United States stops selling to Kenya
 //   USA.supply.1.2x                       the United States gives away 20% more
@@ -56,6 +57,7 @@ export function actorsOf({ changes }: Scenario): Actors {
 const LIST = "[A-Z0-9]{3}(?:-[A-Z0-9]{3})*";
 const NUMBER = String.raw`\d{1,5}(?:\.\d{1,6})?`;
 const DUTY = new RegExp(String.raw`^(${LIST})\.duty\.(${NUMBER})p-(${NUMBER})kg\.(sum|max)(?:\.(general|${LIST}))?$`);
+const TODAY = new RegExp(String.raw`^(${LIST})\.today$`);
 const BAN = new RegExp(String.raw`^(${LIST})\.(ban|exportBan)(?:\.(${LIST}))?$`);
 const SUPPLY = new RegExp(String.raw`^(${LIST})\.supply\.(${NUMBER})x$`);
 
@@ -72,6 +74,8 @@ export function encode({ changes }: Scenario): string {
           const { percent, perKg, rule } = c.duty;
           return `${c.importers.join("-")}.duty.${plain(percent * 100)}p-${plain(perKg)}kg.${rule}${partners(c.exporters)}`;
         }
+        case "today":
+          return `${c.importers.join("-")}.today`;
         case "ban":
           return `${c.importers.join("-")}.ban${partners(c.exporters)}`;
         case "exportBan":
@@ -96,6 +100,8 @@ export function decode(code: string, ids: string[]): Scenario {
       const exporters = origins === "general" ? origins : partners(origins);
       return { kind: "duty", importers: countries(buyers), exporters, duty };
     }
+    const [, keepers] = TODAY.exec(part) ?? [];
+    if (keepers) return { kind: "today", importers: countries(keepers) };
     const [, who, ban, others] = BAN.exec(part) ?? [];
     if (who && ban === "ban") return { kind: "ban", importers: countries(who), exporters: partners(others) };
     if (who) return { kind: "exportBan", exporters: countries(who), importers: partners(others) };
@@ -140,6 +146,8 @@ export function describe({ changes }: Scenario, nameOf: (id: string) => string):
     switch (c.kind) {
       case "duty":
         return `${does(c.importers, "charge")} ${describeDuty(c.duty)} on used clothes from ${countries(c.exporters)}`;
+      case "today":
+        return `${does(c.importers, "keep")} today's rules on used clothes`;
       case "ban":
         return `${does(c.importers, "ban")} used clothes from ${countries(c.exporters)}`;
       case "exportBan":

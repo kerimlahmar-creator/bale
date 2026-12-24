@@ -1,5 +1,5 @@
 // The new tariff: a number to type, % or $ a kilo, and a line to drag along. A rule can have two parts.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Duty } from "../../../model/types.ts";
 import { Either } from "../../parts/Either.tsx";
 import { percent } from "../../numbers.ts";
@@ -15,6 +15,8 @@ type Props = {
   price?: number;
   /** What to know about the tariff they have now. */
   notes: string[];
+  /** It takes the place of the button that asked for it. The keyboard was on that. */
+  asked: boolean;
   onSet: (duty: Duty) => void;
 };
 
@@ -37,7 +39,15 @@ const read = (duty: Duty, part: Part) => (part === "percent" ? +(duty.percent * 
 /** "e-2" and not "/ 100", so that it is the very number that a link gives back. */
 const write = (duty: Duty, part: Part, x: number): Duty => ({ ...duty, [part]: part === "percent" ? Number(`${x}e-2`) : x });
 
-export function Rule({ duty, now, price, notes, onSet }: Props) {
+export function Rule({ duty, now, price, notes, asked, onSet }: Props) {
+  const field = useRef<HTMLDivElement>(null);
+  // It goes on to the slider: a box to type in would open a phone's keyboard over the answer. The handle is hidden for a
+  // moment, until it has been measured.
+  useEffect(() => {
+    if (!asked) return;
+    const wait = setTimeout(() => field.current?.querySelector<HTMLElement>("[type=range]")?.focus({ preventScroll: true }));
+    return () => clearTimeout(wait);
+  }, [asked]);
   // A part that is dragged down to nothing keeps its line, so what is shown can't be read off the tariff alone.
   const [mine, setMine] = useState<{ duty: Duty; parts: Part[] }>();
   const parts = mine && sameDuty(mine.duty, duty) ? mine.parts : partsOf(duty);
@@ -54,7 +64,7 @@ export function Rule({ duty, now, price, notes, onSet }: Props) {
   /** The part that stays when the other one goes. */
   const kept = mainPart(duty, price) ?? "percent";
 
-  const field = (part: Part) => {
+  const partOf = (part: Part) => {
     const { name, line, typed, step, large, format } = SCALE[part];
     const [value, today] = [read(duty, part), now && read(now, part)];
     const most = Math.max(line, Math.ceil(today ?? 0));
@@ -89,7 +99,7 @@ export function Rule({ duty, now, price, notes, onSet }: Props) {
   };
 
   return (
-    <div className="field">
+    <div className="field" ref={field}>
       <div className="field-top">
         <span className="label">New tariff</span>
         {only ? (
@@ -102,7 +112,7 @@ export function Rule({ duty, now, price, notes, onSet }: Props) {
           </button>
         )}
       </div>
-      {parts.map(field)}
+      {parts.map(partOf)}
       {!only && <Either label="Which part counts" value={duty.rule} choices={RULES} onPick={(rule) => set({ ...duty, rule })} />}
       <Limit>{beyond}</Limit>
       <p className="note">{[beyond ? "" : note(), ...notes].join(" ")}</p>
