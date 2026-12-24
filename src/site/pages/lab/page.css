@@ -414,7 +414,7 @@
 .picture > .note ~ .note {
   margin-top: 4px;
 }
-.picture > .buttons {
+.picture .buttons {
   margin-top: 14px;
 }
 .spread {

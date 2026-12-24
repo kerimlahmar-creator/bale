@@ -57,7 +57,7 @@ export function Rule({ duty, now, price, notes, onSet }: Props) {
     const [value, today] = [read(duty, part), now && read(now, part)];
     const marked = today !== undefined && (only ? main === part || sameDuty(now!, NONE) : partsOf(now!).includes(part));
     const type = (x: number, asked?: number) => {
-      const highest = ruleInWords(write(NONE, part, typed));
+      const highest = ruleInWords(write(NONE, part, typed)).replaceAll(" ", "\u00A0");
       set(write(duty, part, x), parts, asked === undefined ? undefined : asked < 0 ? "A tariff can’t be below zero, so the model used 0." : `The lab goes up to ${highest}, so the model used that.`);
     };
     return (
