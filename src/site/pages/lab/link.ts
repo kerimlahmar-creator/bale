@@ -1,6 +1,6 @@
 // The lab's address: ?v=1&do=KEN.ban&buyers=1.4. It holds only what differs from the first case.
 import { decode, encode } from "../../../model/scenario.ts";
-import { CASES } from "./cases.ts";
+import { askOf, CASES } from "./cases.ts";
 import { BUYERS, MOST_CHANGES, type Ask } from "./form.ts";
 
 /** The version of docs/MODEL.md. An answer from another version would not be the one that was sent. */
@@ -9,7 +9,7 @@ export const VERSION = "1";
 /** What a link opened with. `trouble` says why it is not what the link asked for. */
 export type Opened = { ask: Ask; trouble?: "damaged" | "outdated" };
 
-export const start = (ids: string[]): Ask => ({ changes: decode(CASES[0]!.code, ids).changes, buyers: BUYERS.middle });
+export const start = (ids: string[]): Ask => askOf(CASES[0]!, ids);
 
 export function readLink(search: string, ids: string[]): Opened {
   const asked = new URLSearchParams(search);

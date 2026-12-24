@@ -238,7 +238,10 @@ h2 {
     gap: 18px; /* all on one row, down to a small tablet */
   }
 }
+/* Who made it, what the drawings mean, and where the numbers come from: side by side where there is room. */
 .foot {
+  display: grid;
+  gap: 12px 48px;
   max-width: var(--wide);
   margin: 0 auto;
   padding: 24px var(--edge) 40px;
@@ -250,8 +253,13 @@ h2 {
   max-width: 80ch;
   text-wrap: pretty;
 }
-.foot p + p {
+.foot div p + p {
   margin-top: 6px;
+}
+@media (min-width: 900px) {
+  .foot {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 /* Holds the footer down until there is something to read above it. */
 main:empty,

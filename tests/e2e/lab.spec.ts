@@ -1,10 +1,21 @@
 // The policy lab in a real browser: the form, the answer and its range, links, and everything by keyboard.
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
+import { LAB_YEARS } from "../../src/model/base.ts";
+import { MIDDLE } from "../../src/model/draws.ts";
+import { countries, labDuties, loadBase } from "../../src/model/node.ts";
+import { outcomeOf } from "../../src/model/outcome.ts";
+import { decode } from "../../src/model/scenario.ts";
+import { policyFor, solve } from "../../src/model/solve.ts";
 import { CASES } from "../../src/site/pages/lab/cases.ts";
 import { accessible, expect, globe, noSideways, open, test } from "./test.ts";
 
 test.describe.configure({ timeout: 120_000 });
+
+const base = loadBase(LAB_YEARS, labDuties);
+/** The tonnes Kenya bought in a year before any change, and how the page writes them. */
+const bought = base.tonnes.reduce((sum, tonnes, r) => (base.ids[base.to[r]!] === "KEN" ? sum + tonnes : sum), 0);
+const BOUGHT = Math.round(bought).toLocaleString("en-US");
 
 const lab = (page: Page, link = "") => open(page, `lab/${link}`);
 const lead = (page: Page) => page.locator(".lead");
@@ -14,8 +25,12 @@ const ready = (page: Page) => expect(range(page)).toHaveText(/other plausible nu
 const pick = (page: Page, name: string) => page.getByRole("combobox", { name, exact: true });
 const box = (page: Page, name: string) => page.getByRole("textbox", { name });
 const line = (page: Page, name: string) => page.getByRole("slider", { name });
-/** Whole tonnes in a sentence such as "72,100 tonnes a year, down 61% from 186,199". */
+/** The tonnes in a sentence such as "71,500 tonnes a year, down 61% from 185,363". */
 const tonnes = async (page: Page) => (await lead(page).innerText()).match(/[\d,]{4,}/g)!.map((x) => Number(x.replaceAll(",", "")));
+
+/** The lines that stay on top of a small screen: the answer over the form, and the question over the answer. */
+const toResults = (page: Page) => page.getByRole("button", { name: /Results$/ });
+const toQuestion = (page: Page) => page.getByRole("button", { name: /Change it$/ });
 
 async function choose(page: Page, field: string, typed: string, name: string): Promise<void> {
   await pick(page, field).click();
@@ -26,7 +41,7 @@ async function choose(page: Page, field: string, typed: string, name: string): P
 test("opens on the first case, already worked out", async ({ page, isMobile }) => {
   await lab(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kenya");
-  await expect(lead(page)).toHaveText(/^At this tariff, the model says Kenya would buy [\d,]+ tonnes a year, down \d+% from 186,\d{3}\.$/);
+  await expect(lead(page)).toHaveText(new RegExp(`^At this tariff, the model says Kenya would buy [\\d,]+ tonnes a year, down \\d+% from ${BOUGHT}\\.$`));
   await expect(range(page)).toHaveText(/^Working out the range|^With other/);
   await ready(page);
   await expect(page).toHaveTitle("Bale policy lab: Kenya");
@@ -34,10 +49,58 @@ test("opens on the first case, already worked out", async ({ page, isMobile }) =
   await expect(page.locator(".gains tbody tr")).toHaveCount(8);
   await expect(page.locator(".gains tfoot")).toHaveText(/^\d+ others\+[\d,]+\st$/);
   await expect(page.getByText(`These ${isMobile ? 8 : 12} routes grow most`)).toHaveText(/with \d+% of all the growth\.$/);
+  // On the other pages "what happened" is the result. Here the first bale is what came before the change.
+  await expect(page.getByText("Before, 2021 to 2023")).toBeVisible();
+  await expect(page.getByText("What happened")).toHaveCount(0);
+  // The model's range is dashed, as everything it says.
+  await expect(page.locator(".spread path[stroke-dasharray]")).toHaveCount(1);
   expect(new URL(page.url()).search).toBe("");
   await noSideways(page);
   await accessible(page);
 });
+
+for (const { is, code } of [
+  { is: "a loss", code: "KEN.duty.0p-2.5kg.sum.general" },
+  { is: "a gain", code: "KEN.duty.0p-0kg.sum" },
+]) {
+  test(`every table says what the model found: ${is}`, async ({ page }) => {
+    // The model's own answer, worked out here from the same files.
+    const policy = policyFor(base, decode(code, countries.map((c) => c.id)));
+    const { importers, exporters } = outcomeOf(base, policy, solve(base, policy, MIDDLE), MIDDLE);
+    const kenya = importers.find((c) => c.id === "KEN")!;
+    const three = (x: number) => Number(x.toPrecision(3));
+    const million = (x: number) => three(x / 1000);
+    const percent = (times: number) => (Math.abs(times - 1) < 0.0995 ? +((times - 1) * 100).toFixed(1) : three(Math.round((times - 1) * 100)));
+
+    await lab(page, `?v=1&do=${code}`);
+    await ready(page);
+    expect(await tonnes(page)).toEqual([three(kenya.tonnes.after), Math.round(kenya.tonnes.before)]);
+    /** The numbers in a row, with their signs. */
+    const numbers = async (name: string) => {
+      const cells = await page.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) }).getByRole("cell").allTextContents();
+      return cells.map((cell) => (cell.match(/[−+]?\$?\d[\d,.]*/g) ?? []).map((x) => Number(x.replace("−", "-").replace(/[$,+]/g, ""))));
+    };
+    for (const [name, before, after] of [
+      ["Value of imports, before freight", [million(kenya.value.before)], million(kenya.value.after)],
+      ["Tariff collected", [million(kenya.revenue.before)], million(kenya.revenue.after)],
+      ["Price at the border, tariff included", [], percent(kenya.borderPrice)],
+      ["Buyers’ gain or loss", [], million(kenya.buyers)],
+      ["Sellers’ gain or loss, worldwide", [], million(exporters.reduce((sum, c) => sum + c.sellers, 0))],
+    ] as const) {
+      const [first, second, range] = await numbers(name);
+      expect([first, second], name).toEqual([before, [after]]);
+      expect(range![0]!, name).toBeLessThanOrEqual(after);
+      expect(range!.at(-1)!, name).toBeGreaterThanOrEqual(after);
+    }
+    expect((await numbers("Price in shops"))[0]).toEqual([percent(kenya.shopPrice)]);
+    // Who buys more when Kenya buys less, and who buys less when it buys more.
+    const growth = (c: { tonnes: { before: number; after: number } }) => c.tonnes.after - c.tonnes.before;
+    const [most] = importers.filter((c) => c.id !== "KEN").sort((a, b) => Math.sign(growth(kenya)) * (growth(a) - growth(b)));
+    const first = page.locator(".gains tbody tr").first();
+    await expect(first.getByRole("rowheader")).toHaveText(countries.find((c) => c.id === most!.id)!.name);
+    await expect(first.getByRole("cell")).toHaveText(`${growth(most!) < 0 ? "−" : "+"}${Math.abs(three(growth(most!))).toLocaleString("en-US")}\u00A0t`);
+  });
+}
 
 test("what fits in each box: the bale, its two dashed boxes, and the list add up", async ({ page }) => {
   await lab(page);
@@ -84,29 +147,150 @@ test("the slider stays where it is when it passes a case's number", async ({ pag
   }
 });
 
-test("a case fills in the form, and stays a starting point", async ({ page }) => {
+/** A finger on the glass: down at the first point, along the others, and up. Chrome itself decides whether it scrolls. */
+async function swipe(page: Page, from: [number, number], to: [number, number]): Promise<void> {
+  const touch = await page.context().newCDPSession(page);
+  const at = (part: number) => [{ x: from[0] + (to[0] - from[0]) * part, y: from[1] + (to[1] - from[1]) * part }];
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0) });
+  for (let n = 1; n <= 12; n++) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(n / 12) });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await touch.detach();
+}
+
+for (const name of ["New tariff, dollars a kilo", "How fast buyers walk away"]) {
+  test(`a finger that scrolls the page over a slider changes nothing: ${name}`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, "needs a finger");
+    await lab(page);
+    await ready(page);
+    const slider = line(page, name);
+    const [value, sentence] = [await slider.inputValue(), await lead(page).textContent()];
+    /** Where the page is once it no longer coasts. */
+    const scrolled = () =>
+      page.evaluate(async () => {
+        for (let last = NaN; last !== scrollY; ) {
+          last = scrollY;
+          await new Promise((done) => setTimeout(done, 200));
+        }
+        return scrollY;
+      });
+    /** The line in the middle of the screen, so that there is room to scroll both ways. */
+    const middle = async () => {
+      await slider.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+      const { y, height } = (await slider.boundingBox())!;
+      return y + height / 2;
+    };
+    for (const [x, far] of [[290, -200], [60, -160], [290, 150]] as const) {
+      const y = await middle();
+      const before = await scrolled();
+      await swipe(page, [x, y], [x + 5, y + far]);
+      expect(Math.abs((await scrolled()) - before)).toBeGreaterThan(80); // it did scroll
+      await expect(slider).toHaveValue(value);
+    }
+    await expect(lead(page)).toHaveText(sentence!);
+
+    // Sideways, the finger has the handle, and the page stays where it is.
+    const y = await middle();
+    const before = await scrolled();
+    await swipe(page, [120, y], [300, y + 10]);
+    await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(Number(value));
+    expect(await scrolled()).toBe(before);
+    await expect(lead(page)).not.toHaveText(sentence!);
+    // A tap puts it where the finger was, and the arrow keys still work.
+    await page.touchscreen.tap(60, y);
+    await expect.poll(async () => Number(await slider.inputValue())).toBeLessThan(Number(value));
+    const tapped = Number(await slider.inputValue());
+    await slider.press("ArrowRight");
+    await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(tapped);
+  });
+}
+
+test("a mouse has the handle at once", async ({ page, isMobile }) => {
+  test.skip(isMobile, "needs a mouse");
+  await lab(page);
+  const slider = page.locator(".slide-control").first();
+  const { x, y, width, height } = (await slider.boundingBox())!;
+  await page.mouse.move(x + 13, y + height / 2);
+  await page.mouse.down();
+  await expect(box(page, "New tariff, dollars a kilo")).toHaveValue(/^0\.\d\d$/);
+  await page.mouse.move(x + width - 12, y + height / 2 + 60);
+  await expect(box(page, "New tariff, dollars a kilo")).toHaveValue("5.00");
+  await page.mouse.up();
+});
+
+test("a number can be typed as people write it, and the limits are said", async ({ page }) => {
+  await lab(page);
+  const tariff = box(page, "New tariff, dollars a kilo");
+  await tariff.fill("1,5");
+  await expect(page).toHaveURL(/KEN\.duty\.0p-1\.5kg/);
+  await tariff.blur();
+  await expect(tariff).toHaveValue("1.50");
+
+  const limit = page.getByText("The lab goes up to $100.00 a kilo, so the model used that.");
+  await tariff.fill("99999");
+  await expect(limit).toBeVisible();
+  await expect(tariff).toHaveValue("99999"); // it is still being typed
+  await expect(page).toHaveURL(/KEN\.duty\.0p-100kg/);
+  await tariff.blur();
+  await expect(tariff).toHaveValue("100.00");
+  await expect(limit).toBeVisible();
+  await tariff.fill("-5");
+  await expect(limit).toHaveCount(0);
+  await expect(page.getByText("A tariff can’t be below zero, so the model used 0.")).toBeVisible();
+  await expect(page).toHaveURL(/KEN\.duty\.0p-0kg/);
+  await tariff.fill("3");
+  await expect(page.locator(".limit")).toHaveCount(0);
+  // Letters are not taken, and an empty box changes nothing.
+  await tariff.fill("");
+  await tariff.pressSequentially("abc");
+  await expect(tariff).toHaveValue("");
+  await tariff.blur();
+  await expect(tariff).toHaveValue("3.00");
+  await expect(page).toHaveURL(/KEN\.duty\.0p-3kg/);
+});
+
+test("a case fills in the form, and is named only while nothing differs from it", async ({ page }) => {
   await lab(page);
   await pick(page, "Start from").click();
   await expect(page.getByRole("option")).toHaveCount(CASES.length);
   await page.getByRole("option", { name: "Uganda’s new levy" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Uganda");
   await expect(lead(page)).toHaveText(/Uganda would buy/);
-  await expect(box(page, "New tariff, % of the price")).toHaveValue("65");
-  await expect(page.getByRole("link", { name: "Uganda Revenue Authority" })).toBeVisible();
-  await box(page, "New tariff, % of the price").fill("80");
-  await expect(page).toHaveURL(/UGA\.duty\.80p/);
-  await expect(page.getByRole("link", { name: "Uganda Revenue Authority" })).toBeVisible(); // nothing under the pointer jumps
-  await pick(page, "Start from").click();
-  await page.getByRole("option", { name: "Uganda’s new levy" }).click();
-  await expect(box(page, "New tariff, % of the price")).toHaveValue("65");
+  const [tariff, buyers] = [box(page, "New tariff, % of the price"), line(page, "How fast buyers walk away")];
+  const source = page.getByRole("link", { name: "Uganda Revenue Authority" });
+  const isTheCase = async (is: boolean) => {
+    await expect(pick(page, "Start from")).toHaveText(is ? "Uganda’s new levy" : "Your own change");
+    await expect(source).toHaveCount(is ? 1 : 0);
+  };
+  await expect(tariff).toHaveValue("65");
+  await isTheCase(true);
 
-  // Another country is another step. Back undoes it.
+  // One other number, and it is the reader's own. The same number again, typed by hand, and it is the case again.
+  await tariff.fill("80");
+  await expect(page).toHaveURL(/UGA\.duty\.80p/);
+  await isTheCase(false);
+  await tariff.fill("65");
+  await isTheCase(true);
+  await buyers.press("ArrowRight");
+  await isTheCase(false);
+  await buyers.press("ArrowLeft");
+  await isTheCase(true);
+
+  // Another country is another step. Back undoes it, and Forward does it again.
   await choose(page, "Who changes the rules?", "tanz", "Tanzania");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tanzania");
-  await expect(pick(page, "Start from")).toHaveText("Your own change");
+  await isTheCase(false);
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Uganda");
-  await expect(box(page, "New tariff, % of the price")).toHaveValue("65");
+  await expect(tariff).toHaveValue("65");
+  await isTheCase(true);
+  await page.goForward();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tanzania");
+
+  // A link to a case is the case, and today's rules are nobody's change.
+  await lab(page, "?v=1&do=KEN.ban");
+  await expect(pick(page, "Start from")).toHaveText("Kenya bans used clothes");
+  await page.getByRole("button", { name: "Reset to today’s rules" }).click();
+  await expect(pick(page, "Start from")).toHaveText("Today’s rules");
 });
 
 test("a link opens the same result", async ({ page, context }) => {
@@ -138,7 +322,7 @@ test("a damaged or outdated link opens the first case and says so", async ({ pag
 test("a ban stops everything", async ({ page }) => {
   await lab(page);
   await page.getByRole("button", { name: "Ban", exact: true }).click();
-  await expect(lead(page)).toHaveText(/^With this ban, the model says Kenya would buy no used clothes, instead of 186,\d{3} tonnes a year\.$/);
+  await expect(lead(page)).toHaveText(`With this ban, the model says Kenya would buy no used clothes, instead of ${BOUGHT} tonnes a year.`);
   await expect(range(page)).toHaveText("Other plausible numbers give the same answer.");
   await expect(page.getByText("The model takes a ban at its word")).toBeVisible();
   await expect(page.getByText("Price at the border")).toHaveCount(0); // nobody pays one
@@ -172,7 +356,7 @@ test("a group, with each member in a table", async ({ page }) => {
   await expect(members.locator("tbody tr")).toHaveCount(5);
   await expect(page.getByText("Don’t trust Rwanda’s part of this answer.")).toBeVisible();
   await ready(page);
-  await expect(members.locator("tbody tr").first()).toHaveText(/^Kenya186,\d{3}\st[\d,]+\st[\d,]+ to [\d,]+\st$/);
+  await expect(members.locator("tbody tr").first()).toHaveText(new RegExp(`^Kenya${BOUGHT}\\st[\\d,]+\\st[\\d,]+ to [\\d,]+\\st$`));
   await page.getByRole("button", { name: "Take out Rwanda" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Burundi and 3 others");
   await expect(page.getByText("Don’t trust")).toHaveCount(0);
@@ -187,31 +371,57 @@ test("Rwanda comes with a warning above its answer", async ({ page }) => {
   await expect(warning).toBeVisible();
   await expect(page.locator(".warning")).toHaveText(/\d+% of the used clothes it brought in from 2021 to 2023 went on to DR Congo/);
   expect((await warning.boundingBox())!.y).toBeLessThan((await lead(page).boundingBox())!.y);
-  await expect(page.locator(".pinned")).toHaveText(/^Not to be trusted/);
+  await expect(page.locator(".pinned").first()).toHaveText(/^Not to be trusted/);
 });
 
-test("up to three changes, one open at a time", async ({ page }) => {
+test("another change asks who makes it, and up to three stand under each other", async ({ page }) => {
   await lab(page);
-  await page.getByRole("button", { name: "Add another change" }).click();
+  const add = pick(page, "Add another change");
+  const who = page.getByRole("searchbox", { name: "Who else changes the rules?" });
+  const sentence = await lead(page).textContent();
+  await add.click();
+  await expect(who).toBeVisible();
+  // Until somebody is picked, there is no other change.
+  await expect(page.getByText("Change 2 of 2")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(who).toHaveCount(0);
+  await expect(lead(page)).toHaveText(sentence!);
+  expect(new URL(page.url()).search).toBe("");
+
+  const another = async (typed: string, name: string) => {
+    await add.click();
+    await who.fill(typed);
+    await page.getByRole("option", { name, exact: true }).click();
+  };
+  await another("nigeria", "Nigeria");
   await expect(page.getByText("Change 2 of 2")).toBeVisible();
+  await expect(pick(page, "Who changes the rules?")).toHaveText("Nigeria");
   await expect(pick(page, "Who changes the rules?")).toBeFocused();
   await page.getByRole("button", { name: "Ban", exact: true }).click();
-  await expect(lead(page)).toHaveText(/^With these changes, the model says Kenya and /);
-  await page.getByRole("button", { name: "Add another change" }).click();
-  await expect(page.getByRole("button", { name: "Add another change" })).toHaveCount(0);
+  const both = /^With these changes, the model says Kenya and Nigeria would buy/;
+  await expect(lead(page)).toHaveText(both);
+  // Back takes it away and stays in the lab. Forward brings it back.
+  await expect(page).toHaveURL(/_NGA\.ban/);
+  await page.goBack();
+  await expect(page.getByText("Change 2 of 2")).toHaveCount(0);
+  await expect(lead(page)).toHaveText(sentence!);
+  await page.goForward();
+  await expect(lead(page)).toHaveText(both);
+  await another("ghana", "Ghana");
+  await expect(add).toHaveCount(0);
   await page.getByRole("button", { name: "Edit change 1" }).click();
   await expect(box(page, "New tariff, dollars a kilo")).toHaveValue("2.50");
   await accessible(page);
   await page.getByRole("button", { name: "Remove change 3" }).click();
   await page.getByRole("button", { name: "Remove change 2" }).click();
-  await expect(page.getByRole("button", { name: "Add another change" })).toBeFocused();
+  await expect(add).toBeFocused();
   await expect(lead(page)).toHaveText(/^At this tariff, the model says Kenya would buy/);
 });
 
 test("reset goes back to today's rules, and a rule can have two parts", async ({ page }) => {
   await lab(page);
   await page.getByRole("button", { name: "Reset to today’s rules" }).click();
-  await expect(lead(page)).toHaveText(/^Kenya bought 186,\d{3} tonnes a year\. Nothing is changed yet\.$/);
+  await expect(lead(page)).toHaveText(`Kenya bought ${BOUGHT} tonnes a year. Nothing is changed yet.`);
   await expect(box(page, "New tariff, % of the price")).toHaveValue("35");
   await expect(box(page, "New tariff, dollars a kilo")).toHaveValue("0.20");
   await expect(page.getByText("They pay 35% of the price or $0.20 a kilo, whichever is higher.")).toBeVisible();
@@ -253,7 +463,7 @@ test("the CSV file has the question, the link and every country", async ({ page 
   const text = readFileSync(await file.path(), "utf8");
   expect(text).toContain("What was asked,Kenya bans used clothes from every country.");
   expect(text).toContain("/lab/?v=1&do=KEN.ban");
-  expect(text).toMatch(/\nKenya,KEN,buyer,186\d{3}(\.\d+)?,0,0,0\n/);
+  expect(text).toContain(`\nKenya,KEN,buyer,${+bought.toFixed(6)},0,0,0\n`);
   expect(text.split("\n").length).toBeGreaterThan(300);
 });
 
@@ -303,16 +513,67 @@ test("a name typed fast on a slow computer is still picked", async ({ page }) =>
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ghana");
 });
 
-test("the answer stays at the top of a phone and leads to the rest", async ({ page, isMobile }) => {
+test("on a phone, each half of the page keeps a line about the other on top", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "larger screens show both");
   await lab(page);
-  const pinned = page.locator(".pinned");
-  if (!isMobile) return expect(pinned).toBeHidden();
-  await line(page, "How fast buyers walk away").scrollIntoViewIfNeeded();
-  await expect(pinned).toBeInViewport();
-  await expect(pinned).toHaveText(/^Model: Kenya buys [\d,]+ tonnes, down \d+%Go to the results$/);
-  await pinned.tap();
-  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
-  await expect(lead(page)).toBeInViewport();
+  await ready(page);
+  const [answer, question] = [toResults(page), toQuestion(page)];
+  await expect(answer).toHaveAccessibleName(/^Model: Kenya buys [\d,]+ tonnes, down \d+% Results$/);
+  // The other countries have words of their own in the drawing. "Elsewhere" is a region in its key.
+  await expect(page.locator(".bales-drawn").getByText("To others")).toBeVisible();
+  /** The model's bale in the small drawing. It is as long as its last corner is far to the right. */
+  const small = answer.locator("svg").nth(1).locator("clipPath path");
+  for (const slider of await page.locator(".slide-control").all()) {
+    await slider.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(answer).toBeInViewport({ ratio: 1 });
+    const [bar, handle] = [(await answer.boundingBox())!, (await slider.boundingBox())!];
+    expect(handle.y).toBeGreaterThan(bar.y + bar.height); // the bar is not over it
+    const [name, bale] = [await answer.textContent(), await small.getAttribute("d")];
+    await slider.locator("input").press("PageDown");
+    await expect(answer).not.toHaveText(name!);
+    await expect(small).not.toHaveAttribute("d", bale!);
+  }
+  await answer.tap();
+  await expect(lead(page)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("The model has not been shown to work.")).toBeInViewport({ ratio: 1 });
+  await expect(question).toBeInViewport({ ratio: 1 });
+  await expect(answer).not.toBeInViewport();
+  await expect(question).toHaveAccessibleName("Tariff of $2.00 a kilo in Kenya Change it");
+  // It is still there further down, and it leads back.
+  await page.getByRole("heading", { name: "Money" }).evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
+  await question.tap();
+  await expect(pick(page, "Start from")).toBeInViewport({ ratio: 1 });
+  await expect(answer).toBeInViewport({ ratio: 1 });
+});
+
+for (const [width, height] of [[1280, 800], [1440, 789], [1920, 970], [820, 1180]] as const) {
+  test(`the form, the answer and how far to trust it share one screen: ${width} by ${height}`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "a phone has no room for that");
+    await page.setViewportSize({ width, height });
+    await lab(page);
+    await ready(page);
+    const [tariff, buyers] = [page.locator(".slide-control").first(), page.locator(".slide-control").last()];
+    const parts = [tariff, buyers, page.getByRole("button", { name: "Reset to today’s rules" }), lead(page), page.getByText("The model has not been shown to work."), page.locator(".bales-drawn")];
+    for (const part of parts) await expect(part).toBeInViewport({ ratio: 1 });
+    if (width >= 1600) await expect(globe(page)).toBeInViewport({ ratio: 1 });
+    // Nothing has a scroll bar of its own.
+    const scrolls = (all: Element[]) => all.filter((e) => e.scrollHeight > e.clientHeight && /auto|scroll/.test(getComputedStyle(e).overflowY)).length;
+    expect(await page.locator(".lab, .lab *").evaluateAll(scrolls)).toBe(0);
+    await noSideways(page);
+  });
+}
+
+test("in a window lower than the form, its lower end stays in view", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the form scrolls away there");
+  await page.setViewportSize({ width: 1280, height: 560 });
+  await lab(page);
+  await ready(page);
+  await page.getByRole("heading", { name: "Money" }).evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
+  await expect(page.locator(".slide-control").last()).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Reset to today’s rules" })).toBeInViewport({ ratio: 1 });
+  // The keyboard brings its upper end back.
+  await pick(page, "Start from").focus();
+  await expect(pick(page, "Start from")).toBeInViewport({ ratio: 1 });
 });
 
 test("a model that does not load says so and tries again", async ({ page, quiet }) => {

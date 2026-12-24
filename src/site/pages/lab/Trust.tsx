@@ -1,23 +1,40 @@
-// How far to trust an answer: what the tests showed, and what happened the one time that somebody did the same.
+// How far to trust an answer: what the tests of the model showed, and what is real about the question.
 import type { Change } from "../../../model/types.ts";
-import { loadCard, useLoaded } from "../scorecard/files.ts";
+import type { Row } from "../../../data/scorecard.ts";
+import type { Case } from "./cases.ts";
 import { asInRwanda, trackRecord } from "./notes.ts";
 
-export function Trust({ changes }: { changes: Change[] }) {
-  const { got: card } = useLoaded(loadCard);
-  if (!card) return null; // The answer doesn't wait for this.
-  const there = asInRwanda(changes, card.rows);
+/** Right under the answer, in the same ink, so that nobody takes the number away without it. */
+export function TrackRecord({ tests }: { tests?: Row[] }) {
+  const { bold, text } = trackRecord(tests);
   return (
-    <section className="trust">
-      <h2>How far to trust this</h2>
-      <p>
-        {trackRecord(card.rows)} <a href="../scorecard/">See every test</a>
-      </p>
+    <p className="record">
+      <b>{bold}</b> {text.replace("other ", "other\u00A0")} <a href="../scorecard/">See every test</a>
+    </p>
+  );
+}
+
+/** What happened the one time that somebody did the same, and what is real about a ready-made case. */
+export function Precedent({ changes, from, tests }: { changes: Change[]; from?: Case; tests?: Row[] }) {
+  const there = asInRwanda(changes, tests);
+  return (
+    <div className="precedent">
       {there && (
         <p>
-          {there} <a href="../rwanda/">Rwanda’s story</a>
+          <b>{there.bold}</b> {there.text} <a href="../rwanda/">Rwanda’s story</a>
         </p>
       )}
-    </section>
+      {from && (
+        <p className={there ? "note" : undefined}>
+          {from.about}
+          {from.source && (
+            <>
+              {" "}
+              Source: <a href={from.source.url}>{from.source.title}</a>.
+            </>
+          )}
+        </p>
+      )}
+    </div>
   );
 }

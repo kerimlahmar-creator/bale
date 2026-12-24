@@ -10,7 +10,7 @@ import { endDeals, haveDeals, partnersOf, setDuty, setFactor, setKind, setPartne
 import type { Naming } from "./groups.ts";
 import { todayNotes, unionNote } from "./notes.ts";
 import { Rule } from "./Rule.tsx";
-import { NumberBox, Slide } from "./Slide.tsx";
+import { Limit, NumberBox, Slide } from "./Slide.tsx";
 import { Who } from "./Who.tsx";
 
 /** What stays the same whatever the reader asks. `base` is any answer of the model: the trade before is the same in all. */
@@ -40,49 +40,49 @@ export function ChangeFields({ change, onSet, duties, naming, ids, base }: Props
   const [mine, theirs] = rare ? (["exporters", "importers"] as const) : (["importers", "exporters"] as const);
   const asks = ASKS[kind];
   const charge = today(who, duties);
-  const union = unionNote(who, kind, naming);
+  const now = rare ? [] : todayNotes(who, duties, naming);
 
   return (
     <>
-      <Who
-        label={asks.who}
-        places={trading(mine)}
-        naming={naming}
-        value={who}
-        onPick={(ids) => ids !== "all" && onSet(setWho(change, ids, duties))}
-      />
-      {union && <p className="note">{union}</p>}
-      {asks.partners && (
+      <div className="boxes">
         <Who
-          label={asks.partners}
-          places={trading(theirs).filter((c) => who.length > 1 || c.id !== who[0])}
+          label={asks.who}
+          places={trading(mine)}
           naming={naming}
-          value={partnersOf(change)}
-          everyone="Everywhere"
-          onPick={(ids) => onSet(setPartners(change, ids))}
+          value={who}
+          note={unionNote(who, kind, naming)}
+          onPick={(ids) => ids !== "all" && onSet(setWho(change, ids, duties))}
         />
-      )}
-      <div className="field">
-        <div className="field-top">
-          <span className="label">What changes?</span>
+        {asks.partners && (
+          <Who
+            label={asks.partners}
+            places={trading(theirs).filter((c) => who.length > 1 || c.id !== who[0])}
+            naming={naming}
+            value={partnersOf(change)}
+            everyone="Everywhere"
+            onPick={(ids) => onSet(setPartners(change, ids))}
+          />
+        )}
+        <div className="kinds" data-all={more || rare || undefined}>
+          <Either label="What changes?" value={kind} choices={more || rare ? KINDS : KINDS.slice(0, 2)} onPick={(next) => onSet(setKind(change, next, duties))} />
           {!rare && (
-            <button type="button" className="textlink" aria-expanded={more} onClick={() => setMore(!more)}>
+            <button type="button" className="button" aria-expanded={more} onClick={() => setMore(!more)}>
               {more ? "Less" : "More"}
             </button>
           )}
         </div>
-        <div className="kinds" data-all={more || rare || undefined}>
-          <Either label="What changes?" value={kind} choices={more || rare ? KINDS : KINDS.slice(0, 2)} onPick={(next) => onSet(setKind(change, next, duties))} />
-        </div>
       </div>
-      {change.kind === "duty" && (
+      {change.kind === "duty" ? (
         <Rule
           key={who.join()}
           duty={change.duty}
           now={charge.same && !charge.unknown ? charge.duty : undefined}
           price={base && priceOf(who, base)}
+          notes={now}
           onSet={(duty) => onSet(setDuty(change, duty, ids))}
         />
+      ) : (
+        now.length > 0 && <p className="note">{now.join(" ")}</p>
       )}
       {change.kind === "duty" && typeof change.exporters === "string" && haveDeals(who, duties) && (
         <label className="tick">
@@ -94,25 +94,34 @@ export function ChangeFields({ change, onSet, duties, naming, ids, base }: Props
           End trade deals too
         </label>
       )}
-      {!rare && <p className="note">{todayNotes(who, duties, naming).join(" ")}</p>}
       {change.kind === "supply" && <Giving factor={change.factor} onSet={(factor) => onSet(setFactor(change, factor, ids))} />}
     </>
   );
 }
 
+/** In percent. The box takes more than the line has room for. */
+const GIVING = { line: { least: -50, most: 100 }, typed: { least: -90, most: 400 } };
+
 function Giving({ factor, onSet }: { factor: number; onSet: (factor: number) => void }) {
   const percent = +((factor - 1) * 100).toFixed(4);
-  const set = (x: number) => onSet(+(1 + x / 100).toFixed(6));
-  const words = percent ? `${Math.abs(percent)}% ${percent > 0 ? "more" : "less"}` : "as much as now";
+  const [limit, setLimit] = useState<{ percent: number; text: string }>();
+  const beyond = limit?.percent === percent ? limit.text : undefined;
+  const set = (x: number, asked?: number) => {
+    setLimit(asked === undefined ? undefined : { percent: x, text: `The lab goes ${asked > 0 ? "up" : "down"} to ${moreOrLess(x)}, so the model used that.` });
+    onSet(+(1 + x / 100).toFixed(6));
+  };
+  const words = percent ? moreOrLess(percent) : "as much as now";
   return (
     <div className="field">
       <span className="label">How much more or less?</span>
       <div className="rule-row">
-        <NumberBox label="Percent more or less" value={percent} least={-90} most={400} step={1} large={10} format={{ maximumFractionDigits: 2, signDisplay: "exceptZero" }} onType={set} />
+        <NumberBox label="Percent more or less" value={percent} {...GIVING.typed} step={1} large={10} format={{ maximumFractionDigits: 2, signDisplay: "exceptZero" }} onType={set} />
         <span>% of what they give now</span>
       </div>
-      <Slide label="Percent more or less" value={percent} least={-50} most={100} step={1} large={10} say={words} mark={{ at: 0, text: "Now" }} onSlide={set} />
-      {percent !== 0 && <p className="note">{`At today’s prices they would ship ${words}. Prices then move, so shipments change by less than that.`}</p>}
+      <Slide label="Percent more or less" value={percent} {...GIVING.line} step={1} large={10} say={words} mark={{ at: 0, text: "Now" }} onSlide={(x) => set(x)} />
+      <Limit>{beyond}</Limit>
+      {!beyond && percent !== 0 && <p className="note">{`At today’s prices they would ship ${words}. Prices then move, so shipments change by less than that.`}</p>}
     </div>
   );
 }
+const moreOrLess = (percent: number) => `${Math.abs(percent)}% ${percent > 0 ? "more" : "less"}`;

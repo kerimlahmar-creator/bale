@@ -26,8 +26,6 @@ type Props = {
   ready?: boolean;
   /** Of the tallest column, in a picture that has little room. */
   high?: number;
-  /** The year with its warning, if it has one. Leave it out for world trade records. */
-  labelOf?: (year: number) => string;
 };
 
 const HEIGHT = 56;
@@ -38,7 +36,8 @@ const PAUSE = 120;
 /** How long every year stays while they play. */
 const BEAT = 900;
 
-export function YearStrip({ history, years, unit, label, place, side, estimated = [], onPick, ready = true, high = HEIGHT, labelOf = (year) => yearLabel(year, place, side) }: Props) {
+export function YearStrip({ history, years, unit, label, place, side, estimated = [], onPick, ready = true, high = HEIGHT }: Props) {
+  const labelOf = (year: number) => yearLabel(year, place, side);
   const [box, { width }] = useSize();
   const first = history[0]?.year ?? 0;
   const last = history.at(-1)?.year ?? 0;
@@ -186,6 +185,11 @@ function Labels({ shown, first, last, step, width, end }: { shown: number[]; fir
     return Math.max(0, Math.min(width - WORD, x));
   };
   const taken = shown.map(left);
+  // At an edge only one of them can give way.
+  if (close) {
+    taken[0] = Math.min(taken[0]!, width - 2 * WORD - 4);
+    taken[1] = Math.max(taken[1]!, taken[0] + WORD + 4);
+  }
   const free = (from: number, to: number) => taken.every((x) => x > to + 8 || x + WORD < from - 8);
   const wide = end === String(last) ? WORD : 112;
   return (

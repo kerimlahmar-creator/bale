@@ -270,6 +270,19 @@ for (const [what, link, says] of [
   });
 }
 
+test("two late years keep their labels apart, and a country that sent no report has a note", async ({ page }) => {
+  await page.goto("?place=RUS&years=2022-2024");
+  const labels = page.locator(".strip-years b");
+  await expect(labels).toHaveText(["2022", "2024"]);
+  const [early, late] = await labels.evaluateAll((all) => all.map((label) => label.getBoundingClientRect()));
+  expect(late!.left).toBeGreaterThanOrEqual(early!.right);
+  await expect(page.getByText("World trade records have no report from Russia itself for 2022 to 2024")).toBeVisible();
+  // Rwanda sent none for 2023 either, but there the page says what is missing.
+  await page.goto("?place=RWA&years=2023");
+  await expect(page.getByText("Rwanda’s own reports have it, and the Rwanda page uses them.")).toBeVisible();
+  await expect(page.getByText("have no report from")).toHaveCount(0);
+});
+
 test("the globe turns by dragging, and rests when nobody touches it", async ({ page, isMobile }) => {
   await open(page);
   await expect(globe(page)).toBeVisible();

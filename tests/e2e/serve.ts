@@ -1,4 +1,4 @@
-// Serves dist/ from /bale/, the way GitHub Pages will: plain files in a subfolder, and nothing clever.
+// Serves dist/ from /bale/, the way GitHub Pages will: plain files in a subfolder, and 404.html for every wrong address.
 // Run: node tests/e2e/serve.ts [port] [folder]
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
@@ -28,10 +28,11 @@ createServer((ask, reply) => {
     if (!pathname.endsWith("/")) return void reply.writeHead(301, { location: `${pathname}/${search}` }).end();
     file = join(file, "index.html");
   }
-  if (!existsSync(file)) return void reply.writeHead(404).end("No such file");
+  const there = existsSync(file);
+  if (!there) file = join(ROOT, "404.html");
   const type = extname(file);
   const pack = PACKED.has(type) && /gzip/.test(String(ask.headers["accept-encoding"]));
-  reply.writeHead(200, { "content-type": TYPES[type] ?? "application/octet-stream", ...(pack && { "content-encoding": "gzip" }) });
+  reply.writeHead(there ? 200 : 404, { "content-type": TYPES[type] ?? "application/octet-stream", ...(pack && { "content-encoding": "gzip" }) });
   const body = createReadStream(file);
   if (pack) body.pipe(createGzip()).pipe(reply);
   else body.pipe(reply);

@@ -2,7 +2,7 @@
 import type { RwandaRecords } from "../../../data/format.ts";
 import { verdict, type Row } from "../../../data/scorecard.ts";
 import { LAB_YEARS } from "../../../model/base.ts";
-import { dutyOnRecord } from "../../../model/notes.ts";
+import { dutyOnRecord, noReport } from "../../../model/notes.ts";
 import type { Change, Outcome } from "../../../model/types.ts";
 import { against } from "../../changes.ts";
 import { amount, share } from "../../numbers.ts";
@@ -45,6 +45,17 @@ export function unionNote(who: string[], kind: Change["kind"], naming: Naming): 
 
 const whose = (name: string) => `${name}${name.endsWith("s") ? "’" : "’s"}`;
 const listed = (names: string[]) => (names.length > 3 ? `${names.length} of these countries` : inARow(names));
+
+/** Who sent no report of their own in the years that the model starts from. Rwanda's warning already says more than this. */
+export function silentNote(ids: string[], naming: Naming): string | undefined {
+  const gaps = (id: string) => naming.byId.get(id)?.unreported ?? [];
+  const silent = ids.filter((id) => id !== "RWA" && gaps(id).some((year) => LAB_YEARS.includes(year)));
+  if (silent.length < 2) return silent[0] && noReport(nameOf(naming, silent[0]), gaps(silent[0]), LAB_YEARS);
+  return (
+    `World trade records have no report from ${listed(silent.map((id) => nameOf(naming, id)))} themselves for some or all of ${LAB_YEARS[0]} to ${LAB_YEARS.at(-1)}, ` +
+    "only what their partners reported, so some of their trade may be missing."
+  );
+}
 
 /** A tariff so high that new clothes would be cheaper, on some routes or on all of them. */
 export function closedNotes(outcome: Outcome, who: string[], naming: Naming): string[] {
@@ -104,48 +115,64 @@ export function heavierNote({ side, ids, tonnes }: Subject, { worldTonnes }: Pic
   return `Other countries ${side === "buys" ? "gain" : "ship"} more tonnes than ${who}. The model balances dollars, not tonnes, and their bales cost less a kilo.`;
 }
 
+/** Something to know about an answer: its first sentence in bold, then the rest. */
+export type Remark = { bold: string; text: string };
+
 /** What the scorecard says about every answer here. By rule, from the scores, so that it changes with them. */
-export function trackRecord(rows: Row[]): string {
+export function trackRecord(rows: Row[] | undefined): Remark {
+  const bold = "The model has not been shown to work.";
+  if (!rows) return { bold, text: "" }; // this much is true whatever the scores say
   const words = rows.filter(isScored).map(verdict);
   const all = words.length;
   const judged = words.filter((w) => w !== "Can't tell");
   const right = judged.filter((w) => w === "In range").length;
-  const start = `The model has not been shown to work. It was tested on ${all} real tariff changes`;
-  if (!judged.length) return `${start}, and all of them were too small to judge.`;
+  const start = `It was tested on ${all} real tariff changes`;
+  if (!judged.length) return { bold, text: `${start}, and all of them were too small to judge.` };
   const [unclear, rest] = [all - judged.length, judged.length === 1 ? "one" : judged.length];
   const which = unclear ? `the other ${rest}` : "them";
   const how = right === judged.length ? `was in range for ${which}` : right ? `was in range for ${right} of ${which}` : `was wrong about ${which}`;
-  return unclear ? `${start}. ${unclear} ${unclear === 1 ? "was" : "were"} too small to judge, and it ${how}.` : `${start}, and it ${how}.`;
+  return { bold, text: unclear ? `${start}. ${unclear} ${unclear === 1 ? "was" : "were"} too small to judge, and it ${how}.` : `${start}, and it ${how}.` };
 }
 
 /** Somebody else's tariff is what Rwanda's has been since 2016. Then what happened there stands beside the answer. */
-export function asInRwanda(changes: Change[], rows: Row[]): string | undefined {
+export function asInRwanda(changes: Change[], rows: Row[] | undefined): Remark | undefined {
   const same = changes.some((c) => c.kind === "duty" && c.duty.perKg === 2.5 && !c.duty.percent && c.exporters !== "all" && !Array.isArray(c.exporters) && !c.importers.includes("RWA"));
-  const [came, stayed] = ["eac-2016-rwanda", "eac-2016-rwanda-kept"].map((id) => rows.find((r) => r.id === id));
+  const [came, stayed] = ["eac-2016-rwanda", "eac-2016-rwanda-kept"].map((id) => rows?.find((r) => r.id === id));
   const on = sentOn("RWA");
   if (!same || !came || !stayed || !on) return undefined;
-  return (
-    `Rwanda has charged this since 2016. For Rwanda the model says ${against(came.model).much}. Next to similar countries, ${against(came.happened).much} came in there ` +
-    `and ${against(stayed.happened).much} stayed, because most of what came in went on to ${on.to}. The model can’t say whether traders would do the same here.`
-  );
+  return {
+    bold: "Rwanda has charged this since 2016.",
+    text:
+      `For Rwanda the model says ${against(came.model).much}. Next to similar countries, ${against(came.happened).much} came in there ` +
+      `and ${against(stayed.happened).much} stayed, because most of what came in went on to ${on.to}. The model can’t say whether traders would do the same here.`,
+  };
 }
 
-export type Warning = { bold: string; text: string; /** Rwanda is so little of a large group that a black box would say too much. */ aside: boolean };
-/** Rwanda's answer can't be trusted. This stands above it, so it says why with Rwanda's own figures. */
-export function rwandaNote({ side, ids, tonnes }: Subject, outcome: Pick<Outcome, "importers" | "exporters">, records?: RwandaRecords): Warning | undefined {
+/** Why an answer can't be trusted. It stands above the answer, and the line on top of a phone warns too. */
+export type Warning = Remark & {
+  /** It is about everything in the answer, and not about one country in a group. */
+  whole: boolean;
+  /** The part it is about is so small that a black box would say too much. */
+  aside: boolean;
+};
+type Traded = Pick<Outcome, "importers" | "exporters">;
+/** Don't trust what the model says about one place: the whole answer if it is about nobody else, and otherwise its part. */
+export function distrust(place: { id: string; name: string }, { side, ids, tonnes }: Subject, outcome: Traded, text: string): Warning | undefined {
+  if (!ids.includes(place.id)) return undefined;
+  const whole = ids.length === 1;
+  const own = outcome[side === "buys" ? "importers" : "exporters"].find((c) => c.id === place.id)?.tonnes.before ?? 0;
+  return { bold: whole ? "Don’t trust this answer." : `Don’t trust ${place.name}’s part of this answer.`, text, whole, aside: !whole && own < 0.05 * tonnes.before };
+}
+/** Rwanda's answer can't be trusted, for reasons that Rwanda's own figures show. */
+export function rwandaNote(subject: Subject, outcome: Traded, records?: RwandaRecords): Warning | undefined {
   const on = sentOn("RWA");
-  if (!on || !ids.includes("RWA")) return undefined;
-  const bold = ids.length > 1 ? "Don’t trust Rwanda’s part of this answer." : "Don’t trust this answer.";
-  const own = outcome[side === "buys" ? "importers" : "exporters"].find((c) => c.id === "RWA")?.tonnes.before ?? 0;
-  const aside = ids.length > 1 && own < 0.05 * tonnes.before;
-  if (side === "ships") return { bold, aside, text: `World trade records miss most of what Rwanda sends on to ${on.to}, and the model starts from those records.` };
+  if (!on) return undefined;
+  const warn = (text: string) => distrust({ id: "RWA", name: "Rwanda" }, subject, outcome, text);
+  if (subject.side === "ships") return warn(`World trade records miss most of what Rwanda sends on to ${on.to}, and the model starts from those records.`);
   const over = (list: number[]) => LAB_YEARS.reduce((sum, year) => sum + (list[records!.years.indexOf(year)] ?? 0), 0);
   const most = records ? share(over(records.toCongo) / over(records.imports)) : "most";
-  return {
-    bold,
-    aside,
-    text:
-      `By Rwanda’s own records, ${most} of the used clothes it brought in from ${LAB_YEARS[0]} to ${LAB_YEARS.at(-1)} went on to ${on.to}, and those need not pay its tariff. ` +
+  return warn(
+    `By Rwanda’s own records, ${most} of the used clothes it brought in from ${LAB_YEARS[0]} to ${LAB_YEARS.at(-1)} went on to ${on.to}, and those need not pay its tariff. ` +
       `The model does not know that. World trade records also leave out most of what Rwanda bought in 2023.`,
-  };
+  );
 }

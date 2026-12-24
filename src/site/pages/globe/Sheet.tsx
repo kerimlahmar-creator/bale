@@ -25,7 +25,7 @@ export default function Sheet({ trade, id, unit, open, onClose, onOpen }: Props)
                 <Drawer.Close className="button">Close</Drawer.Close>
               </div>
               <Drawer.Description>{facts.sentence}</Drawer.Description>
-              <YearStrip history={facts.history} years={facts.years} unit={unit} label="" place={id} />
+              <YearStrip history={facts.history} years={facts.years} unit={unit} label="" place={id} side={facts.side} estimated={facts.estimated} />
               <button type="button" className="button main" onClick={() => onOpen(id)}>
                 Open {name}
               </button>

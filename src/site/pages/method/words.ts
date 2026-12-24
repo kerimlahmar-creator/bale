@@ -1,7 +1,10 @@
 // The method page's figures, worked out from the data files, so that the page can't fall behind them.
+import type { Yearly } from "../../../data/format.ts";
 import type { Row } from "../../../data/scorecard.ts";
+import { against, changeFrom, span } from "../../changes.ts";
 import { percent } from "../../numbers.ts";
-import { answer, isScored, two } from "../scorecard/words.ts";
+import { answer, isScored, list, two } from "../scorecard/words.ts";
+import { COMING_IN, YEARS } from "../unctad.ts";
 
 /** The lines of a small CSV file, by the names of its columns. These files have no commas inside a value. */
 function linesOf(csv: string): Record<string, string>[] {
@@ -29,4 +32,16 @@ export function tested(rows: Row[] = []): string {
   const other = "trade often moves more than that for other reasons.";
   if (!sizes.length) return `The tests are weak: a tariff should move trade a little, and ${other}`;
   return `${answer(rows)} The tests are weak: by the model these changes move trade by ${percent(Math.min(...sizes))} to ${percent(Math.max(...sizes))}, and ${other}`;
+}
+
+/** What the policy lab starts from, next to the map that every page links to. */
+export function nextToUnctad({ years, usedInTonnes }: Yearly): string {
+  const at = YEARS.map((year) => years.indexOf(year));
+  const average = (of: (number | null)[]) => sum(at.map((n) => of[n] ?? 0)) / at.length;
+  const parts = COMING_IN.map(({ name, id, tonnes }, n) => {
+    const ours = id ? average(usedInTonnes[id]!) : sum(Object.values(usedInTonnes).map(average));
+    const { much } = against(changeFrom(tonnes, ours));
+    return n ? `${much} for ${name}` : `${much} tonnes than that map for ${name}`;
+  });
+  return `For ${span(YEARS)} Bale has ${list(parts)}.`;
 }
