@@ -29,7 +29,7 @@ It did not last. In 2022 and 2023 about half as much as before the tariff was st
 
 ## How good is the model?
 
-The rules, the numbers and the list of tests were fixed before the model ran on any of them. Then it was scored on 21 real tariff changes. A review the next day took 12 of them out: with [every import tax counted](docs/research/import-taxes.md), the change was too small, came in another year or came right after another one. Nine are left.
+The rules, the numbers and the list of tests were fixed before the model ran on any of them. Then it was scored on 21 real tariff changes. A review the next day took 12 of them out: with [every import tax counted](docs/research/import-taxes.md), the change was too small, came in another year, came right after another one or never happened. Nine are left.
 
 - **The tests can't show that it is right.** Most tariffs are too small to see in yearly trade data. In 8 of the 9 cases trade moved no more than it moves by itself.
 - **It got the ninth wrong.** Algeria cut its taxes on used clothes in 2002, and the model said its imports would grow by 22%. Compared with similar countries, they grew to ten times as much.
