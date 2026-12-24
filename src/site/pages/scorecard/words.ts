@@ -1,8 +1,9 @@
 // Every sentence on the scorecard, written by rule from the scores: docs/MODEL.md section 10, and
 // docs/research/design-references.md part 1.9. The question, the answer, the word for each row and what the scores say
 // together are as they were before the real scores were opened, so a good result, a bad one and an unclear one get the
-// words they would have got anyway. Added since: MEANS, byLuck, enforced, moreOut, tooFew, what the corrections need, and
-// what overall says of a score above the line, which none of the first real ones is.
+// words they would have got anyway. Added since: MEANS, byLuck, enforced, moreOut, tooFew, and what the corrections need.
+// What overall says of a score above the line was rewritten when the corrected skill had come out there: it said less
+// about luck before.
 import { isScored, verdict, type Fit, type Forecast, type Judged, type Row, type Scorecard, type Verdict } from "../../../data/scorecard.ts";
 import { against, change, changeFrom, moved, span, times } from "../../changes.ts";
 import { amount, share } from "../../numbers.ts";
