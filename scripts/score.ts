@@ -146,6 +146,13 @@ const kept = (file: string) =>
     }),
   );
 const percent = (share: number): Duty => ({ percent: share, perKg: 0, rule: "sum" });
+/** Changes that turned out, after the first scores, to break a rule of docs/MODEL.md section 10.1 once every import tax is counted. */
+const takenOut = new Map(
+  (real ? (JSON.parse(readFileSync("src/model/events/taken-out.json", "utf8")) as ({ id: string } & NonNullable<Row["takenOut"]>)[]) : []).map(
+    ({ id, why, sources }) => [id, { why, sources }] as const,
+  ),
+);
+const outOf = (id: string) => (takenOut.has(id) ? { takenOut: takenOut.get(id)! } : {});
 const tests: ReturnType<typeof runTest>[] = [];
 const notScored: Scorecard["notScored"] = [];
 
@@ -160,7 +167,7 @@ for (const e of known) {
     const { until, caution } = e;
     const ban = e.changes.some((c) => c.kind === "ban" && c.importers.includes(country));
     const row = e.score.length > 1 ? `${id}-${country}` : id;
-    const test = { id: row, set: "known", title, country, year, first, until, caution, sources, seen: !!e.seen, kept: false, ban } as const;
+    const test = { id: row, set: "known", title, country, year, first, until, caution, sources, seen: !!e.seen, kept: false, ban, ...outOf(row) } as const;
     tests.push(runTest(test, e.before, e.changes));
     if (e.ownRecords) tests.push(runTest({ ...test, id: `${row}-kept`, kept: true }, e.before, e.changes, kept(e.ownRecords)));
   }
@@ -172,12 +179,6 @@ const notes = new Map(
     const [country, year, ...note] = l.split(",");
     return [`${country}-${year}`, note.join(",")] as const;
   }),
-);
-/** Changes that turned out, after the first scores, not to be what the database says: docs/MODEL.md section 10.1 B, rule 9. */
-const takenOut = new Map(
-  (real ? (JSON.parse(readFileSync("src/model/events/taken-out.json", "utf8")) as ({ id: string } & NonNullable<Row["takenOut"]>)[]) : []).map(
-    ({ id, why, sources }) => [id, { why, sources }] as const,
-  ),
 );
 /** Every general rate the database has for a country, as a file. */
 const ratesOf = (country: string) =>
@@ -193,11 +194,13 @@ for (const e of recorded) {
   const sources = [{ title: "World Bank WITS / UNCTAD TRAINS", url: ratesOf(e.country) }];
   const test = {
     id: e.id, set: "record", title, country: e.country, year: e.year, first: e.year, caution: notes.get(e.id) ?? "", sources, seen: false, kept: false, ban: false,
-    ...(takenOut.has(e.id) && { takenOut: takenOut.get(e.id)! }),
+    ...outOf(e.id),
   } as const;
   const change: Change = { kind: "duty", importers: [e.country], exporters: "all", duty: percent(e.after) };
   tests.push(runTest(test, { [e.country]: percent(e.before) }, [change]));
 }
+const strangers = [...takenOut.keys()].filter((id) => !tests.some((t) => t.row.id === id));
+if (strangers.length) throw new Error(`taken-out.json names tests that do not exist: ${strangers.join(", ")}`);
 
 /** Tariffs that never happened, in countries and years where nothing did. The model should do worse than "nothing". */
 function madeUp(): Found[] {
