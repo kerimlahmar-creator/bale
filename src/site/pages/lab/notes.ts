@@ -144,20 +144,24 @@ export type Warning = Remark & {
   /** The part it is about is so small that a black box would say too much. */
   aside: boolean;
 };
-/** Rwanda's answer can't be trusted, for reasons that Rwanda's own figures show. */
-export function rwandaNote({ side, ids, tonnes }: Subject, outcome: Pick<Outcome, "importers" | "exporters">, records?: RwandaRecords): Warning | undefined {
-  const on = sentOn("RWA");
-  if (!on || !ids.includes("RWA")) return undefined;
+type Traded = Pick<Outcome, "importers" | "exporters">;
+/** Don't trust what the model says about one place: the whole answer if it is about nobody else, and otherwise its part. */
+export function distrust(place: { id: string; name: string }, { side, ids, tonnes }: Subject, outcome: Traded, text: string): Warning | undefined {
+  if (!ids.includes(place.id)) return undefined;
   const whole = ids.length === 1;
-  const own = outcome[side === "buys" ? "importers" : "exporters"].find((c) => c.id === "RWA")?.tonnes.before ?? 0;
-  const about = { bold: whole ? "Don’t trust this answer." : "Don’t trust Rwanda’s part of this answer.", whole, aside: !whole && own < 0.05 * tonnes.before };
-  if (side === "ships") return { ...about, text: `World trade records miss most of what Rwanda sends on to ${on.to}, and the model starts from those records.` };
+  const own = outcome[side === "buys" ? "importers" : "exporters"].find((c) => c.id === place.id)?.tonnes.before ?? 0;
+  return { bold: whole ? "Don’t trust this answer." : `Don’t trust ${place.name}’s part of this answer.`, text, whole, aside: !whole && own < 0.05 * tonnes.before };
+}
+/** Rwanda's answer can't be trusted, for reasons that Rwanda's own figures show. */
+export function rwandaNote(subject: Subject, outcome: Traded, records?: RwandaRecords): Warning | undefined {
+  const on = sentOn("RWA");
+  if (!on) return undefined;
+  const warn = (text: string) => distrust({ id: "RWA", name: "Rwanda" }, subject, outcome, text);
+  if (subject.side === "ships") return warn(`World trade records miss most of what Rwanda sends on to ${on.to}, and the model starts from those records.`);
   const over = (list: number[]) => LAB_YEARS.reduce((sum, year) => sum + (list[records!.years.indexOf(year)] ?? 0), 0);
   const most = records ? share(over(records.toCongo) / over(records.imports)) : "most";
-  return {
-    ...about,
-    text:
-      `By Rwanda’s own records, ${most} of the used clothes it brought in from ${LAB_YEARS[0]} to ${LAB_YEARS.at(-1)} went on to ${on.to}, and those need not pay its tariff. ` +
+  return warn(
+    `By Rwanda’s own records, ${most} of the used clothes it brought in from ${LAB_YEARS[0]} to ${LAB_YEARS.at(-1)} went on to ${on.to}, and those need not pay its tariff. ` +
       `The model does not know that. World trade records also leave out most of what Rwanda bought in 2023.`,
-  };
+  );
 }

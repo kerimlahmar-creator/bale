@@ -127,7 +127,7 @@ export function Answer({ answer, subject, rows, told, naming, children }: Props)
       {cut.map((line) => (
         <p key={line}>{line}</p>
       ))}
-      <p className="note">{quiet ? `This is the average of those three years.` : "The model’s answer is for a few years after the change."}</p>
+      <p className="note">{quiet ? "This is the average of those years." : "The model’s answer is for a few years after the change."}</p>
       {beside.map((note) => (
         <p key={note} className="note">
           {note}
