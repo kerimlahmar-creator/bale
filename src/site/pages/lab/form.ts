@@ -31,6 +31,17 @@ export const sameDuty = (a: Duty, b: Duty): boolean =>
   a.percent === b.percent && a.perKg === b.perKg && (a.rule === b.rule || a.percent === 0 || a.perKg === 0);
 const inKey = (d: Duty) => `${d.percent}/${d.perKg}/${d.percent && d.perKg ? d.rule : ""}`;
 
+/** The same words for two questions that are the same, whatever the order of their countries. */
+const inWords = ({ changes, buyers }: Ask): string => {
+  const list = (ids: string[] | string) => (typeof ids === "string" ? ids : ids.toSorted().join());
+  const each = changes.map((c) => {
+    if (c.kind === "supply") return [c.kind, list(c.exporters), c.factor];
+    return [c.kind, list(c.exporters), list(c.importers), c.kind === "duty" ? inKey(c.duty) : ""];
+  });
+  return JSON.stringify([buyers, each]);
+};
+export const sameAsk = (a: Ask, b: Ask): boolean => inWords(a) === inWords(b);
+
 export type Today = {
   /** What most of them charge. */
   duty: Duty;
@@ -108,6 +119,17 @@ export const endDeals = (c: Change, end: boolean): Change => (c.kind === "duty" 
 export type Part = "percent" | "perKg";
 export const partsOf = ({ percent, perKg }: Duty): Part[] => (perKg > 0 ? (percent > 0 ? ["percent", "perKg"] : ["perKg"]) : ["percent"]);
 
+/**
+ * What someone typed, as a number. "1,5" is one and a half, as many countries write it. A comma stands between thousands
+ * only where exactly three digits follow it: "1,000", but not "0,125". Nothing if it isn't a number (yet).
+ */
+export function readNumber(typed: string): number | undefined {
+  const text = typed.replace(/\s/g, "").replace("−", "-");
+  const plain = /^-?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(text) ? text.replaceAll(",", "") : text.replace(",", ".");
+  const x = /\d/.test(plain) ? Number(plain) : NaN;
+  return Number.isFinite(x) ? x : undefined;
+}
+
 const cents = (x: number) => +x.toFixed(2);
 /**
  * About the same tariff with only one part. `price` is what a kilo costs at the border on average. Of two parts,
@@ -136,7 +158,7 @@ export function reset({ changes }: Ask, duties: Duties): Ask {
   return { changes: [change], buyers: BUYERS.middle };
 }
 
-/** One more change, about someone else. It starts at today's tariff, so nothing moves until the reader does something. */
+/** One more change, about whoever the reader picked. It starts at today's tariff, so no trade moves yet. */
 export const addChange = ({ changes, buyers }: Ask, who: string, duties: Duties): Ask => ({
   changes: [...changes, { kind: "duty", importers: [who], exporters: "general", duty: today([who], duties).duty }],
   buyers,

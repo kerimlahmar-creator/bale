@@ -8,9 +8,10 @@ import { startModel, type Answer, type Model } from "./model.ts";
 
 /** Browsers stop a page that writes its address many times a second, so a moving slider waits until it rests. */
 const REST = 300;
-const firstPlace = ({ changes }: Ask) => whoOf(changes[0]!).join();
+/** Whose rules are about to change, change by change. */
+const places = ({ changes }: Ask) => changes.map((c) => whoOf(c).join()).join(" ");
 
-/** The question, kept in the address. Only another country, or another case, adds a step to the Back button. */
+/** The question, kept in the address. Only other countries, in any of its changes, add a step to the Back button. */
 export function useAsk(ids: string[]): Opened & { change: (next: Ask) => void } {
   const [opened, setOpened] = useState<Opened>(() => readLink(location.search, ids));
   const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -27,7 +28,7 @@ export function useAsk(ids: string[]): Opened & { change: (next: Ask) => void } 
     (next: Ask) => {
       clearTimeout(waiting.current);
       const address = () => location.pathname + writeLink(next) + location.hash;
-      if (firstPlace(next) === firstPlace(ask)) waiting.current = setTimeout(() => history.replaceState(null, "", address()), REST);
+      if (places(next) === places(ask)) waiting.current = setTimeout(() => history.replaceState(null, "", address()), REST);
       else {
         // The step before this one has to end with what was on screen.
         history.replaceState(null, "", location.pathname + writeLink(ask) + location.hash);

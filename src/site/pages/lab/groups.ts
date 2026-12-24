@@ -35,6 +35,10 @@ const REGIONS: Record<string, string> = {
 /** Names such as "Netherlands Antilles (to 2010)" are for trade before the model's base years. */
 export const isGone = (country: Country): boolean => country.name !== plainName(country);
 
+/** Countries to pick from, by name. */
+export const inAList = (places: Country[]): { id: string; name: string }[] =>
+  places.filter((c) => !isGone(c)).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "en"));
+
 export function groupsOf(countries: Country[]): Group[] {
   const known = new Set(countries.map((c) => c.id));
   const regions = Object.entries(REGIONS).map(([bank, name]): Group => {

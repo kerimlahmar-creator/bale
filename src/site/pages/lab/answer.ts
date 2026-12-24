@@ -6,6 +6,8 @@ import { actorsOf } from "../../../model/scenario.ts";
 import type { Change, Outcome, Pair, Range, Ranges } from "../../../model/types.ts";
 import type { Partner } from "../../data.ts";
 import type { Side } from "../../link.ts";
+import { regionOf, type Color } from "../../places.ts";
+import { toRows, type Row } from "../../rows.ts";
 
 export type Subject = {
   /** They buy, or they ship. */
@@ -47,6 +49,20 @@ export function partnersIn({ routes }: Outcome, { side, ids }: Subject, byId: Ma
     .flatMap(([id, amounts]) => (byId.has(id) ? [{ country: byId.get(id)!, amounts }] : []))
     .sort((a, b) => b.amounts[0]! - a.amounts[0]!);
 }
+
+/** What a seller ships has the color of its region. For several, it is the region that ships nearly all of it, if one does. */
+export function colorOf({ ids }: Subject, { exporters }: Outcome, byId: Map<string, Country>): Color {
+  const shipped = new Map<Color, number>();
+  for (const { id, tonnes } of exporters) {
+    if (ids.includes(id) && byId.has(id)) shipped.set(regionOf(byId.get(id)!).color, (shipped.get(regionOf(byId.get(id)!).color) ?? 0) + tonnes.before);
+  }
+  const [[color, most] = ["offcut" as const, 0]] = [...shipped].sort((a, b) => b[1] - a[1]);
+  return most > 0.9 * [...shipped.values()].reduce((a, b) => a + b, 0) ? color : "offcut";
+}
+
+/** The folds of both bales, before and after, in one order. */
+export const rowsOf = (subject: Subject, outcome: Outcome, byId: Map<string, Country>): Row[] =>
+  toRows(partnersIn(outcome, subject, byId), subject.side, colorOf(subject, outcome, byId));
 
 /**
  * Where the lost tonnes went. `unshipped` is how much less the whole world ships. The rest goes to other buyers, or

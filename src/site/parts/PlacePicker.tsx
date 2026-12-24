@@ -18,9 +18,11 @@ type Props = {
   says?: string;
   /** A link in a line of text instead of a box, for adding a place to others. */
   link?: boolean;
+  /** Where the keyboard goes when the list closes, if that is not back to the button. */
+  finalFocus?: ComponentProps<typeof Select.Popup>["finalFocus"];
 };
 
-export function PlacePicker({ label, places, value, onPick, search: what, says, link }: Props) {
+export function PlacePicker({ label, places, value, onPick, search: what, says, link, finalFocus }: Props) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const found = useMemo(() => search(places, typed), [places, typed]);
@@ -55,7 +57,7 @@ export function PlacePicker({ label, places, value, onPick, search: what, says, 
         </Select.Trigger>
         <Select.Portal>
           <Select.Positioner className="over whole" align="start" sideOffset={-2}>
-            <Select.Popup className="popup places" aria-label={label}>
+            <Select.Popup className="popup places" aria-label={label} finalFocus={finalFocus}>
               <div className="places-top">
                 <Select.Input className="places-search" aria-label={what ?? "Search countries"} placeholder={what ?? "Search"} />
                 <button type="button" className="button narrow-only" onClick={() => setOpen(false)}>

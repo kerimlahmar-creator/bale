@@ -1,5 +1,7 @@
 // Real changes and what-ifs that fill in the form. Each is a scenario code from src/model/scenario.ts.
 import { members } from "../../../model/eu.ts";
+import { decode } from "../../../model/scenario.ts";
+import { BUYERS, sameAsk, type Ask } from "./form.ts";
 
 export type Case = {
   /** In the menu. */
@@ -17,7 +19,7 @@ export const CASES: Case[] = [
   {
     name: "Kenya does what Rwanda did",
     code: "KEN.duty.0p-2.5kg.sum.general",
-    about: "Rwanda has charged $2.50 a kilo since July 2016. Kenya, East Africa’s largest buyer of used clothes, charges 35% or $0.20 a kilo, whichever is higher.",
+    about: "Kenya, East Africa’s largest buyer, charges 35% or $0.20 a kilo, whichever is higher.",
     source: {
       title: "East African Community tariff notice, June 2026",
       url: "https://assets.kpmg.com/content/dam/kpmgsites/ke/pdf/thought_leaderships/tax/2026/EAC%20Vol.%20AT%201%20NO.%2016%20JUNE%202026.pdf",
@@ -41,7 +43,7 @@ export const CASES: Case[] = [
   {
     name: "Kenya bans used clothes",
     code: "KEN.ban",
-    about: "It did for four and a half months in 2020, because of the pandemic. The model asks what a ban that lasts would do.",
+    about: "Kenya did ban them for four and a half months in 2020, because of the pandemic. The model asks what a ban that lasts would do.",
     source: { title: "Library of Congress, 2024", url: "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf" },
   },
   {
@@ -61,3 +63,8 @@ export const CASES: Case[] = [
     about: "A what-if. Nearly all of its used clothes come from the United States, duty-free under a trade deal. Try it with trade deals ended too.",
   },
 ];
+
+/** What a case asks. `ids` are the countries the model knows. */
+export const askOf = (c: Case, ids: string[]): Ask => ({ changes: decode(c.code, ids).changes, buyers: BUYERS.middle });
+/** The case that asks exactly this, however the reader got there. One other number, and it is no longer that case. */
+export const caseOf = (ask: Ask, ids: string[]): Case | undefined => CASES.find((c) => sameAsk(askOf(c, ids), ask));

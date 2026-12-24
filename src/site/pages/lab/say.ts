@@ -3,7 +3,7 @@
 import type { Change, Duty, Pair, Range } from "../../../model/types.ts";
 import { amount, bare, percent, threeDigits } from "../../numbers.ts";
 import { startSentence } from "../../places.ts";
-import { whoOf } from "./form.ts";
+import { partnersOf, whoOf } from "./form.ts";
 import type { Side } from "../../link.ts";
 
 export type Told = {
@@ -18,6 +18,9 @@ export type Told = {
   still?: boolean;
 };
 
+/** There is nothing to compare: one bale, no range, and nothing the model has to be trusted with. */
+export const isQuiet = ({ unchanged, still, tonnes }: Told): boolean => Boolean(unchanged || still || tonnes.before === 0);
+
 const DOES = {
   buys: { will: "buy", does: "buys", did: "bought", none: "buy no used clothes" },
   ships: { will: "ship", does: "ships", did: "shipped", none: "ship no used clothes" },
@@ -28,7 +31,7 @@ const HARDLY = 0.01;
 /** "61%", "more than 99%". A change is never called nothing or everything when it isn't. */
 const part = (share: number) => percent(Math.abs(share)).replace(">", "more than ").replace("<", "less than ");
 
-const number = (x: number) => String(+x.toFixed(6));
+const number = (x: number) => x.toLocaleString("en-US", { maximumFractionDigits: 6 });
 /** "35% of the price or $0.20 a kilo, whichever is higher" */
 export function ruleInWords({ percent: share, perKg, rule }: Duty): string {
   const price = `${number(share * 100)}% of the price`;
@@ -91,6 +94,31 @@ export function inShort({ name, side, tonnes, unchanged, still }: Omit<Told, "ch
   const much = after === 0 ? `none, down from ${amount(before, "tonnes")}` : `${amount(threeDigits(after), "tonnes")}, ${compared(tonnes)}`;
   const [short, long] = [`${model}: ${much}`, `${model}: ${name} ${DOES[side].does} ${much}`];
   return long.length > LINE ? short : long;
+}
+
+/**
+ * The question, for the line that stays on top of a phone's screen while the answer is read. It starts with what
+ * changes, because the end of a long one is cut off. `nameOf` turns countries into words.
+ */
+export function askedInShort(changes: Change[], nameOf: (ids: string[]) => string, unchanged = false): string {
+  const first = changes[0]!;
+  const [who, partners] = [nameOf(whoOf(first)), partnersOf(first)];
+  if (unchanged) return `Today’s rules in ${who}`;
+  if (changes.length > 1) return `${changes.length} changes`;
+  const only = (word: string) => (partners === "all" ? "" : ` ${word} ${nameOf(partners)}`);
+  switch (first.kind) {
+    case "duty": {
+      const free = !first.duty.percent && !first.duty.perKg;
+      const rule = ruleInWords(first.duty).replace(" of the price", "").replace(/, whichever.*/, "");
+      return `${free ? "No tariff" : `Tariff of ${rule}`} in ${who}${only("on clothes from")}`;
+    }
+    case "ban":
+      return `A ban in ${who}${only("on clothes from")}`;
+    case "exportBan":
+      return `No exports from ${who}${only("to")}`;
+    case "supply":
+      return `${part(first.factor - 1)} ${first.factor > 1 ? "more" : "less"} from ${who}`;
+  }
 }
 
 /** "42,600 to 112,000 tonnes". Nothing if every run gives the same answer, as far as three digits tell. */

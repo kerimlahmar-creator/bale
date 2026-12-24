@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Country } from "../../../data/format.ts";
 import { Cross } from "../../parts/icons.tsx";
 import { PlacePicker } from "../../parts/PlacePicker.tsx";
-import { groupOf, isGone, type Naming } from "./groups.ts";
+import { groupOf, inAList, type Naming } from "./groups.ts";
 
 type Props = {
   label: string;
@@ -13,6 +13,8 @@ type Props = {
   value: string[] | "all";
   /** "Everywhere", where that can be picked. */
   everyone?: string;
+  /** Something to know about these countries. */
+  note?: string;
   onPick: (value: string[] | "all") => void;
 };
 
@@ -20,14 +22,11 @@ const ALL = "all";
 /** More names than this wait behind a button. */
 const FEW = 6;
 
-export function Who({ label, places, naming, value, everyone, onPick }: Props) {
+export function Who({ label, places, naming, value, everyone, note, onPick }: Props) {
   const { byId, groups } = naming;
   const picked = value === "all" ? [] : value;
   const group = groupOf(picked, groups);
-  const countries = useMemo(
-    () => places.filter((c) => !isGone(c)).map((c) => ({ id: c.id, name: c.name, under: "Countries" })).sort((a, b) => a.name.localeCompare(b.name, "en")),
-    [places],
-  );
+  const countries = useMemo(() => inAList(places).map((c) => ({ ...c, under: "Countries" })), [places]);
   const offered = useMemo(
     () => [...(everyone ? [{ id: ALL, name: everyone }] : []), ...groups.map((g) => ({ id: g.id, name: g.name, under: "Groups" })), ...countries],
     [everyone, groups, countries],
@@ -37,24 +36,31 @@ export function Who({ label, places, naming, value, everyone, onPick }: Props) {
   const nameOf = (id: string) => byId.get(id)?.name ?? id;
   const several = !group && picked.length > 1;
   const says = several ? (picked.length === 2 ? picked.map(nameOf).join(" and ") : `${nameOf(picked[0]!)} and ${picked.length - 1} others`) : undefined;
+  const remarks = [group?.about, note].filter((text) => text !== undefined);
   return (
-    <div className="field">
-      <div className="field-top">
-        <span className="label">{label}</span>
-        {picked.length > 0 && !group && (
-          <PlacePicker
-            link
-            says="Add a country"
-            label={`Add a country to “${label}”`}
-            places={countries.filter((c) => !picked.includes(c.id))}
-            value=""
-            onPick={(id) => onPick([...picked, id])}
-          />
-        )}
-      </div>
+    <div className="box">
+      <span className="box-asks">{label}</span>
       <PlacePicker label={label} search="Search countries and groups" places={offered} value={value === "all" ? ALL : (group?.id ?? (several ? "" : picked[0]!))} says={says} onPick={pick} />
-      {group && <p className="note">{group.about}</p>}
-      {picked.length > 1 && <Picked ids={picked} nameOf={nameOf} onPick={onPick} />}
+      {picked.length > 0 && !group && (
+        <PlacePicker
+          link
+          says="Add a country"
+          label={`Add a country to “${label}”`}
+          places={countries.filter((c) => !picked.includes(c.id))}
+          value=""
+          onPick={(id) => onPick([...picked, id])}
+        />
+      )}
+      {(remarks.length > 0 || picked.length > 1) && (
+        <div className="box-more">
+          {remarks.map((text) => (
+            <p key={text} className="note">
+              {text}
+            </p>
+          ))}
+          {picked.length > 1 && <Picked ids={picked} nameOf={nameOf} onPick={onPick} />}
+        </div>
+      )}
     </div>
   );
 }
