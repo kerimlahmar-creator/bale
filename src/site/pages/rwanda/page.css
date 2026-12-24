@@ -1,13 +1,16 @@
-/* The picture stays, and the steps scroll beside it. The parts under the story keep to the same two columns. */
+/* The picture stays, and the question and the steps scroll beside it. The parts under the story keep to the same two columns. */
 .story,
 .more {
   display: grid;
   grid-template-columns: clamp(300px, 34%, 460px) minmax(0, 1fr);
   column-gap: clamp(40px, 5vw, 72px);
 }
+.story {
+  grid-template-rows: auto 1fr;
+}
 /* As high as the window is under the header, so that all of it shows before the page has moved. */
 .picture {
-  grid-area: 1 / 2;
+  grid-area: 1 / 2 / 3;
   align-self: start;
   position: sticky;
   top: 48px;
@@ -15,8 +18,17 @@
   flex-direction: column;
   height: clamp(440px, 100vh - 98px, 1000px);
 }
-.telling {
+.asked {
   grid-area: 1 / 1;
+}
+.asked > * + * {
+  margin-top: 10px;
+}
+.asked a {
+  white-space: nowrap;
+}
+.telling {
+  grid-area: 2 / 1;
 }
 .picture .place {
   flex: none;
@@ -191,9 +203,6 @@
 .telling ol > li:first-child {
   margin-top: 28px;
 }
-.telling .heading + * {
-  margin-top: 10px;
-}
 .telling li > * + * {
   margin-top: 10px;
 }
@@ -266,9 +275,12 @@
     border-bottom: 2px solid var(--ink);
     background: var(--cotton);
   }
+  .asked,
   .telling {
     max-width: 68ch;
-    padding-top: 24px;
+  }
+  .asked {
+    padding-bottom: 14px;
   }
   .telling li {
     margin-top: 12vh;
@@ -281,23 +293,6 @@
   .picture {
     height: 316px;
     padding-bottom: 0;
-  }
-  .picture .place {
-    margin-bottom: 6px;
-  }
-  /* What a mark stands for, beside the name, where there is room for it. */
-  .layer:is(.layer-year, .layer-range) .key {
-    position: absolute;
-    top: 14px;
-    right: var(--edge);
-    padding: 0;
-  }
-  .layer-year .key {
-    width: 110px;
-    line-height: 18px;
-  }
-  .layer-year .wire {
-    height: 32px;
   }
   .in-year .columns {
     margin-top: 2px;
@@ -318,9 +313,6 @@
   }
   .kilo .large {
     font-size: 14px;
-  }
-  .telling {
-    padding-top: 20px;
   }
   .telling li {
     margin-top: 20vh;

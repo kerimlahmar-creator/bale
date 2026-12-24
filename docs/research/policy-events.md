@@ -68,7 +68,7 @@ Which events are scored is decided by the rules in MODEL.md section 10.1 A and r
 | **Now**, from Jul 1, 2026 | **$2.50/kg** | **$5.00/kg** | [No. 16][gaz26], June 30, 2026, EAC/160/2026, items 20–23, pp. 6–7 |
 
 - The 2016 notice did two things at once. It raised the common East African rate to 35% or $0.40/kg, and it let Rwanda charge its own rates instead. That entry has no end date. From 2017 Rwanda's exception is renewed one year at a time.
-- The copy of the 2016 gazette is on a charity's website, because I could not open an official one. The [Library of Congress][loc] (October 2024, pp. 21–22) cites the same gazette and gives the same date and rates.
+- The 2016 gazette is the Community's own file, kept by the Internet Archive on October 7, 2017, because its website no longer has it. A [charity's copy][gaz16b] says the same. The [Library of Congress][loc] (October 2024, pp. 21–22) cites the same gazette and gives the same date and rates.
 - Before 2009 Rwanda charged 25% in 2000, 2001 and 2003, and 30% in 2002 and from 2004 to 2008 ([TRAINS][trains]). TRAINS shows 45% for 2009 and 2010. That is the common East African rate, which Rwanda did not charge ([WTO 2012][wto12rw], Table III.2, lists both).
 - The 2009 rate was granted for one year. I could not open the gazettes that renewed it up to 2015, but the 2016 gazette names $0.20/kg as the per-kilo rate it replaced.
 
@@ -140,6 +140,12 @@ What could be wrong with it:
 - Bales were not relabeled as rags on any scale that matters. In BACI, Rwanda's imports of rags (HS 6310) were 27 tonnes in 2015, 213 in 2016, 34 in 2017 and 18 in 2018 (my sums).
 - My reading: strongly enforced at the border. Smuggling was real, and nobody has measured it.
 - The IGC brief has one per-kilo figure, "0.25c/kg" for the old duty (p. 5), and none for the new one. It cannot be the source for either.
+
+### Prices and new clothes
+
+- The tariff ended a fall in the price of clothes against other prices that had gone on for years, in towns sooner than in the countryside ([Loubes][loubes], p. 6 and figure 1).
+- A trader said in 2025 that a 40-kilo bale had gone from $75–105 to $250–400 ([Rwanda Dispatch, April 14, 2025][rd25]).
+- Rwanda's imports of new clothes (HS 61 and 62) in millions of dollars: 10.1 in 2013, 15.6 in 2014, 27.0 in 2015, 26.3 in 2016, 17.3 in 2017, 21.1 in 2018 and 33.6 in 2019 (UN Comtrade, looked up on December 24, 2026). So new clothes from abroad did not take the place of used ones at once. That is 17.6 a year in 2013–15 and 24.0 in 2017–19.
 
 ### The US answer (AGOA)
 
@@ -485,7 +491,8 @@ The reasons can go straight into `why` in `known.json`.
 [lk25]: https://www.customs.gov.lk/wp-content/uploads/2025/Chapter-63.pdf
 [rra09]: https://www.rra.gov.rw/fileadmin/user_upload/amendments.pdf
 [wto12rw]: https://www.wto.org/english/tratop_e/tpr_e/s271-03_e.doc
-[gaz16]: https://www.africanewlife.org/wp-content/uploads/2017/02/GazetteTariffReport.pdf
+[gaz16]: https://web.archive.org/web/20171007214415id_/http://www.eac.int/sites/default/files/docs/eac_gazette_no._5_of_2016.pdf
+[gaz16b]: https://www.africanewlife.org/wp-content/uploads/2017/02/GazetteTariffReport.pdf
 [gaz17]: https://www.rra.gov.rw/fileadmin/user_upload/eac_gazette_30th_june_2017.pdf
 [gaz18feb]: https://www.kra.go.ke/images/publications/EAC%20Vol.%20AT%201-2018-004-26th%20February.pdf
 [gaz18]: https://www.rra.gov.rw/fileadmin/user_upload/eac_vol._at_1_008_june_2018-2.pdf
@@ -573,6 +580,7 @@ The reasons can go straight into `why` in `known.json`.
 [py]: https://www.pj.gov.py/notas/2886-suspenden-efectos-de-decretos-que-afectan-importacion-de-ropas-usadas
 [strat22]: https://www.minicom.gov.rw/fileadmin/user_upload/Minicom/Publications/Policies/Rwanda_Strategy_for_Textile_Apparel_and_Leather_Strategy__December_2022.pdf
 [eaccma]: https://www.rra.gov.rw/fileadmin/user_upload/eac_customs_management_act___2011.pdf
+[loubes]: https://rloubes.github.io/Website/files/WP_TradeStuck.pdf
 [rd25]: https://rwandadispatch.com/smuggled-to-sell-the-hidden-trade-behind-rwandas-used-clothes-market/
 [kt18]: https://www.ktpress.rw/2018/06/budget2018-rwanda-increases-tax-on-second-hand-clothes/
 [nt18]: https://www.newtimes.co.rw/article/154107/News/winners-and-losers-in-the-20182019-budget

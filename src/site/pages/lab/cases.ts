@@ -26,12 +26,12 @@ export const CASES: Case[] = [
     name: "Kenya does what Rwanda did",
     code: "KEN.duty.0p-2.5kg.sum.general",
     about:
-      "Kenya, East Africa’s largest buyer, charges 35% or $0.20 a kilo, whichever is higher. It had raised the $0.20 to $0.40 in 2016, " +
-      "and went back a year later, when the United States threatened to end its duty-free access. The model leaves such answers out.",
+      "Kenya raised its tariff a little in 2016, and went back a year later, when the United States threatened to end its duty-free access. " +
+      "The model leaves such answers out.",
     sources: [
       {
-        title: "East African Community tariff notice, June 2026",
-        url: "https://assets.kpmg.com/content/dam/kpmgsites/ke/pdf/thought_leaderships/tax/2026/EAC%20Vol.%20AT%201%20NO.%2016%20JUNE%202026.pdf",
+        title: "East African Community gazette, June 2016",
+        url: "https://web.archive.org/web/20171007214415id_/http://www.eac.int/sites/default/files/docs/eac_gazette_no._5_of_2016.pdf",
       },
       AMERICAN_REVIEW,
     ],

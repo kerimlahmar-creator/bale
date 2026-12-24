@@ -6,7 +6,7 @@ import type { Country, RwandaRecords, Yearly } from "../src/data/format.ts";
 import { verdict, type Counted, type Fit, type Forecast, type Row, type Scorecard } from "../src/data/scorecard.ts";
 import { against, change, changeFrom, moved, REACH, span, spot } from "../src/site/changes.ts";
 import type { Atlas } from "../src/site/data.ts";
-import { AFTER, AGAIN, BEFORE, FOUND, LATER, monthsOf, shortAnswer, storyOf, unknowns, whyOwn, yearsOf } from "../src/site/pages/rwanda/story.ts";
+import { AFTER, AGAIN, BEFORE, FOUND, LATER, monthsOf, shortAnswer, storyOf, unknowns, whoseRecords, whyOwn, yearsOf } from "../src/site/pages/rwanda/story.ts";
 import { estimated, nextToUnctad, repaired, tested } from "../src/site/pages/method/words.ts";
 import { average, linesOf, middleOfOthers, stayedIn } from "../src/site/pages/scorecard/lines.ts";
 import {
@@ -370,17 +370,18 @@ describe("the Rwanda story", () => {
       "But 17,400 tonnes went out again, 11 times as much as in 2015. Of that, 89% went to DR Congo. Goods that only pass through don’t pay the tariff.",
       "So on paper almost nothing stayed: 625 tonnes, against 35,801 in 2015. That is what the records say. Some bales were smuggled back from DR Congo, and nobody knows how many.",
       "Did the trade fall by 27% or by 99%? It depends on what you count. Imports were 27% lower in 2017 to 2019 than in 2013 to 2015. What stayed in Rwanda was 99% lower.",
-      "In July 2018 the US answered by suspending duty-free entry for clothes made in Rwanda, about $1.5 million of trade in 2017. Rwanda kept its tariff, and it still has it.",
+      "It was meant to be a plan for all of East Africa. The US threatened to end the countries’ duty-free access, and Kenya, Uganda and Tanzania went back to 35%. Rwanda didn’t.",
       "The fall did not last. In 2022 and 2023, 12,900 tonnes a year stayed, about half as much as before the tariff. In 2024 more went out than came in.",
       // The scores in these three are made up.
-      "Was it the tariff? What stayed in Rwanda fell by 99%. Over the same years, the middle one of 28 similar countries imported 4% more.",
+      "Was it the tariff, or would it have happened anyway? Compare 28 other African countries, which made no big change to theirs. What stayed in Rwanda fell by 99%. The middle one of those countries imported 4% more.",
       "For a tariff like this, the model says that trade falls by 55%, with a range from 36% to 73%.",
       "Take other years, and the answer changes. In 2020 to 2022, what stayed was 69% lower than before the tariff, and that is inside the model’s range.",
     ]);
     expect(steps.filter((s) => s.id !== "month").map((s) => s.so).filter(Boolean)).toEqual([
       "Customs’ own count of used clothes cleared into the country fell from 28,900 tonnes to 700. By that count the higher tariff brought in less money: about $1.8 million in 2017, against about $9.3 million in 2015.",
+      "In July 2018 the US suspended duty-free entry for clothes made in Rwanda, about $1.5 million of trade in 2017. Rwanda still has its tariff.",
       "Over all 8 full years so far, 2017 to 2024, what stayed was 84% lower than before.",
-      "Nine in ten of them stayed within 2.5 times of that one, up or down. So normal ups and downs don’t explain what happened in Rwanda, which points to the tariff.",
+      "Trade also goes up and down by itself. Nine in ten of those countries ended within 2.5 times of the middle one, up or down. What happened in Rwanda is far more than that, which points to the tariff.",
       "So “Model too weak” depends on which three years you take. The scorecard takes 2017 to 2019, the first three full years after the change, as it does for every country. That rule was fixed before the model was run.",
     ]);
   });
@@ -425,13 +426,20 @@ describe("the Rwanda story", () => {
       "On paper, yes, for three years. From 2017 to 2019, 99% less stayed in the country than before. But most of what still came in was sent on to DR Congo, nobody knows how much was smuggled back, and in 2022 and 2023 about half as much as before was staying again.",
     );
   });
+  it("says at once whose records these are, and what others have", () => {
+    expect(whoseRecords(records)).toBe(
+      "These are Rwanda’s own records. The globe’s are a little different, and leave out most of what went on to DR Congo. On a map by the United Nations’ trade body, imports fell by only 13% from 2015 to 2017, and here by 52%.",
+    );
+  });
   it("shows every year to the last, the ones below zero too", () => {
     expect(steps.find((s) => s.id === "since")!.picture).toBe(
       "Picture: what stayed in each year. 2015: 35,801 tonnes. 2017: 625 tonnes. 2022: 13,968 tonnes. 2023: 11,822 tonnes. 2024: −3,546 tonnes.",
     );
   });
   it("says who the similar countries are, and what they say without DR Congo", () => {
-    expect(steps.find((s) => s.id === "similar")!.note).toMatch(/The others are the countries south of the Sahara .+ DR Congo is one, .+ Without it the middle one imported \d+% (more|less)\.$/);
+    expect(steps.find((s) => s.id === "similar")!.note).toMatch(
+      /^Each grey line is one of those countries, and the black one is what stayed in Rwanda, .+ A black triangle is a year too low for the picture\. The countries are those south of the Sahara .+ DR Congo is one, .+ Without it the middle one imported \d+% (more|less)\.$/,
+    );
   });
   it("has a sentence for every picture, and sources for what the records don't say", () => {
     expect(steps[0]!.picture).toBe("Picture: in 2015, 37,384 tonnes came in, 1,583 went out again and 35,801 stayed.");
@@ -485,7 +493,7 @@ describe("the Rwanda story", () => {
   });
   it("does not blame the tariff when it can't tell", () => {
     const { text, so } = storyOf(records, yearly, [like("eac-2016-rwanda-kept", { clear: false })])[9]!;
-    expect(so).toContain("What happened in Rwanda is no bigger than those normal ups and downs, so this can’t tell.");
+    expect(so).toContain("What happened in Rwanda is no more than that, so this can’t tell.");
     expect(text + so).not.toContain("points to the tariff");
   });
   it("says what is not known, what others found, and why the globe has other numbers", () => {
@@ -545,7 +553,7 @@ function everything(card: Scorecard): string[] {
   const { rows, notScored, fits } = card;
   const names = (id: string) => atlas.byId.get(id)!.name;
   return [
-    QUESTION, WEAK, ...Object.values(MEANS), answer(rows), byLuck(rows), shortAnswer(records), nextToUnctad(yearly), tested(rows), tested(),
+    QUESTION, WEAK, ...Object.values(MEANS), answer(rows), byLuck(rows), shortAnswer(records), whoseRecords(records), nextToUnctad(yearly), tested(rows), tested(),
     ...rows.flatMap((r) => [policy(r), curl(r.caution), said(r), range(r), miss(r), drawn(r), others(r), compared(r, curl(names(r.country))), ...Object.values(says(r)), ...Object.values(enforced(r)), ...(r.takenOut ? [wasJudged(r)] : [])]),
     ...corrections(card).map((c) => c.name),
     ...notScored.flatMap((e) => [curl(e.title), curl(e.why), month(e.effective), list(untested(e, rows).map(names))]),

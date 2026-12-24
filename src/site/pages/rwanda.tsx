@@ -8,7 +8,7 @@ import { media, useMedia } from "../parts/measure.ts";
 import { Failed, PlaceName, Waiting } from "../parts/small.tsx";
 import "./rwanda/page.css";
 import { cramped, Picture } from "./rwanda/Picture.tsx";
-import { FOUND, shortAnswer, storyOf, unknowns, whyOwn, type Item } from "./rwanda/story.ts";
+import { FOUND, shortAnswer, storyOf, unknowns, whoseRecords, whyOwn, type Item } from "./rwanda/story.ts";
 import { loadCard, loadRwanda, useLoaded } from "./scorecard/files.ts";
 
 const load = async () => {
@@ -22,7 +22,7 @@ export default function RwandaPage() {
   if (!got) {
     return (
       <div className="frame">
-        <Layout>{failed ? <Failed what="Rwanda’s records" onRetry={retry} /> : <Waiting>Loading Rwanda’s records.</Waiting>}</Layout>
+        <Layout answer={failed ? <Failed what="Rwanda’s records" onRetry={retry} /> : <Waiting>Loading Rwanda’s records.</Waiting>} />
       </div>
     );
   }
@@ -31,7 +31,7 @@ export default function RwandaPage() {
       <Story {...got} />
       <More title="What these records can’t say" items={unknowns(got.records)} />
       <More title="What others have found" items={FOUND} id="found" />
-      <More title="Why the globe has other numbers" items={whyOwn(got.records, got.atlas.yearly)} id="records" />
+      <More title="Why other records have other numbers" items={whyOwn(got.records, got.atlas.yearly)} id="records" />
     </div>
   );
 }
@@ -62,23 +62,27 @@ const stacked = media("(max-width: 699px), (max-width: 1039px) and (orientation:
 /** Where the name can be as large as on the front page. */
 const tall = media("(min-width: 1040px) and (min-height: 720px)");
 
-/** The name with the picture under it, and beside them the text. On a phone the text goes below. */
-function Layout({ picture, children }: { picture?: ReactNode; children: ReactNode }) {
+/** The question and its answer, and the steps under them. The picture is beside both, or on a phone between them. */
+function Layout({ answer, picture, children }: { answer: ReactNode; picture?: ReactNode; children?: ReactNode }) {
   const [small, large] = [useMedia(cramped), useMedia(tall)];
   return (
     <div className="story">
+      <div className="asked">
+        <h1 className="heading">Did Rwanda’s tariff keep used clothes out?</h1>
+        {answer}
+      </div>
       <div className="picture">
-        <PlaceName as="p" sizes={[small ? 44 : large ? 104 : 64]}>
-          Rwanda
-        </PlaceName>
+        {/* A phone needs the room for the picture, and the question has the name in it. */}
+        {!small && (
+          <PlaceName as="p" sizes={[large ? 104 : 64]}>
+            Rwanda
+          </PlaceName>
+        )}
         <div className="layers" aria-hidden="true">
           {picture}
         </div>
       </div>
-      <div className="telling">
-        <h1 className="heading">Did Rwanda’s tariff keep used clothes out?</h1>
-        {children}
-      </div>
+      <div className="telling">{children}</div>
     </div>
   );
 }
@@ -90,8 +94,17 @@ function Story({ records, atlas, scores }: Awaited<ReturnType<typeof load>>) {
   // The step whose first line has come past this part of the window. A picture above the text covers the upper part.
   const [list, now] = useStep(steps.length, useMedia(stacked) ? 0.68 : 0.55);
   return (
-    <Layout picture={<Picture steps={steps} now={now} records={records} atlas={atlas} />}>
-      <p>{shortAnswer(records)}</p>
+    <Layout
+      picture={<Picture steps={steps} now={now} records={records} atlas={atlas} />}
+      answer={
+        <>
+          <p>{shortAnswer(records)}</p>
+          <p className="note">
+            {whoseRecords(records)} <a href="#records">Why they differ</a>
+          </p>
+        </>
+      }
+    >
       <ol ref={list}>
         {steps.map((step, n) => (
           <li key={step.id} data-now={n === now || undefined}>
@@ -103,11 +116,7 @@ function Story({ records, atlas, scores }: Awaited<ReturnType<typeof load>>) {
             ))}
             {step.so && <p>{step.so}</p>}
             {step.note && (
-              <p className="note">
-                {step.note}
-                {/* The picture has no room to say this on a phone. */}
-                {n === 0 && <span className="narrow"> The columns under the bales are what came in each year.</span>}
-              </p>
+              <p className="note">{step.note}</p>
             )}
             <p className="unseen">{step.picture}</p>
             {step.sources && <Sources of={step.sources} />}

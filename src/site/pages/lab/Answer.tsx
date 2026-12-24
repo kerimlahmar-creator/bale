@@ -14,7 +14,7 @@ import { cutOff, lostBy, membersOf, type Subject } from "./answer.ts";
 import { BUYERS, whoOf } from "./form.ts";
 import type { Naming } from "./groups.ts";
 import type { Answer as Given } from "./model.ts";
-import { banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, silentNote, type Warning } from "./notes.ts";
+import { agreeNotes, banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, silentNote, type Warning } from "./notes.ts";
 import { cutOffLine, headline, isQuiet, lostInWords, rangeInWords, type Told } from "./say.ts";
 import { Spread } from "./Soon.tsx";
 import { spreadInTable } from "./tables.ts";
@@ -107,7 +107,7 @@ export function Answer({ answer, subject, rows, told, naming, children }: Props)
     const gap = outcome.routes.reduce((sum, r) => sum + (r.to === id && from.has(r.from) ? r.tonnes.before : 0), 0);
     return gap > 0 ? [cutOffLine(nameInSentence(byId.get(id)!), buyer.tonnes, gap, ranges?.importers.find((r) => r.id === id)?.tonnes)] : [];
   });
-  const ofAnswer = [...closedNotes(outcome, ids, naming), ...notes.map(onPage), banNote(ask.changes), heavierNote(subject, outcome, naming), resellNote(outcome, ids, naming), insideNote(subject, outcome)];
+  const ofAnswer = [...agreeNotes(ask.changes, naming), ...closedNotes(outcome, ids, naming), ...notes.map(onPage), banNote(ask.changes), heavierNote(subject, outcome, naming), resellNote(outcome, ids, naming), insideNote(subject, outcome)];
   const ofRecords = tonnes.before > 0 ? [...(told.still ? notes.map(onPage) : []), silentNote(ids, naming)] : [];
   const beside = (quiet ? ofRecords : [...ofAnswer, silentNote(ids, naming)]).filter((note) => note !== undefined);
   // With a change on each side, the other side's countries are listed too, or their answer would be nowhere.

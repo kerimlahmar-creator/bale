@@ -29,18 +29,23 @@ const SOURCES = {
   june: { title: "UN Comtrade, June 2016", url: "https://comtrade.un.org/en/trade-statistics?freq=M&flow=M,X&cmd=6309&partner=0&reporter=646&period=201606" },
   july: { title: "UN Comtrade, July 2016", url: "https://comtrade.un.org/en/trade-statistics?freq=M&flow=M,X&cmd=6309&partner=0&reporter=646&period=201607" },
   people: { title: "World Bank, population", url: "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=RW" },
-  law: { title: "East African Community gazette, June 30, 2016 (a charity’s copy)", url: "https://www.africanewlife.org/wp-content/uploads/2017/02/GazetteTariffReport.pdf" },
+  law: { title: "East African Community gazette, June 30, 2016, page 2", url: "https://web.archive.org/web/20171007214415id_/http://www.eac.int/sites/default/files/docs/eac_gazette_no._5_of_2016.pdf" },
   congress: { title: "Library of Congress, October 2024, pages 21 and 22", url: "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf" },
   oldLaw: { title: "Rwanda Revenue Authority, for the old tariff", url: "https://www.rra.gov.rw/fileadmin/user_upload/amendments.pdf" },
   transit: { title: "East African customs act, section 85", url: "https://www.rra.gov.rw/fileadmin/user_upload/eac_customs_management_act___2011.pdf" },
   dispatch: { title: "Rwanda Dispatch, April 14, 2025", url: "https://rwandadispatch.com/smuggled-to-sell-the-hidden-trade-behind-rwandas-used-clothes-market/" },
   customs: { title: "Rwanda’s trade ministry, December 2022, PDF page 51", url: "https://www.minicom.gov.rw/fileadmin/user_upload/Minicom/Publications/Policies/Rwanda_Strategy_for_Textile_Apparel_and_Leather_Strategy__December_2022.pdf" },
+  threat: { title: "US review of duty-free access, June 20, 2017", url: "https://www.federalregister.gov/documents/full_text/text/2017/06/20/2017-12784.txt" },
+  back: { title: "East African Community gazette, February 26, 2018, page 3", url: "https://www.kra.go.ke/images/publications/EAC%20Vol.%20AT%201-2018-004-26th%20February.pdf" },
   us: { title: "US Trade Representative, July 30, 2018", url: "https://ustr.gov/about-us/policy-offices/press-office/press-releases/2018/july/president-donald-j-trump-upholds-agoa" },
   now: { title: "East African Community gazette, June 30, 2026", url: "https://assets.kpmg.com/content/dam/kpmgsites/ke/pdf/thought_leaderships/tax/2026/EAC%20Vol.%20AT%201%20NO.%2016%20JUNE%202026.pdf" },
   smuggled: { title: "International Growth Centre, October 2017, page 7", url: "https://www.theigc.org/sites/default/files/2018/08/Frazer-and-Steenbergen-2017-policy-brief-Rwanda.pdf" },
   seized: { title: "The EastAfrican, February 3, 2018", url: "https://www.theeastafrican.co.ke/tea/business-tech/rwanda-fights-secondhand-clothes--10801472" },
-  sellers: { title: "Romaine Loubes, working paper, page 3", url: "https://rloubes.github.io/Website/files/WP_TradeStuck.pdf" },
+  sellers: { title: "Romaine Loubes, “The sources of factor immobility among self-employed workers”, working paper, pages 1 and 3", url: "https://rloubes.github.io/Website/files/WP_TradeStuck.pdf" },
   makers: { title: "The same paper, page 6", url: "https://rloubes.github.io/Website/files/WP_TradeStuck.pdf#page=6" },
+  new2015: { title: "UN Comtrade, new clothes in 2015 (JSON)", url: "https://comtradeapi.un.org/public/v1/preview/C/A/HS?reporterCode=646&period=2015&partnerCode=0&cmdCode=61,62&flowCode=M&partner2Code=0&motCode=0&customsCode=C00" },
+  new2017: { title: "UN Comtrade, new clothes in 2017 (JSON)", url: "https://comtradeapi.un.org/public/v1/preview/C/A/HS?reporterCode=646&period=2017&partnerCode=0&cmdCode=61,62&flowCode=M&partner2Code=0&motCode=0&customsCode=C00" },
+  new2019: { title: "UN Comtrade, new clothes in 2019 (JSON)", url: "https://comtradeapi.un.org/public/v1/preview/C/A/HS?reporterCode=646&period=2019&partnerCode=0&cmdCode=61,62&flowCode=M&partner2Code=0&motCode=0&customsCode=C00" },
   advice: { title: "Garth Frazer and Victor Steenbergen, October 2017, page 1", url: "https://www.theigc.org/sites/default/files/2018/08/Frazer-and-Steenbergen-2017-policy-brief-Rwanda.pdf" },
   frazer: { title: "Garth Frazer, 2008", url: "https://www.jstor.org/stable/20108883" },
   brooks: { title: "Andrew Brooks and David Simon, 2012", url: "https://www.academia.edu/1984174/Unravelling_the_Relationships_between_Used_Clothing_Imports_and_the_Decline_of_African_Clothing_Industries" },
@@ -93,6 +98,12 @@ export function shortAnswer(records: RwandaRecords): string {
     `On paper, yes, for three years. From ${span(AFTER)}, ${lost(before, stayedOver(records, AFTER))} less stayed in the country than before. ` +
     `But most of what still came in was sent on to DR Congo, nobody knows how much was smuggled back, and in ${span(AGAIN)} about half as much as before was staying again.`
   );
+}
+/** Whose numbers these are, before the first of them. The section `#records` says more. */
+export function whoseRecords(records: RwandaRecords): string {
+  const [from, to] = [2015, 2017].map((year) => records.imports[records.years.indexOf(year)]!) as [number, number];
+  const [theirs, ours] = [changeFrom(INTO_RWANDA[2015], INTO_RWANDA[2017]), changeFrom(from, to)].map((x) => change(x).replace(/^[−+]/, ""));
+  return `These are Rwanda’s own records. The globe’s are a little different, and leave out most of what went on to DR Congo. On a map by the United Nations’ trade body, imports fell by only ${theirs} from 2015 to 2017, and here by ${ours}.`;
 }
 export const monthsOf = ({ months: { from, imports, exports } }: RwandaRecords): Month[] =>
   imports.map((came, n) => ({ year: from + Math.floor(n / 12), month: (n % 12) + 1, came, out: exports[n]! }));
@@ -206,8 +217,9 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
     },
     {
       id: "us",
-      text: "In July 2018 the US answered by suspending duty-free entry for clothes made in Rwanda, about $1.5 million of trade in 2017. Rwanda kept its tariff, and it still has it.",
-      sources: [SOURCES.us, SOURCES.now],
+      text: "It was meant to be a plan for all of East Africa. The US threatened to end the countries’ duty-free access, and Kenya, Uganda and Tanzania went back to 35%. Rwanda didn’t.",
+      so: "In July 2018 the US suspended duty-free entry for clothes made in Rwanda, about $1.5 million of trade in 2017. Rwanda still has its tariff.",
+      sources: [SOURCES.threat, SOURCES.back, SOURCES.us, SOURCES.now],
       shown: { kind: "year", year: in2018 },
       picture: sayYear(in2018),
     },
@@ -229,14 +241,15 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
   steps.push(
     {
       id: "similar",
-      text: `Was it the tariff? What stayed in Rwanda ${moved(kept.raw)}. Over the same years, the middle one of ${kept.controls.length} similar countries imported ${against(kept.raw - kept.happened).much}.`,
-      so: `Nine in ten of them stayed within ${times(kept.normal)} of that one, up or down. ${
+      text: `Was it the tariff, or would it have happened anyway? Compare ${kept.controls.length} other African countries, which made no big change to theirs. What stayed in Rwanda ${moved(kept.raw)}. The middle one of those countries imported ${against(kept.raw - kept.happened).much}.`,
+      so: `Trade also goes up and down by itself. Nine in ten of those countries ended within ${times(kept.normal)} of the middle one, up or down. ${
         kept.clear
-          ? "So normal ups and downs don’t explain what happened in Rwanda, which points to the tariff."
-          : "What happened in Rwanda is no bigger than those normal ups and downs, so this can’t tell."
+          ? "What happened in Rwanda is far more than that, which points to the tariff."
+          : "What happened in Rwanda is no more than that, so this can’t tell."
       }`,
       note:
-        `Each line is one country’s imports against its own average in ${span(kept.baseYears)}. For Rwanda it is what stayed. The others are the countries south of the Sahara that bought at least 500 tonnes a year and did not change their tariff much themselves. ` +
+        `Each grey line is one of those countries, and the black one is what stayed in Rwanda, all against their own average in ${span(kept.baseYears)}. A black triangle is a year too low for the picture. ` +
+        `The countries are those south of the Sahara that bought at least 500 tonnes a year and have no large change of tariff on record. ` +
         `DR Congo is one, and part of what it bought came through Rwanda. Without it the middle one imported ${against(middleOfOthers(kept, yearly, ["COD"])).much}.`,
       shown: { kind: "similar", row: kept },
       picture: `Picture: a line for what stayed in Rwanda and one for the imports of each similar country. Compared with them, what stayed ${moved(kept.happened)}.`,
@@ -304,10 +317,17 @@ export function unknowns(records: RwandaRecords): Item[] {
 /** What economists have found about this tariff and about used clothes in Africa. None of it comes from Bale. */
 export const FOUND: Item[] = [
   {
-    text: "Sellers earned less. In the areas where the tariff hit hardest, the hourly earnings of self-employed shopkeepers grew 10% more slowly than elsewhere. They kept their jobs and worked as many hours as before.",
+    text: "Sellers earned less. Where the tariff hit hardest, the hourly earnings of self-employed shopkeepers grew 10% more slowly than elsewhere. Only one in eight of them sells used clothes, so for those it could be as much as 80%. They kept their shops. Women worked more hours there than before, and men fewer.",
     sources: [SOURCES.sellers],
   },
-  { text: "Clothes made in Rwanda did not take the place of the imports to any real extent.", sources: [SOURCES.makers] },
+  {
+    text: "Clothes got dearer. For years their prices had been falling against other prices, and the tariff ended that, first in the towns. In 2025 a trader said that a 40-kilo bale had gone from between $75 and $105 to between $250 and $400.",
+    sources: [SOURCES.makers, SOURCES.dispatch],
+  },
+  {
+    text: "Clothes made in Rwanda did not take the place of the imports to any real extent. New clothes from abroad didn’t at first either: Rwanda bought $27 million of them in 2015, $17 million in 2017 and $34 million in 2019.",
+    sources: [SOURCES.makers, SOURCES.new2015, SOURCES.new2017, SOURCES.new2019],
+  },
   {
     text: "In 2017 two economists advised Rwanda to go back to the old tariff. They saw little to gain, and a risk that clothing factories would move to Kenya.",
     sources: [SOURCES.advice],
@@ -318,7 +338,7 @@ export const FOUND: Item[] = [
   },
 ];
 
-/** Why this page has other numbers than the globe, and than the United Nations' own map. */
+/** Why this page has other numbers than the globe, and than the map of the United Nations' trade body. */
 export function whyOwn(records: RwandaRecords, yearly: Yearly): Item[] {
   const at = (year: number) => records.years.indexOf(year);
   const own = (of: "imports" | "exports", year: number) => bare(records[of][at(year)]!, "tonnes");

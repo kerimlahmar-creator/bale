@@ -417,7 +417,7 @@ For scale: at Rwanda's 2013-2015 value of $0.87/kg, going from 35% to $2.50/kg m
 [wrappr]: https://www.wrap.ngo/media-centre/press-releases/price-our-addiction-cheap-fast-fashion-pressure-builds-uk-second-hand
 [wrap]: https://www.wrap.ngo/sites/default/files/2024-04/WRAP-Textiles-Market-Situation-Report-2024.pdf
 [kehoe]: https://www.minneapolisfed.org/research/sr/sr320.pdf
-[gaz16]: https://www.africanewlife.org/wp-content/uploads/2017/02/GazetteTariffReport.pdf
+[gaz16]: https://web.archive.org/web/20171007214415id_/http://www.eac.int/sites/default/files/docs/eac_gazette_no._5_of_2016.pdf
 [escap]: https://www.unescap.org/resources/new-global-estimates-import-demand-elasticities-technical-note
 [knodata]: https://datacatalogfiles.worldbank.org/ddh-published/0039585/1/DR0049179/elasticities.zip
 [wiiwdata]: https://wiiw.ac.at/wiiw-import-demand-elasticities-ds-3.html

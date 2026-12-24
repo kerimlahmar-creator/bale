@@ -583,6 +583,12 @@
     align-self: center;
   }
 }
+/* Where the answer shows right under the form, a line about it on top is one too many. */
+@media (min-width: 700px) and (max-width: 899px) and (min-height: 900px) {
+  .pinned:not(.up) {
+    display: none;
+  }
+}
 /* What is known about the question stands beside the answer. It comes and goes with the numbers, so its room is always kept. */
 @media (min-width: 700px) and (max-width: 899px), (min-width: 1160px) {
   .answer {

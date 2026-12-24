@@ -41,7 +41,7 @@ export function Columns<T extends { year: number; month?: number }>({ all, rows,
   const [at, pointing] = usePoint();
 
   const small = width < 480;
-  /** No room for words: only the columns, their scale and the years. */
+  /** Little room: nothing between the title and the columns, and the words at the line stand beside the title. */
   const low = height < 130;
   const left = small ? 42 : 52;
   const step = (width - left) / all.length;
@@ -128,9 +128,13 @@ export function Columns<T extends { year: number; month?: number }>({ all, rows,
                 );
               })}
               <path d={`M${left},${zero - 0.5}H${width}`} stroke="var(--ink)" />
-              <path d={`M${line},${top + (rows[k]!.title ? titleHigh : 0) + (low || k ? 0 : 20)}V${floor}`} stroke="var(--ink)" />
-              {!low && k === 0 && (
-                <text x={wordsLeft ? line : line - 4} y={top + (rows[k]!.title ? titleHigh : 0) + 14} textAnchor={wordsLeft ? "end" : "start"}>
+              <path d={`M${line},${top + (low ? 4 : (rows[k]!.title ? titleHigh : 0) + (k ? 0 : 20))}V${floor}`} stroke="var(--ink)" />
+              {k === 0 && (
+                <text
+                  x={low ? line + 6 : wordsLeft ? line : line - 4}
+                  y={top + (low ? 16 : (rows[k]!.title ? titleHigh : 0) + 14)}
+                  textAnchor={wordsLeft && !low ? "end" : "start"}
+                >
                   {POLICY}
                 </text>
               )}

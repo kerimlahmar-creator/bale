@@ -34,18 +34,21 @@ export function todayNotes(who: string[], duties: Duties, naming: Naming): strin
   return [`They charge different tariffs: ${inARow(each.map((text) => text.replace(" of the price", "").replace(", whichever is higher", "")))}.`, ...missing];
 }
 
-/** A member of a customs union can't set a tariff by itself. */
+/** What the EU's single market makes of a change that only some of its members make. */
 export function unionNote(who: string[], kind: Change["kind"], naming: Naming): string | undefined {
   if (kind === "supply" || kind === "exportBan") return undefined;
   const inside = who.filter((id) => EU.has(id));
-  if (!inside.length) return kind === "duty" ? otherUnion(who, naming) : undefined;
-  if (inside.length === EU.size) return undefined;
+  if (!inside.length || inside.length === EU.size) return undefined;
   const free = "EU countries don’t tax each other’s goods. This changes imports from outside the EU.";
   if (kind === "ban") return free;
   return `${free} They also share one tariff, so ${inside.length === 1 ? nameOf(naming, inside[0]!) : "a few of them"} could not change it alone.`;
 }
 
-/** The other unions let a member leave the shared tariff only when the rest agree. */
+/** Under the answer: outside the EU too, a member of a customs union can't set a tariff by itself. */
+export const agreeNotes = (changes: Change[], naming: Naming): string[] =>
+  changes.flatMap((c) => (c.kind === "duty" ? otherUnion(c.importers, naming) ?? [] : []));
+
+/** These unions let a member leave the shared tariff only when the rest agree. */
 function otherUnion(who: string[], naming: Naming): string | undefined {
   const union = UNIONS.find(({ ids }) => who.some((id) => ids.includes(id)));
   const inside = who.filter((id) => union?.ids.includes(id));

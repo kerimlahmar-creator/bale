@@ -16,7 +16,7 @@ import { fileFor, toLines } from "../src/site/pages/lab/csv.ts";
 import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, partsOf, readNumber, reset, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
 import { groupOf, groupsOf, said, titled, UNIONS } from "../src/site/pages/lab/groups.ts";
 import { readLink, start, writeLink } from "../src/site/pages/lab/link.ts";
-import { asInRwanda, banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, rwandaNote, silentNote, takenNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
+import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, rwandaNote, silentNote, takenNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
 import { askedInShort, cutOffLine, headline, inShort, lostInWords, rangeInWords, ruleInWords } from "../src/site/pages/lab/say.ts";
 import { moneyRow, movedWords, shifted, spreadInTable } from "../src/site/pages/lab/tables.ts";
 
@@ -594,12 +594,15 @@ describe("notes appear only when they apply", () => {
   });
 
   it("nor can a member of another customs union, unless the rest agree", () => {
-    expect(unionNote(["KEN"], "duty", naming)).toBe("Kenya shares one tariff with the rest of the East African Community, which has to agree to an exception. It did for Rwanda in 2016.");
-    expect(unionNote(["KEN", "UGA", "USA"], "duty", naming)).toMatch(/^Kenya and Uganda share one tariff with the rest of the East African Community, /);
-    expect(unionNote(["BWA"], "duty", naming)).toBe("Botswana shares one tariff with the rest of the Southern African Customs Union, which has to agree to an exception.");
-    expect(unionNote(naming.groups.find((g) => g.name === "East African Community")!.ids, "duty", naming)).toBeUndefined();
-    for (const kind of ["ban", "supply", "exportBan"] as const) expect(unionNote(["KEN"], kind, naming), kind).toBeUndefined();
-    expect(unionNote(["USA"], "duty", naming)).toBeUndefined();
+    const agree = (code: string) => agreeNotes(decode(code, ids).changes, naming);
+    expect(agree("KEN.duty.0p-2.5kg.sum.general")).toEqual(["Kenya shares one tariff with the rest of the East African Community, which has to agree to an exception. It did for Rwanda in 2016."]);
+    expect(agree("KEN-UGA-USA.duty.0p-2.5kg.sum.general")[0]).toMatch(/^Kenya and Uganda share one tariff with the rest of the East African Community, /);
+    expect(agree("BWA.duty.0p-2.5kg.sum.general")).toEqual(["Botswana shares one tariff with the rest of the Southern African Customs Union, which has to agree to an exception."]);
+    const together = naming.groups.find((g) => g.name === "East African Community")!.ids.join("-");
+    for (const code of [`${together}.duty.0p-2.5kg.sum.general`, "KEN.ban", "KEN.supply.1.2x", "KEN.exportBan", "USA.duty.0p-2.5kg.sum.general", "DEU.duty.0p-2.5kg.sum.general"]) {
+      expect(agree(code), code).toEqual([]);
+    }
+    expect(unionNote(["KEN"], "duty", naming)).toBeUndefined(); // the form has no room for it
     for (const { ids: theirs, said: name } of UNIONS) for (const id of theirs) expect(naming.byId.has(id), `${id} in ${name}`).toBe(true);
   });
 

@@ -151,7 +151,7 @@ function InYear({ year, look, all }: { year: Year; look?: "came" | "out"; all: Y
       <Bales bales={bales} unit="tonnes" label="" longest={longest} colors={[]} marked={marked ?? ""} onMark={mark} high={phone ? undefined : Math.min(150, Math.max(56, (height - 236) * 0.28))} />
       <Columns
         all={all}
-        rows={[{ title: !phone && <><b>Came in, every year</b> in tonnes</>, of: (y) => y.came }]}
+        rows={[{ title: <><b>Came in, every year</b>{!phone && " in tonnes"}</>, of: (y) => y.came }]}
         dark={(y) => y.year === year.year}
         named={(y) => y.year === year.year}
         tip={sayStayed}

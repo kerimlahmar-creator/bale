@@ -29,10 +29,10 @@ test.describe("with made-up scores", () => {
     await expect(steps(page)).toHaveCount(12);
     const heard = await page.locator("main").ariaSnapshot();
     const order = [
-      'heading "Did Rwanda’s tariff keep used clothes out?" [level=1]', "On paper, yes, for three years", "In 2015 Rwanda brought in 37,384 tonnes", "in 2015, 37,384 tonnes came in, 1,583 went out again and 35,801 stayed",
+      'heading "Did Rwanda’s tariff keep used clothes out?" [level=1]', "On paper, yes, for three years", "These are Rwanda’s own records", "In 2015 Rwanda brought in 37,384 tonnes", "in 2015, 37,384 tonnes came in, 1,583 went out again and 35,801 stayed",
       "On July 1, 2016 it raised the tariff to $2.50 a kilo", "Imports fell that very month", "about half as much as in 2015", "Against 2014, imports in 2017 were 20% lower", "But 17,400 tonnes went out again", "So on paper almost nothing stayed: 625 tonnes", "about $1.8 million in 2017, against about $9.3 million",
-      "Did the trade fall by 27% or by 99%?", "In 2019, 2,350 tonnes more went out than came in", "what came in over three years, −27%, and what stayed, −99%", "In July 2018 the US answered", "The fall did not last", "2024: −3,546 tonnes", "Was it the tariff?", "Nine in ten of them stayed within 2.5 times", "For a tariff like this, the model says that trade falls by 55%", "Take other years, and the answer changes. In 2020 to 2022, what stayed was 69% lower",
-      'link "What if Kenya did the same?"', 'heading "What these records can’t say" [level=2]', "How much was smuggled back", 'heading "What others have found" [level=2]', 'heading "Why the globe has other numbers" [level=2]', "what Rwanda itself reported",
+      "Did the trade fall by 27% or by 99%?", "In 2019, 2,350 tonnes more went out than came in", "what came in over three years, −27%, and what stayed, −99%", "It was meant to be a plan for all of East Africa", "In July 2018 the US suspended", "The fall did not last", "2024: −3,546 tonnes", "Was it the tariff, or would it have happened anyway?", "Nine in ten of those countries ended within 2.5 times", "For a tariff like this, the model says that trade falls by 55%", "Take other years, and the answer changes. In 2020 to 2022, what stayed was 69% lower",
+      'link "What if Kenya did the same?"', 'heading "What these records can’t say" [level=2]', "How much was smuggled back", 'heading "What others have found" [level=2]', 'heading "Why other records have other numbers" [level=2]', "what Rwanda itself reported",
     ].map((words) => heard.indexOf(words));
     expect(order).not.toContain(-1);
     expect(order).toEqual(order.toSorted((a, b) => a - b));
@@ -105,6 +105,28 @@ test.describe("with made-up scores", () => {
     await expect(shown(page)).toHaveClass(/layer-kilo/);
     await readStep(page, 0);
     await expect(heads).toHaveText(bales(2015, "37,384", "1,583"));
+  });
+
+  test("the question and its answer come first, and then a picture that nothing lies on", async ({ page, isMobile }) => {
+    for (const [width, height] of isMobile ? [[375, 812], [320, 640]] : [[1280, 900], [820, 1180]]) {
+      await page.setViewportSize({ width: width!, height: height! });
+      await open(page, "rwanda/");
+      const question = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+      const picture = (await page.locator(".picture").boundingBox())!;
+      if (width! < 1000) expect(picture.y).toBeGreaterThan(question.y + question.height);
+      if (height! > 800) expect(picture.y + picture.height).toBeLessThanOrEqual(height!); // all of it on the first screen
+      // What a wire stands for is under the bales, and the small chart has its title and says when the tariff came.
+      const key = (await shown(page).locator(".key").boundingBox())!;
+      for (const bale of await shown(page).locator(".bale").all()) {
+        const { y, height: high } = (await bale.boundingBox())!;
+        expect(key.y).toBeGreaterThanOrEqual(y + high - 1);
+      }
+      await expect(shown(page).locator(".columns .titled")).toContainText("Came in, every year");
+      await expect(shown(page).locator(".columns")).toContainText("New tariff, July 2016");
+      await noSideways(page);
+    }
+    await page.getByRole("link", { name: "Why they differ" }).click();
+    await expect(page.getByRole("heading", { name: "Why other records have other numbers" })).toBeInViewport();
   });
 
   test("the picture stays in view, shows all of itself, and hides no text", async ({ page, isMobile }) => {

@@ -197,8 +197,8 @@
 
 /* ---- The scores ---- */
 
-.card h2 + p + .note {
-  margin-top: 8px;
+.card section > p + p {
+  margin-top: 10px;
 }
 .score-key {
   margin-top: 14px;
