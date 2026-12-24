@@ -121,9 +121,9 @@ export function Globe(props: Props) {
   const widths = useSliding(goal, scene);
   const black = useMemo(() => [...(focus ? [focus] : []), ...(group ?? [])].flatMap((id) => countries.get(id) ?? []), [countries, focus, group]);
   const labels = useMemo(() => {
-    // The black countries always have their names. The most important of the others may cover arrows, but not stand beside
-    // the wrong place. The rest are written if there is room.
-    const own = black.length > FEW ? [] : black.map((c) => ({ id: c.id, text: shortName(c), inked: true, most: Infinity }));
+    // One black country always has its name. Several may cover arrows with theirs, and so may the most important of the
+    // others, but not stand beside the wrong place. The rest are written if there is room.
+    const own = black.length > FEW ? [] : black.map((c) => ({ id: c.id, text: shortName(c), inked: true, most: black.length > 1 ? MISTAKEN : Infinity }));
     return [...own, ...names.map((n, k) => ({ ...n, inked: false, most: k ? undefined : MISTAKEN }))].map((n) => ({ ...n, width: Math.ceil(textWidth(n.text, font)) + 2 + (n.inked ? 2 * INKED : 0) }));
   }, [black, names, font]);
   const ready = useMemo(
