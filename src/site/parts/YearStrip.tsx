@@ -185,6 +185,11 @@ function Labels({ shown, first, last, step, width, end }: { shown: number[]; fir
     return Math.max(0, Math.min(width - WORD, x));
   };
   const taken = shown.map(left);
+  // At an edge only one of them can give way.
+  if (close) {
+    taken[0] = Math.min(taken[0]!, width - 2 * WORD - 4);
+    taken[1] = Math.max(taken[1]!, taken[0] + WORD + 4);
+  }
   const free = (from: number, to: number) => taken.every((x) => x > to + 8 || x + WORD < from - 8);
   const wide = end === String(last) ? WORD : 112;
   return (
