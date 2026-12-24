@@ -135,6 +135,16 @@ test("the slider and the box move the answer, and the range follows when they re
   await expect(page).toHaveURL(/&buyers=1\.6$/);
 });
 
+test("a guess of the reader's own keeps every table on the narrowest phone", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Only for phones");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await lab(page);
+  await page.locator(".slide-control input").last().press("PageDown");
+  await expect(page.getByRole("columnheader", { name: "Range, if your guess is right" })).toHaveCount(1);
+  await expect(page.locator(".money td").last()).toHaveText(/ to /);
+  await noSideways(page);
+});
+
 test("the slider stays where it is when it passes a case's number", async ({ page }) => {
   await page.goto("lab/?v=1&do=KEN.duty.0p-2.4kg.sum.general");
   const slider = line(page, "New tariff, dollars a kilo");

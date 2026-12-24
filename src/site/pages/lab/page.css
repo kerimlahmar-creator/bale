@@ -490,9 +490,8 @@
   height: 14px;
   border: 1.5px dashed var(--ink);
 }
-/* A range may break after "to" where there is no room, and nowhere else. */
-.members td:last-child,
-.money td:last-child {
+/* A range may break after "to" where there is no room, and nowhere else. The words above it may break anywhere. */
+:is(.members, .money) tr > :last-child {
   white-space: normal;
 }
 .end {
