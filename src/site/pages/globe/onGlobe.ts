@@ -2,15 +2,20 @@
 import type { Atlas } from "../../data.ts";
 import { history } from "../../data.ts";
 import type { PlaceFacts, WorldFacts } from "../../facts.ts";
-import type { GlobeName, Route } from "../../globe/Globe.tsx";
+import type { GlobeName, Route, Scale } from "../../globe/Globe.tsx";
 import { share } from "../../numbers.ts";
 import { alsoResells, regionOf, shortName, WORLD } from "../../places.ts";
 import { NAMED } from "../../rows.ts";
 
-export type OnGlobe = { routes: Route[]; names: GlobeName[]; caption: string };
+export type OnGlobe = { routes: Route[]; names: GlobeName[]; scale: Scale; caption: string };
 
 /** Names go on suppliers above this share of the trade. A phone has room for fewer. */
-const NAME_ABOVE = { phone: 0.12, desktop: 0.04 };
+const NAME_ABOVE = { phone: 0.04, desktop: 0 };
+/**
+ * One scale for every year of a place, so that a thicker arrow always means more. An arrow with all of its largest year
+ * would be 15.5 px wide. In the world view, 5.6 px stand for 7% of the largest year, because no route has ever had more.
+ */
+const largestYear = (history: { amount: number }[]) => Math.max(...history.map((h) => h.amount));
 const COUNT = ["No", "Its only", "Both", "All three", "All four", "All five", "All six", "All seven", "All eight"];
 
 function named(atlas: Atlas, id: string, year: number): GlobeName {
@@ -18,7 +23,7 @@ function named(atlas: Atlas, id: string, year: number): GlobeName {
   return { id, text: shortName(atlas.byId.get(id)!), ring: alsoResells(at(id, "buys"), at(id, "ships"), at(WORLD, "buys")) };
 }
 
-export function placeOnGlobe(atlas: Atlas, { country, side, years, partners, totals }: PlaceFacts, phone: boolean): OnGlobe {
+export function placeOnGlobe(atlas: Atlas, { country, side, years, partners, totals, history: all }: PlaceFacts, phone: boolean): OnGlobe {
   const last = years.length - 1;
   const year = years[last]!;
   const whole = totals[last]!;
@@ -38,10 +43,10 @@ export function placeOnGlobe(atlas: Atlas, { country, side, years, partners, tot
   const set = partners.length > NAMED ? `The ${NAMED} largest ${who}` : partners.length === 1 ? `Its only ${who.slice(0, -1)}` : `${COUNT[partners.length]} ${who}`;
   const over = years.length > 1 ? (partners.length > NAMED ? " over both years" : " in both years") : "";
   const caption = `Arrows point to the buyer. ${set}${over}${partners.length > NAMED ? `, ${carried} of ${year}` : ""}.`;
-  return { routes, names, caption: routes.length ? caption : "" };
+  return { routes, names, scale: { amount: largestYear(all), width: 15.5 }, caption: routes.length ? caption : "" };
 }
 
-export function worldOnGlobe(atlas: Atlas, { years, routes: all, totals, unit }: WorldFacts, phone: boolean): OnGlobe {
+export function worldOnGlobe(atlas: Atlas, { years, routes: all, totals, unit, history: every }: WorldFacts, phone: boolean): OnGlobe {
   const last = years.length - 1;
   const year = years[last]!;
   const largest = all.slice(0, phone ? 40 : 80).filter((r) => r.amounts[last]! > 0);
@@ -55,5 +60,5 @@ export function worldOnGlobe(atlas: Atlas, { years, routes: all, totals, unit }:
     .map((p) => named(atlas, p.id, year));
   const carried = share(routes.reduce((sum, r) => sum + r.amount, 0) / totals[last]!);
   const caption = `Arrows point to the buyer. These ${routes.length} routes carry ${carried} of the ${unit === "tonnes" ? "tonnes" : "dollars"}${years.length > 1 ? ` in ${year}` : ""}.`;
-  return { routes, names, caption };
+  return { routes, names, scale: { amount: largestYear(every) * 0.07, width: 5.6 }, caption };
 }

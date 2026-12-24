@@ -74,8 +74,7 @@ export function bestMiddle(focus: Vec | undefined, ends: { at: Vec; weight: numb
 const NEARER = [1.3, 4] as const;
 /**
  * Where to look from: a whole globe if a place's trade goes far. Trade between neighbors would be a knot in the middle
- * of that, so for them the globe comes nearer, until three quarters of the routes, with four fifths of the trade, fill
- * 0.6 of the way to its edge.
+ * of that, so for them the globe comes nearer, until four fifths of the trade fills 0.6 of the way to its edge.
  */
 export function bestLook(focus: Vec | undefined, ends: { at: Vec; weight: number }[]): Look {
   const whole = { ...bestMiddle(focus, ends), near: 1 };
@@ -90,8 +89,8 @@ export function bestLook(focus: Vec | undefined, ends: { at: Vec; weight: number
       let reach = angle(at, focus);
       let held = 0;
       const byDistance = ends.map((e) => ({ far: angle(at, e.at), weight: e.weight })).sort((a, b) => a.far - b.far);
-      for (const [n, e] of byDistance.entries()) {
-        if (n >= 0.75 * ends.length && held >= 0.8 * all) break;
+      for (const e of byDistance) {
+        if (held >= 0.8 * all) break;
         held += e.weight;
         reach = Math.max(reach, e.far);
       }

@@ -48,6 +48,37 @@ test("says so when the data does not load, and tries again", async ({ page, quie
   quiet.length = 0;
 });
 
+test("the map can fail and be loaded again, and the arrows are there without it", async ({ page, quiet }) => {
+  let broken = true;
+  await page.route("**/data/world.json*", (route) => (broken ? route.abort() : route.continue()));
+  await open(page);
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("The map did not load. Check your connection and try again.");
+  await expect(page.locator(".globe-name", { hasText: "China" })).toBeVisible();
+  broken = false;
+  await alert.getByRole("button", { name: "Try again" }).click();
+  await expect(alert).toHaveCount(0);
+  await expect(globe(page)).toBeVisible();
+  quiet.length = 0;
+});
+
+test("says so when a download never ends, and still uses it if it does", async ({ page }) => {
+  await page.clock.install();
+  let arrive = () => {};
+  const held = new Promise<void>((done) => (arrive = done));
+  await page.route("**/data/yearly.json*", async (route) => (await held, route.continue()));
+  await page.goto("./");
+  await expect(page.getByText("Loading the trade data.")).toBeAttached();
+  await page.clock.runFor(14_000);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.clock.runFor(2000);
+  await expect(page.getByRole("alert")).toContainText("This is taking long. You can keep waiting, or try again.");
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  arrive();
+  await expect(page.locator(".lead")).toContainText("Rwanda bought");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
 test("keeps the old numbers when one year does not load", async ({ page, quiet }) => {
   await open(page, "?place=KEN&years=2023");
   await page.route("**/data/flows/**", (route) => route.abort());

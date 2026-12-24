@@ -39,9 +39,8 @@ export function toRows(partners: Partner[], side: Side, color: Color, named = NA
   return REGIONS.flatMap((region) => {
     const here = (p: Partner) => regionOf(p.country) === region;
     const own = big.filter(here);
-    const last = region === REGIONS.at(-1);
     const rest = small.filter(here);
-    const [name, short] = own.length && !last ? [`Rest of ${region.name}`, "The rest"] : [region.name, region.name];
+    const [name, short] = own.length ? [`Rest of ${region.name}`, "The rest"] : [region.name, region.name];
     return [...own.map((p) => one(p, region.color)), ...together(`rest-${region.color}`, name, short, region.color, rest)];
   });
 }

@@ -28,9 +28,6 @@
 .globe-name {
   position: absolute;
   z-index: 1;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 18px;
   text-align: center;
   text-shadow:
     2px 0 1px var(--cotton),
@@ -46,6 +43,37 @@
 }
 .globe-name[data-faded] {
   opacity: 0.45;
+}
+/* As black as the country it names. The white line keeps it apart from that country and from arrows. */
+.globe-name[data-inked] {
+  z-index: 2;
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--cotton);
+  color: var(--cotton);
+  text-shadow: none;
+}
+/* The key, and at the other end of its row whatever the page puts beside it. */
+.globe-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 18px;
+  line-height: 22px;
+}
+/* What can be done with the globe, for a mouse or for a finger. */
+.globe-hint {
+  max-width: none;
+}
+.globe-hint .with-finger {
+  display: none;
+}
+@media (hover: none) {
+  .globe-hint .with-finger {
+    display: inline;
+  }
+  .globe-hint .with-mouse {
+    display: none;
+  }
 }
 /* Under the globe: two sample arrows, because width is not length, and the ring. */
 .sample {

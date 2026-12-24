@@ -26,8 +26,17 @@ export type PlaceFacts = Common & {
 };
 export type WorldFacts = Common & { routes: WorldRoute[] };
 
-/** The years on screen come from the flows, which are exact. The yearly file rounds to a tenth of a tonne. */
-const withExact = (list: { year: number; amount: number }[], years: number[], totals: number[]) =>
+/**
+ * The yearly file has one decimal, and the flows have all of them. Rounded from one and then from the other, a total
+ * can come out a tonne apart, so a large one is always the file's. Below this, its one decimal is too coarse.
+ */
+const COARSE: Record<Unit, number> = { tonnes: 10, dollars: 10_000 };
+const totalsOf = (list: { year: number; amount: number }[], years: number[], sums: number[], unit: Unit): number[] =>
+  years.map((year, k) => {
+    const kept = list.find((h) => h.year === year)?.amount ?? 0;
+    return kept < COARSE[unit] ? sums[k]! : kept;
+  });
+const withTotals = (list: { year: number; amount: number }[], years: number[], totals: number[]) =>
   list.map((h) => (years.includes(h.year) ? { ...h, amount: totals[years.indexOf(h.year)]! } : h));
 
 export function placeFacts(trade: Trade, id: string, unit: Unit, asked?: Side): PlaceFacts {
@@ -35,9 +44,10 @@ export function placeFacts(trade: Trade, id: string, unit: Unit, asked?: Side): 
   const country = atlas.byId.get(id)!;
   const side = asked ?? largerSide(atlas, id, years);
   const list = partners(trade, id, side, unit);
-  const totals = years.map((_, k) => sumOf(list, k));
+  const kept = history(atlas, id, side, unit);
+  const totals = totalsOf(kept, years, years.map((_, k) => sumOf(list, k)), unit);
   const other = history(atlas, id, side === "buys" ? "ships" : "buys", unit);
-  const all = withExact(history(atlas, id, side, unit), years, totals).map((h, n) => ({ ...h, other: other[n]?.amount ?? 0 }));
+  const all = withTotals(kept, years, totals).map((h, n) => ({ ...h, other: other[n]?.amount ?? 0 }));
 
   const last = years.length - 1;
   const top = list.reduce<Partner | undefined>((a, b) => (!a || b.amounts[last]! > a.amounts[last]! ? b : a), undefined);
@@ -62,8 +72,9 @@ export function worldFacts(trade: Trade, unit: Unit): WorldFacts {
   const { atlas, years } = trade;
   const shippers = partners(trade, WORLD, "buys", unit);
   const rows = toRegions(shippers);
-  const totals = years.map((_, k) => sumOf(rows, k));
-  const all = withExact(history(atlas, WORLD, "buys", unit), years, totals).map((h) => ({ ...h, other: 0 }));
+  const kept = history(atlas, WORLD, "buys", unit);
+  const totals = totalsOf(kept, years, years.map((_, k) => sumOf(rows, k)), unit);
+  const all = withTotals(kept, years, totals).map((h) => ({ ...h, other: 0 }));
   const last = years.length - 1;
   const top = [...rows].sort((a, b) => b.amounts[last]! - a.amounts[last]!)[0];
   return {

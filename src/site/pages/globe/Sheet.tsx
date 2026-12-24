@@ -17,7 +17,8 @@ export default function Sheet({ trade, id, unit, open, onClose, onOpen }: Props)
       <Drawer.Portal>
         <Drawer.Backdrop className="sheet-behind" />
         <Drawer.Viewport className="sheet-room">
-          <Drawer.Popup className="sheet">
+          {/* The globe can't have the focus back, and the first link on the page should not get it. */}
+          <Drawer.Popup className="sheet" finalFocus={false}>
             <Drawer.Content>
               <div className="sheet-top">
                 <Drawer.Title>{facts.country.name}</Drawer.Title>

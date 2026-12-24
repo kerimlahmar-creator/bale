@@ -19,9 +19,64 @@ export function Failed({ what, onRetry }: { what: string; onRetry: () => void })
 export function Waiting({ children }: { children: ReactNode }) {
   const [delay] = useState(() => (document.querySelector("main:empty") ? Math.max(0, 500 - performance.now()) : 400));
   return (
-    <p className="notice waiting" style={{ animationDelay: `${delay}ms` }}>
+    <>
+      <p className="notice waiting" style={{ animationDelay: `${delay}ms` }}>
+        {children}
+      </p>
+      <Late what="This" />
+    </>
+  );
+}
+
+/** Some downloads never end and never fail. After this long the page says so. */
+const LONG = 15_000;
+/**
+ * Put it on a page for as long as something loads. What still arrives is used. Trying again loads the page again, which
+ * is the only thing that ends a request that hangs, and the address brings back the same view.
+ */
+export function Late({ what }: { what: string }) {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const wait = setTimeout(() => setLate(true), LONG);
+    return () => clearTimeout(wait);
+  }, []);
+  return (
+    late && (
+      <div className="notice" role="alert">
+        <p>{what} is taking long. You can keep waiting, or try again.</p>
+        <button type="button" className="button" onClick={() => location.reload()}>
+          Try again
+        </button>
+      </div>
+    )
+  );
+}
+
+/**
+ * A tooltip above a point in a drawing, pushed sideways so that it never leaves it. A drawing that is `clipped` hides
+ * what goes over its edges. So there it goes under a point near the top, and stays clear of the sides.
+ */
+export function Tip({ x, y, width, title, clipped, children }: { x: number; y: number; width: number; title: string; clipped?: boolean; children: ReactNode }) {
+  const [box, own] = useSize();
+  const [wide, high] = [own.width + 4, own.height + 4]; // with its border
+  const above = y - high - 12;
+  const side = clipped ? 6 : 0;
+  return (
+    <div
+      ref={box}
+      className="tip"
+      style={{
+        left: Math.max(side, Math.min(width - wide - side, x - wide / 2)),
+        top: clipped && above < 0 ? y + 20 : above,
+        width: "max-content", // or it would get narrower near the right edge
+        maxWidth: width - 2 * side,
+        whiteSpace: "normal",
+        visibility: own.width ? "visible" : "hidden",
+      }}
+    >
+      <b>{title}</b>
       {children}
-    </p>
+    </div>
   );
 }
 

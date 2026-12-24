@@ -1,6 +1,18 @@
 // The globe page, the way people use it.
 import { readFile } from "node:fs/promises";
+import type { Page } from "@playwright/test";
 import { accessible, expect, globe, noSideways, open, test } from "./test.ts";
+
+/** A finger that goes from one point to another, sent the way Chrome gets it from a screen. */
+async function swipe(page: Page, from: [number, number], to: [number, number]) {
+  const finger = await page.context().newCDPSession(page);
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", part?: number) =>
+    finger.send("Input.dispatchTouchEvent", { type, touchPoints: part === undefined ? [] : [{ x: from[0] + (to[0] - from[0]) * part, y: from[1] + (to[1] - from[1]) * part }] });
+  await send("touchStart", 0);
+  for (let n = 1; n <= 12; n++) await send("touchMove", n / 12);
+  await send("touchEnd");
+  await finger.detach();
+}
 
 test("opens on Rwanda, 2017 against 2015", async ({ page }) => {
   await open(page);
@@ -13,14 +25,23 @@ test("opens on Rwanda, 2017 against 2015", async ({ page }) => {
   await noSideways(page);
 });
 
-test("has a large name, and the top of the globe on the first screen", async ({ page, isMobile }) => {
+test("says on its first screen what Bale is and why it starts with Rwanda, and shows the globe", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 375, height: 667 });
   await open(page);
+  const { height } = page.viewportSize()!;
+  await expect(page.getByText("Many of the clothes people give away are sold abroad in bales.")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("link", { name: "Watch Bale in 41 seconds" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("link", { name: "Did that keep them out?" })).toHaveAttribute("href", "./rwanda/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("font-size", isMobile ? "68px" : "104px");
-  const top = (await page.locator(".globe").boundingBox())!.y + 28; // names have the room above it
-  expect(top).toBeLessThan(page.viewportSize()!.height - 24);
-  if (isMobile) return;
+  const at = (await page.locator(".globe").boundingBox())!;
+  expect(at.y + at.height - 28).toBeLessThan(height); // under the globe there is room for names
+  await expect(page.locator(".globe-name[data-inked]")).toHaveText("Rwanda");
   const years = (await page.locator(".strip-years").first().boundingBox())!;
-  expect(years.y + years.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  if (isMobile) expect(years.y).toBeLessThan((await page.locator(".lead").boundingBox())!.y); // right under the globe, to watch it while they play
+  else expect(years.y + years.height).toBeLessThanOrEqual(height);
+  await expect(page.getByRole("button", { name: "Years: 2017 against 2015" })).toBeVisible();
+  await open(page, "?place=KEN");
+  await expect(page.getByRole("link", { name: "Did that keep them out?" })).toHaveCount(0);
 });
 
 test("has a film with sound and captions, and fetches none of it before it is played", async ({ page }) => {
@@ -38,11 +59,28 @@ test("has a film with sound and captions, and fetches none of it before it is pl
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.2);
   expect(await video.evaluate((v: HTMLVideoElement) => [Math.round(v.duration), v.videoWidth, v.controls, v.muted])).toEqual([41, 1920, true, false]);
   await expect(film.getByRole("button", { name: "Play" })).toHaveCount(0);
-  await video.evaluate((v: HTMLVideoElement) => (v.pause(), (v.textTracks[0]!.mode = "hidden")));
+
+  // Captions are off until someone asks, here or in the player's own menu.
+  const mode = () => video.evaluate((v: HTMLVideoElement) => v.textTracks[0]!.mode);
+  expect(await mode()).not.toBe("showing");
+  await film.getByRole("button", { name: "Show captions" }).click();
+  expect(await mode()).toBe("showing");
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => [...(v.textTracks[0]!.cues ?? [])].map((cue) => (cue as VTTCue).text)[0])).toBe("Hi, I’m Kerim.");
+  await video.evaluate((v: HTMLVideoElement) => (v.pause(), (v.textTracks[0]!.mode = "disabled")));
+  await expect(film.getByRole("button", { name: "Show captions" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rwanda"); // the link kept the view
   await accessible(page);
   await noSideways(page);
+});
+
+test("captions can be asked for before the film plays", async ({ page }) => {
+  await open(page, "#film");
+  const film = page.getByRole("region", { name: "Bale in 41 seconds" });
+  await film.getByRole("button", { name: "Show captions" }).click();
+  await film.getByRole("button", { name: "Play" }).click();
+  await expect.poll(() => film.locator("video").evaluate((v: HTMLVideoElement) => v.textTracks[0]!.activeCues?.length)).toBe(1);
+  await film.getByRole("button", { name: "Hide captions" }).click();
+  await expect(film.getByRole("button", { name: "Show captions" })).toBeVisible();
 });
 
 test("a link can lead straight to the film", async ({ page }) => {
@@ -100,8 +138,7 @@ test("typing on the closed picker searches", async ({ page }) => {
   await expect(page.getByText("No country matches that.")).toBeVisible();
 });
 
-test("the button that plays the years stays where it is", async ({ page, isMobile }) => {
-  test.skip(isMobile, "On a phone it may move down once, but never up again");
+test("the button that plays the years stays where it is", async ({ page }) => {
   for (const [place, years] of [["world", ["1996", "1997", "2003", "2020"]], ["RWA", ["2015-2017", "2015-2018", "2015-2021", "2015-2024"]]] as const) {
     const go = (address: string) =>
       page.evaluate((to) => {
@@ -117,6 +154,65 @@ test("the button that plays the years stays where it is", async ({ page, isMobil
       expect((await play.boundingBox())!.y, `${place} in ${picked}`).toBeCloseTo(y, 0);
     }
   }
+});
+
+test("the years play from the first to the last complete one, and stop there", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The same on a phone");
+  test.slow(); // it loads every year there is
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install({ time: 0 });
+  await open(page);
+  await page.clock.pauseAt(600_000); // from here on a year only passes when the test says so
+  await page.getByRole("button", { name: "Play the years" }).click();
+  const stop = page.getByRole("button", { name: "Stop" });
+  const seen: number[] = [];
+  while (await stop.isVisible()) {
+    await expect(page.locator(".numbers")).not.toHaveAttribute("data-waiting");
+    seen.push(Number(new URL(page.url()).searchParams.get("years")));
+    await page.clock.runFor(900);
+  }
+  expect(seen).toEqual(Array.from({ length: 2022 - 1995 + 1 }, (_, n) => 1995 + n)); // the records for 2023 and 2024 leave out most of it
+});
+
+test("a finger that scrolls the page over the years changes nothing, but a tap and a slide do", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "There is no finger on a desktop");
+  await open(page);
+  const columns = page.locator(".strip-control");
+  for (const part of [0.2, 0.5, 0.9]) {
+    await columns.evaluate((e) => e.scrollIntoView({ block: "center" }));
+    const at = (await columns.boundingBox())!;
+    const [x, y] = [at.x + at.width * part, at.y + at.height / 2];
+    const top = await page.evaluate(() => scrollY);
+    await swipe(page, [x, y], [x + 4, y - 160]);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(top + 50);
+    await page.waitForTimeout(300); // a year is asked for a moment after the finger rests
+    expect(new URL(page.url()).search).toBe("");
+  }
+  await columns.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  const at = (await columns.boundingBox())!;
+  const middle = (year: number) => at.x + (at.width * (year - 1995 + 0.5)) / 30;
+  await page.touchscreen.tap(middle(2005), at.y + 30);
+  await expect(page).toHaveURL(/years=2005-2017/); // the nearer of the two moved
+  await swipe(page, [middle(2005), at.y + 30], [middle(2010), at.y + 34]);
+  await expect(page).toHaveURL(/years=2010-2017/);
+});
+
+test("another country opens on its own newest year, unless someone has picked years", async ({ page }) => {
+  const pick = async (name: string) => {
+    await page.getByRole("combobox", { name: "Country" }).click();
+    await page.getByRole("searchbox").fill(name);
+    await page.getByRole("option", { name, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+  };
+  await open(page);
+  await pick("Kenya");
+  expect(new URL(page.url()).search).toBe("?place=KEN");
+  await expect(page.locator(".lead")).toContainText("in 2023");
+  await pick("Rwanda");
+  await expect(page.getByRole("button", { name: "Years: 2017 against 2015" })).toBeVisible();
+  await open(page, "?years=2010");
+  await pick("Kenya");
+  await expect(page.locator(".lead")).toContainText("in 2010");
 });
 
 test("years change from the menu and with the arrow keys", async ({ page }) => {
@@ -168,6 +264,7 @@ for (const [what, link, says] of [
   test(`shows ${what}`, async ({ page }) => {
     await open(page, link);
     await expect(page.locator(".lead")).toHaveText(says);
+    await expect(page.getByRole("button", { name: "Play the years" })).toHaveCount(what === "a place without records" ? 0 : 1);
     await noSideways(page);
     await accessible(page);
   });
@@ -206,12 +303,23 @@ test("every supplier can be listed and downloaded", async ({ page }) => {
   const button = page.getByRole("button", { name: /^Show all \d+ suppliers$/ });
   const count = Number((await button.textContent())!.match(/\d+/));
   await button.click();
-  await expect(page.locator("table").last().locator("tbody tr")).toHaveCount(count);
+  await expect(page.locator("table tbody tr")).toHaveCount(count);
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download CSV" }).click()]);
   expect(file.suggestedFilename()).toMatch(/\.csv$/);
   const lines = (await readFile(await file.path(), "utf8")).trim().split("\n");
   expect(lines[0]).toMatch(/shipped from,bought by,region of the shipper,tonnes in 2015,tonnes in 2017$/);
   expect(lines).toHaveLength(count + 1);
+  await page.getByRole("button", { name: "Show the 8 largest suppliers" }).click();
+  await expect(button).toBeVisible();
+});
+
+test("nothing is wider than the narrowest phone", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Only for phones");
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const link of ["", "?place=world", "?place=VCT&years=2015-2023", "?place=RWA&side=ships&unit=dollars"]) {
+    await open(page, link);
+    await noSideways(page);
+  }
 });
 
 test("pointing at a fold names it", async ({ page, isMobile }) => {
@@ -237,6 +345,12 @@ test("a tap on the globe opens a sheet, a click opens the country", async ({ pag
     const sheet = page.getByRole("dialog");
     await expect(sheet).toContainText("China");
     await accessible(page);
+    // Closing it leaves the page where it was.
+    const top = await page.evaluate(() => scrollY);
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toHaveCount(0);
+    expect(await page.evaluate(() => [scrollY, document.activeElement?.tagName])).toEqual([top, "BODY"]);
+    await page.touchscreen.tap(x, y);
     await sheet.getByRole("button", { name: "Open China" }).click();
   } else await page.mouse.click(x, y);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("China");

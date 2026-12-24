@@ -1,20 +1,24 @@
 // The globe: docs/research/design-references.md, part 1.7. It takes plain data and draws it, first as a flat drawing and
 // then, if the browser can, with WebGL. Everything on it is also in the page's menus and table.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import type { Country } from "../../data/format.ts";
 import { loadLand } from "../data.ts";
 import { onScale, type Unit } from "../numbers.ts";
+import { useLoaded } from "../pages/scorecard/files.ts";
 import { textWidth, useFont, useSize } from "../parts/measure.ts";
 import { settle, useCalm, useSliding } from "../parts/motion.ts";
+import { Failed, Late, Tip } from "../parts/small.tsx";
+import { plainName, shortName } from "../places.ts";
 import { Flat } from "./Flat.tsx";
 import "./globe.css";
-import type { Land } from "./land.ts";
 import type { Live } from "./live.ts";
-import { pick, type Place } from "./pick.ts";
-import { draw, makeReady, radiusOf, samplesOf, widthsOf, type Route } from "./picture.ts";
+import { pick, type Found, type Place } from "./pick.ts";
+import { boldOf, draw, lettersOf, makeReady, radiusOf, samplesOf, scaleBy, widthsOf, type Route } from "./picture.ts";
+import type { Scale } from "./routes.ts";
 import { bestLook, between, inReach, onBall, type Look, type Middle } from "./sphere.ts";
 
 export type { Route } from "./picture.ts";
+export type { Scale } from "./routes.ts";
 export type GlobeName = {
   id: string;
   text: string;
@@ -27,14 +31,14 @@ export type GlobeName = {
 type Props = {
   countries: Map<string, Country>;
   routes: Route[];
-  /** The country in the middle, filled with ink. */
+  /** The country in the middle, filled with ink. The globe writes its name. */
   focus?: string;
   /** Countries that act together, instead of a focus. They are filled with ink too, and kept in sight. */
   group?: string[];
   /** The globe turns and draws its arrows again when this changes. Left out: when the focus or its side does. */
   scene?: string;
-  /** All of that country's trade, so that a width is a share of it. Without it, the largest route sets the scale. */
-  total?: number;
+  /** How wide an arrow is. Without it, the largest route here sets the scale. */
+  scale?: Scale;
   /** Most important first. A name is left out when there is no room for it. */
   names: GlobeName[];
   unit: Unit;
@@ -43,36 +47,38 @@ type Props = {
   /** The place or route being pointed at, here or elsewhere on the page. */
   marked?: string;
   onMark?: (id: string | undefined) => void;
-  /** Leave it out and the globe only turns. */
+  /** What a click or a tap on a country does. Arrows only ever say what they are. */
   onPick?: (id: string, by: "mouse" | "touch") => void;
   /** Which places can be picked. All of them if left out. */
   canPick?: (id: string) => boolean;
-  /** The second line of the tooltip. */
+  /** The second line of the tooltip, for a place or a route. */
   about?: (id: string) => string | undefined;
+  /** In one row with the key. */
+  beside?: ReactNode;
+  /** Between the globe and the key. */
+  children?: ReactNode;
 };
 
-const PHONE = 480;
-const NAME_FONT = "600 14px Archivo";
+/** The name of a black country stands in a black box, with this much on each side. */
+const INKED = 6;
+/** More than this many black countries would be all names. */
+const FEW = 6;
 const TURNING = 700;
 const RAD = Math.PI / 180;
 
 export function Globe(props: Props) {
-  const { countries, routes, focus, group, total, names, unit, label, marked, onMark, onPick, canPick, about } = props;
+  const { countries, routes, focus, group, names, unit, label, marked, onMark, onPick, canPick, about, beside, children } = props;
   const holder = useRef<HTMLDivElement>(null);
   const [box, { width, height }] = useSize();
-  const phone = width < PHONE;
+  const bold = boldOf(width, height);
   const radius = radiusOf(width, height);
-  const fonts = useFont(NAME_FONT);
+  const letters = lettersOf(bold);
+  const font = `600 ${letters}px Archivo`;
+  const fonts = useFont(font);
 
-  // ---- The map, then the live globe ----
-  const [land, setLand] = useState<Land>();
+  // ---- The map, then the live globe. The arrows and names don't wait for it. ----
+  const { got: land, failed, retry } = useLoaded(loadLand);
   const [live, setLive] = useState<Live>();
-  useEffect(() => {
-    let left = false;
-    // If it fails, the arrows and names still show, and the table below has everything.
-    loadLand().then((l) => left || setLand(l), () => undefined);
-    return () => void (left = true);
-  }, []);
   useEffect(() => {
     if (!land) return;
     let left = false;
@@ -109,14 +115,21 @@ export function Globe(props: Props) {
   const { look, part, moving, setMiddle } = useTurning(trip.to);
 
   // ---- The picture ----
-  const goal = useMemo(() => widthsOf(routes, total, phone), [routes, total, phone]);
+  const scale = useMemo(() => props.scale ?? scaleBy(routes), [props.scale, routes]);
+  const goal = useMemo(() => widthsOf(routes, scale, bold), [routes, scale, bold]);
   const widths = useSliding(goal, scene);
-  const ready = useMemo(() => {
-    const labels = names.map((n) => ({ ...n, width: Math.ceil(textWidth(n.text, NAME_FONT)) + 2 }));
-    return makeReady({ countries, routes, widths, focus, labels: fonts ? labels : [], shapes: land?.shapes, ball: radius * trip.to.near });
-  }, [countries, routes, widths, focus, names, fonts, land, radius, trip]);
+  const black = useMemo(() => [...(focus ? [focus] : []), ...(group ?? [])].flatMap((id) => countries.get(id) ?? []), [countries, focus, group]);
+  const labels = useMemo(() => {
+    // The black countries and the most important of the others always have their names, and the rest if there is room.
+    const own = black.length > FEW ? [] : black.map((c) => ({ id: c.id, text: shortName(c), inked: true, sure: true }));
+    return [...own, ...names.map((n, k) => ({ ...n, inked: false, sure: !k }))].map((n) => ({ ...n, width: Math.ceil(textWidth(n.text, font)) + 2 + (n.inked ? 2 * INKED : 0) }));
+  }, [black, names, font]);
+  const ready = useMemo(
+    () => makeReady({ countries, routes, widths, focus, labels: fonts ? labels : [], shapes: land?.shapes, ball: radius * trip.to.near }),
+    [countries, routes, widths, focus, labels, fonts, land, radius, trip],
+  );
   const [spots, setSpots] = useState(() => new Map<string, number>());
-  const picture = useMemo(() => draw(ready, { middle: look, width, height, phone, part, marked }, spots), [ready, look, width, height, phone, part, marked, spots]);
+  const picture = useMemo(() => draw(ready, { middle: look, width, height, part, marked }, spots), [ready, look, width, height, part, marked, spots]);
   // Names keep to the spot they had while the globe is still turning.
   const now = picture.names.map((n) => `${n.id}${n.spot}`).join();
   const [kept, setKept] = useState("");
@@ -126,7 +139,7 @@ export function Globe(props: Props) {
   }
 
   const [dragging, setDragging] = useState(false);
-  const inked = useMemo(() => [...(focus ? [focus] : []), ...(group ?? [])].flatMap((id) => countries.get(id)?.shape ?? []), [countries, focus, group]);
+  const inked = useMemo(() => black.flatMap((c) => c.shape ?? []), [black]);
   useLayoutEffect(() => {
     if (width > 0) live?.draw(picture, { width, height }, { inked, moving: moving || dragging });
   }, [live, picture, width, height, inked, moving, dragging]);
@@ -136,16 +149,17 @@ export function Globe(props: Props) {
     () => [...countries.values()].filter((c) => canPick?.(c.id) ?? true).map((c): Place => ({ id: c.id, shape: c.shape, at: onBall(c) })),
     [countries, canPick],
   );
-  const [over, setOver] = useState<{ id: string; x: number; y: number }>();
+  const [over, setOver] = useState<Found & { x: number; y: number }>();
   const drag = useRef<{ x: number; y: number; from: Middle; far: boolean } | undefined>(undefined);
 
   const spot = (e: PointerEvent) => {
     const at = e.currentTarget.getBoundingClientRect();
     return [e.clientX - at.left - width / 2, e.clientY - at.top - height / 2] as const;
   };
-  const point = (id: string | undefined, x = 0, y = 0) => {
-    setOver(id ? { id, x, y } : undefined);
-    onMark?.(id && routes.some((r) => r.from === id || r.to === id) && id !== focus ? id : undefined);
+  const point = (found: Found | undefined, x = 0, y = 0) => {
+    setOver(found && { ...found, x, y });
+    const drawn = found?.kind === "arrow" || routes.some((r) => r.from === found?.id || r.to === found?.id);
+    onMark?.(drawn && found?.id !== focus ? found?.id : undefined);
   };
   function down(e: PointerEvent) {
     if (e.button !== 0) return;
@@ -177,8 +191,11 @@ export function Globe(props: Props) {
     setDragging(false);
     if (!d || d.far) return;
     const by = e.pointerType === "mouse" ? "mouse" : "touch";
-    const id = pick(...spot(e), by, picture, places, land?.shapes);
-    if (id) onPick?.(id, by);
+    const [x, y] = spot(e);
+    const found = pick(x, y, by, picture, places, land?.shapes);
+    if (found?.kind === "place" && onPick) onPick(found.id, by);
+    // A finger can't point without a tap, so a tap says what is there, and another one takes that away.
+    else if (by === "touch") point(found?.id === over?.id ? undefined : found, x, y);
   }
   const cancel = () => {
     drag.current = undefined;
@@ -186,8 +203,11 @@ export function Globe(props: Props) {
     point(undefined);
   };
 
-  const samples = samplesOf(routes, total, phone);
-  const tip = over && countries.get(over.id);
+  const samples = samplesOf(scale, bold);
+  const route = over?.kind === "arrow" ? routes.find((r) => r.id === over.id) : undefined;
+  const title = (route ? [route.from, route.to] : over?.kind === "place" ? [over.id] : []).flatMap((id) => countries.get(id) ?? []).map(plainName).join(" to ");
+  /** With something pointed at, only the arrows that belong to it stay, and the names at their ends. */
+  const lit = marked && new Set([marked, focus, ...picture.arrows.filter((a) => !a.faded).flatMap((a) => [a.from, a.to])]);
   return (
     <>
       <div
@@ -197,50 +217,64 @@ export function Globe(props: Props) {
         aria-label={label}
         data-drawn={live ? "live" : "flat"}
         data-dragging={dragging || undefined}
-        data-over={(over && onPick && !dragging) || undefined}
+        data-over={(over?.kind === "place" && onPick && !dragging) || undefined}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={cancel}
-        onPointerLeave={() => !drag.current?.far && cancel()}
+        onPointerLeave={(e) => e.pointerType === "mouse" && !drag.current?.far && cancel()}
       >
         {!live && width > 0 && <Flat picture={picture} land={land} inked={inked} width={width} height={height} />}
         <div ref={holder} className="globe-live" />
         {part > 0.5 &&
           picture.names.map((n) => {
-            const faded = (marked && marked !== n.id) || undefined;
+            const { text, inked } = labels.find((l) => l.id === n.id)!;
             return (
-              <span key={n.id} className="globe-name" style={{ left: n.x + width / 2, top: n.y + height / 2, width: n.width }} data-faded={faded}>
-                {names.find((m) => m.id === n.id)?.text}
+              <span
+                key={n.id}
+                className="globe-name"
+                style={{ left: n.x + width / 2, top: n.y + height / 2, width: n.width, font: `600 ${letters}px/${n.height}px var(--body)` }}
+                data-inked={inked || undefined}
+                data-faded={(lit && !lit.has(n.id)) || undefined}
+              >
+                {text}
               </span>
             );
           })}
-        {tip && !dragging && (
-          <div className="tip" style={{ left: over.x + width / 2, top: over.y + height / 2, transform: `translate(${over.x > 0 ? "calc(-100% - 12px)" : "16px"}, ${over.y > 0 ? "calc(-100% - 10px)" : "16px"})` }}>
-            <b>{tip.name}</b>
-            {about?.(tip.id)}
-          </div>
+        {over && title && !dragging && (
+          <Tip x={over.x + width / 2} y={over.y + height / 2} width={width} title={title} clipped>
+            {about?.(over.id)}
+          </Tip>
         )}
       </div>
-      {samples.length > 0 && (
-        <ul className="key">
-          {samples.map((s) => (
-            <li key={s.amount}>
-              {/* Not a box: a browser rounds the height of a box, and then 20,000 t looks as thick as 50,000 t. */}
-              <svg className="sample" width="28" height="14" aria-hidden="true">
-                <path d="M0 7h28" stroke="currentColor" strokeWidth={s.width} />
-              </svg>
-              {onScale(s.amount, unit)}
-            </li>
-          ))}
-          {names.some((n) => n.ring) && (
-            <li>
-              <i className="ring" />
-              Also resells
-            </li>
-          )}
-        </ul>
-      )}
+      {failed ? <Failed what="The map" onRetry={retry} /> : !land && <Late what="The map" />}
+      {children}
+      <div className="globe-foot">
+        {samples.length > 0 && (
+          <ul className="key">
+            {samples.map((s) => (
+              <li key={s.amount}>
+                {/* Not a box: a browser rounds the height of a box, and then 20,000 t looks as thick as 50,000 t. */}
+                <svg className="sample" width="28" height="16" aria-hidden="true">
+                  <path d="M0 8h28" stroke="currentColor" strokeWidth={s.width} />
+                </svg>
+                {onScale(s.amount, unit)}
+              </li>
+            ))}
+            {names.some((n) => n.ring) && (
+              <li>
+                <i className="ring" />
+                Also resells
+              </li>
+            )}
+          </ul>
+        )}
+        {beside}
+      </div>
+      <p className="note globe-hint">
+        <span className="with-mouse">Drag to turn the globe. Point at an arrow or a country for numbers.{onPick && " Click a country to open it."}</span>
+        <span className="with-finger">Swipe to turn the globe. Tap arrows or countries.</span>
+      </p>
     </>
   );
 }

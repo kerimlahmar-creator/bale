@@ -9,6 +9,20 @@
   display: block;
   overflow: visible;
 }
+/* At the end of the first bale's line, where there is room for it. */
+.bales {
+  position: relative;
+}
+.bales-say {
+  line-height: 24px;
+}
+@media (min-width: 1040px) {
+  .bales-say {
+    position: absolute;
+    right: 0;
+    top: 0;
+  }
+}
 .fold,
 .tag {
   transition: opacity 0.12s;

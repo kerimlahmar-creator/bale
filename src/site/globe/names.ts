@@ -10,10 +10,12 @@ export type Name = Spot & {
   height: number;
   /** The way its arrow runs from the dot. The name goes on the other side if it can. */
   arrow: [number, number];
-  /** Its place is behind the globe, so it has no dot, and its name stays outside the globe if there is room. */
+  /** Its place is behind the globe. `x` and `y` are where its arrow passes the edge, and its name goes outside. */
   hidden?: boolean;
   /** It has a ring instead of a dot, and a ring is wider. */
   ring?: boolean;
+  /** It is written even if it covers more of the arrows than `most` allows. */
+  sure?: boolean;
 };
 export type Placed = Box & { id: string; spot: number };
 
@@ -22,6 +24,9 @@ const SIDES = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, 
 /** Every spot a name can take: close to the middle of its dot, or a little farther out. */
 const CLOSE = 9;
 const SPOTS = [CLOSE, 17].flatMap((gap) => SIDES.map((side) => ({ side, gap })));
+/** Every spot outside the globe: this many px along the edge from where the arrow passes it, and this far out. */
+const ALONG = [0, 8, -8, 16, -16, 24, -24, 32, -32, 40, -40];
+const OUT = 5;
 /** How much farther from its middle the edge of a ring is than that of a dot. */
 const RING = 3;
 /** What it costs to stand beside the wrong dot. */
@@ -65,40 +70,55 @@ type Around = {
   frame: Box;
   /** The globe's, in px. */
   radius: number;
-  /** A name that costs more than this is left out: 5 is about 40 px of arrows covered. The first may cost up to `MISTAKEN`. */
+  /** A name that costs more than this is left out: 5 is about 40 px of arrows covered. */
   most: number;
 };
 
-/** The spots that a name could take, the best first. `all` are the places it could be taken for, the largest first. */
-function spotsFor(name: Name, all: (Spot & { hidden?: boolean })[], { arrows, ends, blocked, frame, radius }: Around, kept?: number) {
-  // Dots that touch look like one place. The largest names it.
-  const smaller = all.slice(all.indexOf(name) + 1).filter((o) => Math.hypot(o.x - name.x, o.y - name.y) < CLOSE);
-  const others = all.filter((o) => o.id !== name.id && !smaller.includes(o));
-  return SPOTS.flatMap(({ side: [sx, sy], gap: far }, spot) => {
+type Try = Box & { /** Its number, to know it again. */ spot: number; gap: number; cost: number };
+
+/** Around a dot. The best is right across from its arrow, and the worst on top of it. */
+const beside = (name: Name): Try[] =>
+  SPOTS.map(({ side: [sx, sy], gap: far }, spot) => {
     const gap = far + (name.ring ? RING : 0);
     const corner = sx && sy ? Math.SQRT1_2 : 1;
-    const box = {
+    return {
       x: name.x + start(sx, name.width, gap * corner),
       y: name.y + start(sy, name.height, gap * corner),
       width: name.width,
       height: name.height,
+      spot,
+      gap,
+      cost: 1 + sx * corner * name.arrow[0] + sy * corner * name.arrow[1] + (far > CLOSE ? 0.3 : 0),
     };
+  });
+
+/** Outside the globe. On the map it would name the country that it stands on. */
+const outside = ({ x, y, width, height }: Name, radius: number): Try[] =>
+  ALONG.map((far, n) => {
+    const way = Math.atan2(y, x) + far / radius;
+    const [c, s] = [Math.cos(way), Math.sin(way)];
+    const out = radius + OUT + (Math.abs(c) * width + Math.abs(s) * height) / 2;
+    return { x: c * out - width / 2, y: s * out - height / 2, width, height, spot: SPOTS.length + n, gap: OUT, cost: Math.abs(far) / 20 };
+  });
+
+/** The spots that a name could take, the best first. `all` are the places it could be taken for, the largest first. */
+function spotsFor(name: Name, all: (Spot & { hidden?: boolean })[], { arrows, ends, blocked, frame, radius }: Around, kept?: number): Try[] {
+  // Dots that touch look like one place. The largest names it.
+  const smaller = all.slice(all.indexOf(name) + 1).filter((o) => Math.hypot(o.x - name.x, o.y - name.y) < CLOSE);
+  const others = all.filter((o) => o.id !== name.id && !smaller.includes(o));
+  return (name.hidden ? outside(name, radius) : beside(name)).flatMap((box) => {
     const inside =
       box.x >= frame.x && box.y >= frame.y && box.x + box.width <= frame.x + frame.width && box.y + box.height <= frame.y + frame.height;
-    const [least, most] = reach(box);
     if (!inside || blocked.some((other) => other.id !== name.id && touch(box, other, 3))) return [];
+    const [least, most] = reach(box);
     const covered = arrows.reduce((sum, a) => sum + covers(box, a), 0);
     // Another place's arrow that ends nearer than its own would look like the one it names.
-    const wrong = new Set(ends.filter((e) => e.id !== name.id && touch(box, { x: e.x, y: e.y, width: 0, height: 0 }, gap - 1)).map((e) => e.id)).size;
+    const wrong = new Set(ends.filter((e) => e.id !== name.id && touch(box, { x: e.x, y: e.y, width: 0, height: 0 }, box.gap - 1)).map((e) => e.id)).size;
     // Beside the dot of another place, it would name that one. Nothing it could cover is as bad. Arrows from behind the
     // globe can pass its edge at one point, and there two names belong together.
-    const mistaken = others.some((o) => away(box, o.x, o.y) < gap + (o.hidden && name.hidden ? -3 : 3)) ? MISTAKEN : 0;
-    // 0 when it is right across from its arrow, 2 when it lies on top of it.
-    const across = 1 + sx * corner * name.arrow[0] + sy * corner * name.arrow[1];
+    const mistaken = others.some((o) => away(box, o.x, o.y) < box.gap + (o.hidden && name.hidden ? -3 : 3)) ? MISTAKEN : 0;
     const edge = least < radius && most > radius ? 1.5 : 0;
-    const wrongSide = name.hidden && least < radius ? 1.5 : 0;
-    const cost = across + (covered ? 0.6 + covered * 0.1 : 0) + wrong * 1.5 + mistaken + edge + wrongSide + (far > CLOSE ? 0.3 : 0) - (kept === spot ? 0.8 : 0);
-    return [{ ...box, spot, cost }];
+    return [{ ...box, cost: box.cost + (covered ? 0.6 + covered * 0.1 : 0) + wrong * 1.5 + mistaken + edge - (kept === box.spot ? 0.8 : 0) }];
   }).sort((a, b) => a.cost - b.cost);
 }
 
@@ -108,7 +128,7 @@ function spotsFor(name: Name, all: (Spot & { hidden?: boolean })[], { arrows, en
  */
 export function placeNames(names: Name[], around: Around, keep = new Map<string, number>()): Placed[] {
   const all = [...names, ...around.nameless];
-  const spots = names.map((name, n) => spotsFor(name, all, around, keep.get(name.id)).filter((s) => s.cost < (n ? around.most : MISTAKEN)));
+  const spots = names.map((name) => spotsFor(name, all, around, keep.get(name.id)).filter((s) => s.cost < (name.sure ? MISTAKEN : around.most)));
   let at: ((typeof spots)[number][number] | undefined)[] = names.map(() => undefined);
   const inTheWay = (box: Box, of: typeof at, me: number) => of.flatMap((other, n) => (other && n !== me && touch(box, other, 3) ? [n] : []));
   const settle = (of: typeof at, n: number) => (of[n] = spots[n]!.find((s) => !inTheWay(s, of, n).length));
