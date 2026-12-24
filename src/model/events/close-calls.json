@@ -1,1 +1,35 @@
-[]
+[
+ {
+  "id": "eac-2005-UGA",
+  "before": 0.3425,
+  "why": "With every tax counted the price rose by 8.0%, and the rule asks for 9%. It goes back with the 34.25% that importers really paid before."
+ },
+ {
+  "id": "cafta-costa-rica",
+  "why": "By the law alone it is a test. And no tax receipts were found for 2009 to 2011, the years that were tested."
+ },
+ {
+  "id": "GEO-2007",
+  "why": "The cut came on September 1, 2006, so 2006 was at 8% on average and the rate fell by 8 points, where the rule asks for 10. By the rate that held for most of 2006, which was 12%, it is a test."
+ },
+ {
+  "id": "GMB-2010",
+  "why": "By the rate that held for most of 2010 it is a test, if the database is right about the old one."
+ },
+ {
+  "id": "cafta-guatemala",
+  "why": "The old duty had run for exactly the 24 months that the rule asks for. Until November 2004 customs also had a lowest value of $0.80 a kilo. The average shipment was worth more than that, so it is not counted as another tax."
+ },
+ {
+  "id": "angola-2020",
+  "why": "With the 2% customs fee that came before and after, the price rose by 8.93%. The rule asks for 9%, in whole percent."
+ },
+ {
+  "id": "DZA-2002",
+  "why": "It is a test only if two special taxes both count as import taxes. By law they also fell on goods made in Algeria, but used clothes were the only clothes on their lists."
+ },
+ {
+  "id": "SLB-2007",
+  "why": "The taxes fell by 10.65 points, and the rule asks for 10. That needs the new rate to have begun by January 23, 2007. A newspaper of that June says only that it was very early in the year."
+ }
+]

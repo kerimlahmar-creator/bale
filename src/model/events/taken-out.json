@@ -1,1 +1,190 @@
-[]
+[
+ {
+  "id": "eac-2005-UGA",
+  "why": "Uganda also charged a 15% excise and a 2% commission on imported used clothes. With them, importers paid about 34% before, not 15%. So the price rose by about 8%, and the rule asks for 9%.",
+  "sources": [
+   {
+    "title": "Uganda, Finance (No. 2) Act 2002",
+    "url": "https://bills.parliament.ug/attachments/Laws%20of%20Uganda%20%28Acts%29%20-%20THE%20FINANCE%20ACT,%202002.pdf"
+   },
+   {
+    "title": "WTO trade policy review of the East African Community, 2006, Uganda",
+    "url": "https://www.wto.org/english/tratop_e/tpr_e/s171-03_e.doc"
+   }
+  ]
+ },
+ {
+  "id": "cafta-el-salvador",
+  "why": "El Salvador's old taxes had already changed in 2005. A minimum customs value ended in March, and by the tariff database the duty went from 25% to 15%. The rule asks for the same taxes in at least 24 of the 36 months before.",
+  "sources": [
+   {
+    "title": "El Salvador, customs instruction 2-2002",
+    "url": "https://web.archive.org/web/20030612103453/http://www.aduana.gob.sv:80/aduanas/valoracion/Instructivo_Valores_Minimos.pdf"
+   },
+   {
+    "title": "WTO decision on El Salvador's minimum values",
+    "url": "https://docs.wto.org/dol2fe/Pages/SS/directdoc.aspx?filename=Q:/WT/L/476.pdf&Open=True"
+   }
+  ]
+ },
+ {
+  "id": "cafta-costa-rica",
+  "why": "By law, clothes made in the US came in without duty from 2009. But importers went on paying it. In 2012 and later, Costa Rica's tax receipts for used clothes were as high as the full duty makes them, though most of the clothes came from the US. So the price did not move.",
+  "sources": [
+   {
+    "title": "El Financiero, August 2, 2013, with the taxes paid in 2012",
+    "url": "https://www.elfinancierocr.com/negocios/como-llega-la-ropa-usada-a-costa-rica/6HRLF25WI5HHHHO32P363UUS4Q/story/"
+   },
+   {
+    "title": "La Nación, January 21, 2023, with the taxes paid from 2018 to 2022",
+    "url": "https://www.nacion.com/economia/negocios/10000-toneladas-de-ropa-y-articulos-usados-llegan/N4577FWELJC3RGJR4E27EX3A6A/story/"
+   },
+   {
+    "title": "El Financiero, with the duty paid in 2024",
+    "url": "https://www.elfinancierocr.com/economia-y-politica/aranceles-en-costa-rica-estos-son-las-100/ESO6OISXWNHTJHKFKLEKY6PBFE/story/"
+   }
+  ]
+ },
+ {
+  "id": "BGD-2010",
+  "why": "The 15% is an average of two lines: 25% for used clothes in general, and 5% for what looks like a special rate for blanket makers. The 25% did not change, and from June 2009 a 5% duty came on top of it.",
+  "sources": [
+   {
+    "title": "WTO trade policy review of Bangladesh, 2012",
+    "url": "https://www.wto.org/english/tratop_e/tpr_e/s270-03_e.doc"
+   },
+   {
+    "title": "Bangladesh, orders 120 and 121 of June 11, 2009",
+    "url": "https://cnfctg.net/documents/sro/2009/new/SRO-120-09%20%26%20121-09%20%28Imposed%20on%20RD%29.pdf"
+   },
+   {
+    "title": "Bangladesh, customs tariff for 2019-20, chapter 63",
+    "url": "https://nbr.gov.bd/uploads/tariff_schedule/Chapter_63_FY-2019-20201.pdf"
+   }
+  ]
+ },
+ {
+  "id": "GEO-2007",
+  "why": "Georgia ended this duty on September 1, 2006, and not in 2007. So a third of the year before was already free of it. The cut itself was real: from 12% to nothing.",
+  "sources": [
+   {
+    "title": "Georgia, law 3509 of July 25, 2006",
+    "url": "https://www.matsne.gov.ge/ka/document/view/24418"
+   },
+   {
+    "title": "WTO trade policy review of Georgia, 2009",
+    "url": "https://docs.wto.org/dol2fe/Pages/SS/directdoc2.aspx?filename=Q:/WT/TPR/S224-03.pdf&Open=True"
+   }
+  ]
+ },
+ {
+  "id": "GIN-2005",
+  "why": "Until 2004 Guinea also charged a second entry duty of 8%, which it then folded into the tariff. With that and some small fees, importers paid 17.75% before and 22.75% after. The rule asks for a change of 10 points.",
+  "sources": [
+   {
+    "title": "WTO trade policy review of Guinea, 2005",
+    "url": "https://docs.wto.org/dol2fe/Pages/SS/directdoc2.aspx?filename=Q:/WT/TPR/S153-3.pdf&Open=True"
+   },
+   {
+    "title": "IMF Country Report 04/374",
+    "url": "https://www.imf.org/external/pubs/ft/scr/2004/cr04374.pdf"
+   },
+   {
+    "title": "IMF Country Report 06/25",
+    "url": "https://www.imf.org/external/pubs/ft/scr/2006/cr0625.pdf"
+   }
+  ]
+ },
+ {
+  "id": "GMB-2010",
+  "why": "The new rate came with a law passed in April 2010 and signed on May 28, so it did not cover the whole year that was tested. The old rate is in doubt as well: the WTO has used clothes at 18% in 2003, a year for which the database says 10%.",
+  "sources": [
+   {
+    "title": "The Gambia, Customs and Excise Act 2010",
+    "url": "https://www.assembly.gm/documents/191"
+   },
+   {
+    "title": "WTO trade policy review of The Gambia, 2010",
+    "url": "https://docs.wto.org/dol2fe/Pages/SS/directdoc2.aspx?filename=Q:/WT/TPR/S233-04.pdf&Open=True"
+   },
+   {
+    "title": "WTO trade policy review of The Gambia, 2004, tariff table",
+    "url": "https://docs.wto.org/dol2fe/Pages/SS/directdoc2.aspx?filename=Q:/WT/TPR/S127-5.pdf&Open=True"
+   }
+  ]
+ },
+ {
+  "id": "LBN-2001",
+  "why": "The cut to 5% came in early December 2000, not in 2001. And from February 2000 used clothes also paid at least 3,000 pounds a kilo, which was far more than the usual 15%. So the years before were not steady.",
+  "sources": [
+   {
+    "title": "Le Commerce du Levant, April 1, 2000",
+    "url": "https://www.lecommercedulevant.com/article/2262-taxes-sur-les-textiles-remous-autour-dun-dcret-rgulateur"
+   },
+   {
+    "title": "Lebanon, decree 2457 of February 11, 2000",
+    "url": "https://legiliban.ul.edu.lb/LawView.aspx?opt=view&LawID=205097&language=ar"
+   }
+  ]
+ },
+ {
+  "id": "LVA-2000",
+  "why": "Latvia cut this duty on June 4, 1999, so the lower rate already held for more than half of the year before. Goods made in the European Union, where most of its imports came from, paid nothing before or after.",
+  "sources": [
+   {
+    "title": "Latvia, tariff law of May 6, 1999",
+    "url": "https://likumi.lv/ta/id/24542"
+   },
+   {
+    "title": "Latvia, tariff law of 1997",
+    "url": "https://likumi.lv/ta/id/51978"
+   }
+  ]
+ },
+ {
+  "id": "MDG-2005",
+  "why": "Until 2004 Madagascar also charged a 20% import tax, which it then folded into the tariff. In all, importers paid 25% before and 25% after.",
+  "sources": [
+   {
+    "title": "Madagascar, customs tariff in force in January 2003",
+    "url": "https://webarchive.library.unt.edu/eot2008/20080916011832/http://export.gov/static/madagascar_tariff_schedule.pdf"
+   },
+   {
+    "title": "Madagascar, finance law for 2004",
+    "url": "https://web.archive.org/web/20201127170433id_/https://www.assemblee-nationale.mg/wp-content/uploads/2020/11/Loi-n%C2%B0-2003-037-PORTANT-LOI-DE-FINANCES-POUR-2004.pdf"
+   },
+   {
+    "title": "WTO trade policy review of Madagascar, 2008",
+    "url": "https://www.wto.org/english/tratop_e/tpr_e/s197-03_e.doc"
+   }
+  ]
+ },
+ {
+  "id": "NIC-2000",
+  "why": "Nicaragua also had a stamp tax and a temporary duty on used clothes. With them, import taxes came down step by step, from about a third of the price in 1997 to 12.5% in 1999 and 10% in 2000. In May 2001 they went back up to 15%.",
+  "sources": [
+   {
+    "title": "Nicaragua, tax law 257 of 1997",
+    "url": "https://nicaragua.justia.com/nacionales/leyes/ley-de-justicia-tributaria-y-comercial-jun-6-1997/gdoc/"
+   },
+   {
+    "title": "Nicaragua, ministerial accord 017-99",
+    "url": "http://www.leybook.com/doc/1912"
+   },
+   {
+    "title": "WTO trade policy review of Nicaragua, 1999",
+    "url": "https://docs.wto.org/dol2fe/Pages/SS/directdoc.aspx?filename=Q:/WT/TPR/S61-3.pdf&Open=True"
+   }
+  ]
+ },
+ {
+  "id": "PNG-2000",
+  "why": "The duty ended on July 1, 1999, and not in 2000. So the years before were not steady: half of 1999 was already free of it.",
+  "sources": [
+   {
+    "title": "WTO trade policy review of Papua New Guinea, 1999",
+    "url": "https://docs.wto.org/dol2fe/Pages/SS/directdoc2.aspx?filename=Q%3a%2fWT%2fTPR%2fS62-3.pdf"
+   }
+  ]
+ }
+]

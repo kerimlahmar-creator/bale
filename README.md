@@ -29,11 +29,12 @@ It did not last. In 2022 and 2023 about half as much as before the tariff was st
 
 ## How good is the model?
 
-The rules, the numbers and the list of tests were fixed before the model ran on any of them. Then it was scored on 21 real tariff changes, 11 of them picked by a program.
+The rules, the numbers and the list of tests were fixed before the model ran on any of them. Then it was scored on 21 real tariff changes. A review the next day took 12 of them out: with [every import tax counted](docs/research/import-taxes.md), the change was too small, came in another year or came right after another one. Nine are left.
 
-- **The tests can't show that it is right.** Most tariffs are too small to see in yearly trade data. In 19 of the 21 cases trade moved no more than it moves by itself.
-- **Its score is about what a perfect model would get.** That is 0.06, where guessing "nothing happens" gets 0. A model that was exactly right would get between -0.04 and 0.11 on these tests, because trade moves for so many other reasons.
-- **It missed the other two.** Compared with similar countries, Algeria's imports quadrupled after a tariff cut that the model said would add 7%. Madagascar's rose 3.7 times after a tariff rise that should have cut them by 14%. Luck alone would make about two in 21 stand out.
+- **The tests can't show that it is right.** Most tariffs are too small to see in yearly trade data. In 8 of the 9 cases trade moved no more than it moves by itself.
+- **It got the ninth wrong.** Algeria cut its taxes on used clothes in 2002, and the model said its imports would grow by 22%. Compared with similar countries, they grew to ten times as much.
+- **Its score settles nothing.** That is 0.16, where guessing "nothing happens" gets 0. A model that was exactly right would get between -0.12 and 0.13 on these tests, because trade moves for so many other reasons. So either luck helped, or trade reacts more than the model says.
+- **The first score was 0.06.** The model has not changed since then. Only the data and the list of tests have, and [every set of scores is kept](docs/SCORECARD.md#corrections).
 - **Rwanda is not in the score,** because its result was known first. The model says a tariff like that cuts purchases by 63% (39% to 79%). Next to similar countries, imports fell by 43%, which is too little to judge. What stayed in the country fell by 99%, so for that the model was too weak.
 
 On December 22, 2026 it also made a forecast that can't be known yet: Uganda's new levy will cut its imports by 9% (5% to 14%) in 2027 to 2029. [The whole scorecard](docs/SCORECARD.md)

@@ -787,7 +787,7 @@
    { "id": "MAR-2004", "why": "A made-up tax of 0.9% decides it." },
    { "id": "BIH-2007", "why": "It moved by a made-up 10.2 points, and the rule needs 10." }
   ],
-  "back": { "tests": 15, "inRange": 3, "closer": 8, "modelMiss": 0.543571, "nothingMiss": 0.587143, "skill": -0.02, "slope": 0.7, "luck": { "low": -1.56, "high": 2.22, "share": 0.41 }, "perfect": { "skill": { "low": -0.06, "high": 0.31 }, "slope": { "low": -0.35, "high": 2.6 }, "inRange": { "low": 1.95, "high": 8 } } },
-  "without": { "tests": 13, "inRange": 2, "closer": 8, "modelMiss": 0.543571, "nothingMiss": 0.587143, "skill": 0.05, "slope": 0.8, "luck": { "low": -1.56, "high": 2.22, "share": 0.41 }, "perfect": { "skill": { "low": -0.06, "high": 0.31 }, "slope": { "low": -0.35, "high": 2.6 }, "inRange": { "low": 1.95, "high": 8 } } }
+  "back": { "fit": { "tests": 15, "inRange": 3, "closer": 8, "modelMiss": 0.543571, "nothingMiss": 0.587143, "skill": -0.02, "slope": 0.7, "luck": { "low": -1.56, "high": 2.22, "share": 0.41 }, "perfect": { "skill": { "low": -0.06, "high": 0.31 }, "slope": { "low": -0.35, "high": 2.6 }, "inRange": { "low": 1.95, "high": 8 } } }, "judged": 9 },
+  "without": { "fit": { "tests": 13, "inRange": 2, "closer": 8, "modelMiss": 0.543571, "nothingMiss": 0.587143, "skill": 0.05, "slope": 0.8, "luck": { "low": -1.56, "high": 2.22, "share": 0.41 }, "perfect": { "skill": { "low": -0.06, "high": 0.31 }, "slope": { "low": -0.35, "high": 2.6 }, "inRange": { "low": 1.95, "high": 8 } } }, "judged": 7 }
  }
 }

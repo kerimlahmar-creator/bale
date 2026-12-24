@@ -2,9 +2,9 @@
 //   node scripts/write-scorecard.ts [scores.json docs/SCORECARD.md]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { RwandaRecords, Yearly } from "../src/data/format.ts";
-import { isScored, verdict, type Fit, type Forecast, type Row, type Scorecard, type Source, type Verdict } from "../src/data/scorecard.ts";
+import { isScored, verdict, type Fit, type Forecast, type Row, type Scorecard, type Source } from "../src/data/scorecard.ts";
 import { average, middleOfOthers, stayedIn } from "../src/site/pages/scorecard/lines.ts";
-import { corrections } from "../src/site/pages/scorecard/words.ts";
+import { answer, corrections, overall, sameModel } from "../src/site/pages/scorecard/words.ts";
 
 const [from = "public/data/scorecard.json", to = "docs/SCORECARD.md"] = process.argv.slice(2);
 const read = <T>(file: string): T => JSON.parse(readFileSync(file, "utf8"));
@@ -44,18 +44,8 @@ const score = (label: string, show: (fit: Fit) => string) => [
   label,
   ...GROUPS.map((group) => (card.fits[group] ? show(card.fits[group]) : "too few")),
 ];
-const words = Map.groupBy(scored, verdict);
-const count = (word: Verdict) => words.get(word)?.length ?? 0;
-const judged = scored.length - count("Can't tell");
-const and = (list: string[]) => list.join(", ").replace(/, ([^,]*)$/, " and $1");
-const outcomes = and(
-  [
-    [count("In range"), "in range for"],
-    [count("Too weak"), "too weak for"],
-    [count("Too strong"), "too strong for"],
-    [count("Wrong way"), "wrong about the direction for"],
-  ].flatMap(([n, words]) => (n ? [`${words} ${n}`] : [])),
-);
+/** The page's sentences, with the plain signs that this file uses. */
+const plain = (sentence: string) => sentence.replaceAll("’", "'").replaceAll("−", "-");
 
 /** Section 10.6, estimated by `python -m bale.epsilon ../data/epsilon.csv`. */
 const estimates = readFileSync("data/epsilon.csv", "utf8").trim().split("\n").slice(1).map((l) => {
@@ -72,7 +62,7 @@ const sets = corrections(card);
 /** Section 10.5, rule 2: a bug fix reruns everything, and the old and new scores are both kept. */
 const corrected = () => `## Corrections
 
-The first scores were made on December 22, 2026, and are kept in [first-scores.json](../data/first-scores.json). A review the next day found two mistakes in the data. Every set of scores is here, so that anyone can see what the corrections did to them.
+The first scores were made on December 22, 2026, and are kept in [first-scores.json](../data/first-scores.json). A review the next day found two mistakes in the data. Every set of scores is here, so that anyone can see what the corrections did to them. ${plain(sameModel(sets))}
 
 ${table(
   ["", ...sets.map((s) => s.name)],
@@ -173,7 +163,7 @@ Written by \`scripts/write-scorecard.ts\` from \`${from}\`. The rules are in sec
 
 ## What the tests show
 
-Most of these tariffs are too small to see in yearly trade data. In ${count("Can't tell")} of the ${scored.length} cases, trade moved no more than it moves by itself, so they can't be judged. Of the other ${judged}, the model was ${outcomes}. A change stands out here when it is bigger than nine in ten that happen by themselves, so luck alone would make about ${Math.round(scored.length / 10)} in ${scored.length} stand out.
+Most of these tariffs are too small to see in yearly trade data. ${plain(answer(card.rows))} A change stands out here when it is bigger than nine in ten that happen by themselves, so luck alone would make about ${Math.round(scored.length / 10)} in ${scored.length} stand out.
 
 ${table(
   ["", "All", "Found in laws and news", "Found by a program"],
@@ -194,6 +184,7 @@ ${table(
 - **Skill:** 0 is no better than guessing that nothing happens. 1 would be perfect if nothing but tariffs moved trade.
 - **Slope:** 1 means trade moved as much as the model said, 0 means the model's numbers say nothing, 2 means trade moved twice as much.
 - **A perfect model** still misses, because trade moves for many other reasons. The lines above show where 90% of models that were exactly right would land. A score inside those lines can't be told apart from a perfect one.
+- **Together:** ${card.fits.all ? plain(overall(card.fits.all)) : "there are too few tests to say."}
 - **These tests are weak**, and that was known before they were run ([MODEL.md](MODEL.md), section 10.5). They can show that the model is badly wrong. They cannot show that it is right.
 
 ${sets.length ? corrected() : ""}## The tests

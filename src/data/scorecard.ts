@@ -67,7 +67,7 @@ export type Fit = {
 
 /**
  * Whether a row counts. Rwanda's figures had been seen, a ban only tests how well it is enforced, and a change that was taken
- * out had not happened the way the database says.
+ * out had not happened the way it was tested.
  */
 export const isScored = (row: Pick<Row, "ban" | "seen" | "takenOut">): boolean => !row.ban && !row.seen && !row.takenOut;
 
@@ -83,9 +83,14 @@ export type Scorecard = {
   fits: Record<"all" | "known" | "record", Fit | null>;
   /** Oldest first. Missing when nothing has been corrected. */
   earlier?: Earlier[];
-  /** Decisions about import taxes that were near a rule, and the scores if they had gone the other way: src/model/events/close-calls.json. */
-  closeCalls?: { calls: { id: string; why: string }[]; back: Fit | null; without: Fit | null };
+  /**
+   * Decisions about import taxes that were near a rule (src/model/events/close-calls.json), and two more scores: with those that
+   * went out put back, and without those that stayed.
+   */
+  closeCalls?: { calls: { id: string; why: string }[]; back: Judged | null; without: Judged | null };
 };
+/** A set of scores, with how many of its tests could be judged at all. */
+export type Judged = { fit: Fit; judged: number };
 
 /**
  * public/data/forecast.json: what the model expects of a change that has just happened, written down before anyone can

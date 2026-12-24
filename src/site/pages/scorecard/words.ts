@@ -3,7 +3,7 @@
 // together are as they were before the real scores were opened, so a good result, a bad one and an unclear one get the
 // words they would have got anyway. Added since: MEANS, byLuck, enforced, moreOut, tooFew, what the corrections need, and
 // what overall says of a score above the line, which none of the first real ones is.
-import { isScored, verdict, type Fit, type Forecast, type Row, type Scorecard, type Verdict } from "../../../data/scorecard.ts";
+import { isScored, verdict, type Fit, type Forecast, type Judged, type Row, type Scorecard, type Verdict } from "../../../data/scorecard.ts";
 import { against, change, changeFrom, moved, span, times } from "../../changes.ts";
 import { amount, share } from "../../numbers.ts";
 import { average } from "./lines.ts";
@@ -140,14 +140,17 @@ const SCORES: [Score, string][] = [
 /** What the scores say together. Only a score below the line counts against the model: section 10.4, point 6. */
 export function overall(fit: Fit): string {
   const low = SCORES.filter(([score]) => fit[score] < fit.perfect[score].low).map(([, name]) => name);
+  const high = SCORES.filter(([score]) => fit[score] > fit.perfect[score].high).map(([, name]) => name);
   const luck = `luck alone gives a slope at least this high ${share(fit.luck.share)} of the time`;
   const rare = fit.luck.share < 0.05;
   if (low.length) {
     return `The model’s ${list(low)} ${low.length > 1 ? "are" : "is"} lower than 95% of models that were exactly right would get. That counts against it. L${luck.slice(1)}.`;
   }
-  const start = SCORES.some(([score]) => fit[score] > fit.perfect[score].high)
-    ? "No score is lower than a model that was exactly right could get"
-    : "All three scores are where a model that was exactly right could land";
+  if (high.length) {
+    const why = high.join() === SCORES[2]![1] ? "That took luck." : "Either luck helped, or trade reacts more than the model says.";
+    return `The model’s ${list(high)} ${high.length > 1 ? "are" : "is"} higher than 95% of models that were exactly right would get. ${why} L${luck.slice(1)}. So this does not show that the model is right.`;
+  }
+  const start = "All three scores are where a model that was exactly right could land";
   return rare ? `${start}, and ${luck}. That still does not show that it is right.` : `${start}. But ${luck}, so that says little.`;
 }
 export const misses = (fit: Fit): string =>
@@ -169,12 +172,7 @@ export function tooFew({ rows, fits }: Pick<Scorecard, "rows" | "fits">): string
   return left && !fits.record ? `Only ${left} of the changes that a program picked ${left > 1 ? "are" : "is"} left, and fewer than three get no score of their own.` : "";
 }
 
-type Scores = { name: string; fit: Fit; judged: number };
-/** The close calls that went out, and those that stayed. */
-function closeCalls({ rows, closeCalls }: Pick<Scorecard, "rows" | "closeCalls">) {
-  const near = rows.filter((r) => closeCalls?.calls.some((c) => c.id === r.id));
-  return { out: near.filter((r) => r.takenOut), stayed: near.filter((r) => !r.takenOut) };
-}
+type Scores = Judged & { name: string };
 /** The scores as they were before each correction, oldest first, as they are now, and with every close call decided the other way. */
 export function corrections(card: Pick<Scorecard, "rows" | "fits" | "earlier" | "closeCalls">): Scores[] {
   const names = { first: "First scores, December 22, 2026", weights: "Weights corrected" };
@@ -183,15 +181,22 @@ export function corrections(card: Pick<Scorecard, "rows" | "fits" | "earlier" | 
   );
   if (!past.length || !card.fits.all) return [];
   if (!card.rows.some((r) => r.takenOut || r.corrected)) return past;
-  const now = card.rows.filter(isScored);
-  const { out, stayed } = closeCalls(card);
+  const now = { fit: card.fits.all, judged: card.rows.filter((r) => isScored(r) && verdict(r) !== "Can't tell").length };
+  const { calls = [], back, without } = card.closeCalls ?? {};
+  const near = card.rows.filter((r) => calls.some((c) => c.id === r.id));
   const closest = ({ length }: Row[]) => (length === 1 ? "the closest one" : `the ${length} closest`);
-  const sets: [string, Fit | null | undefined, Row[]][] = [
-    ["Import taxes corrected", card.fits.all, now],
-    [`With ${closest(out)} put back`, card.closeCalls?.back, [...now, ...out]],
-    [`Without ${closest(stayed)} that stayed`, card.closeCalls?.without, now.filter((r) => !stayed.includes(r))],
+  return [
+    ...past,
+    { name: "Import taxes corrected", ...now },
+    ...(back ? [{ name: `With ${closest(near.filter((r) => r.takenOut))} put back`, ...back }] : []),
+    ...(without ? [{ name: `Without ${closest(near.filter((r) => !r.takenOut))} that stayed`, ...without }] : []),
   ];
-  return [...past, ...sets.flatMap(([name, fit, rows]) => (fit ? [{ name, fit, judged: rows.filter((r) => verdict(r) !== "Can't tell").length }] : []))];
+}
+
+/** Said beside those scores, so that nobody takes a higher skill for a better model. */
+export function sameModel(sets: Scores[]): string {
+  const rose = sets.length > 1 && Math.max(...sets.slice(1).map((s) => s.fit.skill)) > sets[0]!.fit.skill;
+  return `The model, its numbers and the rules stayed as they were${rose ? ", so a higher skill comes from other data and other tests, and not from a better model" : ""}.`;
 }
 
 const day = (date: string, how: Intl.DateTimeFormatOptions) => new Date(`${date}T12:00`).toLocaleDateString("en-US", how);

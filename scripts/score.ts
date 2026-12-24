@@ -158,8 +158,10 @@ const outOf = (id: string) => (takenOut.has(id) ? { takenOut: takenOut.get(id)! 
 const corrected = new Map(foundLater<{ id: string; before: number; after: number; why: string; sources: Source[] }>("corrected.json").map((c) => [c.id, c]));
 /** The same tests with their first rates, for the scores from before. */
 const asFirst = new Map<string, Scored>();
-/** Decisions that were near a rule, on either side of it. */
-const closeCalls = foundLater<{ id: string; why: string }>("close-calls.json");
+/** Decisions that were near a rule, on either side of it. `before` is the old rate it really had, where the first test had another. */
+const closeCalls = foundLater<{ id: string; why: string; before?: number }>("close-calls.json");
+/** Those with another old rate, as they would be tested had the decision gone the other way. */
+const otherWay = new Map<string, Scored>();
 const tests: ReturnType<typeof runTest>[] = [];
 const notScored: Scorecard["notScored"] = [];
 
@@ -176,6 +178,8 @@ for (const e of known) {
     const row = e.score.length > 1 ? `${id}-${country}` : id;
     const test = { id: row, set: "known", title, country, year, first, until, caution, sources, seen: !!e.seen, kept: false, ban, ...outOf(row) } as const;
     tests.push(runTest(test, e.before, e.changes));
+    const percent = closeCalls.find((c) => c.id === row)?.before;
+    if (percent !== undefined) otherWay.set(row, runTest(test, { ...e.before, [country]: { ...e.before[country]!, percent } }, e.changes));
     if (e.ownRecords) tests.push(runTest({ ...test, id: `${row}-kept`, kept: true }, e.before, e.changes, kept(e.ownRecords)));
   }
 }
@@ -216,6 +220,7 @@ for (const e of recorded) {
 const strangers = [
   ...[...takenOut.keys(), ...closeCalls.map((c) => c.id)].filter((id) => !tests.some((t) => t.row.id === id)),
   ...[...corrected.keys()].filter((id) => !asFirst.has(id)),
+  ...closeCalls.filter((c) => c.before !== undefined && !otherWay.has(c.id)).map((c) => c.id),
 ];
 if (strangers.length) throw new Error(`These were found later, but are not tests: ${strangers.join(", ")}`);
 
@@ -253,6 +258,10 @@ function earlier(): Earlier[] {
 }
 
 const near = new Set(closeCalls.map((c) => c.id));
+function counted(list: Scored[]) {
+  const all = fit(list);
+  return all && { fit: all, judged: list.filter((t) => verdict(t.row) !== "Can't tell").length };
+}
 const card: Scorecard = {
   rules: FROZEN,
   rows: tests.map((t) => t.row),
@@ -261,9 +270,9 @@ const card: Scorecard = {
   ...(real && { earlier: earlier() }),
   ...(near.size && {
     closeCalls: {
-      calls: closeCalls,
-      back: fit(tests.filter((t) => isScored(t.row) || near.has(t.row.id))),
-      without: fit(tests.filter((t) => isScored(t.row) && !near.has(t.row.id))),
+      calls: closeCalls.map(({ id, why }) => ({ id, why })),
+      back: counted(tests.filter((t) => isScored(t.row) || near.has(t.row.id)).map((t) => otherWay.get(t.row.id) ?? t)),
+      without: counted(tests.filter((t) => isScored(t.row) && !near.has(t.row.id))),
     },
   }),
 };

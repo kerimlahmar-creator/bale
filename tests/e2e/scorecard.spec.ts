@@ -64,7 +64,7 @@ test.describe("with made-up scores", () => {
 
   test("draws the model hollow, what happened solid, and says both in words", async ({ page }) => {
     await open(page, "scorecard/");
-    const drawing = page.locator(".test", { hasText: "Tunisia" }).getByRole("img");
+    const drawing = page.locator("#made-up-per-kilo").getByRole("img");
     await expect(drawing).toHaveAccessibleName("The model said −61%, with a range from −78% to −39%. What happened: −55%. Normal ups and downs: up to 1.6 times, up or down.");
     await expect(drawing.locator("text")).toHaveText(["−61%", "−55%"]);
     await expect(drawing.locator("circle").nth(0)).toHaveAttribute("fill", "var(--cotton)");

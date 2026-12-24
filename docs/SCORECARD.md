@@ -4,42 +4,55 @@ Written by `scripts/write-scorecard.ts` from `public/data/scorecard.json`. The r
 
 ## What the tests show
 
-Most of these tariffs are too small to see in yearly trade data. In 19 of the 21 cases, trade moved no more than it moves by itself, so they can't be judged. Of the other 2, the model was too weak for 1 and wrong about the direction for 1. A change stands out here when it is bigger than nine in ten that happen by themselves, so luck alone would make about 2 in 21 stand out.
+Most of these tariffs are too small to see in yearly trade data. 8 of 9 changes were too small to judge. For the other one, the model was too weak. A change stands out here when it is bigger than nine in ten that happen by themselves, so luck alone would make about 1 in 9 stand out.
 
 |  | All | Found in laws and news | Found by a program |
 | --- | --- | --- | --- |
-| Tests | 21 | 10 | 11 |
-| Inside the model's range | 3 | 1 | 2 |
-| A perfect model would get | 1 to 6 | 0 to 3 | 0 to 3 |
-| **Skill** | **0.07** | **0.13** | **0.04** |
-| A perfect model would get | -0.05 to 0.10 | -0.10 to 0.13 | -0.08 to 0.15 |
-| **Slope** | **1.94** | **2.75** | **1.55** |
-| A perfect model would get | -0.29 to 3.12 | -0.88 to 4.07 | -1.42 to 3.44 |
-| Luck alone gives | -1.29 to 2.12 | -1.88 to 3.07 | -2.42 to 2.44 |
-| Luck does as well | 6% of the time | 8% of the time | 11% of the time |
-| Closer than guessing no change | 14 | 7 | 7 |
+| Tests | 9 | 7 | too few |
+| Inside the model's range | 2 | 1 | too few |
+| A perfect model would get | 0 to 3 | 0 to 3 | too few |
+| **Skill** | **0.16** | **0.19** | too few |
+| A perfect model would get | -0.12 to 0.13 | -0.14 to 0.14 | too few |
+| **Slope** | **3.27** | **2.75** | too few |
+| A perfect model would get | -0.96 to 5.86 | -0.99 to 6.28 | too few |
+| Luck alone gives | -1.96 to 4.86 | -1.99 to 5.28 | too few |
+| Luck does as well | 9% of the time | 17% of the time | too few |
+| Closer than guessing no change | 8 | 6 | too few |
 
 - **Skill:** 0 is no better than guessing that nothing happens. 1 would be perfect if nothing but tariffs moved trade.
 - **Slope:** 1 means trade moved as much as the model said, 0 means the model's numbers say nothing, 2 means trade moved twice as much.
 - **A perfect model** still misses, because trade moves for many other reasons. The lines above show where 90% of models that were exactly right would land. A score inside those lines can't be told apart from a perfect one.
+- **Together:** The model's skill is higher than 95% of models that were exactly right would get. Either luck helped, or trade reacts more than the model says. Luck alone gives a slope at least this high 9% of the time. So this does not show that the model is right.
 - **These tests are weak**, and that was known before they were run ([MODEL.md](MODEL.md), section 10.5). They can show that the model is badly wrong. They cannot show that it is right.
 
 ## Corrections
 
-The first scores were made on December 22, 2026, and are kept in [first-scores.json](../data/first-scores.json). A review the next day found two mistakes in the data. Every set of scores is here, so that anyone can see what the corrections did to them.
+The first scores were made on December 22, 2026, and are kept in [first-scores.json](../data/first-scores.json). A review the next day found two mistakes in the data. Every set of scores is here, so that anyone can see what the corrections did to them. The model, its numbers and the rules stayed as they were, so a higher skill comes from other data and other tests, and not from a better model.
 
-|  | First scores, December 22, 2026 | Weights corrected |
-| --- | --- | --- |
-| Tests | 21 | 21 |
-| Could be judged | 2 | 2 |
-| Inside the model's range | 2 | 3 |
-| **Skill** | **0.06** | **0.07** |
-| A perfect model would get | -0.04 to 0.11 | -0.05 to 0.10 |
-| **Slope** | **0.87** | **1.94** |
-| A perfect model would get | -0.04 to 2.89 | -0.29 to 3.12 |
+|  | First scores, December 22, 2026 | Weights corrected | Import taxes corrected | With the 4 closest put back | Without the 4 closest that stayed |
+| --- | --- | --- | --- | --- | --- |
+| Tests | 21 | 21 | 9 | 13 | 5 |
+| Could be judged | 2 | 2 | 1 | 1 | 0 |
+| Inside the model's range | 2 | 3 | 2 | 4 | 0 |
+| **Skill** | **0.06** | **0.07** | **0.16** | **0.16** | **0.17** |
+| A perfect model would get | -0.04 to 0.11 | -0.05 to 0.10 | -0.12 to 0.13 | -0.10 to 0.11 | -0.23 to 0.17 |
+| **Slope** | **0.87** | **1.94** | **3.27** | **2.22** | **3.27** |
+| A perfect model would get | -0.04 to 2.89 | -0.29 to 3.12 | -0.96 to 5.86 | -0.90 to 3.90 | -1.08 to 8.39 |
 
 - **The weights.** The old rule for repairing weights had replaced many that were right. The new one asks what customs offices weighed ([MODEL.md](MODEL.md), section 2).
 - **The taxes.** The tests were built on customs duty. Some countries also had other taxes that only imports pay, and those changed too. All 21 changes were checked for them, whatever they had scored: [import-taxes.md](research/import-taxes.md). One that breaks a rule of [section 10.1](MODEL.md) with every import tax counted is no longer a test, and one that stays has the rates it really had. Those rules are older than the scores.
+- **The close calls.** These decisions were near a rule. The last columns show the scores with each of them decided the other way.
+
+| Change | Decided | Why it was close |
+| --- | --- | --- |
+| Uganda 2005 | taken out | With every tax counted the price rose by 8.0%, and the rule asks for 9%. It goes back with the 34.25% that importers really paid before. |
+| Costa Rica 2009 | taken out | By the law alone it is a test. And no tax receipts were found for 2009 to 2011, the years that were tested. |
+| Georgia 2007 | taken out | The cut came on September 1, 2006, so 2006 was at 8% on average and the rate fell by 8 points, where the rule asks for 10. By the rate that held for most of 2006, which was 12%, it is a test. |
+| Gambia 2010 | taken out | By the rate that held for most of 2010 it is a test, if the database is right about the old one. |
+| Guatemala 2006 | still a test | The old duty had run for exactly the 24 months that the rule asks for. Until November 2004 customs also had a lowest value of $0.80 a kilo. The average shipment was worth more than that, so it is not counted as another tax. |
+| Angola 2020 | still a test | With the 2% customs fee that came before and after, the price rose by 8.93%. The rule asks for 9%, in whole percent. |
+| Algeria 2002 | still a test | It is a test only if two special taxes both count as import taxes. By law they also fell on goods made in Algeria, but used clothes were the only clothes on their lists. |
+| Solomon Islands 2007 | still a test | The taxes fell by 10.65 points, and the rule asks for 10. That needs the new rate to have begun by January 23, 2007. A newspaper of that June says only that it was very early in the year. |
 
 ## The tests
 
@@ -54,13 +67,10 @@ How imports moved was already known when these were sorted, so they count for le
 | Tanzania | 2016 | 35% or $0.20 a kilo, then 35% or $0.40 a kilo | -12% (-18% to -6%) | -34% | within 2.7 times | Can't tell | Undone in February 2018, so 2017 is its only full year. Tanzania's imports of all goods were 28% lower in 2017 than in 2013 to 2015. |
 | Burundi | 2016 | 35% or $0.20 a kilo, then 35% or $0.40 a kilo | -11% (-16% to -5%) | +88% | within 2.7 times | Can't tell | A political crisis began in 2015. Undone in February 2018, so 2017 is its only full year. Bales meant for Rwanda may have come this way once Rwanda's duty rose to $2.50 a kilo. Its imports were known to have risen before this list was fixed. |
 | Tanzania | 2005 | A shared East African tariff: 45% or $0.30 a kilo | -13% (-20% to -7%) | -25% | within 3.4 times | Can't tell | A whole customs union started on January 1, 2005, with 50% or $0.75 a kilo for the first six months. Tanzania's customs taxed used clothes as if they cost $0.55 a kilo, whatever the invoice said. |
-| Uganda | 2005 | A shared East African tariff: 45% or $0.30 a kilo | -20% (-30% to -11%) | -4% | within 3.4 times | Can't tell | A whole customs union started on January 1, 2005, with 50% or $0.75 a kilo for the first six months. Tanzania's customs taxed used clothes as if they cost $0.55 a kilo, whatever the invoice said. |
 | Guatemala | 2006 | US used clothes made duty-free, from 16% | +15% (+8% to +25%) | +48% | within 8.7 times | Can't tell | The old rate is the average of 18%, 15% and 15%. |
 | Honduras | 2006 | US used clothes made duty-free, from 15% | +14% (+7% to +23%) | +80% | within 8.7 times | Can't tell | The economy shrank 2.4% in 2009, the last year counted. |
 | Nicaragua | 2006 | US used clothes made duty-free, from 15% | +15% (+8% to +24%) | +79% | within 8.7 times | Can't tell | The economy shrank 3.3% in 2009, the last year counted. The treaty let Nicaragua keep older limits on used clothing for ten years. |
-| El Salvador | 2006 | US used clothes made duty-free, from about 22% | +20% (+9% to +34%) | +91% | within 8.7 times | Can't tell | The old rate is the average of 25%, 25% and 15%. The economy shrank 2.1% in 2009, the last year counted. |
 | Angola | 2020 | 10% to 20% | -8% (-13% to -4%) | -4% | within 1.9 times | Can't tell | The kwanza lost much of its value from 2018 to 2020, the economy shrank, and then came the pandemic. |
-| Costa Rica | 2009 | US used clothes made duty-free, from 15% | +15% (+8% to +25%) | -8% | within 2.3 times | Can't tell | It began in the world recession of 2009. |
 
 ### Big tariff changes on record
 
@@ -68,17 +78,27 @@ A program picked these from tariffs and earlier trade alone. By its rules it lef
 
 | Country | Year | Policy | Model said (range) | What happened | Normal ups and downs | Verdict | What else was going on |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Bangladesh | 2010 | Tariff cut, 25% to 15% | +8% (+4% to +14%) | +73% | within 2.2 times | Can't tell | Imports may already have needed a permit with a weight limit. The new rate is the average of a 5% line and a 25% line. |
-| Algeria | 2002 | Tariff cut, 40% to 30% | +8% (+4% to +12%) | 10.1 times | within 2.5 times | Too weak | The old rate rests on one year's record. |
-| Georgia | 2007 | Tariff cut, 12% to 0% | +12% (+6% to +20%) | +28% | within 2.4 times | Can't tell | Imports of all goods nearly doubled in these years. |
-| Guinea | 2005 | Tariff raised, 7% to 20% | -11% (-17% to -5%) | +4% | within 3.0 times | Can't tell | The dollar gained 62% on the local currency in 2005 and 41% in 2006. The old rate rests on one year's record. |
-| Gambia | 2010 | Tariff raised, 10% to 20% | -8% (-13% to -4%) | -13% | within 1.7 times | Can't tell | The economy shrank 8.1% in 2011. |
-| Lebanon | 2001 | Tariff cut, 12.5% to 5% | +7% (+3% to +11%) | +27% | within 2.6 times | Can't tell | A duty of $10 a kilo was lifted some time before March 2014. When it began is not known. |
-| Latvia | 2000 | Tariff cut, 15% to 3% | +12% (+6% to +19%) | +23% | within 3.0 times | Can't tell | Nearly all of the base came from the European Union and EFTA. Free trade agreements began in 1995 and 1996 so it may already have entered free. |
-| Madagascar | 2005 | Tariff raised, 5% to 21.7% | -14% (-21% to -7%) | 3.8 times | within 3.0 times | Wrong way | The economy shrank 12.4% in 2002 and the dollar gained 51% in 2004. |
-| Nicaragua | 2000 | Tariff cut, 18.3% to 13.3% | +4% (+2% to +7%) | -32% | within 6.0 times | Can't tell |  |
-| Papua New Guinea | 2000 | Tariff cut, 11% to 0% | +9% (+5% to +14%) | -13% | within 2.4 times | Can't tell | The economy shrank in five of the six years from 1997 to 2002. |
+| Algeria | 2002 | Import taxes cut, 146.7% to 101.1% | +22% (+11% to +38%) | 10.1 times | within 2.5 times | Too weak | Used clothes also paid a special tax of 100% until July 2001. After that they paid a temporary duty, which began at 60% and fell every year, and a consumption tax of 20%. So the price with taxes fell by 18%, and not by 7%. First tested as "Tariff cut, 40% to 30%", when the model said +8%. |
 | Solomon Islands | 2007 | Tariff cut, 20% to 10% | +9% (+4% to +15%) | +13% | within 3.0 times | Can't tell | The old rate rests on one year's record. |
+
+## Taken out after the first scores
+
+Each of these was a test at first. Better sources show that with every import tax counted, the change was too small, came in another year, came right after another one or never happened.
+
+| Country | Year | As tested | Why it is not a test | What it had scored | Sources |
+| --- | --- | --- | --- | --- | --- |
+| Uganda | 2005 | A shared East African tariff: 45% or $0.30 a kilo | Uganda also charged a 15% excise and a 2% commission on imported used clothes. With them, importers paid about 34% before, not 15%. So the price rose by about 8%, and the rule asks for 9%. | Can't tell: the model said -20%, and it was -4% | [Uganda, Finance (No. 2) Act 2002](https://bills.parliament.ug/attachments/Laws%20of%20Uganda%20%28Acts%29%20-%20THE%20FINANCE%20ACT,%202002.pdf); [WTO trade policy review of the East African Community, 2006, Uganda](https://www.wto.org/english/tratop_e/tpr_e/s171-03_e.doc) |
+| El Salvador | 2006 | US used clothes made duty-free, from about 22% | El Salvador's old taxes had already changed in 2005. A minimum customs value ended in March, and by the tariff database the duty went from 25% to 15%. The rule asks for the same taxes in at least 24 of the 36 months before. | Can't tell: the model said +20%, and it was +91% | [El Salvador, customs instruction 2-2002](https://web.archive.org/web/20030612103453/http://www.aduana.gob.sv:80/aduanas/valoracion/Instructivo_Valores_Minimos.pdf); [WTO decision on El Salvador's minimum values](https://docs.wto.org/dol2fe/Pages/SS/directdoc.aspx?filename=Q:/WT/L/476.pdf&Open=True) |
+| Costa Rica | 2009 | US used clothes made duty-free, from 15% | By law, clothes made in the US came in without duty from 2009. But importers went on paying it. In 2012 and later, Costa Rica's tax receipts for used clothes were as high as the full duty makes them, though most of the clothes came from the US. So the price did not move. | Can't tell: the model said +15%, and it was -8% | [El Financiero, August 2, 2013, with the taxes paid in 2012](https://www.elfinancierocr.com/negocios/como-llega-la-ropa-usada-a-costa-rica/6HRLF25WI5HHHHO32P363UUS4Q/story/); [La Nación, January 21, 2023, with the taxes paid from 2018 to 2022](https://www.nacion.com/economia/negocios/10000-toneladas-de-ropa-y-articulos-usados-llegan/N4577FWELJC3RGJR4E27EX3A6A/story/); [El Financiero, with the duty paid in 2024](https://www.elfinancierocr.com/economia-y-politica/aranceles-en-costa-rica-estos-son-las-100/ESO6OISXWNHTJHKFKLEKY6PBFE/story/) |
+| Bangladesh | 2010 | Tariff cut, 25% to 15% | The 15% is an average of two lines: 25% for used clothes in general, and 5% for what looks like a special rate for blanket makers. The 25% did not change, and from June 2009 a 5% duty came on top of it. | Can't tell: the model said +8%, and it was +73% | [WTO trade policy review of Bangladesh, 2012](https://www.wto.org/english/tratop_e/tpr_e/s270-03_e.doc); [Bangladesh, orders 120 and 121 of June 11, 2009](https://cnfctg.net/documents/sro/2009/new/SRO-120-09%20%26%20121-09%20%28Imposed%20on%20RD%29.pdf); [Bangladesh, customs tariff for 2019-20, chapter 63](https://nbr.gov.bd/uploads/tariff_schedule/Chapter_63_FY-2019-20201.pdf) |
+| Georgia | 2007 | Tariff cut, 12% to 0% | Georgia ended this duty on September 1, 2006, and not in 2007. So a third of the year before was already free of it. The cut itself was real: from 12% to nothing. | Can't tell: the model said +12%, and it was +28% | [Georgia, law 3509 of July 25, 2006](https://www.matsne.gov.ge/ka/document/view/24418); [WTO trade policy review of Georgia, 2009](https://docs.wto.org/dol2fe/Pages/SS/directdoc2.aspx?filename=Q:/WT/TPR/S224-03.pdf&Open=True) |
+| Guinea | 2005 | Tariff raised, 7% to 20% | Until 2004 Guinea also charged a second entry duty of 8%, which it then folded into the tariff. With that and some small fees, importers paid 17.75% before and 22.75% after. The rule asks for a change of 10 points. | Can't tell: the model said -11%, and it was +4% | [WTO trade policy review of Guinea, 2005](https://docs.wto.org/dol2fe/Pages/SS/directdoc2.aspx?filename=Q:/WT/TPR/S153-3.pdf&Open=True); [IMF Country Report 04/374](https://www.imf.org/external/pubs/ft/scr/2004/cr04374.pdf); [IMF Country Report 06/25](https://www.imf.org/external/pubs/ft/scr/2006/cr0625.pdf) |
+| Gambia | 2010 | Tariff raised, 10% to 20% | The new rate came with a law passed in April 2010 and signed on May 28, so it did not cover the whole year that was tested. The old rate is in doubt as well: the WTO has used clothes at 18% in 2003, a year for which the database says 10%. | Can't tell: the model said -8%, and it was -13% | [The Gambia, Customs and Excise Act 2010](https://www.assembly.gm/documents/191); [WTO trade policy review of The Gambia, 2010](https://docs.wto.org/dol2fe/Pages/SS/directdoc2.aspx?filename=Q:/WT/TPR/S233-04.pdf&Open=True); [WTO trade policy review of The Gambia, 2004, tariff table](https://docs.wto.org/dol2fe/Pages/SS/directdoc2.aspx?filename=Q:/WT/TPR/S127-5.pdf&Open=True) |
+| Lebanon | 2001 | Tariff cut, 12.5% to 5% | The cut to 5% came in early December 2000, not in 2001. And from February 2000 used clothes also paid at least 3,000 pounds a kilo, which was far more than the usual 15%. So the years before were not steady. | Can't tell: the model said +7%, and it was +27% | [Le Commerce du Levant, April 1, 2000](https://www.lecommercedulevant.com/article/2262-taxes-sur-les-textiles-remous-autour-dun-dcret-rgulateur); [Lebanon, decree 2457 of February 11, 2000](https://legiliban.ul.edu.lb/LawView.aspx?opt=view&LawID=205097&language=ar) |
+| Latvia | 2000 | Tariff cut, 15% to 3% | Latvia cut this duty on June 4, 1999, so the lower rate already held for more than half of the year before. Goods made in the European Union, where most of its imports came from, paid nothing before or after. | Can't tell: the model said +12%, and it was +23% | [Latvia, tariff law of May 6, 1999](https://likumi.lv/ta/id/24542); [Latvia, tariff law of 1997](https://likumi.lv/ta/id/51978) |
+| Madagascar | 2005 | Tariff raised, 5% to 21.7% | Until 2004 Madagascar also charged a 20% import tax, which it then folded into the tariff. In all, importers paid 25% before and 25% after. | Wrong way: the model said -14%, and it was 3.8 times | [Madagascar, customs tariff in force in January 2003](https://webarchive.library.unt.edu/eot2008/20080916011832/http://export.gov/static/madagascar_tariff_schedule.pdf); [Madagascar, finance law for 2004](https://web.archive.org/web/20201127170433id_/https://www.assemblee-nationale.mg/wp-content/uploads/2020/11/Loi-n%C2%B0-2003-037-PORTANT-LOI-DE-FINANCES-POUR-2004.pdf); [WTO trade policy review of Madagascar, 2008](https://www.wto.org/english/tratop_e/tpr_e/s197-03_e.doc) |
+| Nicaragua | 2000 | Tariff cut, 18.3% to 13.3% | Nicaragua also had a stamp tax and a temporary duty on used clothes. With them, import taxes came down step by step, from about a third of the price in 1997 to 12.5% in 1999 and 10% in 2000. In May 2001 they went back up to 15%. | Can't tell: the model said +4%, and it was -32% | [Nicaragua, tax law 257 of 1997](https://nicaragua.justia.com/nacionales/leyes/ley-de-justicia-tributaria-y-comercial-jun-6-1997/gdoc/); [Nicaragua, ministerial accord 017-99](http://www.leybook.com/doc/1912); [WTO trade policy review of Nicaragua, 1999](https://docs.wto.org/dol2fe/Pages/SS/directdoc.aspx?filename=Q:/WT/TPR/S61-3.pdf&Open=True) |
+| Papua New Guinea | 2000 | Tariff cut, 11% to 0% | The duty ended on July 1, 1999, and not in 2000. So the years before were not steady: half of 1999 was already free of it. | Can't tell: the model said +9%, and it was -13% | [WTO trade policy review of Papua New Guinea, 1999](https://docs.wto.org/dol2fe/Pages/SS/directdoc2.aspx?filename=Q%3a%2fWT%2fTPR%2fS62-3.pdf) |
 
 ## Rwanda, already seen
 

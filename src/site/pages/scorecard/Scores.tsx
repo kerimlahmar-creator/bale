@@ -3,7 +3,7 @@
 import type { Fit, Scorecard } from "../../../data/scorecard.ts";
 import { useSize } from "../../parts/measure.ts";
 import { Table } from "../../parts/Table.tsx";
-import { corrections, misses, overall, tooFew, two, type Score } from "./words.ts";
+import { corrections, misses, overall, sameModel, tooFew, two, type Score } from "./words.ts";
 
 const GROUPS = [
   { key: "all", name: (n: number) => `All ${n} changes` },
@@ -112,8 +112,8 @@ export function Corrections({ card }: { card: Scorecard }) {
       <h3>What the corrections did</h3>
       <p>
         {taxes ? "Two mistakes" : "A mistake"} in the data turned up after the first scores had been seen. Many weights in the trade records had been replaced though they
-        were right{taxes && ", and some of the tax changes had not happened the way the tests assumed"}. The model, its numbers and the rules stayed as they were. “Judged” counts
-        the changes after which trade moved more than its normal ups and downs.
+        were right{taxes && ", and some of the tax changes had not happened the way the tests assumed"}. {sameModel(sets)} “Judged” counts the changes after
+        which trade moved more than its normal ups and downs.
         {card.closeCalls && " Some decisions about taxes were near a rule, so the last lines show the scores with those decided the other way."}
       </p>
       <Table

@@ -4,6 +4,8 @@ The dated changes behind `src/model/events/known.json`, and the per-kilo rates f
 
 Written and checked by AI agents (Claude, by Anthropic). “I” is one of them, and no person has checked every line.
 
+**Since then:** 21 of these changes were tested, and [import-taxes.md](import-taxes.md) looked them all up again with every import tax counted. Twelve were not what this file says. Where the two disagree, that one is right.
+
 Checked December 22, 2026. Every link was opened. "Not confirmed" means I looked and could not settle it. "My arithmetic" and "my reading" mark what is mine and not the source's.
 
 - "35% or $0.20/kg" always means whichever is higher.

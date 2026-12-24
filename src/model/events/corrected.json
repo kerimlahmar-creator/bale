@@ -1,1 +1,22 @@
-[]
+[
+ {
+  "id": "DZA-2002",
+  "before": 1.467,
+  "after": 1.011,
+  "why": "Used clothes also paid a special tax of 100% until July 2001. After that they paid a temporary duty, which began at 60% and fell every year, and a consumption tax of 20%. So the price with taxes fell by 18%, and not by 7%.",
+  "sources": [
+   {
+    "title": "Algeria, finance law for 1999, with the special tax",
+    "url": "https://www.joradp.dz/FTP/jo-francais/1998/F1998098.pdf"
+   },
+   {
+    "title": "Algeria, law 01-12 of July 19, 2001",
+    "url": "https://www.joradp.dz/FTP/jo-francais/2001/F2001038.pdf"
+   },
+   {
+    "title": "Algeria's replies to the WTO, 2002",
+    "url": "https://docs.wto.org/dol2fe/Pages/SS/directdoc2.aspx?filename=Q:/WT/ACC/dza15.pdf&Open=True"
+   }
+  ]
+ }
+]

@@ -10,7 +10,7 @@ import { AFTER, AGAIN, BEFORE, FOUND, LATER, monthsOf, shortAnswer, storyOf, unk
 import { estimated, nextToUnctad, repaired, tested } from "../src/site/pages/method/words.ts";
 import { average, linesOf, middleOfOthers, stayedIn } from "../src/site/pages/scorecard/lines.ts";
 import {
-  answer, byLuck, compared, corrections, curl, drawn, enforced, forecast, isScored, list, miss, misses, MEANS, month, moreOut, others, overall, policy, QUESTION, range, said, says, tooFew, two, UNCLEAR, untested, wasJudged, wasTested, WEAK,
+  answer, byLuck, compared, corrections, curl, drawn, enforced, forecast, isScored, list, miss, misses, MEANS, month, moreOut, others, overall, policy, QUESTION, range, said, sameModel, says, tooFew, two, UNCLEAR, untested, wasJudged, wasTested, WEAK,
 } from "../src/site/pages/scorecard/words.ts";
 
 const read = <T>(file: string) => JSON.parse(readFileSync(file, "utf8")) as T;
@@ -211,8 +211,17 @@ describe("the scores together", () => {
   });
   it("does not make a score above the line sound like praise", () => {
     expect(overall(fit({ skill: 0.9 }))).toBe(
-      "No score is lower than a model that was exactly right could get. But luck alone gives a slope at least this high 41% of the time, so that says little.",
+      "The model’s skill is higher than 95% of models that were exactly right would get. Either luck helped, or trade reacts more than the model says. Luck alone gives a slope at least this high 41% of the time. So this does not show that the model is right.",
     );
+    expect(overall(fit({ skill: 0.9, slope: 99 }))).toContain("The model’s skill and slope are higher than 95% of models");
+    expect(overall(fit({ inRange: 99 }))).toContain("The model’s number in range is higher than 95% of models that were exactly right would get. That took luck.");
+  });
+  it("does not let a higher skill after a correction pass for a better model", () => {
+    const sets = (...skills: number[]) => skills.map((skill) => ({ name: "", judged: 1, fit: fit({ skill }) }));
+    expect(sameModel(sets(0.05, 0.05, 0.2))).toBe(
+      "The model, its numbers and the rules stayed as they were, so a higher skill comes from other data and other tests, and not from a better model.",
+    );
+    expect(sameModel(sets(0.05, 0.02))).toBe("The model, its numbers and the rules stayed as they were.");
   });
   it("says how far off it was next to guessing nothing", () => {
     expect(misses(fit({ modelMiss: Math.log(1.35), nothingMiss: Math.log(1.4), closer: 8, tests: 14 }))).toBe(
