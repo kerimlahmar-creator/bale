@@ -18,8 +18,15 @@ export function cells({ amounts }: Amounts, totals: number[], unit: Unit): strin
   return [...amounts.map((a) => brief(a, unit)), totals[k]! > 0 ? percent(amounts[k]! / totals[k]!) : ""];
 }
 
-export const rowsOf = ({ rows, totals, unit }: PlaceFacts | WorldFacts): TableRow[] =>
-  rows.map((r) => ({ id: r.id, name: r.name, color: r.color, cells: cells(r, totals, unit) }));
+/** The largest in the last year first, and after them the folds that hold the rest of a region. */
+export const rowsOf = ({ rows, totals, unit }: PlaceFacts | WorldFacts): TableRow[] => {
+  const rest = (r: { id: string }) => Number(r.id.startsWith("rest"));
+  return [...rows]
+    .sort((a, b) => rest(a) - rest(b) || b.amounts[last(totals)]! - a.amounts[last(totals)]!)
+    .map((r) => ({ id: r.id, name: r.name, color: r.color, cells: cells(r, totals, unit) }));
+};
+
+export const totalLine = ({ totals, unit }: PlaceFacts | WorldFacts): string[] => ["Total", ...cells({ amounts: totals }, totals, unit)];
 
 /** Every partner by itself, largest first in the last year. */
 export const everyone = ({ partners, totals, unit, side, country }: PlaceFacts): TableRow[] =>

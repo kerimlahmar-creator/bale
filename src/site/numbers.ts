@@ -2,7 +2,8 @@
 
 export type Unit = "tonnes" | "dollars";
 
-const whole = (x: number) => Math.round(x).toLocaleString("en-US");
+const commas = new Intl.NumberFormat("en-US"); // toLocaleString makes a new one for each number, which is slow
+const whole = (x: number) => commas.format(Math.round(x));
 /** 1.50 becomes 1.5 and 2.00 becomes 2. */
 const trim = (x: number, digits: number) => String(+x.toFixed(digits));
 
@@ -18,7 +19,8 @@ export function bare(x: number, unit: Unit): string {
   if (unit === "dollars") {
     if (x >= 1e9) return `$${trim(x / 1e9, 2)} billion`;
     if (x >= 1e6) return `$${trim(x / 1e6, 1)} million`;
-    return `$${whole(x >= 10_000 ? Math.round(x / 1000) * 1000 : x)}`;
+    const step = x >= 10_000 ? 1000 : x >= 100 ? 100 : 1; // the yearly file has no more than hundreds
+    return `$${whole(Math.round(x / step) * step)}`;
   }
   if (x >= 1e6) return `${trim(x / 1e6, 2)} million`;
   if (x >= 10) return whole(x);

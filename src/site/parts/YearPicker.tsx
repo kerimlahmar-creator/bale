@@ -2,7 +2,7 @@
 import { ListboxPreview as Listbox } from "@base-ui/react/listbox";
 import { Popover } from "@base-ui/react/popover";
 import type { Side } from "../link.ts";
-import { FIRST_YEAR, LAST_YEAR, missingYears, yearLabel } from "../places.ts";
+import { FIRST_YEAR, LAST_YEAR, yearLabel } from "../places.ts";
 import { Down } from "./icons.tsx";
 import "./pickers.css";
 
@@ -22,23 +22,10 @@ export function YearPicker({ years, onPick, place, side }: Props) {
   const against = years.length > 1 ? years[0] : undefined;
   return (
     <Popover.Root>
-      <Popover.Trigger className="pick">
+      <Popover.Trigger className="pick pick-years">
         <span>
           <span className="unseen">Years: </span>
-          {against ? (
-            <>
-              {year}
-              <span className="wide"> against </span>
-              <span className="narrow">, </span>
-              {against}
-            </>
-          ) : (
-            <>
-              <span className="wide">{yearLabel(year, place, side)}</span>
-              {/* "2024, incomplete" would be cut off on a phone. The sentence under it says so too. */}
-              <span className="narrow">{missingYears(place ?? "", side).includes(year) ? year : yearLabel(year)}</span>
-            </>
-          )}
+          {against ? `${year} against ${against}` : yearLabel(year, place, side)}
         </span>
         <Down />
       </Popover.Trigger>

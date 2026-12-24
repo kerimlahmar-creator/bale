@@ -4,6 +4,7 @@ import { useId, useMemo, useState, type ReactNode } from "react";
 import { amount as inWords, onScale, percent, threeDigits, type Unit } from "../numbers.ts";
 import { textWidth, useFont, useSize } from "../parts/measure.ts";
 import { useSliding } from "../parts/motion.ts";
+import { Tip } from "../parts/small.tsx";
 import { paint, type Color } from "../places.ts";
 import { cloth, endToEnd, placeTag, threads, wireEvery, wrap } from "./cloth.ts";
 import "./bale.css";
@@ -38,11 +39,15 @@ type Props = {
   label: string;
   /** What the full width stands for. Leave it out to fit the longest bale here. */
   longest?: number;
+  /** Above the first bale, after its amount: what the drawing is, for those who see it first here. */
+  says?: string;
   /** The colors to explain underneath. Leave it out when a key is already on the page. */
   colors?: { name: string; color: Color }[];
   /** The fold being pointed at, here or in the table or on the globe. */
   marked?: string;
   onMark?: (id: string | undefined) => void;
+  /** Of the cloth in pixels, where a picture has room for more than the usual. */
+  high?: number;
 };
 
 /** Below this width the phone's sizes apply. */
@@ -76,10 +81,10 @@ function writeIn({ name, short = name, amount }: Gone, room: number, most: numbe
 
 const lengthOf = (b: Bale) => [...b.folds, ...(b.gone ?? [])].reduce((sum, f) => sum + f.amount, 0);
 
-export function Bales({ bales, unit, label, longest, colors, marked, onMark }: Props) {
+export function Bales({ bales, unit, label, longest, says, colors, marked, onMark, high }: Props) {
   const [box, { width }] = useSize();
   const phone = width < PHONE;
-  const height = phone ? 56 : 66;
+  const height = high ?? (phone ? 56 : 66);
   const full = longest ?? Math.max(...bales.map(lengthOf));
 
   const goal: Record<string, number> = { full };
@@ -92,6 +97,7 @@ export function Bales({ bales, unit, label, longest, colors, marked, onMark }: P
 
   return (
     <div className="bales">
+      {says && <p className="note bales-say">{says}</p>}
       <div ref={box} role="img" aria-label={label} className="bales-drawn">
         {width > 0 &&
           bales.map((bale) => (
@@ -239,22 +245,11 @@ function OneBale({ bale, amounts, total, unit, width, height, px, every, marked,
           ))}
       </svg>
       {tip && (
-        <Tip x={tip.x + tip.width / 2} width={width} text={tip.name}>
+        <Tip x={tip.x + tip.width / 2} y={34} width={width} title={tip.name}>
           {write(tip.amount)}, {percent(tip.amount / total)}
         </Tip>
       )}
       {bale.below?.({ px, width })}
-    </div>
-  );
-}
-
-/** A tooltip above a point, pushed sideways so that it never leaves the drawing. */
-function Tip({ x, width, text, children }: { x: number; width: number; text: string; children: ReactNode }) {
-  const [box, { width: own }] = useSize();
-  return (
-    <div ref={box} className="tip" style={{ left: Math.max(0, Math.min(width - own - 4, x - own / 2)), bottom: "calc(100% - 22px)", visibility: own ? "visible" : "hidden" }}>
-      <b>{text}</b>
-      {children}
     </div>
   );
 }

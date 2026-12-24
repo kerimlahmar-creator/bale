@@ -5,14 +5,12 @@ import { angle, apply, type Turn, type Vec } from "./sphere.ts";
 /** Longer routes rise higher, up to 0.30 of the globe's radius. */
 export const lift = (radians: number): number => Math.min(0.3, 0.22 * radians);
 
-/** One country's route: 12 px at 60% of its trade. The square root keeps small routes visible. */
-export function widthOfShare(share: number, phone: boolean): number {
-  const wide = Math.min(14, Math.max(1.5, 12 * Math.sqrt(share / 0.6)));
-  return phone ? Math.max(1.5, wide / 2) : wide;
-}
-/** A route in the world view, next to the largest one. */
-export const widthInWorld = (amount: number, largest: number, phone: boolean): number =>
-  Math.max(1, (phone ? 3 : 5.6) * Math.sqrt(amount / largest));
+/** An arrow for `amount` is this wide. One scale for all the years of a place, so that a wider arrow always means more. */
+export type Scale = { amount: number; width: number };
+/** Anything thinner can hardly be seen, so the smallest routes are all this wide. */
+export const LEAST = 1.25;
+/** The square root keeps small routes visible. `bold` is 1 on a laptop, less on a phone and more on a large screen. */
+export const widthOf = (amount: number, scale: Scale, bold: number): number => Math.max(LEAST, bold * scale.width * Math.sqrt(amount / scale.amount));
 
 const STEPS = 48;
 /** Points along the great circle from a to b, lifted in the middle. Worked out once, however the globe turns. */

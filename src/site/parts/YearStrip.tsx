@@ -3,7 +3,8 @@ import { Slider } from "@base-ui/react/slider";
 import { useEffect, useState, type PointerEvent } from "react";
 import type { Side } from "../link.ts";
 import { amount as inWords, type Unit } from "../numbers.ts";
-import { LAST_FINAL_YEAR, yearLabel } from "../places.ts";
+import { LAST_FINAL_YEAR, missingYears, yearLabel } from "../places.ts";
+import { useFinger } from "./finger.ts";
 import { Play, Stop } from "./icons.tsx";
 import { useSize } from "./measure.ts";
 import "./strip.css";
@@ -34,7 +35,8 @@ const HEIGHT = 56;
 const HANDLE = 8;
 /** How long a dragged year has to stay put before its data is asked for. */
 const PAUSE = 120;
-const BEAT = 700;
+/** How long every year stays while they play. */
+const BEAT = 900;
 
 export function YearStrip({ history, years, unit, label, place, side, estimated = [], onPick, ready = true, high = HEIGHT, labelOf = (year) => yearLabel(year, place, side) }: Props) {
   const [box, { width }] = useSize();
@@ -55,22 +57,28 @@ export function YearStrip({ history, years, unit, label, place, side, estimated 
     return () => clearTimeout(wait);
   }, [draft, onPick]);
 
+  // Playing shows one year after another: all that have a record, up to the last one that is final and complete.
   const [playing, setPlaying] = useState(false);
+  const [paused, setPaused] = useState<number>();
   const now = years.at(-1)!;
+  const sound = history.filter((h) => h.amount > 0 && h.year <= LAST_FINAL_YEAR && !missingYears(place ?? "", side).includes(h.year));
+  const end = sound.at(-1)?.year ?? last;
   useEffect(() => {
     if (!playing || !ready) return;
-    const wait = setTimeout(() => {
-      if (now >= last) setPlaying(false);
-      else onPick?.([...years.slice(0, -1), now + 1]);
-    }, BEAT);
+    const wait = setTimeout(() => (now < end ? onPick?.([now + 1]) : setPlaying(false)), BEAT);
     return () => clearTimeout(wait);
-  }, [playing, ready, now, last, years, onPick]);
+  }, [playing, ready, now, end, onPick]);
   function play() {
-    // From the end it starts over: at the first year, or right after the year it is compared with.
-    if (!playing && now >= last) onPick?.(years.length > 1 ? [years[0]!, years[0]! + 1] : [first]);
+    if (playing) setPaused(now);
+    // It goes on from where it was stopped, and starts over from anywhere else.
+    else if (years.length > 1 || paused !== now || now >= end) onPick?.([sound[0]?.year ?? first]);
     setPlaying(!playing);
   }
 
+  const finger = useFinger((value: number | readonly number[]) => {
+    setPlaying(false);
+    setDraft([...(value as number[])]);
+  });
   const [over, setOver] = useState<number>();
   const point = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return;
@@ -127,12 +135,18 @@ export function YearStrip({ history, years, unit, label, place, side, estimated 
             largeStep={5}
             minStepsBetweenValues={1}
             thumbCollisionBehavior="none"
-            onValueChange={(value) => {
-              setPlaying(false);
-              setDraft([...(value as number[])]);
-            }}
+            onValueChange={finger.change}
           >
-            <Slider.Control className="strip-control" style={{ paddingInline: step / 2 }} onPointerMove={point} onPointerLeave={() => setOver(undefined)}>
+            <Slider.Control
+              className="strip-control"
+              style={{ height: high + HANDLE, paddingInline: step / 2 }}
+              {...finger.watch}
+              onPointerMove={(e) => {
+                finger.watch.onPointerMove(e);
+                point(e);
+              }}
+              onPointerLeave={() => setOver(undefined)}
+            >
               {columns}
               <Slider.Track className="strip-track">
                 {shown.map((_, n) => (

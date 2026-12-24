@@ -5,6 +5,15 @@
 .narrow-only {
   display: none;
 }
+@media (max-width: 699px) {
+  .pick {
+    font-stretch: 88%;
+  }
+  /* It always shows both years. A long name beside it is cut instead. */
+  .controls > .pick-years {
+    flex: none;
+  }
+}
 
 .places {
   display: flex;

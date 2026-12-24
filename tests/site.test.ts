@@ -8,16 +8,16 @@ import { dataAddress, history as historyOf, once, partners, routes, type Atlas, 
 import { placeFacts, worldFacts } from "../src/site/facts.ts";
 import { shapeAt, toLand } from "../src/site/globe/land.ts";
 import { MISTAKEN, placeNames, type Name } from "../src/site/globe/names.ts";
-import { pick, REACH } from "../src/site/globe/pick.ts";
-import { draw, makeReady, radiusOf, samplesOf, widthsOf, type Picture, type Route } from "../src/site/globe/picture.ts";
-import { arc, dashes, finish, grow, lift, seen, spread, widthInWorld, widthOfShare, type Line } from "../src/site/globe/routes.ts";
+import { fromArrow, pick, REACH } from "../src/site/globe/pick.ts";
+import { boldOf, draw, makeReady, radiusOf, samplesOf, scaleBy, widthsOf, type Picture, type Route } from "../src/site/globe/picture.ts";
+import { arc, dashes, finish, grow, LEAST, lift, seen, spread, widthOf, type Line } from "../src/site/globe/routes.ts";
 import { angle, apply, bestLook, between, inReach, onBall, turnTo, undo, whereIs } from "../src/site/globe/sphere.ts";
-import { goTo, readLink, start, tidyYears, writeLink, type View } from "../src/site/link.ts";
-import { amount, bare, brief, onScale, percent, share } from "../src/site/numbers.ts";
+import { goTo, readLink, start, tidyYears, writeLink, type Side, type View } from "../src/site/link.ts";
+import { amount, bare, brief, onScale, percent, share, type Unit } from "../src/site/numbers.ts";
 import { placeOnGlobe, worldOnGlobe } from "../src/site/pages/globe/onGlobe.ts";
 import { everyone, placeCsv, rowsOf } from "../src/site/pages/globe/tables.ts";
 import { search } from "../src/site/parts/search.ts";
-import { alsoResells, LAST_FINAL_YEAR, LAST_YEAR, missingNote, missingYears, nameInSentence, regionOf, REGIONS, sentOn, yearLabel } from "../src/site/places.ts";
+import { alsoResells, LAST_FINAL_YEAR, LAST_YEAR, missingNote, missingYears, nameInSentence, regionOf, REGIONS, sentOn, WORLD, yearLabel } from "../src/site/places.ts";
 import { toCsv, toRows } from "../src/site/rows.ts";
 import { sentence, worldSentence, type Facts } from "../src/site/words.ts";
 
@@ -37,7 +37,7 @@ describe("numbers", () => {
   it.each([
     [17579.4, "17,579 tonnes"], [5_467_004, "5.47 million tonnes"], [8.14, "8.1 tonnes"], [1.02, "1 tonne"], [0.4, "400 kg"], [0.0002, "under 1 kg"], [0, "0 tonnes"],
   ])("%f tonnes is written %s", (x, words) => expect(amount(x, "tonnes")).toBe(words));
-  it.each([[15_062_311, "$15.1 million"], [6_120_000_000, "$6.12 billion"], [452_310, "$452,000"], [812, "$812"]])("%f dollars is written %s", (x, words) => {
+  it.each([[15_062_311, "$15.1 million"], [6_120_000_000, "$6.12 billion"], [452_310, "$452,000"], [812, "$800"], [81, "$81"]])("%f dollars is written %s", (x, words) => {
     expect(amount(x, "dollars")).toBe(words);
     expect(bare(x, "dollars")).toBe(words);
   });
@@ -75,10 +75,20 @@ describe("the link", () => {
     expect(tidyYears([2015, 2015])).toEqual([2015]);
     expect(tidyYears([1994, 2025, 2001.5, NaN, 2001])).toEqual([2001]);
   });
-  it("keeps the years when the place changes, but the world has its own first year", () => {
-    expect(goTo(start("RWA"), "UGA").years).toEqual([2015, 2017]);
-    expect(goTo(start("RWA"), "world").years).toEqual([2023]);
-    expect(goTo({ ...start("RWA"), years: [2000] }, "world").years).toEqual([2000]);
+  it("opens every place on its own newest year that is final and complete, and Rwanda on the years around its tariff", () => {
+    for (const { id } of [...countries, { id: WORLD }]) {
+      if (id === "RWA") continue;
+      const { years } = start(id);
+      const sound = (year: number) => year <= LAST_FINAL_YEAR && !missingYears(id, "buys").includes(year) && !missingYears(id, "ships").includes(year);
+      expect(years.map(sound), id).toEqual([true]);
+      expect(sound(years[0]! + 1), id).toBe(false);
+    }
+  });
+  it("gives another place its own years, unless someone has picked some", () => {
+    expect(goTo(start("RWA"), "UGA")).toEqual({ place: "UGA", years: start("UGA").years, side: undefined });
+    expect(goTo(start("UGA"), "RWA").years).toEqual([2015, 2017]);
+    expect(goTo({ ...start("RWA"), years: [2000] }, "UGA").years).toEqual([2000]);
+    expect(goTo({ ...start("UGA"), years: [2010, 2020] }, "world").years).toEqual([2010, 2020]);
   });
 });
 
@@ -127,12 +137,17 @@ describe("the sentence", () => {
             if (!found) continue;
             const seen = all.slice(0, b + 1).map((h) => h.amount).filter((x) => x > 0);
             const newest = all.find((h) => h.year === LAST_FINAL_YEAR)!.amount;
-            if (found[1]) again++, expect(newest, said).toBeLessThanOrEqual(Math.max(...seen) * 1.1);
-            else back++, expect(newest, said).toBeGreaterThanOrEqual(Math.min(...seen) * 0.9);
+            if (found[1]) {
+              again++;
+              expect(newest, said).toBeLessThanOrEqual(Math.max(...seen) * 1.1);
+            } else {
+              back++;
+              expect(newest, said).toBeGreaterThanOrEqual(Math.min(...seen) * 0.9);
+            }
           }
       }
     expect([again > 1000, back > 1000]).toEqual([true, true]);
-  });
+  }, 30_000); // a second, unless the computer is busy
   it("says so when a fall is measured from a peak", () => {
     const fall = (peak: number, before: number[], later = 500, estimated: number[] = []) =>
       say({ missing: { years: [2018, 2019, 2020, 2021, 2022, 2023], what: "most of it" }, estimated, history: history({ ...Object.fromEntries(before.map((x, n) => [2015 - before.length + n, x])), 2015: peak, 2017: later }) });
@@ -263,20 +278,43 @@ describe("answers from the real files", () => {
       expect(worldFacts(t, "tonnes").sentence).toMatch(/crossed a border/);
     }
   }, 30_000); // under a second, unless the computer is busy
-  it("shows the same total in the bale, the table and the arrows' caption", () => {
-    for (const id of ["RWA", "KEN", "USA", "COD", "VCT", "PLW", "PRK"]) {
+  it("puts every partner in one row, and the rows add up to the total", () => {
+    for (const { id } of countries) {
       const facts = placeFacts(both, id, "tonnes");
       expect(sum(facts.rows.map((r) => r.count)), id).toBe(facts.partners.length);
-      facts.totals.forEach((t, k) => expect(sum(facts.rows.map((r) => r.amounts[k]!)), id).toBeCloseTo(t, 6));
+      facts.totals.forEach((t, k) => expect(Math.abs(sum(facts.rows.map((r) => r.amounts[k]!)) - t), id).toBeLessThan(0.06)); // the yearly file has one decimal
       expect(rowsOf(facts)).toHaveLength(facts.rows.length);
     }
+  });
+  it("writes one total for a year everywhere: over the bale, in the sentence, in the table and on the column", () => {
+    const years = [2015, 2022];
+    const t = trade(...years);
+    for (const unit of ["tonnes", "dollars"] as const)
+      for (const { id } of [...countries, { id: WORLD }])
+        for (const side of id === WORLD ? (["buys"] as const) : (["buys", "ships"] as const)) {
+          const facts = id === WORLD ? worldFacts(t, unit) : placeFacts(t, id, unit, side);
+          years.forEach((year, k) => {
+            const kept = historyOf(atlas, id, side, unit).find((h) => h.year === year)!.amount;
+            const here = `${id} ${side} ${year} ${unit}`;
+            // The column of a year that is on the page, and of the same year on a page that shows others.
+            expect(amount(facts.history.find((h) => h.year === year)!.amount, unit), here).toBe(amount(facts.totals[k]!, unit));
+            if (kept >= (unit === "tonnes" ? 10 : 10_000)) expect(amount(kept, unit), here).toBe(amount(facts.totals[k]!, unit));
+          });
+        }
   });
   it("puts folds in the order of the regions, and keeps it over both years", () => {
     const { rows } = placeFacts(both, "RWA", "tonnes");
     const order = rows.map((r) => REGIONS.findIndex((g) => g.color === r.color));
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(rows.filter((r) => r.count === 1 && !r.id.startsWith("rest")).length).toBe(8);
-    expect(rows.at(-1)!.name).toBe("Elsewhere");
+    expect(rows.at(-1)!.name).toBe("Sub-Saharan Africa and Latin America");
+  });
+  it("starts the table with the largest in the last year, and ends it with the rest of each region", () => {
+    for (const facts of [placeFacts(both, "RWA", "tonnes"), placeFacts(both, "USA", "dollars"), worldFacts(both, "tonnes")]) {
+      const amounts = new Map(facts.rows.map((r) => [r.id, r.amounts.at(-1)!]));
+      const order = rowsOf(facts).map((r) => ({ rest: r.id.startsWith("rest"), amount: amounts.get(r.id)! }));
+      expect(order).toEqual([...order].sort((a, b) => Number(a.rest) - Number(b.rest) || b.amount - a.amount));
+    }
   });
   it("says how much the drawn arrows carry", () => {
     const facts = placeFacts(both, "RWA", "tonnes");
@@ -309,7 +347,7 @@ describe("rows and files", () => {
   it("folds small suppliers into the rest of their region", () => {
     const rows = toRows([partner("CHN", 9), partner("DEU", 5), partner("KOR", 2), partner("KEN", 1)], "buys", "denim", 2);
     expect(rows.map((r) => [r.name, r.amounts[0], r.count])).toEqual([
-      ["Germany", 5, 1], ["China", 9, 1], ["Rest of East Asia and Pacific", 2, 1], ["Elsewhere", 1, 1],
+      ["Germany", 5, 1], ["China", 9, 1], ["Rest of East Asia and Pacific", 2, 1], ["Sub-Saharan Africa and Latin America", 1, 1],
     ]);
   });
   it("gives every buyer the color of the seller", () => {
@@ -338,9 +376,10 @@ describe("rows and files", () => {
       "World trade records for 2015 to 2024 leave out most of what Rwanda sent on to DR Congo. Rwanda’s own reports have it, and the Rwanda page uses them.",
     );
   });
-  it("has a color for every country", () => {
-    for (const c of countries) expect(regionOf(c).color, c.id).toBeTruthy();
-    expect(new Set(countries.map((c) => regionOf(c).name)).size).toBe(REGIONS.length);
+  it("has a color for every country, and the last one holds the two regions in its name", () => {
+    const banks = REGIONS.map((r) => [...new Set(countries.filter((c) => regionOf(c) === r).map((c) => c.region))].sort());
+    expect(banks.slice(0, -1)).toEqual(REGIONS.slice(0, -1).map((r) => [r.bank]));
+    expect([REGIONS.at(-1)!.name, banks.at(-1)]).toEqual(["Sub-Saharan Africa and Latin America", ["Latin America & Caribbean", "Sub-Saharan Africa"]]);
   });
 });
 
@@ -446,6 +485,9 @@ describe("the ball", () => {
     expect(look.near).toBeLessThanOrEqual(4);
     for (const e of ends("HUN", "DEU", "ITA")) expect(Math.sin(angle(onBall(look), e.at)) * look.near).toBeLessThan(0.7);
     expect(bestLook(at, ends("HUN", "CHN", "USA", "KEN")).near).toBe(1);
+    // One neighbor with nearly all of the trade is enough, whoever else there is.
+    const rwanda = [{ at: ends("COD")[0]!.at, weight: 82 }, ...ends("CAN", "GBR", "ETH").map((e) => ({ ...e, weight: 6 }))];
+    expect(bestLook(onBall(atlas.byId.get("RWA")!), rwanda).near).toBe(4);
     expect(bestLook(undefined, ends("HUN", "DEU")).near).toBe(1);
     expect(bestLook(at, []).near).toBe(1);
   });
@@ -462,11 +504,10 @@ describe("routes", () => {
     expect(high).toBeCloseTo(1 + lift(angle(a, b)), 4);
     expect(arc(a, a)).toHaveLength(0);
   });
-  it("is as wide as the square root of its share", () => {
-    expect(widthOfShare(0.6, false)).toBeCloseTo(12);
-    expect(widthOfShare(0.15, false)).toBeCloseTo(6);
-    expect([widthOfShare(1, false), widthOfShare(0.0001, false), widthOfShare(0.6, true)]).toEqual([14, 1.5, 6]);
-    expect([widthInWorld(100, 100, false), widthInWorld(100, 100, true), widthInWorld(0.1, 100, false)]).toEqual([5.6, 3, 1]);
+  it("is as wide as the square root of its amount, on one scale", () => {
+    const scale = { amount: 400, width: 12 };
+    expect([400, 100, 0].map((x) => widthOf(x, scale, 1))).toEqual([12, 6, LEAST]);
+    expect(widthOf(400, scale, 0.5)).toBe(6);
   });
   it("knows which ends can be seen", () => {
     expect(seen(arc(a, b), front, 200)).toMatchObject({ leaves: true, arrives: true });
@@ -588,58 +629,151 @@ const land = toLand(read<Topology>("world.json"));
 describe("the picture", () => {
   const route = (from: string, to: string, amount: number): Route => ({ id: from, from, to, amount, color: "tarp" });
   const list = [route("CHN", "RWA", 60), route("BEL", "RWA", 25), route("USA", "RWA", 15)];
-  const ready = (width: number, height: number, phone: boolean, focus = "RWA", near = 1) => {
-    const labels = list.map((r) => ({ id: r.id, width: 50 }));
-    return makeReady({ countries: atlas.byId, routes: list, widths: widthsOf(list, 100, phone), focus, labels, shapes: land.shapes, ball: radiusOf(width, height) * near });
+  const scale = { amount: 100, width: 15.5 };
+  const ready = (width: number, height: number, focus = "RWA", near = 1) => {
+    const labels = [{ id: "RWA", width: 66 }, ...list.map((r) => ({ id: r.id, width: 50 }))];
+    return makeReady({ countries: atlas.byId, routes: list, widths: widthsOf(list, scale, boldOf(width, height)), focus, labels, shapes: land.shapes, ball: radiusOf(width, height) * near });
   };
-  const look = (width: number, height: number, phone: boolean, near = 1) =>
-    draw(ready(width, height, phone, "RWA", near), { middle: { lat: 5, lon: 40, near }, width, height, phone, part: 1 }, new Map());
-  it.each([[624, 538, false], [343, 310, true], [410, 410, false]])("fits its box at %i x %i", (width, height, phone) => {
-    const { arrows, names, dots } = look(width, height, phone);
+  const look = (width: number, height: number, near = 1) => draw(ready(width, height, "RWA", near), { middle: { lat: 5, lon: 40, near }, width, height, part: 1 }, new Map());
+  /** What the front page shows of a place, or of the world. */
+  const shown = (id: string, year: number, unit: Unit = "tonnes", side?: Side) => {
+    const t = trade(year);
+    return id === WORLD ? worldOnGlobe(atlas, worldFacts(t, unit), false) : placeOnGlobe(atlas, placeFacts(t, id, unit, side), false);
+  };
+  /** Its picture, with every name 60 px wide. */
+  const pictureOf = (id: string, width: number, height: number, turned = 0) => {
+    const { routes, names, scale } = shown(id, 2023);
+    const at = (c: string) => onBall(atlas.byId.get(c)!);
+    const middle = bestLook(at(id), routes.map((r) => ({ at: at(r.from === id ? r.to : r.from), weight: r.amount })));
+    const labels = [{ id, width: 60 }, ...names.map((n) => ({ ...n, width: 60 }))];
+    const things = makeReady({ countries: atlas.byId, routes, widths: widthsOf(routes, scale, boldOf(width, height)), focus: id, labels, shapes: land.shapes, ball: radiusOf(width, height) * middle.near });
+    return draw(things, { middle: { ...middle, lon: middle.lon + turned }, width, height, part: 1 }, new Map());
+  };
+  const all = countries.map((c) => ({ id: c.id, shape: c.shape, at: onBall(c) }));
+
+  it.each([[624, 538, 5], [375, 310, 4], [410, 410, 4], [1108, 820, 5.8]])("fits its box at %i x %i", (width, height, dot) => {
+    const { arrows, names, dots } = look(width, height);
     expect(arrows).toHaveLength(3);
     for (const { lines, head } of arrows)
       for (const line of [...lines, head ?? []])
         line.forEach((v, n) => expect(Math.abs(v)).toBeLessThanOrEqual((n % 2 ? height : width) / 2));
-    expect(names.map((n) => n.id)).toContain("CHN");
+    expect(names.map((n) => n.id).slice(0, 2)).toEqual(["RWA", "CHN"]);
     // Rwanda, and the two suppliers that can be seen. The third is behind the globe.
-    expect(dots.filter((d) => d.fill === "ink").map((d) => d.r)).toEqual(phone ? [4, 2, 2] : [5, 3, 3]);
+    const inked = dots.filter((d) => d.fill === "ink");
+    expect(inked.map((d) => d.id)).toEqual(["RWA", "CHN", "BEL"]);
+    expect(inked[0]!.r).toBeCloseTo(dot, 1);
     expect(arrows.map((a) => [a.id, a.under])).toEqual([["CHN", false], ["BEL", false], ["USA", true]]);
   });
   it("draws the samples in the key as wide as arrows of that size, and none so thin that smaller ones look the same", () => {
-    const wide = (amount: number, total: number | undefined, phone: boolean) => widthsOf([...list, { ...list[0]!, id: "new", amount }], total, phone)["new"]!;
-    for (const phone of [false, true]) {
-      for (const total of [undefined, 100, 160, 4000]) {
-        const [first, second] = samplesOf(list, total, phone);
-        expect(first).toEqual({ amount: 50, width: wide(50, total, phone) });
-        if (!second) continue;
-        expect(second.width).toBe(wide(second.amount, total, phone));
-        expect(second.width).toBeGreaterThan(wide(0, total, phone));
+    for (const bold of [0.5, 1, 1.4])
+      for (const scale of [{ amount: 100, width: 15.5 }, { amount: 35_932, width: 15.5 }, { amount: 412_000, width: 5.6 }, scaleBy(list)]) {
+        const wide = (amount: number) => widthsOf([route("CHN", "RWA", amount)], scale, bold)["CHN"];
+        const samples = samplesOf(scale, bold);
+        expect(samples.map((s) => s.width)).toEqual(samples.map((s) => wide(s.amount)));
+        expect(samples.every((s) => s.width > LEAST && s.amount <= scale.amount)).toBe(true);
+        expect(samples[0]!.amount).toBeGreaterThan(samples[1]?.amount ?? 0);
       }
-    }
-    expect(samplesOf(list, 100, false).map((s) => s.amount)).toEqual([50, 5]);
-    expect(samplesOf(list, 160, true).map((s) => s.amount)).toEqual([50, 10]); // 5 is 3%, as thin as anything less
-    expect(samplesOf([], 100, false)).toEqual([]);
+    expect(samplesOf(scaleBy([]), 1)).toEqual([]);
+  });
+  it("has one scale for all the years of a place, so that a thicker arrow always means more", () => {
+    const years = [2003, 2015, 2016, 2017, 2022, 2024];
+    for (const unit of ["tonnes", "dollars"] as const)
+      for (const [id, side] of [["RWA", "buys"], ["RWA", "ships"], ["KEN", "buys"], ["USA", "ships"], [WORLD, undefined]] as const) {
+        const drawn = years.map((year) => shown(id, year, unit, side));
+        const keys = drawn.map((d) => samplesOf(d.scale, 1));
+        for (const key of keys) expect(key, id).toEqual(keys[0]);
+        // The amount that a square of the width stands for. The thinnest are all as thin as can be seen.
+        const each = drawn.flatMap(({ routes, scale }) => routes.map((r) => [r.amount, widthsOf(routes, scale, 1)[r.id]!] as const)).filter(([, width]) => width > LEAST);
+        const stands = each.map(([amount, width]) => amount / width ** 2);
+        expect(each.length, id).toBeGreaterThan(years.length);
+        expect(Math.max(...stands) / Math.min(...stands), id).toBeCloseTo(1, 6);
+      }
+  });
+  it("draws China's arrow to Rwanda by its tonnes in every year", () => {
+    const years = [2015, 2016, 2017, 2022];
+    const china = years.map((year) => {
+      const { routes, scale } = shown("RWA", year);
+      return { amount: routes.find((r) => r.id === "CHN")!.amount, width: widthsOf(routes, scale, 1)["CHN"]! };
+    });
+    const order = (by: "amount" | "width") => years.toSorted((a, b) => china[years.indexOf(a)]![by] - china[years.indexOf(b)]![by]);
+    expect(order("width")).toEqual(order("amount"));
   });
   it("puts a dot on places too small to have a shape, and on no others", () => {
-    const dot = (id: string) => ready(624, 538, false, id).focus!.dot;
+    const dot = (id: string) => ready(624, 538, id).focus!.dot;
     expect(["TUV", "RWA", "RUS"].map(dot)).toEqual([true, true, false]);
   });
   it("lets nothing of a nearer globe show outside its edge", () => {
-    const { arrows, dots, radius, ball } = look(624, 538, false, 2);
+    const { arrows, dots, radius, ball } = look(624, 538, 2);
     expect(ball).toBe(radius * 2);
     expect(dots.every((d) => Math.hypot(d.x, d.y) <= radius)).toBe(true);
     // China is on this side of the globe, but too far out for it.
     expect(arrows.map((a) => [a.id, a.under])).toEqual([["CHN", true], ["BEL", true], ["USA", true]]);
   });
+  it("writes every name whole, and the name of a place behind the globe outside it", () => {
+    let hidden = 0;
+    for (const [width, height] of [[624, 538], [375, 310]] as const)
+      for (const id of ["RWA", "KEN", "USA", "COD"])
+        for (let turned = 0; turned < 360; turned += 40) {
+          const { names, turn, radius, ball } = pictureOf(id, width, height, turned);
+          for (const n of names) {
+            const here = `${n.id} for ${id}, turned by ${turned}`;
+            expect(Math.abs(n.x + n.width / 2) + n.width / 2, here).toBeLessThanOrEqual(width / 2);
+            expect(Math.abs(n.y + n.height / 2) + n.height / 2, here).toBeLessThanOrEqual(height / 2);
+            const [x, y, z] = apply(turn, onBall(atlas.byId.get(n.id)!));
+            if (z > 0.02 && Math.hypot(x, y) * ball < radius) continue;
+            hidden++;
+            expect(Math.hypot(Math.max(n.x, 0, -n.x - n.width), Math.max(n.y, 0, -n.y - n.height)), here).toBeGreaterThanOrEqual(radius);
+          }
+        }
+    expect(hidden).toBeGreaterThan(50);
+  });
+  it("lights up all the arrows of a region that is pointed at in the world's bale", () => {
+    const color = "tarp";
+    const { arrows } = draw(ready(624, 538), { middle: { lat: 5, lon: 40 }, width: 624, height: 538, part: 1, marked: color }, new Map());
+    expect(arrows.map((a) => a.faded)).toEqual(arrows.map((a) => a.color !== color));
+  });
+
+  it("finds the arrow that is under a mouse or a finger, and a country only where its dot or its name is", () => {
+    let found = 0;
+    for (const [width, height, by, near] of [[624, 538, "mouse", 4], [375, 310, "touch", 10]] as const)
+      for (const id of ["RWA", "KEN", "USA", "COD"]) {
+        const picture = pictureOf(id, width, height);
+        for (const { lines, head } of picture.arrows)
+          for (const line of [...lines, head!])
+            for (let n = 0; n < line.length; n += 2) {
+              const [x, y] = [line[n]!, line[n + 1]!];
+              const what = pick(x, y, by, picture, all, land.shapes)!;
+              const here = `${what.id} at ${Math.round(x)}, ${Math.round(y)} for ${id}`;
+              if (what.kind === "arrow") {
+                found++;
+                expect(fromArrow(x, y, picture.arrows.find((a) => a.id === what.id)!), here).toBeLessThan(0.01);
+                continue;
+              }
+              const name = picture.names.find((m) => m.id === what.id);
+              const inName = name && Math.abs(x - name.x - name.width / 2) <= name.width / 2 + 3 && Math.abs(y - name.y - name.height / 2) <= name.height / 2 + 3;
+              const byDot = picture.dots.some((d) => d.id === what.id && Math.hypot(d.x - x, d.y - y) <= d.r + near);
+              expect(inName || byDot, here).toBe(true);
+            }
+      }
+    expect(found).toBeGreaterThan(1000);
+  });
+  it("gives a thin arrow 10 px for a mouse and 24 for a finger, and of two arrows takes the nearer one", () => {
+    const thin = (id: string, line: Line) => ({ id, from: "CHN", to: "RWA", color: "tarp" as const, faded: false, dashed: false, under: false, lines: [line], width: 1.5 });
+    const picture = { ...look(624, 538), dots: [], names: [], arrows: [thin("across", [-200, 0, 200, 0]), thin("down", [0, -200, 0, 200])] };
+    const at = (x: number, y: number, by: "mouse" | "touch") => pick(x, y, by, picture, [])?.id;
+    expect([at(100, 4.9, "mouse"), at(100, -4.9, "mouse"), at(100, 5.1, "mouse")]).toEqual(["across", "across", undefined]);
+    expect([at(100, 11.9, "touch"), at(100, 12.1, "touch")]).toEqual(["across", undefined]);
+    expect([at(4, 3, "mouse"), at(3, 4, "mouse"), at(-11, 8, "touch"), at(8, -11, "touch")]).toEqual(["across", "down", "across", "down"]);
+  });
   it("finds the nearest trading country within 24 px of a finger", () => {
-    const { turn, radius, ball } = look(624, 538, false);
+    const { turn, radius, ball } = look(624, 538);
     const picture: Picture = { turn, radius, ball, arrows: [], dots: [], names: [] };
-    const places = ["CHN", "BEL"].map((id) => ({ id, shape: atlas.byId.get(id)!.shape, at: onBall(atlas.byId.get(id)!) }));
-    const [x, y] = apply(turn, places[1]!.at).map((v, k) => (k === 1 ? -v : v) * radius) as [number, number];
-    expect(pick(x + REACH - 1, y, "touch", picture, places)).toBe("BEL");
+    const places = all.filter((p) => p.id === "CHN" || p.id === "BEL");
+    const [x, y] = apply(turn, onBall(atlas.byId.get("BEL")!)).map((v, k) => (k === 1 ? -v : v) * radius) as [number, number];
+    expect(pick(x + REACH - 1, y, "touch", picture, places)).toEqual({ kind: "place", id: "BEL" });
     expect(pick(x - REACH - 2, y, "touch", picture, places)).toBeUndefined();
     const names = [{ id: "CHN", x: x - 5, y: y - 5, width: 50, height: 22, spot: 0 }];
-    expect(pick(x, y, "mouse", { ...picture, names }, places)).toBe("CHN"); // a name on top is what was meant
+    expect(pick(x, y, "mouse", { ...picture, names }, places)).toEqual({ kind: "place", id: "CHN" }); // a name on top is what was meant
     // Twice as near, Belgium is outside the edge, and what is at that spot now is halfway to it.
     expect(pick(x, y, "touch", { ...picture, ball: 2 * radius }, places)).toBeUndefined();
   });

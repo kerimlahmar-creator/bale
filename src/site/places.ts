@@ -18,14 +18,14 @@ export const paint = (color: Color) => `var(--${color})`;
 /** `bank` is the World Bank's name for the region, as in countries.json. */
 export type Region = { bank: string; name: string; color: Color };
 
-/** In the fixed order of the folds in a bale. The last one is everywhere outside the other five. */
+/** In the fixed order of the folds in a bale. The last one holds the World Bank's other two, and a test checks that. */
 export const REGIONS: Region[] = [
   { bank: "North America", name: "North America", color: "denim" },
   { bank: "Europe & Central Asia", name: "Europe and Central Asia", color: "plum" },
   { bank: "East Asia & Pacific", name: "East Asia and Pacific", color: "tarp" },
-  { bank: "Middle East, North Africa, Afghanistan & Pakistan", name: "Middle East and Pakistan", color: "orange-sack" },
+  { bank: "Middle East, North Africa, Afghanistan & Pakistan", name: "Middle East, North Africa and Pakistan", color: "orange-sack" },
   { bank: "South Asia", name: "South Asia", color: "khaki" },
-  { bank: "", name: "Elsewhere", color: "offcut" },
+  { bank: "", name: "Sub-Saharan Africa and Latin America", color: "offcut" },
 ];
 export const regionOf = (country: Country): Region => REGIONS.find((r) => r.bank === country.region) ?? REGIONS.at(-1)!;
 

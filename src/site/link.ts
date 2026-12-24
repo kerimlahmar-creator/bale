@@ -1,6 +1,6 @@
 // The view and its address. Everything on the globe page is in the link, so every view can be sent to someone.
 import type { Unit } from "./numbers.ts";
-import { FIRST_YEAR, LAST_FINAL_YEAR, LAST_YEAR, WORLD } from "./places.ts";
+import { FIRST_YEAR, LAST_FINAL_YEAR, LAST_YEAR, missingYears, WORLD } from "./places.ts";
 
 /** Buys: the folds are suppliers. Ships: the folds are buyers. */
 export type Side = "buys" | "ships";
@@ -16,8 +16,14 @@ export type View = {
 };
 
 export const HOME = "RWA";
-/** Rwanda opens on the years around its tariff. Everything else opens on the newest year that is final. */
-const startYears = (place: string) => (place === HOME ? [2015, 2017] : [LAST_FINAL_YEAR]);
+/** Rwanda opens on the years around its tariff. Everything else opens on its newest year that is final and complete. */
+function startYears(place: string): number[] {
+  if (place === HOME) return [2015, 2017];
+  const without = [...missingYears(place, "buys"), ...missingYears(place, "ships")];
+  let year = LAST_FINAL_YEAR;
+  while (without.includes(year)) year--;
+  return [year];
+}
 export const start = (place: string): View => ({ place, years: startYears(place), unit: "tonnes" });
 
 const same = (a: number[], b: number[]) => a.join() === b.join();
@@ -51,11 +57,8 @@ export function writeLink(view: View): string {
   return parts.length ? `?${parts.join("&")}` : "";
 }
 
-/**
- * Another place, same years, so that neighbors can be compared. One exception: from the untouched first view the
- * world opens on its own year, because 2015 and 2017 belong to Rwanda's story.
- */
+/** Another place. It opens on its own years, unless someone has picked some: those stay, to compare neighbors. */
 export function goTo(view: View, place: string): Partial<View> {
-  const untouched = view.place === HOME && same(view.years, startYears(HOME));
-  return { place, years: place === WORLD && untouched ? startYears(WORLD) : view.years, side: undefined };
+  const picked = !same(view.years, startYears(view.place));
+  return { place, years: picked ? view.years : startYears(place), side: undefined };
 }
