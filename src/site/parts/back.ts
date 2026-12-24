@@ -14,6 +14,7 @@ const readers = new Set<() => void>();
 function moved() {
   const was = over;
   over = undefined;
+  clearTimeout(closing);
   was?.close?.();
   // Only the step of the list has been taken back. The page under it stays as it is, with what was picked in the meantime.
   if (was && (history.state as { under?: true } | null)?.under) history.replaceState(null, "", was.address);
@@ -51,10 +52,12 @@ export function useBack(open: boolean, close: () => void) {
     over.close = () => onBack();
     return () => {
       if (!over) return;
-      // It was closed in another way, so its step has to go. Not at once: another list may be about to open.
       over.close = undefined;
+      // Something was picked that is a new page, and the step is that page now.
+      if (over.step) return void (over = undefined);
+      // It was closed in another way, so its step has to go. Not at once: another list may be about to open.
       closing = setTimeout(() => {
-        // The step is a new page now. Or the page was scrolled, and going back would scroll it back too.
+        // Going back would scroll the page back too.
         if (over!.step || scrollY !== over!.scrolled) over = undefined;
         else history.back();
       });
