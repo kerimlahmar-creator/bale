@@ -38,7 +38,7 @@ export function Film() {
           <p>Kerim, who made Bale, explains what happened in Rwanda and what the model says about Kenya.</p>
           <p className="note">It has sound.</p>
           <button type="button" className="button" onClick={() => (video.current!.textTracks[0]!.mode = captions ? "disabled" : "showing")}>
-            {captions ? "Hide the captions" : "Show captions"}
+            {captions ? "Hide captions" : "Show captions"}
           </button>
         </div>
         <div className="film-box">

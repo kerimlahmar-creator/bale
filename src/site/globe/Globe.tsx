@@ -55,6 +55,8 @@ type Props = {
   about?: (id: string) => string | undefined;
   /** In one row with the key. */
   beside?: ReactNode;
+  /** Between the globe and the key. */
+  children?: ReactNode;
 };
 
 /** The name of a black country stands in a black box, with this much on each side. */
@@ -65,7 +67,7 @@ const TURNING = 700;
 const RAD = Math.PI / 180;
 
 export function Globe(props: Props) {
-  const { countries, routes, focus, group, names, unit, label, marked, onMark, onPick, canPick, about, beside } = props;
+  const { countries, routes, focus, group, names, unit, label, marked, onMark, onPick, canPick, about, beside, children } = props;
   const holder = useRef<HTMLDivElement>(null);
   const [box, { width, height }] = useSize();
   const bold = boldOf(width, height);
@@ -246,6 +248,7 @@ export function Globe(props: Props) {
         )}
       </div>
       {failed ? <Failed what="The map" onRetry={retry} /> : !land && <Late what="The map" />}
+      {children}
       <div className="globe-foot">
         {samples.length > 0 && (
           <ul className="key">

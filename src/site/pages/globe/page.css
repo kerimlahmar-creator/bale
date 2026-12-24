@@ -213,11 +213,11 @@
   .controls {
     gap: 8px;
   }
-  .side .titled {
-    margin-top: 20px;
+  .side .strip {
+    margin-bottom: 10px;
   }
   .switches {
-    margin: 8px 0;
+    margin: 12px 0 8px;
   }
   .numbers .lead {
     margin-bottom: 12px;

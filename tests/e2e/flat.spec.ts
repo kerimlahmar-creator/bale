@@ -3,6 +3,30 @@ import { accessible, expect, globe, open, test } from "./test.ts";
 
 test.use({ launchOptions: { args: ["--disable-gpu", "--disable-3d-apis"] } });
 
+test("an arrow says what it is, and never opens the country under it", async ({ page, isMobile }) => {
+  await open(page);
+  await expect(globe(page, "flat")).toBeVisible();
+  await page.waitForTimeout(1200); // it turns once
+  // Here the arrows are paths, so the page can say where they are. China's is the widest.
+  const [x, y] = await page.locator('.globe svg path[stroke="var(--tarp)"]').evaluateAll((all) => {
+    const width = (p: Element) => Number(p.getAttribute("stroke-width"));
+    const widest = (all as SVGPathElement[]).reduce((a, b) => (width(b) > width(a) ? b : a));
+    const at = widest.getPointAtLength(widest.getTotalLength() / 2).matrixTransform(widest.getScreenCTM()!);
+    return [at.x, at.y];
+  }) as [number, number];
+  const tip = page.locator(".globe .tip");
+  const press = () => (isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  if (!isMobile) await page.mouse.move(x, y);
+  else await press();
+  await expect(tip).toHaveText(/^China to Rwanda[\d,]+ tonnes, \d+%$/);
+  await expect(page.locator("tr[data-marked]")).toHaveText(/^China/);
+  await expect(page.locator(".bale").last().locator(".fold:not([data-faded])")).toHaveCount(1);
+  await press();
+  await expect(tip).toHaveCount(isMobile ? 0 : 1); // a second tap puts it away
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rwanda");
+});
+
 test("the flat globe takes over", async ({ page, isMobile }) => {
   await open(page);
   await expect(globe(page, "flat")).toBeVisible();

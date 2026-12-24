@@ -215,10 +215,11 @@ export default function GlobePage() {
             about={about}
             onPick={(id, by) => (by === "mouse" ? open(id) : setTapped({ id, open: true }))}
             beside={!phone && toWorld}
-          />
+          >
+            {phone && strip /* So that someone who plays the years sees the arrows change. */}
+          </Globe>
           <p className="note">{onGlobe.caption}</p>
           {phone && toWorld}
-          {phone && strip /* So that someone who plays the years sees the arrows change. */}
         </div>
 
         {phone && switches /* Above the globe, they would push it off the first screen. */}
