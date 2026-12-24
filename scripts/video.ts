@@ -2,13 +2,14 @@
 //
 //   npm run build && node scripts/video.ts     all of it, which needs ffmpeg
 //   node scripts/video.ts --draft lab          one scene, with a tenth of the pictures
+//   node scripts/video.ts --join               puts the scenes together again, after one was filmed alone
 //
 // The years run four times as fast as on the site, the globe turns half as fast, and waiting for files and the model is
 // cut. The camera is scripts/film.ts.
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
-import { go, hero, middle, shoot, without, words, type Scene } from "./film.ts";
+import { globe, globeAlone, go, hero, middle, shoot, without, words, type Scene } from "./film.ts";
 
 const WORK = "node_modules/.cache/video";
 const OUT = "docs/video/bale.mp4";
@@ -118,10 +119,10 @@ const SCENES: Scene[] = [
     address: "?place=world&years=2023",
     window: [1440, 660],
     seconds: 3.5,
-    words: [],
+    does: [[0, globeAlone]],
     view: [
-      { at: 0, to: [470, 119, 786, 700] },
-      { at: 0, takes: 3.5, to: [478, 127, 764, 700] },
+      { at: 0, to: globe(445, 1334, 562) },
+      { at: 0, takes: 3.5, to: globe(458, 1334, 562) },
     ],
     card: "<h1>Bale</h1><p>The world’s used-clothing trade, 1995 to 2024</p><p>Free and open source</p><small>Trade data: CEPII BACI and Rwanda’s own reports.<br>Map: Natural Earth.</small>",
   },
@@ -130,10 +131,11 @@ const SCENES: Scene[] = [
 const asked = process.argv.slice(2).filter((word) => !word.startsWith("--"));
 const every = process.argv.includes("--draft") ? 10 : 1;
 const scenes = SCENES.filter(({ name }) => !asked.length || asked.includes(name));
-await shoot(scenes, every, WORK);
-if (scenes.length === SCENES.length) {
+const join = process.argv.includes("--join");
+if (!join) await shoot(scenes, every, WORK);
+if (join || scenes.length === SCENES.length) {
   mkdirSync("docs/video", { recursive: true });
-  writeFileSync(`${WORK}/list.txt`, scenes.map(({ name }) => `file '${name}.mp4'`).join("\n"));
+  writeFileSync(`${WORK}/list.txt`, SCENES.map(({ name }) => `file '${name}.mp4'`).join("\n"));
   const out = every === 1 ? OUT : `${WORK}/draft.mp4`;
   const cut = PARTS.flatMap(([name, from, to]) => ["-ss", `${from}`, "-t", `${to - from}`, "-i", `${WORK}/${name}.mp4`]);
   const colors = "split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle";

@@ -13,22 +13,25 @@ const SITE = `http://127.0.0.1:${PORT}/bale/`;
 type Shot = { file: string; address: string; width: number; height: number; scale: number; ready: string; middle?: string; style?: string };
 /** The name of the site, the name of a place, its two bales, and the globe behind them. */
 const SHARED = `
-  .skip, nav, .controls, .lead, .bales .key, .bales ~ *, .side > :not(.globe), .globe-name, .tag, .rest, #film, .foot { display: none !important; }
-  .header, .numbers { position: absolute; left: 32px; z-index: 1; padding: 0; border: 0; }
+  .skip, nav, .intro, .controls, .name p, .lead, .numbers > .titled, .strip, .bales .key, .bales .note, .bales ~ *, .side > :not(.globe), .globe-name, .tag, .rest, #film, .foot { display: none !important; }
+  .header, .name, .numbers { position: absolute; left: 32px; z-index: 1; margin: 0 !important; padding: 0; border: 0; }
   .header { top: 20px; }
   .brand { gap: 14px; padding: 0; }
   .brand b { font-size: 44px; line-height: 48px; }
   .brand span { font-size: 27px; }
   .page { padding: 0; }
-  .numbers { top: 88px; width: 392px; grid-template-columns: 392px; }
+  .name { top: 88px; }
   .place { font-size: 112px !important; line-height: 88px; }
-  .bales-drawn { gap: 13px; margin-top: 12px; }
+  .numbers { top: 188px; width: 392px; grid-template-columns: 392px; }
+  .bales-drawn { gap: 13px; margin-top: 0; }
   .bale-head { font-size: 25px; line-height: 30px; }
   .side .globe { position: absolute; right: -4px; top: 36px; width: 400px; height: 400px; max-height: none; margin: 0; }
 `;
+/** Only the step of the story that the picture belongs to, so that no other one is cut in half. */
+const ONE_STEP = ".telling li:not([data-now]) { visibility: hidden; }";
 /** `ready` is something that only stands on the page once it can be photographed, `middle` the words to scroll to. */
 const SHOTS: Shot[] = [
-  { file: "docs/pictures/rwanda.png", address: "rwanda/", width: 1280, height: 700, scale: 1.5, ready: "h1", middle: "Was it the tariff?" },
+  { file: "docs/pictures/rwanda.png", address: "rwanda/", width: 1280, height: 700, scale: 1.5, ready: "h1", middle: "Was it the tariff?", style: ONE_STEP },
   { file: "docs/pictures/lab.png", address: "lab/", width: 1280, height: 800, scale: 1.5, ready: "text=With other plausible numbers" },
   { file: "docs/pictures/scorecard.png", address: "scorecard/", width: 1280, height: 800, scale: 1.5, ready: "h1" },
   { file: "public/preview.png", address: "", width: 800, height: 420, scale: 1.5, ready: "canvas", style: SHARED },

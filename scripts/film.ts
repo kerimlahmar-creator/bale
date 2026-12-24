@@ -47,6 +47,18 @@ export type Scene = {
   card?: string;
 };
 
+/** Shows the globe this large, with its middle here in the picture. */
+export const globe = (radius: number, x: number, y: number) => async (site: Frame) => {
+  const [cx, cy, r] = await site.locator(".globe canvas").evaluate((e) => {
+    const { left, top, width, height } = e.getBoundingClientRect();
+    return [left + width / 2, top + height / 2, height * 0.439] as const;
+  });
+  const scale = radius / r;
+  return [cx - x / scale, cy - y / scale, WIDTH / scale, cx - 1.4 * r];
+};
+/** Leaves nothing on the page but the globe and its names. */
+export const globeAlone = (site: Frame) =>
+  site.addStyleTag({ content: "body * { visibility: hidden } .globe, .globe :not(.key, .key *) { visibility: visible }" });
 export const go = (address: string) => (site: Frame) =>
   site.evaluate((to) => {
     history.pushState(null, "", to);
