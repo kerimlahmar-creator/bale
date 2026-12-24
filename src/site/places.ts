@@ -49,14 +49,14 @@ const ALSO: Record<string, string[]> = {
   SWZ: ["", "Swaziland"],
   TLS: ["", "East Timor"],
   TUR: ["", "Turkey"],
+  VCT: ["St Vincent"],
   ZA1: ["", "SACU"],
 };
-export const shortName = (country: Country): string => ALSO[country.id]?.[0] || country.name;
-/** Other names that people type into the search box: "UK", "Ivory Coast". */
-export const otherNames = (id: string): string[] => ALSO[id]?.filter(Boolean) ?? [];
-
 /** "Serbia and Montenegro (to 2005)" without the years, for the big name on the page. */
 export const plainName = (country: Country): string => country.name.replace(/ \(to \d+\)$/, "");
+export const shortName = (country: Country): string => ALSO[country.id]?.[0] || plainName(country);
+/** Other names that people type into the search box: "UK", "Ivory Coast". */
+export const otherNames = (id: string): string[] => ALSO[id]?.filter(Boolean) ?? [];
 
 /** The name as it reads inside a sentence: "the United States", "Rwanda". */
 export function nameInSentence(country: Country): string {
