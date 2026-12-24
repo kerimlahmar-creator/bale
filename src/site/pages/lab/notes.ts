@@ -8,9 +8,9 @@ import { against } from "../../changes.ts";
 import { amount, share } from "../../numbers.ts";
 import { alsoResells, nameInSentence, sentOn, startSentence } from "../../places.ts";
 import { isScored } from "../scorecard/words.ts";
-import { closedTo, type Subject } from "./answer.ts";
+import { closedTo, type Line, type Subject } from "./answer.ts";
 import { haveDeals, today, type Duties } from "./form.ts";
-import { EU, inARow, type Naming } from "./groups.ts";
+import { EU, inARow, UNIONS, type Naming } from "./groups.ts";
 import { ruleInWords } from "./say.ts";
 
 /** The model and the command line write for any screen. This is the page's own type, and its own words for the same things. */
@@ -34,13 +34,24 @@ export function todayNotes(who: string[], duties: Duties, naming: Naming): strin
   return [`They charge different tariffs: ${inARow(each.map((text) => text.replace(" of the price", "").replace(", whichever is higher", "")))}.`, ...missing];
 }
 
-/** An EU member can't set a tariff by itself. */
+/** A member of a customs union can't set a tariff by itself. */
 export function unionNote(who: string[], kind: Change["kind"], naming: Naming): string | undefined {
+  if (kind === "supply" || kind === "exportBan") return undefined;
   const inside = who.filter((id) => EU.has(id));
-  if (!inside.length || inside.length === EU.size || kind === "supply" || kind === "exportBan") return undefined;
+  if (!inside.length) return kind === "duty" ? otherUnion(who, naming) : undefined;
+  if (inside.length === EU.size) return undefined;
   const free = "EU countries don’t tax each other’s goods. This changes imports from outside the EU.";
   if (kind === "ban") return free;
   return `${free} They also share one tariff, so ${inside.length === 1 ? nameOf(naming, inside[0]!) : "a few of them"} could not change it alone.`;
+}
+
+/** The other unions let a member leave the shared tariff only when the rest agree. */
+function otherUnion(who: string[], naming: Naming): string | undefined {
+  const union = UNIONS.find(({ ids }) => who.some((id) => ids.includes(id)));
+  const inside = who.filter((id) => union?.ids.includes(id));
+  if (!union || inside.length === union.ids.length) return undefined;
+  const names = startSentence(inARow(inside.map((id) => nameOf(naming, id))));
+  return [`${names} ${inside.length === 1 ? "shares" : "share"} one tariff with the rest of ${union.said}, which has to agree to an exception.`, ...(union.precedent ? [union.precedent] : [])].join(" ");
 }
 
 const whose = (name: string) => `${name}${name.endsWith("s") ? "’" : "’s"}`;
@@ -127,11 +138,12 @@ export function trackRecord(rows: Row[] | undefined): Remark {
   const judged = words.filter((w) => w !== "Can't tell");
   const right = judged.filter((w) => w === "In range").length;
   const start = `It was tested on ${all} real tariff changes`;
-  if (!judged.length) return { bold, text: `${start}, and all of them were too small to judge.` };
+  const why = "because trade often moves that much by itself";
+  if (!judged.length) return { bold, text: `${start}. None of them can be judged, ${why}.` };
   const [unclear, rest] = [all - judged.length, judged.length === 1 ? "one" : judged.length];
   const which = unclear ? `the other ${rest}` : "them";
   const how = right === judged.length ? `was in range for ${which}` : right ? `was in range for ${right} of ${which}` : `was wrong about ${which}`;
-  return { bold, text: unclear ? `${start}. ${unclear} ${unclear === 1 ? "was" : "were"} too small to judge, and it ${how}.` : `${start}, and it ${how}.` };
+  return { bold, text: unclear ? `${start}. ${unclear} of them can’t be judged, ${why}, and it ${how}.` : `${start}, and it ${how}.` };
 }
 
 /** Somebody else's tariff is what Rwanda's has been since 2016. Then what happened there stands beside the answer. */
@@ -145,6 +157,19 @@ export function asInRwanda(changes: Change[], rows: Row[] | undefined): Remark |
     text:
       `For Rwanda the model says ${against(came.model).much}. Next to similar countries, ${against(came.happened).much} came in there ` +
       `and ${against(stayed.happened).much} stayed, because most of what came in went on to ${on.to}. The model can’t say whether traders would do the same here.`,
+  };
+}
+
+/** What a tariff brings in is where the model is furthest from Rwanda's own records. This stands with every answer that says "more". */
+export function takenNote(money: Pick<Line, "id" | "before" | "after">[], rows: Row[] | undefined): Remark | undefined {
+  const there = rows?.find((r) => r.collected)?.collected;
+  const line = money.find((l) => l.id === "revenue");
+  if (!there || !line || !(line.after > (line.before ?? 0))) return undefined;
+  return {
+    bold: "Don’t count on the tariff collected.",
+    text:
+      `The model taxes every bale that still comes in. For Rwanda it says that the tariff brings in ${against(there.model).much}. ` +
+      `By the tonnes that Rwanda’s own records have as staying there, it brought in ${against(there.happened).much}.`,
   };
 }
 

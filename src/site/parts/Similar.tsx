@@ -11,6 +11,8 @@ export type Line = {
   name: string;
   /** ln(tonnes / the average before), one for each year. Undefined where there is no record. */
   changes: (number | undefined)[];
+  /** Years in which more went out than came in. No percentage says that, and the axis has no place for it. */
+  below?: number[];
 };
 export type Lines = {
   years: number[];
@@ -23,6 +25,8 @@ export type Lines = {
   after: number[];
   averaged: number;
 };
+
+const inYear = ({ changes, below }: Line, year: number, n: number) => (below?.includes(year) ? "below zero" : change(changes[n]!));
 
 const FONT = "400 14px Archivo";
 const BOLD = "700 14px Archivo";
@@ -91,8 +95,9 @@ export function Similar({ years, me, others, starts, before, after, averaged, po
       const level = side > 0 ? floor - 14 : TOP + 14;
       return across(year + by * Math.min(1, (level - up(c)) / (up(next) - up(c)))) - 5 * by;
     };
-    const [from, to, half] = [free(-1), free(1), fonts ? textWidth(change(c), BOLD) / 2 : Infinity];
-    return [{ year, side, words: to - from >= 2 * half && change(c), at: Math.max(from + half, Math.min(to - half, across(year))) }];
+    const text = inYear(me, year, n);
+    const [from, to, half] = [free(-1), free(1), fonts ? textWidth(text, BOLD) / 2 : Infinity];
+    return [{ year, side, words: to - from >= 2 * half && text, at: Math.max(from + half, Math.min(to - half, across(year))) }];
   });
 
   const last = years.length - 1;
@@ -188,7 +193,7 @@ export function Similar({ years, me, others, starts, before, after, averaged, po
         {near && (
           <div className="tip" style={{ bottom: high - near.y + 12, ...(near.x < width / 2 ? { left: near.x - 8 } : { right: width - near.x - 8 }) }}>
             <b>{near.line.name}</b>
-            {years[near.n]}: {change(near.line.changes[near.n]!)}
+            {years[near.n]}: {inYear(near.line, years[near.n]!, near.n)}
           </div>
         )}
       </div>

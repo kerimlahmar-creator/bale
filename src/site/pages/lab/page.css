@@ -444,8 +444,12 @@
 .answer section > h2 {
   margin-bottom: 8px;
 }
-.answer section > .note {
+.answer section > :is(.note, .taken) {
   margin-top: 8px;
+}
+.taken {
+  max-width: 72ch;
+  text-wrap: pretty;
 }
 .answer > .last {
   margin-top: 36px;

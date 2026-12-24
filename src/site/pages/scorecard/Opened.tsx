@@ -14,7 +14,7 @@ import { nameInSentence, plainName, REGIONS } from "../../places.ts";
 import { sumOf, toRows } from "../../rows.ts";
 import { loadRwanda, useLoaded } from "./files.ts";
 import { average, linesOf, stayedIn } from "./lines.ts";
-import { compared, curl, list, miss, moreOut, others, range, said, wasTested } from "./words.ts";
+import { compared, curl, list, missed, moreOut, others, range, said, wasTested } from "./words.ts";
 
 const loadLines = () => Promise.all([loadAtlas(), loadRwanda()]).then(([atlas, own]) => ({ atlas, own }));
 
@@ -28,7 +28,7 @@ export function Opened({ row, name, because }: { row: Row; name: string; because
     ["Its range", range(row)],
     ["What happened", change(row.happened)],
     ["In the first full year alone", change(row.firstYear)],
-    ...(row.ban ? [] : [["The model was off by a factor of", miss(row)]]),
+    ...(row.ban ? [] : [["The model was off by a factor of", missed(row)]]),
     ["Normal ups and downs", `up to ${times(row.normal)}`],
     ["Tonnes a year before", bare(row.baseTonnes, "tonnes")],
   ];

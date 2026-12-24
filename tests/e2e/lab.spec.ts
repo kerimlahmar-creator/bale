@@ -21,7 +21,7 @@ const lab = (page: Page, link = "") => open(page, `lab/${link}`);
 const lead = (page: Page) => page.locator(".lead");
 const range = (page: Page) => page.locator(".spread p").first();
 /** The range is 400 runs of the model. On a busy computer that takes a while. */
-const ready = (page: Page) => expect(range(page)).toHaveText(/other plausible numbers/i, { timeout: 60_000 });
+const ready = (page: Page) => expect(range(page)).toHaveText(/other plausible numbers|as the model’s own/i, { timeout: 60_000 });
 const pick = (page: Page, name: string) => page.getByRole("combobox", { name, exact: true });
 const box = (page: Page, name: string) => page.getByRole("textbox", { name });
 const line = (page: Page, name: string) => page.getByRole("slider", { name });
@@ -131,7 +131,7 @@ test("the slider and the box move the answer, and the range follows when they re
   await line(page, "How fast buyers walk away").focus();
   await page.keyboard.press("End");
   await ready(page);
-  await expect(range(page)).toHaveText(/^With other plausible numbers beside your own guess: [\d,]+ to [\d,]+ tonnes\.$/);
+  await expect(range(page)).toHaveText(/^Only if your guess is exactly right: [\d,]+ to [\d,]+ tonnes\. If it could be off as much as the model’s own: [\d,]+ to [\d,]+ tonnes\.$/);
   await expect(page).toHaveURL(/&buyers=1\.6$/);
 });
 

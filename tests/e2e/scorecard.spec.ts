@@ -24,7 +24,7 @@ test.describe("with made-up scores", () => {
     await open(page, "scorecard/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Does the model get real policy changes right?");
     await expect(page.locator(".lead")).toHaveText(
-      "6 of 14 changes were too small to judge. Of the other 8, the model was in range for 2, too weak for 4, too strong for 1 and wrong about the direction for 1.",
+      "After 6 of 14 changes, trade moved no more than it often does by itself, so they can’t be judged. Of the other 8, the model was in range for 2, too weak for 4, too strong for 1 and wrong about the direction for 1.",
     );
     await expect(page.getByText("These tests are weak, and that was known before they were run.")).toBeVisible();
     // What the marks and "Can't tell" mean is said once, before the first row.
@@ -128,7 +128,7 @@ test.describe("with made-up scores", () => {
     await expect(opened.locator(".similar svg[width]").last()).toBeVisible();
     await expect(opened.getByRole("heading", { name: "Corrected after the first scores" })).toBeVisible();
     await expect(opened).toContainText("and it didn’t change. It was first tested with the customs duty alone, 40% to 5%.");
-    await expect(row).toContainText("Too weak");
+    await expect(row).toContainText("Model too weak");
     await expect(row).toContainText("Trade moved more than the model said.");
     await noSideways(page);
     await accessible(page);
@@ -162,7 +162,7 @@ test.describe("with made-up scores", () => {
     });
     const { skill: score, perfect } = MADE_UP.fits.all!;
     [score, perfect.skill.low, perfect.skill.high].forEach((x, n) => expect(drawn[n]).toBeCloseTo(x, 2));
-    await expect(scores).toContainText("But luck alone gives a slope at least this high 41% of the time, so that says little.");
+    await expect(scores).toContainText("The scores say little. All three are where a model that was exactly right could land, but luck alone gives a slope at least this high 41% of the time.");
   });
 
   test("keeps a change that was taken out, with its reason and what it had scored, and every set of scores", async ({ page }) => {
@@ -236,7 +236,7 @@ test("says when the scores did not load, and tries again", async ({ page, quiet 
   await accessible(page);
   broken = false;
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.locator(".lead")).toContainText("6 of 14 changes were too small to judge.");
+  await expect(page.locator(".lead")).toContainText("After 6 of 14 changes, trade moved no more than it often does by itself, so they can’t be judged.");
   quiet.length = 0;
 });
 
@@ -245,7 +245,7 @@ test("shows the scores when only the forecast did not load", async ({ page, quie
   await page.route("**/data/scorecard.json*", (route) => route.fulfill({ json: MADE_UP }));
   await page.route("**/data/forecast.json*", (route) => (broken ? route.abort() : route.fulfill({ json: FORECAST })));
   await page.goto("./scorecard/");
-  await expect(page.locator(".lead")).toContainText("6 of 14 changes were too small to judge.");
+  await expect(page.locator(".lead")).toContainText("After 6 of 14 changes, trade moved no more than it often does by itself, so they can’t be judged.");
   const forecast = group(page, "A forecast on the record");
   await expect(forecast.getByRole("alert")).toContainText("The forecast did not load.");
   broken = false;

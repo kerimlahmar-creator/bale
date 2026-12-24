@@ -1,6 +1,6 @@
 [project]
 name = "bale"
-version = "0.1.0"
+version = "1.0.0"
 description = "A trade model of the world's used clothing, written from docs/MODEL.md alone to check the website's version"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"

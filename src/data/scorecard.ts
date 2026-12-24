@@ -25,7 +25,12 @@ export type Row = {
   /** Why it was taken out of the scores after they were first seen: src/model/events/taken-out.json. */
   takenOut?: { why: string; sources: Source[] };
   /** Why its rates were put right after that, and what the test had been with the first ones: src/model/events/corrected.json. */
-  corrected?: { why: string; was: Pick<Row, "title" | "model" | "low" | "high" | "inRange"> };
+  corrected?: { why: string; was: Pick<Row, "title" | "model" | "low" | "high" | "inRange"> & { happened?: number } };
+  /**
+   * What the tariff brings in, for a country whose customs count what they clear: what the model says, and by that count,
+   * from the last year before to the first full ones after. Changes too.
+   */
+  collected?: { model: number; low: number; high: number; happened: number };
   model: number;
   low: number;
   high: number;
@@ -88,7 +93,13 @@ export type Scorecard = {
    * went out put back, and without those that stayed.
    */
   closeCalls?: { calls: { id: string; why: string }[]; back: Judged | null; without: Judged | null };
+  /** The same tests by the same rules, counted in dollars. A check that was added after the scores: docs/MODEL.md, section 11. */
+  dollars?: Judged & { rows: Counted[] };
+  /** Points 5 and 6 of section 10.4 with one draw of luck for each policy, and not for each country. Added after the scores too. */
+  onePerPolicy?: { policies: number; skill: Between; share: number };
 };
+/** What a row's word rests on, when something else than tonnes is counted. */
+export type Counted = Pick<Row, "id" | "model" | "low" | "high" | "happened" | "normal" | "clear" | "inRange">;
 /** A set of scores, with how many of its tests could be judged at all. */
 export type Judged = { fit: Fit; judged: number };
 

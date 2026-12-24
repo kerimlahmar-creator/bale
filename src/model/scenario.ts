@@ -86,7 +86,8 @@ export function encode({ changes }: Scenario): string {
 /** Reads a code back. Throws when it is damaged or names something the model does not know. */
 export function decode(code: string, ids: string[]): Scenario {
   const changes = code.split("_").map((part): Change => {
-    const countries = (list: string) => list.split("-");
+    // A country that a hand-made link names twice is still one country.
+    const countries = (list: string) => [...new Set(list.split("-"))];
     const partners = (list: string | undefined) => (list ? countries(list) : "all");
     const [, buyers, percent, perKg, rule, origins] = DUTY.exec(part) ?? [];
     if (buyers) {

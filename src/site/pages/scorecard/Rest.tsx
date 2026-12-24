@@ -18,7 +18,7 @@ export function Numbers({ rows, names }: { rows: Row[]; names: Names }) {
       rows={rows.map((row) => ({
         id: row.id,
         name: `${names(row.country)} ${row.year}${what(row)}`,
-        cells: [said(row), range(row), change(row.happened), change(row.firstYear), miss(row), times(row.normal), says(row).word],
+        cells: [<Said key="said" row={row} />, range(row), change(row.happened), change(row.firstYear), miss(row), times(row.normal), says(row).word],
       }))}
       first={8}
       beside={
@@ -36,6 +36,14 @@ export function Numbers({ rows, names }: { rows: Row[]; names: Names }) {
     />
   );
 }
+
+/** Where there is no room for a column of ranges, each stands under its number. */
+const Said = ({ row }: { row: Row }) => (
+  <>
+    {said(row)}
+    {!row.ban && <span className="its-range">{range(row)}</span>}
+  </>
+);
 
 const Links = ({ to }: { to: Source[] }) => (
   <ul className="sources">

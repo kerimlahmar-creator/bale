@@ -14,6 +14,8 @@ In July 2016 Rwanda raised its tariff on used clothes from 35% to $2.50 a kilo, 
 
 It did not last. In 2022 and 2023 about half as much as before the tariff was staying again, and over all eight years to 2024 the fall was 84%. These are records, so they leave out what was smuggled.
 
+It was meant to be a plan for all of East Africa. When the United States threatened to end their duty-free access, the other countries went back. Rwanda didn't, and since July 2018 its own clothes pay American duty.
+
 (Yearly averages for 2017 to 2019 against 2013 to 2015, unless other years are named. The records [by year](data/rwanda-own-records.csv) and [by month](data/rwanda-by-month.csv).)
 
 ![What stayed in Rwanda, against the imports of 29 similar countries, from 2011 to 2024](docs/pictures/rwanda.png)
@@ -29,13 +31,14 @@ It did not last. In 2022 and 2023 about half as much as before the tariff was st
 
 ## How good is the model?
 
-The rules, the numbers and the list of tests were fixed before the model ran on any of them. Then it was scored on 21 real tariff changes. A review the next day took 12 of them out: with [every import tax counted](docs/research/import-taxes.md), the change was too small, came in another year, came right after another one or never happened. Nine are left.
+It has not been shown to work. The rules, the numbers and the list of tests were fixed before the model ran on any of them, and then it was scored on 21 real tariff changes. Only 2 of those could be judged, and the model was wrong about both. A review the next day took 12 tests out, one of those 2 among them: with [every import tax counted](docs/research/import-taxes.md), the change was too small, came in another year, came right after another one or never happened. Nine are left.
 
-- **The tests can't show that it is right.** Most tariffs are too small to see in yearly trade data. In 8 of the 9 cases trade moved no more than it moves by itself.
-- **It got the ninth wrong.** Algeria cut its taxes on used clothes in 2002, and the model said its imports would grow by 22%. Compared with similar countries, they grew to ten times as much.
-- **Its score settles nothing.** That is 0.16, where guessing "nothing happens" gets 0. A model that was exactly right would get between -0.12 and 0.13 on these tests, because trade moves for so many other reasons. So either luck helped, or trade reacts more than the model says.
+- **The tests can't show that it is right.** After 8 of the 9 changes, trade moved no more than it often does by itself. And for 7 of the 9, how imports had moved was already known when the list was made.
+- **It got the ninth wrong.** Algeria cut its taxes on used clothes in 2002, and the model said its imports would grow by 22%. Compared with similar countries, they grew to ten times as much. Part of that was a return to normal, because they had collapsed three years before.
+- **In dollars it looks no better.** The tests count tonnes. By the same rules in dollars, Algeria can't be judged, and for Burundi in 2016 the model was wrong about the direction.
+- **Its score settles nothing.** That is 0.16, where guessing "nothing happens" gets 0. A model that was exactly right would get between -0.12 and 0.13 on these tests, because trade moves for so many other reasons. If countries under one policy share their luck, that becomes -0.30 to 0.16.
 - **The first score was 0.06.** The model has not changed since then. Only the data and the list of tests have, and [every set of scores is kept](docs/SCORECARD.md#corrections).
-- **Rwanda is not in the score,** because its result was known first. The model says a tariff like that cuts purchases by 63% (40% to 79%). Next to similar countries, imports fell by 43%, which is too little to judge. What stayed in the country fell by 99%, so for that the model was too weak.
+- **Rwanda is not in the score,** because its result was known first. The model says a tariff like that cuts purchases by 63% (40% to 79%). Next to similar countries, imports fell by 43%, which is too little to judge. What stayed in the country fell by 99%, so for that the model was too weak. It was wrong about the money, too: it says that the tariff brings in 2.8 times as much, and by the tonnes that stayed it brought in 81% less.
 
 On December 22, 2026 it also made a forecast that can't be known yet: Uganda's new levy will cut its imports by 9% (5% to 14%) in 2027 to 2029. [The whole scorecard](docs/SCORECARD.md)
 
@@ -54,6 +57,7 @@ It is a version of GSIM, which trade economists use to study one product at a ti
 ## What it can't tell you
 
 - **Whether a tariff is a good idea.** Factories, market traders, jobs and waste are not in it.
+- **How other governments answer.** In East Africa that decided who kept the tariff.
 - **What is smuggled.** Records show only what was declared, and a high tariff rewards hiding it.
 - **Who wore the clothes.** The UAE, Pakistan and others buy, sort and sell on. The model treats what they buy as worn there.
 - **Clothes apart from shoes.** Customs code 6309 counts used clothes, shoes and blankets together.
@@ -66,9 +70,11 @@ You need [Node.js](https://nodejs.org) 26.
 
 ```sh
 npm install
-npm run dev     # the site
-npm test        # the model's and the data's tests
-npm run data    # rebuilds the site's files from the tables in data/
+npm run dev        # the site
+npm test           # the model's and the data's tests
+npm run data       # rebuilds the site's files from the tables in data/
+npm run score      # works out every score again, in about a minute
+npm run test:e2e   # tests the site in Chrome, which has to be installed
 ```
 
 The model also runs without the site. This is Kenya copying Rwanda:
@@ -99,7 +105,7 @@ The question comes from my research on donated clothes and Rwanda's tariff. I as
 
 ## Data and licenses
 
-- **Trade:** [BACI](https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37) from CEPII, version 202601, under the [Etalab 2.0](https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf) license. Some weights are impossible or have nobody behind them, and were replaced by [one rule](docs/MODEL.md#2-data). [What changed](data/cleaning-report.csv), and [what the customs offices said](data/weights-checked.csv).
+- **Trade:** [BACI](https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37) from CEPII, version 202601, under the [Etalab 2.0](https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf) license. Some weights are impossible, or a customs office that weighed the clothes says otherwise, and were replaced by [one rule](docs/MODEL.md#2-data). [What changed](data/cleaning-report.csv), and [what the customs offices said](data/weights-checked.csv).
 - **Tariffs:** the World Bank's [WITS](https://wits.worldbank.org/) with data from UNCTAD TRAINS, and laws and tariff lists named in `data/`.
 - **Rwanda's own records:** its reports to [UN Comtrade](https://comtrade.un.org/), by year and by month.
 - **Population and income:** World Bank, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

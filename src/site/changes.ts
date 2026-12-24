@@ -19,6 +19,8 @@ export const changeFrom = (before: number, after: number): number => Math.log(Ma
 
 const isBig = (x: number) => Math.exp(x) >= 2;
 export const times = (x: number): string => `${Math.exp(x).toFixed(1)} times`;
+/** In percent of what it was: "37%", "1,013%". */
+export const ofBefore = (x: number): string => `${Math.round(100 * Math.exp(x)).toLocaleString("en-US")}%`;
 /** In whole percent. For the reason above, nothing falls by all of it. */
 const percentOf = (x: number) => Math.max(-99, Math.round((Math.exp(x) - 1) * 100));
 

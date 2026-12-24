@@ -42,13 +42,13 @@ The model is a nonlinear version of GSIM, the Global Simulation Model of Francoi
         value / (usual * normal)            when the route has a usual price
         value / the exporter's own price    otherwise
 
-A missing or impossible weight is always replaced. **An odd one stays unless nobody who weighed the clothes is behind it.** BACI settles on one figure from what the customs offices at the two ends report, and that can go wrong. Used clothes from the United States to Pakistan cost $0.48 a kilo in 2020 and $4.99 in 2022, because BACI's dollars come from Pakistan's customs that year and its weight from America's. (Each side alone gives $0.47 to $0.60.) But clothes from the Netherlands to Britain really did cost $5 a kilo in 2022: the two offices weighed 1,024 and 1,152 tonnes. So for each of the 406 odd weights that a replacement would move by 1,000 tonnes or more, `scripts/check-weights.ts` asks UN Comtrade what each office reported. The answers are in `data/weights-checked.csv`.
+A missing or impossible weight is always replaced. **An odd one stays only when somebody weighed the clothes, and everybody who did is behind it.** BACI settles on one figure from what the customs offices at the two ends report, and that can go wrong. Used clothes from the United States to Pakistan cost $0.48 a kilo in 2020 and $4.99 in 2022, because BACI's dollars come from Pakistan's customs that year and its weight from America's. (Each side alone gives $0.47 to $0.60.) But clothes from the Netherlands to Britain really did cost $5 a kilo in 2022: the two offices weighed 1,024 and 1,152 tonnes. So for each of the 406 odd weights that a replacement would move by 1,000 tonnes or more, `scripts/check-weights.ts` asks UN Comtrade what each office reported. The answers are in `data/weights-checked.csv`.
 
     an office counts when it weighed the clothes. A weight that the UN worked out from the dollars does not
     it is behind BACI's weight when |ln(its weight / BACI's)| <= |ln(its weight / the replacement)|
     an odd weight stays when at least one office counts and every office that counts is behind it
 
-Where the two offices disagree, the route's other years decide. That is the case for 74 of the 206 that both had weighed. Both were behind BACI's weight for 130 of them, and against it for 2. In all, 102 of the 406 are replaced. The other 31,951 odd weights stay, because each would move by less than 1,000 tonnes.
+Where the two offices disagree, the route's other years decide. That is the case for 74 of the 206 that both had weighed. Both were behind BACI's weight for 130 of them, and against it for 2. In all, 102 of the 406 are replaced. So for 74 of the 102, one of the two offices was behind BACI's weight, and for 26 of those 74 the new weight is outside what the two had weighed. The largest is the United States to Pakistan in 2021: 39,005 tonnes by American customs and by BACI, 472,810 by Pakistan's, and 376,410 here. BACI's dollars for it come from Pakistan's customs. The other 31,951 odd weights stay, because each would move by less than 1,000 tonnes.
 
 Over all 30 years this replaces 4,116 of 186,599 weights: 1,147 missing, 2,867 impossible and 102 odd. They carry 1.7% of the dollars (0.2% to 5.2% in one year).
 
@@ -164,7 +164,9 @@ For each exporter: tonnes and value the same way, summed over `j`, its price `p_
 
 (With a supply change `z_i`, multiply the bracket by `z_i`. The gain from the extra supply itself is not counted.)
 
-The gains and losses do not add up to a total for the world. When prices at the port fall, freight bills fall with them, because freight is a share of the price. Buyers gain that, and the model counts nobody as losing it.
+The lab shows the buyers and sellers that an answer is about, and the buyers in all other countries on a line of their own: when a large buyer leaves, prices fall for everybody else, and that gain is often as large as the tariff.
+
+Even with everybody counted, the gains and losses do not add up to a total for the world. When prices at the port fall, freight bills fall with them, because freight is a share of the price. Buyers gain that, and the model counts nobody as losing it.
 
 **Two side sums, kept apart from the model:**
 
@@ -323,6 +325,20 @@ The tests above look back, so a reader has only our word that nobody looked firs
 | Price per kilo is not a price | It mixes quality, sorting and shoes. It is used only to convert per-kilo duties |
 | Timing | Results are for a few years after a change, not next month |
 | Local effects | Factories, traders, jobs, waste and retaliation are outside the model |
+| What a tariff brings in | The model counts every bale that would still come in as taxed. For Rwanda it says that the tariff would bring in 2.8 times as much as before, with a range of 1.5 to 4.5. By the tonnes that Rwanda's own records have as cleared to stay, it brought in 81% less (2017 to 2019 against 2015). Bales that were smuggled, or down as passing through, paid nothing |
+| The lab counts customs duty only | Some countries also charge other taxes on imports, such as a declaration fee or a railway levy. The tests were corrected for those ([import-taxes.md](research/import-taxes.md)), and the lab was not. Kenya's come to about 4.5% of the price, and with them its answer moves by less than 1 point |
+| Shared tariffs | The lab lets every country set its own tariff. Members of a customs union can't, unless the others agree |
+
+The limits of the tests, all found after the scores had been seen. None of them changes a rule or a score:
+
+| Limit | What it means |
+|---|---|
+| Tonnes, not dollars | The tests count tonnes, and weights are recorded less well than dollars. By the same rules in dollars, Algeria 2002 can't be judged, and Burundi 2016 can be, against the model. [SCORECARD.md](SCORECARD.md#the-same-tests-in-dollars) has every row |
+| Fewer tests than rows | Point 6 of section 10.4 gives every row its own luck, but Tanzania and Burundi 2016 are one tariff, and the three rows of 2006 are one trade deal. With one draw of luck for each policy, the score no longer stands out from what a model that is exactly right would get |
+| What "quiet" rests on | A comparison country is quiet when the tariff database shows no big change. Nobody looked up its laws, though most of the changes that the same database showed for the tests did not hold up. 73 of the 163 comparison countries have a year without a tariff on record |
+| Who is in the comparison | It takes in countries that were closed to used clothes at the time (Ethiopia and Nigeria next to East Africa, Mexico and Colombia next to Central America), and one trade that probably never happened: St Vincent's 4,254 tonnes in 2003, against 114 the year before and 14 two years later. Without them no verdict changes, though Burundi 2016 comes close to "Wrong way". `node scripts/comparison.ts` shows it |
+| Where the one judged test starts | Algeria's three base years were the bottom of a collapse. Its special tax on used clothes was 60% in 1997, 50% in 1998 and 100% from 1999, and imports fell from 10,991 tonnes to 472. So part of the rise after 2001 is a return to what was normal |
+| Only tests could be taken out | The second look at import taxes went through the 21 changes already picked. It could find a test that was none, but never one that had been missed |
 
 ## 12. Checks any version must pass
 
@@ -382,6 +398,7 @@ The tests above look back, so a reader has only our word that nobody looked firs
 | Dec 22, 2026 | Section 10.7: a forecast on the record. Section 9: how a total for a group of countries gets its range | A forecast made before the facts needs no trust. The policy lab shows groups | No |
 | Dec 22, 2026 | Section 10.3: when doubt rules out a control country, and leaving the European Union. Section 10.1: the size rule says 9% instead of "about 10%", which changes no event. Section 10.6: least squares is the main estimate. Sections 10.1 to 10.4: small gaps filled in | Found by writing the scoring a second time from this file. It also found mistakes in the first version, which had picked other control countries than this file says for 18 of 28 rows. They are fixed, and the two now agree on made-up tests | No |
 | Dec 22, 2026 | Section 4: which trade deals the policy lab counts, and that no deal waives a levy. Sections 9 and 10.1: two headings claim less | More of the World Bank's records arrived, and some name groups without saying who is in them. 0.7% of the trade gets another rate, and the lab's ready-made cases stay the same. No test uses the lab's duties | Yes |
-| Dec 23, 2026 | Section 2: an odd weight stays unless nobody who weighed the clothes is behind it | A review after the first scores found that the old rule had replaced 46,210 weights, many of them real. It had turned 1,133 tonnes from the Netherlands to Britain in 2022 into 15,253, though both customs offices had weighed what BACI says. The new rule was settled from what the offices reported, and fixed before the scores were run again. Changed in both versions by an agent that had seen both | Yes |
+| Dec 23, 2026 | Section 2: an odd weight stays only when somebody weighed the clothes, and everybody who did is behind it | A review after the first scores found that the old rule had replaced 46,210 weights, many of them real. It had turned 1,133 tonnes from the Netherlands to Britain in 2022 into 15,253, though both customs offices had weighed what BACI says. The new rule was settled from what the offices reported, and fixed before the scores were run again. Changed in both versions by an agent that had seen both | Yes |
 | Dec 23, 2026 | No rule. Two sets of figures in section 10 came from trials that nobody could repeat, so both now have a script. On the corrected weights: for 10.4, 2,384 quiet country-years, half within 1.29 times of similar countries and nine in ten within 2.53 (`scripts/quiet-years.ts`). For 10.6, nine in ten least squares answers fall between -0.1 and 2.0 in 1,500 made-up worlds, and nine in ten Poisson answers between -2.3 and 4.5 in 300 (`python -m bale.epsilon --worlds`) | A review after the first scores asked for them. The text of section 10 stays as it was before the scores | Yes |
 | Dec 23, 2026 | No rule. With every import tax counted, 12 of the 21 changes no longer pass section 10.1, so they are out of the scores, and Algeria 2002 has the rates it really had ([import-taxes.md](research/import-taxes.md)). The lists are `taken-out.json`, `corrected.json` and `close-calls.json` in `src/model/events/` | A review after the first scores found that Madagascar's tariff rise of 2005 was two taxes becoming one. Agents who were not shown the scores looked up all 21, and every decision was written down before the new scores were worked out | Yes |
+| Dec 24, 2026 | No rule, number, test or score. Section 2: the sentence in bold said the opposite of the rule under it, for 74 of the 102 weights replaced. Section 8: the buyers in all other countries. Section 11: what a tariff brings in, other import taxes, shared tariffs, and the limits of the tests | A second review after the scores, by an economist's and an engineer's eye. The checks it asked for (dollars, and one draw of luck for each policy) are in the scorecard, beside the scores and not in their place | Yes |

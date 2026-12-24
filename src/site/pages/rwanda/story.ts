@@ -2,6 +2,7 @@
 // steps from its rows on the scorecard. What the law says and what others found are typed in here, with the source
 // beside them. The law was checked in docs/research/policy-events.md, section 3.
 import type { RwandaRecords, Yearly } from "../../../data/format.ts";
+import { clearedIn, collectedIn, NEW_TARIFF, oldTariff, priceIn } from "../../../data/rwanda.ts";
 import type { Row, Source } from "../../../data/scorecard.ts";
 import { against, change, changeFrom, moved, span, times } from "../../changes.ts";
 import { amount, bare } from "../../numbers.ts";
@@ -106,14 +107,11 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
   const [in2014, in2015, in2017, in2018] = [2014, 2015, 2017, 2018].map((y) => years.find((i) => i.year === y)!) as [Year, Year, Year, Year];
   const at = records.years.indexOf(2015);
   const kilos = (in2015.came * 1000) / records.people[at]!;
-  const paid = yearly.years.indexOf(2015);
-  const price = yearly.usedInValue[RWANDA]![paid]! / yearly.usedInTonnes[RWANDA]![paid]!;
+  const price = priceIn(yearly, 2015);
   const cents = Math.round(100 * price);
-  const duty = { old: Math.max(0.35 * price, 0.2), new: 2.5 };
-  const clearedIn = (year: number) => records.cleared[records.years.indexOf(year)]!;
-  const cleared = (year: number) => bare(clearedIn(year), "tonnes");
-  /** What the tariff brings in on the tonnes customs cleared. The percentage is of the price with freight, a tenth more. */
-  const paidIn = (year: number, aKilo: number) => `$${((clearedIn(year) * 1000 * aKilo) / 1e6).toFixed(1)} million`;
+  const duty = { old: oldTariff(price), new: NEW_TARIFF };
+  const cleared = (year: number) => bare(clearedIn(records, year), "tonnes");
+  const collected = (year: number) => `$${(collectedIn(records, yearly, year) / 1e6).toFixed(1)} million`;
 
   const during = (list: number[]) => years.filter((i) => list.includes(i.year));
   const mean = (list: number[], of: "came" | "stayed") => average(during(list).map((i) => i[of]));
@@ -193,7 +191,7 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
       text: `So on paper almost nothing stayed: ${amount(in2017.stayed, "tonnes")}, against ${bare(in2015.stayed, "tonnes")} in 2015. That is what the records say. Some bales were smuggled back from DR Congo, and nobody knows how many.`,
       so:
         `Customs’ own count of used clothes cleared into the country fell from ${cleared(2015)} tonnes to ${cleared(2017)}. ` +
-        `By that count the higher tariff brought in less money: about ${paidIn(2017, duty.new)} in 2017, against about ${paidIn(2015, Math.max(0.35 * 1.1 * price, 0.2))} in 2015.`,
+        `By that count the higher tariff brought in less money: about ${collected(2017)} in 2017, against about ${collected(2015)} in 2015.`,
       note: "What stayed is what came in less what went out. The money is our own sum: the tonnes cleared times the tariff, with a tenth added to the price in 2015 for freight.",
       sources: [SOURCES.customs, SOURCES.seized],
       shown: { kind: "year", year: in2017 },

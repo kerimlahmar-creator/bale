@@ -7,12 +7,15 @@
 //                                    Python version (python/bale/score.py) can be compared with this one
 import { readFileSync, writeFileSync } from "node:fs";
 import iso from "i18n-iso-countries";
-import { isScored, verdict, type Earlier, type Fit, type Row, type Scorecard, type Source } from "../src/data/scorecard.ts";
+import type { RwandaRecords, Yearly } from "../src/data/format.ts";
+import { collectedIn } from "../src/data/rwanda.ts";
+import { isScored, verdict, type Counted, type Earlier, type Fit, type Row, type Scorecard, type Source } from "../src/data/scorecard.ts";
 import { drawParams, generator, MIDDLE, rangeOf } from "../src/model/draws.ts";
 import { countries, loadBase } from "../src/model/node.ts";
+import { byCountry } from "../src/model/outcome.ts";
 import { policyFor, solve } from "../src/model/solve.ts";
 import type { Change, Duty, Params } from "../src/model/types.ts";
-import { average, comparing, logRatio, mean, span, TONNES, tonnesIn } from "./compare.ts";
+import { average, comparing, logRatio, mean, span, TONNES, tonnesIn, type Unit } from "./compare.ts";
 import type { Found } from "./find-changes.ts";
 import { FROZEN } from "./frozen.ts";
 
@@ -44,6 +47,8 @@ export type KnownEvent = {
   sources: Source[];
 };
 
+const read = <T>(file: string): T => JSON.parse(readFileSync(file, "utf8"));
+
 type Test = Pick<
   Row,
   "id" | "set" | "title" | "country" | "year" | "first" | "until" | "caution" | "sources" | "seen" | "kept" | "ban" | "takenOut" | "corrected"
@@ -57,28 +62,26 @@ const trialAt = process.argv.indexOf("--trial");
 const [trialTests, trialScores] = trialAt < 0 ? [] : process.argv.slice(trialAt + 1);
 const real = !pretend && !trialTests;
 const trial: { known: KnownEvent[]; found: Found[] } = trialTests
-  ? JSON.parse(readFileSync(trialTests, "utf8"))
+  ? read(trialTests)
   : { known: [], found: [] };
 const ids = countries.map((c) => c.id);
 const nameOf = new Map(countries.map((c) => [c.id, c.name]));
 
-const known: KnownEvent[] = real ? JSON.parse(readFileSync("src/model/events/known.json", "utf8")).events : trial.known;
+const known: KnownEvent[] = real ? read<{ events: KnownEvent[] }>("src/model/events/known.json").events : trial.known;
 const { quiet, measure } = comparing(known);
 
-/** What the model says, knowing only the base years and the policy. */
-function predict(country: string, year: number, before: Record<string, Duty>, changes: Change[]) {
+/** What the model says about what a country buys, or the tariff it collects, knowing only the base years and the policy. */
+function predict(of: Unit | "revenue", country: string, year: number, before: Record<string, Duty>, changes: Change[]) {
   const base = loadBase(span(year - 3, year - 1), before);
   const policy = policyFor(base, { changes });
-  const j = base.ids.indexOf(country);
-  const routes = [...base.to.keys()].filter((r) => base.to[r] === j);
   const run = (params: Params) => {
-    const { quantity } = solve(base, policy, params);
-    return routes.reduce((sum, r) => sum + base.tonnes[r]! * quantity[r]!, 0);
+    const { importers } = byCountry(base, policy, solve(base, policy, params), params);
+    const { before, after } = importers.find((c) => c.id === country)![of];
+    return logRatio(after, before);
   };
-  const total = routes.reduce((sum, r) => sum + base.tonnes[r]!, 0);
   const random = generator(1);
-  const draws = Array.from({ length: DRAWS }, () => logRatio(run(drawParams(random)), total));
-  return { model: logRatio(run(MIDDLE), total), ...rangeOf(draws) };
+  const draws = Array.from({ length: DRAWS }, () => run(drawParams(random)));
+  return { model: run(MIDDLE), ...rangeOf(draws) };
 }
 
 /**
@@ -130,11 +133,40 @@ function fit(tests: Scored[]): Fit | null {
   };
 }
 
-function runTest(test: Test, before: Record<string, Duty>, changes: Change[], own?: Map<number, number>) {
-  const { row, placebos } = measure(test.country, test.year, test.first, test.until, own);
-  const { model, low, high } = predict(test.country, test.year, before, changes);
-  const inRange = row.happened >= low && row.happened <= high;
-  return { row: { ...test, model, low, high, inRange, ...row } satisfies Row, placebos };
+/**
+ * The same as points 5 and 6, but countries under one policy share their luck: the same year, against the same countries.
+ * Added after the scores: docs/MODEL.md, section 11.
+ */
+function onePerPolicy(tests: Scored[]): Scorecard["onePerPolicy"] {
+  if (tests.length < 3) return undefined;
+  const real = judge(tests.map((t) => t.row));
+  const policy = ({ row }: Scored) => `${row.year} ${row.controls.join()}`;
+  const policies = [...new Set(tests.map(policy))];
+  const random = generator(3);
+  const repeats = Array.from({ length: 10 * REPEATS }, () => {
+    const luck = new Map(policies.map((p) => [p, random()]));
+    const wandered = tests.map((t) => t.placebos[Math.floor(luck.get(policy(t))! * t.placebos.length)]!);
+    return {
+      slope: judge(tests.map((t, k) => ({ ...t.row, happened: wandered[k]! }))).slope,
+      skill: judge(tests.map((t, k) => ({ ...t.row, happened: t.row.model + wandered[k]! }))).skill,
+    };
+  });
+  return {
+    policies: policies.length,
+    skill: rangeOf(repeats.map((r) => r.skill)),
+    share: repeats.filter((r) => r.slope >= real.slope).length / repeats.length,
+  };
+}
+
+type Ran = Scored & { inDollars: () => Scored };
+function runTest(test: Test, before: Record<string, Duty>, changes: Change[], own?: Map<number, number>): Ran {
+  const run = (unit: Unit): Scored => {
+    const { row, placebos } = measure(test.country, test.year, test.first, test.until, { own, unit });
+    const { model, low, high } = predict(unit, test.country, test.year, before, changes);
+    const inRange = row.happened >= low && row.happened <= high;
+    return { row: { ...test, model, low, high, inRange, ...row }, placebos };
+  };
+  return { ...run("tonnes"), inDollars: () => run("value") };
 }
 
 /** Imports minus exports, by year. */
@@ -145,12 +177,18 @@ const kept = (file: string) =>
       return [year, imports - exports] as const;
     }),
   );
+/** What the tariff brings in: the model, next to what its customs counted. Only Rwanda has such a count. */
+function collected(country: string, year: number, before: Record<string, Duty>, changes: Change[]): Row["collected"] {
+  const [records, yearly]: [RwandaRecords, Yearly] = [read("public/data/rwanda.json"), read("public/data/yearly.json")];
+  const [then, now] = [[year - 1], span(year + 1, year + 3)].map((years) => mean(years.map((y) => collectedIn(records, yearly, y)))) as [number, number];
+  return { ...predict("revenue", country, year, before, changes), happened: logRatio(now, then) };
+}
 const percent = (share: number): Duty => ({ percent: share, perKg: 0, rule: "sum" });
 /**
  * What a search for every import tax found after the first scores: docs/research/import-taxes.md. The two frozen lists stay
  * as they are, and these three files say what is different.
  */
-const foundLater = <T extends { id: string }>(file: string): T[] => (real ? JSON.parse(readFileSync(`src/model/events/${file}`, "utf8")) : []);
+const foundLater = <T extends { id: string }>(file: string): T[] => (real ? read(`src/model/events/${file}`) : []);
 /** Changes that break a rule of docs/MODEL.md section 10.1 once every import tax is counted. */
 const takenOut = new Map(foundLater<{ id: string } & NonNullable<Row["takenOut"]>>("taken-out.json").map(({ id, why, sources }) => [id, { why, sources }]));
 const outOf = (id: string) => (takenOut.has(id) ? { takenOut: takenOut.get(id)! } : {});
@@ -162,7 +200,7 @@ const asFirst = new Map<string, Scored>();
 const closeCalls = foundLater<{ id: string; why: string; before?: number }>("close-calls.json");
 /** Those with another old rate, as they would be tested had the decision gone the other way. */
 const otherWay = new Map<string, Scored>();
-const tests: ReturnType<typeof runTest>[] = [];
+const tests: Ran[] = [];
 const notScored: Scorecard["notScored"] = [];
 
 for (const e of known) {
@@ -177,7 +215,8 @@ for (const e of known) {
     const ban = e.changes.some((c) => c.kind === "ban" && c.importers.includes(country));
     const row = e.score.length > 1 ? `${id}-${country}` : id;
     const test = { id: row, set: "known", title, country, year, first, until, caution, sources, seen: !!e.seen, kept: false, ban, ...outOf(row) } as const;
-    tests.push(runTest(test, e.before, e.changes));
+    const ran = runTest(test, e.before, e.changes);
+    tests.push(real && e.ownRecords ? { ...ran, row: { ...ran.row, collected: collected(country, year, e.before, e.changes) } } : ran);
     const percent = closeCalls.find((c) => c.id === row)?.before;
     if (percent !== undefined) otherWay.set(row, runTest(test, { ...e.before, [country]: { ...e.before[country]!, percent } }, e.changes));
     if (e.ownRecords) tests.push(runTest({ ...test, id: `${row}-kept`, kept: true }, e.before, e.changes, kept(e.ownRecords)));
@@ -188,25 +227,27 @@ for (const e of known) {
 const notes = new Map(
   readFileSync("data/changes-notes.csv", "utf8").trim().split("\n").slice(1).map((l) => {
     const [country, year, ...note] = l.split(",");
-    return [`${country}-${year}`, note.join(",")] as const;
+    return [`${country}-${year}`, note.join(",")] as [string, string];
   }),
 );
 /** Every general rate the database has for a country, as a file. */
 const ratesOf = (country: string) =>
   `https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/${iso.alpha3ToNumeric(country)}/partner/000/product/630900/year/all/datatype/reported`;
+/** What the first run saw, before any weight was corrected. */
+const firstSeen = new Map(real ? read<{ rows: Row[] }>("data/first-scores.json").rows.map((r) => [r.id, r.happened]) : []);
 const recorded: Found[] = real
-  ? JSON.parse(readFileSync("src/model/events/found.json", "utf8"))
+  ? read("src/model/events/found.json")
   : pretend
     ? madeUp()
     : trial.found;
 for (const e of recorded) {
   const rate = (x: number) => `${+(x * 100).toFixed(1)}%`;
   const run = (tax: string, { before, after }: Pick<Found, "before" | "after">, more: Partial<Test> = {}) => {
-    const test = {
+    const test: Test = {
       id: e.id, set: "record", title: `${tax} ${after > before ? "raised" : "cut"}, ${rate(before)} to ${rate(after)}`, country: e.country, year: e.year, first: e.year,
       caution: notes.get(e.id) ?? "", sources: [{ title: "World Bank WITS / UNCTAD TRAINS", url: ratesOf(e.country) }], seen: false, kept: false, ban: false,
       ...outOf(e.id), ...more,
-    } as const;
+    };
     const change: Change = { kind: "duty", importers: [e.country], exporters: "all", duty: percent(after) };
     return runTest(test, { [e.country]: percent(before) }, [change]);
   };
@@ -215,7 +256,7 @@ for (const e of recorded) {
   if (right) asFirst.set(e.id, first);
   const { title, model, low, high, inRange } = first.row;
   // Its caution was about the first rates, and the reason for the new ones takes its place.
-  tests.push(right ? run("Import taxes", right, { caution: "", sources: right.sources, corrected: { why: right.why, was: { title, model, low, high, inRange } } }) : first);
+  tests.push(right ? run("Import taxes", right, { caution: "", sources: right.sources, corrected: { why: right.why, was: { title, model, low, high, inRange, happened: firstSeen.get(e.id) } } }) : first);
 }
 const strangers = [
   ...[...takenOut.keys(), ...closeCalls.map((c) => c.id)].filter((id) => !tests.some((t) => t.row.id === id)),
@@ -249,7 +290,7 @@ const verdictsOf = (rows: Row[]): Earlier["verdicts"] =>
 
 /** Section 10.5, rule 2: the scores of December 22, 2026, and those with the weights corrected but no test taken out yet. */
 function earlier(): Earlier[] {
-  const first: Pick<Scorecard, "rows" | "fits"> = JSON.parse(readFileSync("data/first-scores.json", "utf8"));
+  const first: Pick<Scorecard, "rows" | "fits"> = read("data/first-scores.json");
   const all = tests.map((t) => asFirst.get(t.row.id) ?? t).filter((t) => !t.row.ban && !t.row.seen);
   return [
     { what: "first", fits: first.fits, verdicts: verdictsOf(first.rows.filter(isScored)) },
@@ -262,12 +303,18 @@ function counted(list: Scored[]) {
   const all = fit(list);
   return all && { fit: all, judged: list.filter((t) => verdict(t.row) !== "Can't tell").length };
 }
+function countedInDollars(): Scorecard["dollars"] {
+  const list = tests.filter((t) => isScored(t.row)).map((t) => t.inDollars());
+  const all = counted(list);
+  const rows = list.map(({ row: { id, model, low, high, happened, normal, clear, inRange } }): Counted => ({ id, model, low, high, happened, normal, clear, inRange }));
+  return all ? { ...all, rows } : undefined;
+}
 const card: Scorecard = {
   rules: FROZEN,
   rows: tests.map((t) => t.row),
   notScored,
   fits: fitsOf(tests.filter((t) => isScored(t.row))),
-  ...(real && { earlier: earlier() }),
+  ...(real && { earlier: earlier(), dollars: countedInDollars(), onePerPolicy: onePerPolicy(tests.filter((t) => isScored(t.row))) }),
   ...(near.size && {
     closeCalls: {
       calls: closeCalls.map(({ id, why }) => ({ id, why })),

@@ -286,6 +286,9 @@
 .card .buttons {
   margin-top: 16px;
 }
+.its-range {
+  display: none;
+}
 .untested {
   border-top: 2px solid var(--ink);
 }
@@ -385,7 +388,12 @@
     padding: 0;
   }
   /* What the model said, what happened and the verdict stay. The rest is in the file, and in each row when it is opened. */
-  .numbers-table > .note,
+  .its-range {
+    display: block;
+    color: var(--soft-ink);
+    font-size: 14px;
+  }
+  .numbers-table > .only-wide,
   .numbers-table :is(th, td):is(:nth-child(3), :nth-child(5), :nth-child(6), :nth-child(7)) {
     display: none;
   }

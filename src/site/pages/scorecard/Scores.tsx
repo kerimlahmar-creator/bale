@@ -3,7 +3,8 @@
 import type { Fit, Scorecard } from "../../../data/scorecard.ts";
 import { useSize } from "../../parts/measure.ts";
 import { Table } from "../../parts/Table.tsx";
-import { corrections, misses, overall, sameModel, tooFew, two, type Score } from "./words.ts";
+import type { Names } from "./Rows.tsx";
+import { corrections, inDollars, misses, overall, perPolicy, sameModel, tooFew, two, type Score } from "./words.ts";
 
 const GROUPS = [
   { key: "all", name: (n: number) => `All ${n} changes` },
@@ -37,7 +38,7 @@ const SCORES: { score: Score; name: string; about: string; show: (x: number) => 
   },
 ];
 
-export function Scores({ card }: { card: Scorecard }) {
+export function Scores({ card, names }: { card: Scorecard; names: Names }) {
   const { fits } = card;
   const found = GROUPS.flatMap(({ key, name }): Found[] => (fits[key] ? [{ name: name(fits[key].tests), fit: fits[key] }] : []));
   const all = fits.all;
@@ -45,7 +46,10 @@ export function Scores({ card }: { card: Scorecard }) {
   return (
     <>
       <p>
-        {misses(all)} {overall(all)} {tooFew(card)}
+        {overall(all)} {perPolicy(card)}
+      </p>
+      <p>
+        {misses(all)} {tooFew(card)}
       </p>
       <p className="note">
         Trade moves for many reasons, so even a model that was exactly right would score badly. A score inside the line can’t be told apart from a perfect one.
@@ -98,6 +102,12 @@ export function Scores({ card }: { card: Scorecard }) {
           </section>
         );
       })}
+      {card.dollars && (
+        <div className="corrections">
+          <h3>The same tests in dollars</h3>
+          <p>{inDollars(card, names)}</p>
+        </div>
+      )}
     </>
   );
 }

@@ -499,9 +499,13 @@ describe("scenarios as text", () => {
     expect(encodeURIComponent(code)).toBe(code);
   });
 
+  it("counts a country once, however often a link names it", () => {
+    expect(decode("KEN-UGA-KEN.ban.USA-USA", ids)).toEqual({ changes: [ban(["KEN", "UGA"], ["USA"])] });
+  });
+
   it("brings any scenario back unchanged", () => {
     const random = generator(11);
-    const some = () => Array.from({ length: 1 + Math.floor(random() * 5) }, () => ids[Math.floor(random() * ids.length)]!);
+    const some = () => [...new Set(Array.from({ length: 1 + Math.floor(random() * 5) }, () => ids[Math.floor(random() * ids.length)]!))];
     const number = (most: number) => Number((random() ** 4 * most).toFixed(random() < 0.5 ? 2 : 8));
     for (let n = 0; n < 500; n++) {
       const rate: Duty = { percent: number(100), perKg: Number(number(1000).toFixed(6)), rule: random() < 0.5 ? "sum" : "max" };

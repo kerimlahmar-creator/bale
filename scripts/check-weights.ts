@@ -81,7 +81,7 @@ for (const [year, all] of years) {
       const verdict = behind > 0 && behind === weighed.length ? "keep" : "replace";
       const why = `${verdict}: ${weighed.length} weighed it, ${behind} behind BACI's weight`;
       count.set(why, (count.get(why) ?? 0) + 1);
-      const cells = offices.flatMap((o) => (o ? [rounded(o.value), rounded(o.tonnes), o.how] : ["", "", ""]));
+      const cells = offices.flatMap((o): (string | number)[] => (o ? [rounded(o.value), rounded(o.tonnes), o.how] : ["", "", ""]));
       lines.set(f, [f.year, f.from, f.to, rounded(f.value), rounded(f.tonnes), rounded(f.instead), ...cells, verdict].join(","));
     }
   }

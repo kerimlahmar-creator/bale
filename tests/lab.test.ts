@@ -14,9 +14,9 @@ import { closedTo, cutOff, lostBy, membersOf, moneyOf, movedBy, partnersIn, pric
 import { askOf, caseOf, CASES } from "../src/site/pages/lab/cases.ts";
 import { fileFor, toLines } from "../src/site/pages/lab/csv.ts";
 import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, partsOf, readNumber, reset, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
-import { groupOf, groupsOf, said, titled } from "../src/site/pages/lab/groups.ts";
+import { groupOf, groupsOf, said, titled, UNIONS } from "../src/site/pages/lab/groups.ts";
 import { readLink, start, writeLink } from "../src/site/pages/lab/link.ts";
-import { asInRwanda, banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, rwandaNote, silentNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
+import { asInRwanda, banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, rwandaNote, silentNote, takenNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
 import { askedInShort, cutOffLine, headline, inShort, lostInWords, rangeInWords, ruleInWords } from "../src/site/pages/lab/say.ts";
 import { moneyRow, movedWords, shifted, spreadInTable } from "../src/site/pages/lab/tables.ts";
 
@@ -56,7 +56,7 @@ describe("numbers as people type them", () => {
 });
 
 describe("the ready-made cases", () => {
-  it.each(CASES.map((c) => [c.name, c] as const))("%s: can be read, solved and shared", (_, { code, source }) => {
+  it.each(CASES.map((c) => [c.name, c] as const))("%s: can be read, solved and shared", (_, { code, sources = [] }) => {
     const scenario = decode(code, ids);
     expect(encode(scenario)).toBe(code);
     expect(exceptions(base, scenario)).toEqual([]); // no case tells a reader that part of it does nothing
@@ -65,7 +65,7 @@ describe("the ready-made cases", () => {
     expect(solution.gap).toBeLessThan(1e-9);
     const { worldTonnes } = outcomeOf(base, policy, solution, MIDDLE);
     expect(Math.abs(worldTonnes.after - worldTonnes.before)).toBeGreaterThan(1);
-    if (source) expect(source.url).toMatch(/^https:\/\//);
+    for (const { url } of sources) expect(url).toMatch(/^https:\/\//);
   });
 
   it("have different names", () => {
@@ -303,10 +303,14 @@ describe("the sentence", () => {
 
   it("puts the range in words", () => {
     expect(rangeInWords({ low: 42_563, high: 111_756 }, false)).toBe("With other plausible numbers: 42,600 to 112,000 tonnes.");
-    expect(rangeInWords({ low: 42_563, high: 111_756 }, true)).toBe("With other plausible numbers beside your own guess: 42,600 to 112,000 tonnes.");
+    // A guess makes the range narrower, and nobody knows more than before.
+    expect(rangeInWords({ low: 55_010, high: 70_030 }, true)).toBe("Only if your guess is exactly right: 55,000 to 70,000 tonnes.");
+    expect(rangeInWords({ low: 55_010, high: 70_030 }, true, { low: 42_563, high: 111_756 })).toBe(
+      "Only if your guess is exactly right: 55,000 to 70,000 tonnes. If it could be off as much as the model’s own: 42,600 to 112,000 tonnes.",
+    );
     expect(rangeInWords({ low: 0, high: 0 }, false)).toBe("Other plausible numbers give the same answer.");
     expect(rangeInWords({ low: 162_011, high: 162_049 }, false)).toBe("Other plausible numbers give about the same answer."); // to three digits
-    expect(rangeInWords({ low: 162_011, high: 162_049 }, true)).toBe("Beside your own guess, other plausible numbers give about the same answer.");
+    expect(rangeInWords({ low: 162_011, high: 162_049 }, true)).toBe("Only if your guess is exactly right: about the same answer.");
   });
 
   it("says where the lost tonnes go, for screens too small for the boxes", () => {
@@ -403,7 +407,11 @@ describe("the numbers under the sentence", () => {
     expect([...money, ...rough].some((l) => l.unit === "times")).toBe(false); // prices don't add up
     expect(membersOf("buys", subject.ids, o, all).map((m) => m.id)).toEqual(["KEN", "UGA"]);
     const one = outcome("KEN.duty.0p-2.5kg.sum.general");
-    expect(moneyOf(subjectOf(one.changes, one.outcome), one.outcome).money.map((l) => l.id)).toEqual(["value", "revenue", "price", "buyers", "sellers"]);
+    expect(moneyOf(subjectOf(one.changes, one.outcome), one.outcome).money.map((l) => l.id)).toEqual(["value", "revenue", "price", "buyers", "others", "sellers"]);
+    // Everybody who buys is on one of the two lines.
+    const gains = money.filter((l) => l.id === "buyers" || l.id === "others").map((l) => l.after);
+    expect(sum(gains)).toBeCloseTo(1000 * sum(o.importers.map((c) => c.buyers)));
+    expect(money.find((l) => l.id === "others")!.range!.low).toBe(all.otherBuyers.low * 1000);
     const ban = outcome("KEN.ban");
     expect(moneyOf(subjectOf(ban.changes, ban.outcome), ban.outcome).money.map((l) => l.id)).not.toContain("price"); // nobody pays one
   });
@@ -475,12 +483,14 @@ describe.each([
       return [name, before, plain(after), plain(range)];
     });
     const sellers = sum(o.exporters.map((c) => c.sellers));
+    const others = sum(o.importers.filter((c) => c.id !== "KEN").map((c) => c.buyers));
     const [some, most] = [spread.newClothes.low, spread.newClothes.high].map(Math.abs).sort((a, b) => a - b);
     expect(table).toEqual([
       ["Value of imports, before freight", dollars(kenya.value.before), dollars(kenya.value.after), between(spread.value, dollars)],
       ["Tariff collected", dollars(kenya.revenue.before), dollars(kenya.revenue.after), between(spread.revenue, dollars)],
       ["Price at the border, tariff included", "", percent(kenya.borderPrice), between(spread.borderPrice, percent)],
       ["Buyers’ gain or loss", "", gain(kenya.buyers), between(spread.buyers, gain)],
+      ["Buyers’ gain or loss, elsewhere", "", gain(others), between(all.otherBuyers, gain)],
       ["Sellers’ gain or loss, worldwide", "", gain(sellers), between(all.worldSellers, gain)],
       [sign < 0 ? "New clothes bought instead" : "New clothes no longer bought", "", `${three(kenya.newClothes)} t`, `${three(some!)} to ${three(most!)} t`],
       ["Price in shops", "", percent(kenya.shopPrice), between(spread.shopPrice, percent)],
@@ -580,8 +590,36 @@ describe("notes appear only when they apply", () => {
   it("a member of the European Union can't act alone", () => {
     expect(unionNote(["DEU"], "duty", naming)).toBe("EU countries don’t tax each other’s goods. This changes imports from outside the EU. They also share one tariff, so Germany could not change it alone.");
     expect(unionNote(["DEU"], "ban", naming)).not.toContain("alone");
-    expect(unionNote(["KEN"], "duty", naming)).toBeUndefined();
     expect(unionNote(naming.groups.find((g) => g.name === "European Union")!.ids, "duty", naming)).toBeUndefined();
+  });
+
+  it("nor can a member of another customs union, unless the rest agree", () => {
+    expect(unionNote(["KEN"], "duty", naming)).toBe("Kenya shares one tariff with the rest of the East African Community, which has to agree to an exception. It did for Rwanda in 2016.");
+    expect(unionNote(["KEN", "UGA", "USA"], "duty", naming)).toMatch(/^Kenya and Uganda share one tariff with the rest of the East African Community, /);
+    expect(unionNote(["BWA"], "duty", naming)).toBe("Botswana shares one tariff with the rest of the Southern African Customs Union, which has to agree to an exception.");
+    expect(unionNote(naming.groups.find((g) => g.name === "East African Community")!.ids, "duty", naming)).toBeUndefined();
+    for (const kind of ["ban", "supply", "exportBan"] as const) expect(unionNote(["KEN"], kind, naming), kind).toBeUndefined();
+    expect(unionNote(["USA"], "duty", naming)).toBeUndefined();
+    for (const { ids: theirs, said: name } of UNIONS) for (const id of theirs) expect(naming.byId.has(id), `${id} in ${name}`).toBe(true);
+  });
+
+  it("where the model says a tariff brings in more, what Rwanda’s brought in", () => {
+    const { rows } = JSON.parse(readFileSync("public/data/scorecard.json", "utf8")) as Scorecard;
+    const { model, happened } = rows.find((r) => r.collected)!.collected!;
+    const note = (code: string, tests?: Row[]) => {
+      const { changes, outcome: o } = outcome(code);
+      return takenNote(moneyOf(subjectOf(changes, o), o).money, tests);
+    };
+    const rise = "KEN.duty.0p-2.5kg.sum.general";
+    expect(note(rise, rows)).toEqual({
+      bold: "Don’t count on the tariff collected.",
+      text:
+        `The model taxes every bale that still comes in. For Rwanda it says that the tariff brings in ${Math.exp(model).toFixed(1)} times as much. ` +
+        `By the tonnes that Rwanda’s own records have as staying there, it brought in ${Math.round(100 * (1 - Math.exp(happened)))}% less.`,
+    });
+    expect(note(rise)).toBeUndefined(); // the scores did not load
+    expect(note("KEN.duty.0p-0kg.sum.general", rows)).toBeUndefined(); // no tariff brings in nothing
+    expect(note("KEN.ban", rows)).toBeUndefined();
   });
 
   it("a country that sent no report of its own in the years the model starts from", () => {
@@ -664,11 +702,11 @@ describe("how far to trust an answer", () => {
       expect(bold).toBe("The model has not been shown to work.");
       return text.replace("It was tested on ", "");
     };
-    expect(said(unclear, unclear, wrong, wrong)).toBe("4 real tariff changes. 2 were too small to judge, and it was wrong about the other 2.");
-    expect(said(unclear, wrong)).toBe("2 real tariff changes. 1 was too small to judge, and it was wrong about the other one.");
-    expect(said(unclear, right, wrong)).toBe("3 real tariff changes. 1 was too small to judge, and it was in range for 1 of the other 2.");
-    expect(said(unclear, right)).toBe("2 real tariff changes. 1 was too small to judge, and it was in range for the other one.");
-    expect(said(unclear, unclear)).toBe("2 real tariff changes, and all of them were too small to judge.");
+    expect(said(unclear, unclear, wrong, wrong)).toBe("4 real tariff changes. 2 of them can’t be judged, because trade often moves that much by itself, and it was wrong about the other 2.");
+    expect(said(unclear, wrong)).toBe("2 real tariff changes. 1 of them can’t be judged, because trade often moves that much by itself, and it was wrong about the other one.");
+    expect(said(unclear, right, wrong)).toBe("3 real tariff changes. 1 of them can’t be judged, because trade often moves that much by itself, and it was in range for 1 of the other 2.");
+    expect(said(unclear, right)).toBe("2 real tariff changes. 1 of them can’t be judged, because trade often moves that much by itself, and it was in range for the other one.");
+    expect(said(unclear, unclear)).toBe("2 real tariff changes. None of them can be judged, because trade often moves that much by itself.");
     expect(said(wrong, wrong, row(9, { ban: true }), row(9, { seen: true }))).toBe("2 real tariff changes, and it was wrong about them.");
     expect(trackRecord(undefined)).toEqual({ bold: "The model has not been shown to work.", text: "" }); // the scores did not load
   });

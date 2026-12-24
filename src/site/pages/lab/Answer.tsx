@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from "react";
 import { LAB_YEARS } from "../../../model/base.ts";
 import { actorsOf } from "../../../model/scenario.ts";
+import type { Range } from "../../../model/types.ts";
 import { Bales, type Bale, type Scale } from "../../bale/Bales.tsx";
 import { brief, threeDigits } from "../../numbers.ts";
 import { useNarrow } from "../../parts/measure.ts";
@@ -50,7 +51,7 @@ export function Head({ told, title, warning, children }: { told: Told; title: st
 
 export function Answer({ answer, subject, rows, told, naming, children }: Props) {
   const { byId } = naming;
-  const { ask, outcome, notes, ranges, progress } = answer;
+  const { ask, outcome, notes, ranges, wide: whole, progress } = answer;
   const { side, ids, tonnes } = subject;
   const [marked, setMarked] = useState<string>();
   const [asTable, setAsTable] = useState(false);
@@ -60,15 +61,16 @@ export function Answer({ answer, subject, rows, told, naming, children }: Props)
   const folds = (k: 0 | 1) => rows.map((r) => ({ id: r.id, name: r.name, short: r.short, color: r.color, amount: r.amounts[k]! }));
   const lost = lostBy(subject, ask.changes, outcome);
 
-  const range = ranges?.together[side === "buys" ? "buyers" : "sellers"].tonnes;
+  const [range, wide] = [ranges, whole].map((r) => r?.together[side === "buys" ? "buyers" : "sellers"].tonnes);
   const quiet = isQuiet(told);
   const waiting = progress ? `Working out the range, ${progress.done} of ${progress.of}` : "Working out the range";
-  const inWords = quiet ? "" : range ? rangeInWords(range, ask.buyers !== BUYERS.middle) : waiting;
+  const inWords = quiet ? "" : range ? rangeInWords(range, ask.buyers !== BUYERS.middle, wide) : waiting;
 
   // When trade grows, the range can end beyond the longer bale. The last one keeps its room until the next one is there.
   const who = `${side}/${ids.join()}`;
   const [room, setRoom] = useState({ who, high: 0 });
-  if (room.who !== who || (range && range.high !== room.high)) setRoom({ who, high: range?.high ?? 0 });
+  const far = range && Math.max(range.high, wide?.high ?? 0);
+  if (room.who !== who || (far && far !== room.high)) setRoom({ who, high: far ?? 0 });
   const longest = Math.max(tonnes.before, tonnes.after, room.who === who ? room.high : 0);
 
   const bales: Bale[] = [
@@ -88,7 +90,7 @@ export function Answer({ answer, subject, rows, told, naming, children }: Props)
             ],
             below: (scale: Scale) => (
               <div className="spread">
-                <RangeLine scale={scale} middle={tonnes.after} range={range} />
+                <RangeLine scale={scale} middle={tonnes.after} range={range} wide={wide} />
                 <p data-working={!range || undefined}>{inWords}</p>
                 {lost && <p className={[lost.elsewhere, lost.unshipped].some((x) => x > 0 && x * scale.px < ROOM) ? "note" : "unseen"}>{lostInWords(lost, told.name, side)}</p>}
               </div>
@@ -152,7 +154,7 @@ export function Answer({ answer, subject, rows, told, naming, children }: Props)
           <h2>Country by country</h2>
           <Table
             caption="Each country before the change and after it, in tonnes a year"
-            head={["Country", "Before", "Model says", "Range"]}
+            head={["Country", "Before", "Model says", ask.buyers === BUYERS.middle ? "Range" : "Range, if your guess is right"]}
             first={members.length > FEW + 2 ? FEW : undefined}
             rows={members.map((m) => ({
               id: m.id,
@@ -167,17 +169,19 @@ export function Answer({ answer, subject, rows, told, naming, children }: Props)
 }
 
 /** Drawn to the bale's scale: a hollow dot for the middle answer, on a line as long as the range. Dashed, as all that the model says. */
-function RangeLine({ scale: { px, width }, middle, range }: { scale: Scale; middle: number; range?: { low: number; high: number } }) {
+function RangeLine({ scale: { px, width }, middle, range, wide }: { scale: Scale; middle: number; range?: Range; wide?: Range }) {
   const x = (tonnes: number) => Math.min(width - 6, Math.max(6, tonnes * px));
+  // The range that takes the reader's guess as right has shorter ends, inside the one that doesn't.
+  const lines = [...(wide ? [{ ...wide, end: 7 }] : []), ...(range ? [{ ...range, end: wide ? 4 : 7 }] : [])];
   return (
     <svg width={width} height="20" aria-hidden="true">
-      {range && (
-        <g fill="none" stroke="var(--ink)" strokeWidth="2">
-          <path d={`M${x(range.low)},4V16M${x(range.high)},4V16`} />
-          <path d={`M${x(range.low)},10H${x(range.high)}`} strokeDasharray="5 3" />
+      {lines.map(({ low, high, end }) => (
+        <g key={end} fill="none" stroke="var(--ink)" strokeWidth="2">
+          <path d={`M${x(low)},${10 - end}V${10 + end}M${x(high)},${10 - end}V${10 + end}`} />
+          <path d={`M${x(low)},10H${x(high)}`} strokeDasharray="5 3" />
         </g>
-      )}
-      <circle cx={x(middle)} cy="10" r="5" fill="var(--cotton)" stroke="var(--ink)" strokeWidth="2" />
+      ))}
+      <circle cx={x(middle)} cy="10" r="4" fill="var(--cotton)" stroke="var(--ink)" strokeWidth="2" />
     </svg>
   );
 }

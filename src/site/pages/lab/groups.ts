@@ -21,6 +21,19 @@ export const EU = members(2023);
 /** From the World Bank's tariff records: code P21 in data/trade-groups.csv, whose members got Kenya's and Tanzania's deals in 2021. */
 const EAST_AFRICA = ["BDI", "KEN", "RWA", "TZA", "UGA"];
 
+/**
+ * Customs unions besides the EU, as the World Trade Organization lists them (rtais.wto.org). Members share one tariff on
+ * goods from outside. West Africa's leaves out Mali, Burkina Faso and Niger, which quit in January 2025.
+ */
+export const UNIONS: { said: string; ids: string[]; precedent?: string }[] = [
+  { said: "the East African Community", ids: EAST_AFRICA, precedent: "It did for Rwanda in 2016." },
+  { said: "the Southern African Customs Union", ids: ["BWA", "LSO", "NAM", "SWZ", "ZAF"] },
+  { said: "the Eurasian Economic Union", ids: ["ARM", "BLR", "KAZ", "KGZ", "RUS"] },
+  { said: "the Central African customs union", ids: ["CAF", "CMR", "COG", "GAB", "GNQ", "TCD"] },
+  { said: "the West African customs union", ids: ["BEN", "CIV", "GHA", "GIN", "GMB", "GNB", "LBR", "NGA", "SEN", "SLE", "TGO"] },
+  { said: "the Gulf Cooperation Council", ids: ["ARE", "BHR", "KWT", "OMN", "QAT", "SAU"] },
+];
+
 /** The World Bank's regions, as countries.json names them. */
 const REGIONS: Record<string, string> = {
   "Sub-Saharan Africa": "Sub-Saharan Africa",

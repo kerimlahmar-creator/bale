@@ -4,7 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { RwandaRecords, Yearly } from "../src/data/format.ts";
 import { isScored, verdict, type Fit, type Forecast, type Row, type Scorecard, type Source } from "../src/data/scorecard.ts";
 import { average, middleOfOthers, stayedIn } from "../src/site/pages/scorecard/lines.ts";
-import { answer, corrections, overall, sameModel } from "../src/site/pages/scorecard/words.ts";
+import { answer, atFirst, corrections, inDollars, overall, perPolicy, sameInDollars, sameModel } from "../src/site/pages/scorecard/words.ts";
 
 const [from = "public/data/scorecard.json", to = "docs/SCORECARD.md"] = process.argv.slice(2);
 const read = <T>(file: string): T => JSON.parse(readFileSync(file, "utf8"));
@@ -57,6 +57,21 @@ const leftOut = readFileSync("data/changes-left-out.csv", "utf8").trim().split("
 const all = (x: number) => estimates.every((e) => !e.today || (e.low <= x && x <= e.high));
 if (!all(0) || !all(1)) throw new Error("The sentence below about epsilon no longer fits the estimates.");
 
+const nameOf = (id: string) => names.get(id) ?? id;
+/** Section 11: the check that was added after the scores. */
+const dollars = () => `## The same tests in dollars
+
+${plain(inDollars(card, nameOf))}
+
+${table(
+  ["Country", "Year", "Model said, in dollars", "What happened, in dollars", "Normal ups and downs", "Verdict in dollars", "Verdict in tonnes"],
+  card.dollars!.rows.map((there) => {
+    const here = card.rows.find((r) => r.id === there.id)!;
+    return [nameOf(here.country), String(here.year), `${change(there.model)} (${change(there.low)} to ${change(there.high)})`, change(there.happened), `within ${Math.exp(there.normal).toFixed(1)} times`, verdict(there), verdict(here)];
+  }),
+)}
+
+`;
 const links = (sources: Source[]) => sources.map((s) => `[${s.title}](${s.url})`).join("; ");
 const sets = corrections(card);
 /** Section 10.5, rule 2: a bug fix reruns everything, and the old and new scores are both kept. */
@@ -163,7 +178,7 @@ Written by \`scripts/write-scorecard.ts\` from \`${from}\`. The rules are in sec
 
 ## What the tests show
 
-Most of these tariffs are too small to see in yearly trade data. ${plain(answer(card.rows))} A change stands out here when it is bigger than nine in ten that happen by themselves, so luck alone would make about ${Math.round(scored.length / 10)} in ${scored.length} stand out.
+${plain([answer(card.rows), sameInDollars(card, nameOf), atFirst(card)].filter(Boolean).join(" "))} A change stands out here when it is bigger than nine in ten that happen by themselves, so luck alone would make about ${Math.round(scored.length / 10)} in ${scored.length} stand out.
 
 ${table(
   ["", "All", "Found in laws and news", "Found by a program"],
@@ -184,10 +199,10 @@ ${table(
 - **Skill:** 0 is no better than guessing that nothing happens. 1 would be perfect if nothing but tariffs moved trade.
 - **Slope:** 1 means trade moved as much as the model said, 0 means the model's numbers say nothing, 2 means trade moved twice as much.
 - **A perfect model** still misses, because trade moves for many other reasons. The lines above show where 90% of models that were exactly right would land. A score inside those lines can't be told apart from a perfect one.
-- **Together:** ${card.fits.all ? plain(overall(card.fits.all)) : "there are too few tests to say."}
+- **Together:** ${card.fits.all ? plain(`${overall(card.fits.all)} ${perPolicy(card)}`.trim()) : "there are too few tests to say."}
 - **These tests are weak**, and that was known before they were run ([MODEL.md](MODEL.md), section 10.5). They can show that the model is badly wrong. They cannot show that it is right.
 
-${sets.length ? corrected() : ""}## The tests
+${card.dollars ? dollars() : ""}${sets.length ? corrected() : ""}## The tests
 
 In the tables below, **what happened** is the change in tonnes compared with similar countries over the same years. **Normal ups and downs** is how far nine in ten of those countries moved when no tariff changed.
 

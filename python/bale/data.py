@@ -45,7 +45,7 @@ def read_flows():
 
 
 def read_unbacked():
-    """data/weights-checked.csv: the odd weights that no customs office is behind, as (year, exporter, importer)."""
+    """data/weights-checked.csv: the odd weights that section 2 replaces, as (year, exporter, importer)."""
     checked = pd.read_csv(DATA / "weights-checked.csv")
     checked = checked[checked["verdict"] == "replace"]
     return set(zip(checked["year"], checked["exporter"], checked["importer"]))

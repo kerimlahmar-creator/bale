@@ -90,6 +90,17 @@ def test_much_the_same_ranges(mine, first, table):
         assert mine["luck.share"].to_numpy() == pytest.approx(first["luck.share"].to_numpy(), abs=0.05)
 
 
+def test_the_published_rows():
+    """public/data/scorecard.json, but for what comes from random numbers. Two draws are enough to leave those out."""
+    published = rows(json.loads((DATA.parent / "public/data/scorecard.json").read_text()))
+    again = rows(score.score(score.real_tests(), draws=2))
+    sure = ["country", "year", "model", "happened", "firstYear", "raw", "normal", "clear", "wholeWorld", "kept", "baseTonnes"]
+    # That file keeps six digits.
+    pd.testing.assert_frame_equal(again[sure], published[sure], check_dtype=False, rtol=1e-5, atol=1e-6)
+    for name, controls in published["controls"].items():
+        assert sorted(again["controls"][name]) == sorted(controls), name
+
+
 @pytest.mark.parametrize(
     "changes",
     [

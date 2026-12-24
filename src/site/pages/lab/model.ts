@@ -13,6 +13,8 @@ export type Answer = {
   /** Why part of the scenario does nothing. */
   notes: string[];
   ranges?: Ranges;
+  /** The range of the same question without the reader's own guess. `ranges` takes that guess as exactly right, so it is narrower. */
+  wide?: Ranges;
   /** Only told when the range takes long. */
   progress?: { done: number; of: number };
 };
@@ -38,37 +40,44 @@ export function startModel(duties: Duties, tell: (answer: Answer) => void, fail:
   let id = 0;
   let wanted: Ask | undefined;
   /** What the worker was last asked, and since when. */
-  let asked: { ask: Ask; full: boolean; since: number } | undefined;
+  let asked: { ask: Ask; full: boolean; wide: boolean; since: number } | undefined;
   /** It answers in order, so while it is on its way to a middle answer, newer questions wait and only the last one counts. */
   let busy = false;
   let last: Answer | undefined;
   let rest: ReturnType<typeof setTimeout> | undefined;
+  /** The last range that no guess made narrower, and what it is about. Moving only the guess doesn't change it. */
+  let whole: { about: string; ranges: Ranges } | undefined;
+  const wideFor = (ask: Ask) => (ask.buyers !== BUYERS.middle && whole?.about === encode(ask) ? { wide: whole.ranges } : {});
 
-  function send(full: boolean) {
+  function send(full: boolean, wide = false) {
     if (!wanted) return;
-    asked = { ask: wanted, full, since: performance.now() };
+    asked = { ask: wanted, full, wide, since: performance.now() };
     busy = true;
     const { changes, buyers } = wanted;
     // A worker always works out a range after its answer. One run is the least it can be asked for.
-    worker.postMessage({ id: ++id, scenario: { changes }, draws: full ? RUNS : 1, ...(buyers === BUYERS.middle ? {} : { epsilon: buyers }) } satisfies WorkerRequest);
+    worker.postMessage({ id: ++id, scenario: { changes }, draws: full ? RUNS : 1, ...(wide || buyers === BUYERS.middle ? {} : { epsilon: buyers }) } satisfies WorkerRequest);
   }
   const say = (next: Answer) => tell((last = next));
 
   worker.onmessage = ({ data }: MessageEvent<WorkerReply>) => {
     if (data.id !== id || !asked) return;
-    const { ask, full, since } = asked;
+    const { ask, full, wide, since } = asked;
     switch (data.kind) {
       case "outcome":
         busy = false;
+        if (wide) break;
         // Asked again without a change, such as after a slider went there and back, it keeps its range.
-        say(last && keyOf(last.ask) === keyOf(ask) ? { ...last, ask } : { ask, outcome: data.outcome, notes: data.notes });
+        say(last && keyOf(last.ask) === keyOf(ask) ? { ...last, ask } : { ask, outcome: data.outcome, notes: data.notes, ...wideFor(ask) });
         if (wanted !== ask) send(false);
         break;
       case "progress":
-        if (full && last && performance.now() - since > LONG) say({ ...last, progress: { done: data.done, of: data.of } });
+        if (full && !wide && last && performance.now() - since > LONG) say({ ...last, progress: { done: data.done, of: data.of } });
         break;
       case "ranges":
-        if (full && last) say({ ...last, ranges: data.ranges, progress: undefined });
+        if (!full || !last) break;
+        if (wide || ask.buyers === BUYERS.middle) whole = { about: encode(ask), ranges: data.ranges };
+        say({ ...last, ...(wide ? {} : { ranges: data.ranges, progress: undefined }), ...wideFor(ask) });
+        if (!wide && ask.buyers !== BUYERS.middle && whole?.about !== encode(ask)) send(true, true);
         break;
       case "error":
         fail();

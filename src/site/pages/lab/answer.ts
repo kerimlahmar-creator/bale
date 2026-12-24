@@ -144,7 +144,7 @@ export function movedBy(changes: Change[], subject: Subject, outcome: Outcome, m
 
 /** One line of the money table. Dollars are whole dollars, and a price is how many times what it was. */
 export type Line = {
-  id: "value" | "revenue" | "price" | "buyers" | "sellers" | "newClothes" | "shopPrice";
+  id: "value" | "revenue" | "price" | "buyers" | "others" | "sellers" | "newClothes" | "shopPrice";
   unit: "dollars" | "tonnes" | "times";
   before?: number;
   after: number;
@@ -174,6 +174,7 @@ export function moneyOf({ side, ids, tonnes }: Subject, outcome: Outcome, ranges
     };
   }
   const all = outcome.importers.filter((c) => one(c.id, ids));
+  const others = outcome.importers.filter((c) => !one(c.id, ids));
   const spread = ranges?.together.buyers;
   const [value, revenue] = [added(all.map((c) => c.value)), added(all.map((c) => c.revenue))];
   const single = all.length === 1 && tonnes.after > 0 ? all[0] : undefined;
@@ -184,6 +185,7 @@ export function moneyOf({ side, ids, tonnes }: Subject, outcome: Outcome, ranges
       { id: "revenue", unit: "dollars", before: revenue.before * THOUSAND, after: revenue.after * THOUSAND, range: times(spread?.revenue, THOUSAND) },
       ...(single ? [{ id: "price", unit: "times", after: single.borderPrice, range: own?.borderPrice } as const] : []),
       { id: "buyers", unit: "dollars", after: sum(all.map((c) => c.buyers)) * THOUSAND, range: times(spread?.buyers, THOUSAND) },
+      ...(others.length ? [{ id: "others", unit: "dollars", after: sum(others.map((c) => c.buyers)) * THOUSAND, range: times(ranges?.otherBuyers, THOUSAND) } as const] : []),
       { id: "sellers", unit: "dollars", after: sum(outcome.exporters.map((c) => c.sellers)) * THOUSAND, range: times(ranges?.worldSellers, THOUSAND) },
     ],
     rough: [

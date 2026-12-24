@@ -4,7 +4,7 @@ Written by `scripts/write-scorecard.ts` from `public/data/scorecard.json`. The r
 
 ## What the tests show
 
-Most of these tariffs are too small to see in yearly trade data. 8 of 9 changes were too small to judge. For the other one, the model was too weak. A change stands out here when it is bigger than nine in ten that happen by themselves, so luck alone would make about 1 in 9 stand out.
+After 8 of 9 changes, trade moved no more than it often does by itself, so they can't be judged. For the other one, the model was too weak. That counts tonnes. In dollars, Algeria 2002 can't be judged, and the model was wrong about the direction for Burundi 2016. The first run had 21 tests. Of those, 2 could be judged, and the model was wrong about both. The next day, better sources took 12 tests out, 1 of those 2 among them. A change stands out here when it is bigger than nine in ten that happen by themselves, so luck alone would make about 1 in 9 stand out.
 
 |  | All | Found in laws and news | Found by a program |
 | --- | --- | --- | --- |
@@ -22,8 +22,24 @@ Most of these tariffs are too small to see in yearly trade data. 8 of 9 changes 
 - **Skill:** 0 is no better than guessing that nothing happens. 1 would be perfect if nothing but tariffs moved trade.
 - **Slope:** 1 means trade moved as much as the model said, 0 means the model's numbers say nothing, 2 means trade moved twice as much.
 - **A perfect model** still misses, because trade moves for many other reasons. The lines above show where 90% of models that were exactly right would land. A score inside those lines can't be told apart from a perfect one.
-- **Together:** The model's skill is higher than 95% of models that were exactly right would get. Either luck helped, or trade reacts more than the model says. Luck alone gives a slope at least this high 9% of the time. So this does not show that the model is right.
+- **Together:** The scores don't show that the model is right. Its skill is higher than 95% of models that were exactly right would get. Either luck helped, or trade reacts more than the model says. Luck alone gives a slope at least this high 9% of the time. That counts every row as a test of its own. But the 9 rows are only 6 policies, and countries under one policy may share their luck. Counted that way, a model that was exactly right would get a skill of -0.30 to 0.16, so 0.16 no longer stands out. Luck alone would do as well 17% of the time.
 - **These tests are weak**, and that was known before they were run ([MODEL.md](MODEL.md), section 10.5). They can show that the model is badly wrong. They cannot show that it is right.
+
+## The same tests in dollars
+
+The tests count tonnes, and weights are recorded less well than dollars. By the same rules in dollars, the skill is 0.20 and not 0.16. Burundi 2016 becomes “Wrong way”: the model said -11%, and imports rose to 2.6 times as much. Algeria 2002 becomes “Can't tell”: imports rose to 3.1 times as much, and normal ups and downs go up to 3.6 times. This check was added after the scores had been seen.
+
+| Country | Year | Model said, in dollars | What happened, in dollars | Normal ups and downs | Verdict in dollars | Verdict in tonnes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Tanzania | 2016 | -12% (-18% to -6%) | -26% | within 2.1 times | Can't tell | Can't tell |
+| Burundi | 2016 | -11% (-16% to -5%) | 2.6 times | within 2.1 times | Wrong way | Can't tell |
+| Tanzania | 2005 | -14% (-21% to -8%) | -25% | within 2.5 times | Can't tell | Can't tell |
+| Guatemala | 2006 | +15% (+8% to +25%) | +11% | within 10.4 times | Can't tell | Can't tell |
+| Honduras | 2006 | +14% (+7% to +24%) | +74% | within 10.4 times | Can't tell | Can't tell |
+| Nicaragua | 2006 | +14% (+7% to +23%) | +79% | within 10.4 times | Can't tell | Can't tell |
+| Angola | 2020 | -8% (-13% to -4%) | -13% | within 1.7 times | Can't tell | Can't tell |
+| Algeria | 2002 | +23% (+11% to +38%) | 3.1 times | within 3.6 times | Can't tell | Too weak |
+| Solomon Islands | 2007 | +9% (+4% to +15%) | +32% | within 2.8 times | Can't tell | Can't tell |
 
 ## Corrections
 
@@ -78,7 +94,7 @@ A program picked these from tariffs and earlier trade alone. By its rules it lef
 
 | Country | Year | Policy | Model said (range) | What happened | Normal ups and downs | Verdict | What else was going on |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Algeria | 2002 | Import taxes cut, 146.7% to 101.1% | +22% (+11% to +38%) | 10.1 times | within 2.5 times | Too weak | Used clothes also paid a special tax of 100% until July 2001. After that they paid a temporary duty, which began at 60% and fell every year, and a consumption tax of 20%. So the price with taxes fell by 18%, and not by 7%. First tested as "Tariff cut, 40% to 30%", when the model said +8%. |
+| Algeria | 2002 | Import taxes cut, 146.7% to 101.1% | +22% (+11% to +38%) | 10.1 times | within 2.5 times | Too weak | Used clothes also paid a special tax of 100% until July 2001. After that they paid a temporary duty, which began at 60% and fell every year, and a consumption tax of 20%. So the price with taxes fell by 18%, and not by 7%. The special tax had been 60% in 1997 and 50% in 1998, and when it went to 100%, imports fell from 10,991 tonnes in 1997 to 472 in 1999. So part of the rise after 2001 is a return to what was normal. First tested as "Tariff cut, 40% to 30%", when the model said +8%. |
 | Solomon Islands | 2007 | Tariff cut, 20% to 10% | +9% (+4% to +15%) | +13% | within 3.0 times | Can't tell | The old rate rests on one year's record. |
 
 ## Taken out after the first scores

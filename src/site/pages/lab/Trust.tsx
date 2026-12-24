@@ -1,4 +1,5 @@
 // How far to trust an answer: what the tests of the model showed, and what is real about the question.
+import { Fragment } from "react";
 import type { Change } from "../../../model/types.ts";
 import type { Row } from "../../../data/scorecard.ts";
 import type { Case } from "./cases.ts";
@@ -27,12 +28,13 @@ export function Precedent({ changes, from, tests }: { changes: Change[]; from?: 
       {from && (
         <p className={there ? "note" : undefined}>
           {from.about}
-          {from.source && (
-            <>
-              {" "}
-              Source: <a href={from.source.url}>{from.source.title}</a>.
-            </>
-          )}
+          {from.sources?.map(({ title, url }, n) => (
+            <Fragment key={url}>
+              {n ? " and " : from.sources!.length > 1 ? " Sources: " : " Source: "}
+              <a href={url}>{title}</a>
+            </Fragment>
+          ))}
+          {from.sources && "."}
         </p>
       )}
     </div>

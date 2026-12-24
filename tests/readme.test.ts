@@ -11,7 +11,7 @@ const read = <T>(file: string): T => JSON.parse(readFileSync(file, "utf8"));
 const readme = readFileSync("README.md", "utf8");
 const says = (words: string) => expect(readme.includes(words), `README.md has to say: ${words}`).toBe(true);
 const card = read<Scorecard>("public/data/scorecard.json");
-const first = read<Pick<Scorecard, "fits">>("data/first-scores.json");
+const first = read<Pick<Scorecard, "fits" | "rows">>("data/first-scores.json");
 const forecast = read<Forecast>("public/data/forecast.json");
 const rwanda = read<RwandaRecords>("public/data/rwanda.json");
 
@@ -29,19 +29,29 @@ describe("the README", () => {
     const { skill, perfect } = card.fits.all!;
     const algeria = row("DZA-2002");
     says(`scored on ${first.fits.all!.tests} real tariff changes`);
-    says(`took ${card.rows.filter((r) => r.takenOut).length} of them out`);
-    says(`In ${tests.filter((r) => verdict(r) === "Can't tell").length} of the ${tests.length} cases trade moved no more than it moves by itself`);
+    const judged = first.rows.filter((r) => isScored(r) && verdict(r) !== "Can't tell");
+    expect(judged.some((r) => verdict(r) === "In range")).toBe(false);
+    says(`Only ${judged.length} of those could be judged, and the model was wrong about both`);
+    expect(judged.filter((r) => row(r.id).takenOut)).toHaveLength(1);
+    says(`took ${card.rows.filter((r) => r.takenOut).length} tests out, one of those ${judged.length} among them`);
+    says(`After ${tests.filter((r) => verdict(r) === "Can't tell").length} of the ${tests.length} changes, trade moved no more than it often does by itself`);
+    says(`for ${tests.filter((r) => r.set === "known").length} of the ${tests.length}, how imports had moved was already known`);
     says(`That is ${two(skill)}, where guessing "nothing happens" gets 0. A model that was exactly right would get between ${two(perfect.skill.low)} and ${two(perfect.skill.high)}`);
+    const policies = card.onePerPolicy!.skill;
+    says(`that becomes ${two(policies.low)} to ${two(policies.high)}`);
     says(`The first score was ${two(first.fits.all!.skill)}`);
     says(`its imports would grow by ${percent(algeria.model)}`);
     expect(Math.round(Math.exp(algeria.happened))).toBe(10);
     says("they grew to ten times as much");
+    const other = card.dollars!.rows.filter((r) => verdict(r) !== verdict(row(r.id))).map((r) => [r.id, verdict(r)]);
+    expect(other).toEqual([["eac-2016-burundi", "Wrong way"], ["DZA-2002", "Can't tell"]]); // "in dollars it looks no better"
   });
 
   it("has what the model says for Rwanda and Uganda", () => {
     const [bought, stayed] = [row("eac-2016-rwanda"), row("eac-2016-rwanda-kept")];
     says(`cuts purchases by ${percent(bought.model)} (${percent(bought.high)} to ${percent(bought.low)}). Next to similar countries, imports fell by ${percent(bought.happened)}`);
     says(`What stayed in the country fell by ${percent(stayed.happened)}, so`);
+    says(`brings in ${Math.exp(bought.collected!.model).toFixed(1)} times as much, and by the tonnes that stayed it brought in ${percent(bought.collected!.happened)} less`);
     says(`will cut its imports by ${percent(forecast.model)} (${percent(forecast.high)} to ${percent(forecast.low)}) in ${forecast.windowYears[0]} to ${forecast.windowYears.at(-1)}`);
   });
 

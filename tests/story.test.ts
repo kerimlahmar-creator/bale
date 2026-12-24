@@ -3,14 +3,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Country, RwandaRecords, Yearly } from "../src/data/format.ts";
-import { verdict, type Fit, type Forecast, type Row, type Scorecard } from "../src/data/scorecard.ts";
+import { verdict, type Counted, type Fit, type Forecast, type Row, type Scorecard } from "../src/data/scorecard.ts";
 import { against, change, changeFrom, moved, REACH, span, spot } from "../src/site/changes.ts";
 import type { Atlas } from "../src/site/data.ts";
 import { AFTER, AGAIN, BEFORE, FOUND, LATER, monthsOf, shortAnswer, storyOf, unknowns, whyOwn, yearsOf } from "../src/site/pages/rwanda/story.ts";
 import { estimated, nextToUnctad, repaired, tested } from "../src/site/pages/method/words.ts";
 import { average, linesOf, middleOfOthers, stayedIn } from "../src/site/pages/scorecard/lines.ts";
 import {
-  answer, byLuck, compared, corrections, curl, drawn, enforced, forecast, isScored, list, miss, misses, MEANS, month, moreOut, others, overall, policy, QUESTION, range, said, sameModel, says, tooFew, two, UNCLEAR, untested, wasJudged, wasTested, WEAK,
+  answer, atFirst, byLuck, compared, corrections, curl, drawn, enforced, forecast, inDollars, isScored, list, miss, missed, misses, MEANS, month, moreOut, others, overall, perPolicy, policy, QUESTION, range, said, sameInDollars, sameModel, says, tooFew, two, UNCLEAR, untested, wasJudged, wasTested, WEAK,
 } from "../src/site/pages/scorecard/words.ts";
 
 const read = <T>(file: string) => JSON.parse(readFileSync(file, "utf8")) as T;
@@ -65,14 +65,14 @@ describe("the answer at the top of the scorecard", () => {
     expect(Object.values(ROWS).map(verdict)).toEqual(["Can't tell", "In range", "Too weak", "Too strong", "Wrong way"]);
   });
   it.each([
-    ["unclear", rows("unclear", "unclear", "unclear"), "These tests can’t tell. All 3 changes were too small to judge."],
-    ["good", rows("unclear", "good", "good", "good"), "1 of 4 changes was too small to judge. Of the other 3, the model was in range for all 3."],
-    ["mixed", rows("unclear", "unclear", "good", "weak", "strong", "wrong", "weak"), "2 of 7 changes were too small to judge. Of the other 5, the model was in range for 1, too weak for 2, too strong for 1 and wrong about the direction for 1."],
-    ["bad", rows("unclear", "unclear", "weak", "weak", "wrong"), "2 of 5 changes were too small to judge. Of the other 3, the model was in range for none, too weak for 2 and wrong about the direction for 1."],
+    ["unclear", rows("unclear", "unclear", "unclear"), "These tests can’t tell. After all 3 changes, trade moved no more than it often does by itself."],
+    ["good", rows("unclear", "good", "good", "good"), "After 1 of 4 changes, trade moved no more than it often does by itself, so it can’t be judged. Of the other 3, the model was in range for all 3."],
+    ["mixed", rows("unclear", "unclear", "good", "weak", "strong", "wrong", "weak"), "After 2 of 7 changes, trade moved no more than it often does by itself, so they can’t be judged. Of the other 5, the model was in range for 1, too weak for 2, too strong for 1 and wrong about the direction for 1."],
+    ["bad", rows("unclear", "unclear", "weak", "weak", "wrong"), "After 2 of 5 changes, trade moved no more than it often does by itself, so they can’t be judged. Of the other 3, the model was in range for none, too weak for 2 and wrong about the direction for 1."],
     ["bad and clear", rows("strong", "strong"), "Of 2 changes, the model was in range for none and too strong for 2."],
-    ["one judged", rows("unclear", "unclear", "wrong"), "2 of 3 changes were too small to judge. For the other one, the model was wrong about the direction."],
+    ["one judged", rows("unclear", "unclear", "wrong"), "After 2 of 3 changes, trade moved no more than it often does by itself, so they can’t be judged. For the other one, the model was wrong about the direction."],
     ["only one", rows("weak"), "For the only one, the model was too weak."],
-    ["only one, unclear", rows("unclear"), "The only change was too small to judge."],
+    ["only one, unclear", rows("unclear"), "These tests can’t tell. After the only change, trade moved no more than it often does by itself."],
     ["nothing scored", [], "None of the changes could be scored."],
   ])("is honest when the result is %s", (_, list, words) => expect(answer(list)).toBe(words));
   it("counts neither Rwanda, nor the bans, nor a change that was taken out", () => {
@@ -87,6 +87,46 @@ describe("the answer at the top of the scorecard", () => {
     expect(byLuck(some(14, 0))).toBe("By luck alone, about 1 of 14 changes would be bigger than normal ups and downs, and none were.");
     expect(byLuck(some(9, 4))).toBe("");
     expect(byLuck([...some(9, 4), like("made-up-ban"), like("eac-2016-rwanda-kept")])).toBe("");
+  });
+  it("says what the first run could tell, before tests were taken out", () => {
+    const first = (verdicts: Record<string, number>) => ({ ...card, earlier: [{ ...card.earlier![0]!, verdicts }] });
+    const out = card.rows.filter((r) => r.takenOut);
+    expect(out.map(verdict)).toEqual(["Wrong way"]);
+    expect(atFirst(first({ "Can't tell": 13, "Wrong way": 2 }))).toBe(
+      "The first run had 15 tests. Of those, 2 could be judged, and the model was wrong about both. The next day, better sources took 1 test out, 1 of those 2 among them.",
+    );
+    expect(atFirst(first({ "Can't tell": 12, "In range": 1, "Wrong way": 2 }))).toContain("3 could be judged, and the model was in range for 1 of them.");
+    expect(atFirst(first({ "Can't tell": 14, "Too weak": 1 }))).toContain("1 could be judged, and the model was wrong about it.");
+    expect(atFirst(first({ "Can't tell": 15 }))).toMatch(/^The first run had 15 tests\. The next day/);
+    expect(atFirst({ ...card, earlier: undefined })).toBe("");
+    expect(atFirst({ ...card, rows: card.rows.filter((r) => !r.takenOut) })).toBe("");
+  });
+  it("says which changes get another word in dollars, at the top and in full", () => {
+    const names = (id: string) => atlas.byId.get(id)?.name ?? id;
+    const counted = (id: string, part: Partial<Row> = {}): Counted => like(id, part);
+    const [weak, unclear, good] = [ROWS.weak!, ROWS.unclear!, ROWS.good!];
+    const quiet = { clear: false, inRange: false, normal: Math.log(3.6), happened: Math.log(3.1) };
+    const other = [counted(weak.id, quiet), counted(unclear.id, { happened: -weak.happened, model: weak.model, normal: 0.1, clear: true, inRange: false }), counted(good.id)];
+    const dollars = { fit: { ...card.fits.all!, skill: 0.203 }, judged: 1, rows: other };
+    expect(other.map(verdict)).toEqual(["Can't tell", "Wrong way", "In range"]);
+    expect(sameInDollars({ ...card, dollars }, names)).toBe("That counts tonnes. In dollars, Malaysia 2012 can’t be judged, and the model was wrong about the direction for Chile 2021.");
+    expect(inDollars({ ...card, dollars }, names)).toMatch(
+      /^The tests count tonnes, and weights are recorded less well than dollars\. By the same rules in dollars, the skill is 0\.20 and not 0\.\d\d\. .*Malaysia 2012 becomes “Can’t tell”: imports rose to 3\.1 times as much, and normal ups and downs go up to 3\.6 times\. .*Chile 2021 becomes “Wrong way”: the model said .+, and imports .+\. This check was added after the scores had been seen\.$/,
+    );
+    const same = { ...dollars, rows: [counted(good.id)] };
+    expect(sameInDollars({ ...card, dollars: same }, names)).toBe("");
+    expect(inDollars({ ...card, dollars: same }, names)).toContain("Every change gets the same word.");
+    expect([sameInDollars(card, names), inDollars(card, names)]).toEqual(["", ""]);
+  });
+  it("counts countries under one policy as one test too", () => {
+    const fits = { ...card.fits, all: { ...card.fits.all!, tests: 9, skill: 0.16, perfect: { ...card.fits.all!.perfect, skill: { low: -0.12, high: 0.13 } } } };
+    const said = (low: number, high: number, policies = 6) => perPolicy({ fits, onePerPolicy: { policies, skill: { low, high }, share: 0.17 } });
+    expect(said(-0.3, 0.17)).toBe(
+      "That counts every row as a test of its own. But the 9 rows are only 6 policies, and countries under one policy may share their luck. Counted that way, a model that was exactly right would get a skill of −0.30 to 0.17, so 0.16 no longer stands out. Luck alone would do as well 17% of the time.",
+    );
+    expect(said(-0.3, 0.14)).toContain("−0.30 to 0.14, and 0.16 is still outside that.");
+    expect(said(-0.3, 0.17, 9)).toBe(""); // every row has a policy of its own
+    expect(perPolicy({ fits })).toBe("");
   });
   it("keeps what a change that was taken out had scored", () => {
     const row = like("MAR-2004");
@@ -109,8 +149,12 @@ describe("the answer at the top of the scorecard", () => {
   it("says what a test with corrected rates had been", () => {
     const row = like("EGY-2002");
     expect(policy(row)).toBe("All import taxes, 60% to 25%");
-    expect(says(row).word).toBe("Too weak");
-    expect(wasTested(row)).toBe("It was first tested with the customs duty alone, 40% to 5%. The model then said +42%, and that was judged “Too weak”.");
+    expect(says(row).word).toBe("Model too weak");
+    const words = "It was first tested with the customs duty alone, 40% to 5%. The model then said +42%, and that was judged “Too weak”.";
+    expect(wasTested(row)).toBe(words);
+    // The weights were corrected as well, and that can move what happened more than the tax.
+    const before = like("EGY-2002", { happened: Math.log(10.1), corrected: { ...row.corrected!, was: { ...row.corrected!.was, happened: Math.log(4) } } });
+    expect(wasTested(before)).toBe(`${words} By the weights of that day, imports rose to 4.0 times as much. With the corrected ones they rose to 10.1 times as much.`);
   });
   it("says so when too few of the program's changes are left for a score", () => {
     const left = (n: number) => ({
@@ -133,8 +177,8 @@ describe("the words for a row", () => {
     expect(Object.values(ROWS).map(says)).toEqual([
       { word: "Can’t tell", because: "The change was no bigger than normal ups and downs." },
       { word: "In range", because: "What happened is inside the model’s range." },
-      { word: "Too weak", because: "Trade moved more than the model said." },
-      { word: "Too strong", because: "Trade moved less than the model said." },
+      { word: "Model too weak", because: "Trade moved more than the model said." },
+      { word: "Model too strong", because: "Trade moved less than the model said." },
       { word: "Wrong way", because: "Trade moved in the other direction." },
     ]);
     const ban = like("made-up-ban");
@@ -155,8 +199,8 @@ describe("the words for a row", () => {
           const { word } = says(row);
           if (word === "Can’t tell") expect(Math.abs(happened)).toBeLessThanOrEqual(normal);
           if (word === "In range") expect(row.inRange).toBe(true);
-          if (word === "Too weak") expect(Math.abs(happened)).toBeGreaterThan(Math.abs(model));
-          if (word === "Too strong") expect(Math.abs(happened)).toBeLessThanOrEqual(Math.abs(model));
+          if (word === "Model too weak") expect(Math.abs(happened)).toBeGreaterThan(Math.abs(model));
+          if (word === "Model too strong") expect(Math.abs(happened)).toBeLessThanOrEqual(Math.abs(model));
           if (word === "Wrong way") expect(happened * model).toBeLessThan(0);
         }
       }
@@ -170,6 +214,8 @@ describe("the words for a row", () => {
     const row = ROWS.good!;
     expect([said(row), range(row), miss(row)]).toEqual(["−61%", "−78% to −39%", "1.2"]);
     expect(Number.parseFloat(miss(row))).toBeCloseTo(Math.exp(Math.abs(-0.8 - -0.95)), 1);
+    expect(missed(row)).toBe("1.2 (45% of before, not 39%)");
+    expect(missed(like("made-up-cut", { happened: Math.log(10.08), model: Math.log(1.222) }))).toBe("8.2 (1,008% of before, not 122%)");
     expect(drawn(row)).toBe("The model said −61%, with a range from −78% to −39%. What happened: −55%. Normal ups and downs: up to 1.6 times, up or down.");
     expect(drawn(like("made-up-ban"))).toBe("What happened: −30%. Normal ups and downs: up to 1.8 times, up or down.");
   });
@@ -197,24 +243,24 @@ describe("the scores together", () => {
   const fit = (part: Partial<Fit>, share = 0.41): Fit => ({ ...card.fits.all!, luck: { low: -1.5, high: 2, share }, ...part });
   it("counts a score below the line against the model", () => {
     expect(overall(fit({ skill: -0.2 }))).toBe(
-      "The model’s skill is lower than 95% of models that were exactly right would get. That counts against it. Luck alone gives a slope at least this high 41% of the time.",
+      "The scores count against the model. Its skill is lower than 95% of models that were exactly right would get. Luck alone gives a slope at least this high 41% of the time.",
     );
-    expect(overall(fit({ skill: -0.2, slope: -1, inRange: 0 }))).toContain("The model’s skill, slope and number in range are lower than 95% of models");
+    expect(overall(fit({ skill: -0.2, slope: -1, inRange: 0 }))).toContain("Its skill, slope and number in range are lower than 95% of models");
   });
   it("claims little when luck does as well, and not much more when it doesn't", () => {
     expect(overall(fit({}))).toBe(
-      "All three scores are where a model that was exactly right could land. But luck alone gives a slope at least this high 41% of the time, so that says little.",
+      "The scores say little. All three are where a model that was exactly right could land, but luck alone gives a slope at least this high 41% of the time.",
     );
     expect(overall(fit({}, 0.004))).toBe(
-      "All three scores are where a model that was exactly right could land, and luck alone gives a slope at least this high less than 1% of the time. That still does not show that it is right.",
+      "The scores don’t show that the model is right. All three are where a model that was exactly right could land, and luck alone gives a slope at least this high less than 1% of the time.",
     );
   });
   it("does not make a score above the line sound like praise", () => {
     expect(overall(fit({ skill: 0.9 }))).toBe(
-      "The model’s skill is higher than 95% of models that were exactly right would get. Either luck helped, or trade reacts more than the model says. Luck alone gives a slope at least this high 41% of the time. So this does not show that the model is right.",
+      "The scores don’t show that the model is right. Its skill is higher than 95% of models that were exactly right would get. Either luck helped, or trade reacts more than the model says. Luck alone gives a slope at least this high 41% of the time.",
     );
-    expect(overall(fit({ skill: 0.9, slope: 99 }))).toContain("The model’s skill and slope are higher than 95% of models");
-    expect(overall(fit({ inRange: 99 }))).toContain("The model’s number in range is higher than 95% of models that were exactly right would get. That took luck.");
+    expect(overall(fit({ skill: 0.9, slope: 99 }))).toContain("Its skill and slope are higher than 95% of models");
+    expect(overall(fit({ inRange: 99 }))).toContain("Its number in range is higher than 95% of models that were exactly right would get. That took luck.");
   });
   it("does not let a higher skill after a correction pass for a better model", () => {
     const sets = (...skills: number[]) => skills.map((skill) => ({ name: "", judged: 1, fit: fit({ skill }) }));
@@ -224,8 +270,8 @@ describe("the scores together", () => {
     expect(sameModel(sets(0.05, 0.02))).toBe("The model, its numbers and the rules stayed as they were.");
   });
   it("says how far off it was next to guessing nothing", () => {
-    expect(misses(fit({ modelMiss: Math.log(1.35), nothingMiss: Math.log(1.4), closer: 8, tests: 14 }))).toBe(
-      "On average the model was off by a factor of 1.35, and guessing that nothing happens by 1.40. The model was closer in 8 of 14 tests.",
+    expect(misses(fit({ modelMiss: Math.log(1.35), nothingMiss: Math.log(1.4) }))).toBe(
+      "On average the model was off by a factor of 1.35, and guessing every time that nothing happens is off by 1.40.",
     );
   });
   it("writes scores with a real minus sign", () => expect([0.074, -0.271, -0.001, 1].map(two)).toEqual(["0.07", "−0.27", "0.00", "1.00"]));
@@ -266,6 +312,9 @@ describe("the lines of “Was it the tariff?”", () => {
     const kept = linesOf(like("eac-2016-rwanda-kept"), atlas, records);
     expect(kept.years.at(-1)).toBe(2024);
     expect(kept.me.changes.at(-1)).toBeCloseTo(Math.log(0.01)); // more went out than came in
+    expect(kept.me.below).toEqual(kept.years.filter((y) => stayedIn(records, y) < 0)); // and those years say so instead of "−99%"
+    expect(kept.me.below).toEqual([2019, 2024]);
+    expect([...kept.others, linesOf(ROWS.good!, atlas, records).me].some((l) => l.below)).toBe(false);
     expect(kept.others.every((l) => l.changes.at(-1) === undefined)).toBe(true); // world trade records for 2024 are not final
     const at = (year: number) => kept.me.changes[kept.years.indexOf(year)]!;
     const stayed = (y: number) => stayedIn(records, y);
@@ -332,7 +381,7 @@ describe("the Rwanda story", () => {
       "Customs’ own count of used clothes cleared into the country fell from 28,900 tonnes to 700. By that count the higher tariff brought in less money: about $1.8 million in 2017, against about $9.3 million in 2015.",
       "Over all 8 full years so far, 2017 to 2024, what stayed was 84% lower than before.",
       "Nine in ten of them stayed within 2.5 times of that one, up or down. So normal ups and downs don’t explain what happened in Rwanda, which points to the tariff.",
-      "So “Too weak” depends on which three years you take. The scorecard takes 2017 to 2019, the first three full years after the change, as it does for every country. That rule was fixed before the model was run.",
+      "So “Model too weak” depends on which three years you take. The scorecard takes 2017 to 2019, the first three full years after the change, as it does for every country. That rule was fixed before the model was run.",
     ]);
   });
   it("has Rwanda's months right, and says what they show", () => {

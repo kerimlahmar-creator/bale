@@ -11,7 +11,7 @@ import "./scorecard/page.css";
 import { Forecast, NotTested, Numbers, TakenOut } from "./scorecard/Rest.tsx";
 import { Rows } from "./scorecard/Rows.tsx";
 import { Corrections, Scores } from "./scorecard/Scores.tsx";
-import { answer, byLuck, isScored, MEANS, QUESTION, WEAK } from "./scorecard/words.ts";
+import { answer, atFirst, byLuck, isScored, MEANS, QUESTION, sameInDollars, WEAK } from "./scorecard/words.ts";
 
 const load = async () => {
   const [card, countries] = await Promise.all([loadCard(), loadCountries()]);
@@ -78,6 +78,9 @@ export default function ScorecardPage() {
         <div>
           <p className="lead">{answer(card.rows)}</p>
           <p>
+            {sameInDollars(card, names)} {atFirst(card)}
+          </p>
+          <p>
             {WEAK} {byLuck(card.rows)}
           </p>
           <p>
@@ -114,7 +117,7 @@ export default function ScorecardPage() {
       )}
       <section>
         <h2>The scores</h2>
-        <Scores card={card} />
+        <Scores card={card} names={names} />
         <Corrections card={card} />
       </section>
       {takenOut.length > 0 && (
@@ -140,7 +143,7 @@ export default function ScorecardPage() {
       )}
       <section className="numbers-table">
         <h2>All the numbers</h2>
-        <p className="note">
+        <p className="note only-wide">
           “First year” is what happened in the first full year alone. “Factor off” is the factor between what the model said and what happened, so 1.0 is exactly
           right. “Normal” is how far nine in ten similar countries moved, up or down.
         </p>

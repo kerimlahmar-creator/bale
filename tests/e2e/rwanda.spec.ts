@@ -141,7 +141,7 @@ test.describe("with made-up scores", () => {
 
   test("gives the scorecard's words, and leads to its row", async ({ page }) => {
     await open(page, "rwanda/");
-    const [word, because] = ["Too weak", "Trade moved more than the model said."];
+    const [word, because] = ["Model too weak", "Trade moved more than the model said."];
     await expect(steps(page).nth(10)).toContainText(`What stayed in the country: ${word}. ${because}`);
     await steps(page).nth(10).getByRole("link", { name: "Rwanda on the scorecard" }).click();
     const row = page.locator("#eac-2016-rwanda-kept");

@@ -11,7 +11,7 @@ import { Doubling, DoublingAxis } from "../parts/Doubling.tsx";
 import { fileOnGitHub, REPOSITORY } from "../repository.ts";
 import { BUYERS } from "./lab/form.ts";
 import { Equation, Letter, Route, Sum } from "./method/maths.tsx";
-import { estimated, nextToUnctad, repaired, tested } from "./method/words.ts";
+import { estimated, knownBefore, nextToUnctad, repaired, tested } from "./method/words.ts";
 import { loadCard, loadRwanda, useLoaded } from "./scorecard/files.ts";
 import { INTO_RWANDA, MAP, TONNES } from "./unctad.ts";
 import "./method/page.css";
@@ -350,8 +350,8 @@ export default function MethodPage() {
       <p>
         <b>Weights.</b> Some are impossible. In 2016 Switzerland is down as sending Mozambique 2.4 million tonnes for $2.6 million. Those are replaced, using
         the usual price per kilo on that route. Others are only odd, and most of those turn out to be real. For the big ones, the reports of both customs
-        offices were {REPOSITORY ? <a href={fileOnGitHub("data/weights-checked.csv")}>looked up</a> : "looked up"}, and an odd weight is replaced only when
-        nobody who weighed the clothes is behind it. In all, this touches {repaired(cleaning)} of the dollars. The dollars never change.
+        offices were {REPOSITORY ? <a href={fileOnGitHub("data/weights-checked.csv")}>looked up</a> : "looked up"}, and an odd weight stays only when
+        somebody weighed the clothes and everybody who did is behind it. In all, this touches {repaired(cleaning)} of the dollars. The dollars never change.
       </p>
       <p>
         <b>Tariffs.</b> The World Bank’s <Source to="https://wits.worldbank.org/">WITS</Source> for general rates and trade deals, and laws and tariff
@@ -364,7 +364,8 @@ export default function MethodPage() {
 
       <Part id="tests" />
       <p>
-        <b>Against real policy changes.</b> The list of tests, the rules for scoring and the six numbers were all fixed before the model was run on any of them. {tested(card?.rows)}{" "}
+        <b>Against real policy changes.</b> The list of tests, the rules for scoring and the six numbers were all fixed before the model was run on any of them.{" "}
+        {knownBefore(card?.rows)} {tested(card?.rows)}{" "}
         <a href="../scorecard/">The scorecard</a> shows every result, good or bad.
       </p>
       <p>

@@ -34,7 +34,7 @@ type Partners = Extract<Change, { kind: "duty" }>["exporters"];
 const readCountries = (text: string) => [...new Set(text.trim().toUpperCase().split(/\s*,\s*/))];
 
 function readYears(text: string): number[] {
-  const [first = NaN, last = NaN] = text.split("-").map(Number);
+  const [, first, last] = (/^(\d{4})-(\d{4})$/.exec(text.trim()) ?? []).map(Number) as [number, number, number];
   if (!(first >= 1995 && last <= 2024 && first <= last)) throw new Error("Years go from 1995 to 2024, as 2021-2023.");
   return Array.from({ length: last - first + 1 }, (_, n) => first + n);
 }

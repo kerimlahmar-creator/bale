@@ -25,7 +25,7 @@ const GLUE = "\u00A0";
 const tonnes = (x: number) => brief(threeDigits(Math.abs(x)), "tonnes").replaceAll(" ", GLUE);
 
 /** The lines whose number is a gain or a loss, and not an amount. */
-const GAINS = new Set<Line["id"]>(["buyers", "sellers"]);
+const GAINS = new Set<Line["id"]>(["buyers", "others", "sellers"]);
 function written(line: Line, x: number): string {
   if (line.unit === "times") return change(x);
   if (line.unit === "tonnes") return tonnes(x);
@@ -37,6 +37,7 @@ const NAMES: Record<Line["id"], [buys: string, ships: string]> = {
   revenue: ["Tariff collected", ""],
   price: ["Price at the border, tariff included", "Price at their ports"],
   buyers: ["Buyers’ gain or loss", ""],
+  others: ["Buyers’ gain or loss, elsewhere", ""],
   sellers: ["Sellers’ gain or loss, worldwide", "Sellers’ gain or loss"],
   newClothes: ["New clothes bought instead", ""],
   shopPrice: ["Price in shops", ""],

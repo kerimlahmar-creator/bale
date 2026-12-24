@@ -127,12 +127,16 @@ export function spreadOf({ low, high }: Range): string | undefined {
   return from === to ? undefined : `${from} to ${amount(threeDigits(high), "tonnes")}`;
 }
 
-/** Under the bale. `guess` is on when the reader has set one of the six numbers. */
-export function rangeInWords(range: Range, guess: boolean): string {
+/**
+ * Under the bale. `guess` is on when the reader has set one of the six numbers. The range then takes that guess as exactly
+ * right, so it gets narrower without anyone knowing more. `wide` is the range without that guess.
+ */
+export function rangeInWords(range: Range, guess: boolean, wide?: Range): string {
   const spread = spreadOf(range);
-  if (spread) return `With other plausible numbers${guess ? " beside your own guess" : ""}: ${spread}.`;
   const same = range.high - range.low < 0.5 ? "the same answer" : "about the same answer";
-  return guess ? `Beside your own guess, other plausible numbers give ${same}.` : `Other plausible numbers give ${same}.`;
+  if (!guess) return spread ? `With other plausible numbers: ${spread}.` : `Other plausible numbers give ${same}.`;
+  const full = wide && spreadOf(wide);
+  return [`Only if your guess is exactly right: ${spread ?? same}.`, ...(full ? [`If it could be off as much as the model’s own: ${full}.`] : [])].join(" ");
 }
 
 /** What the two dashed boxes after the second bale say, for those who can't see them, or when they are too narrow for it. */

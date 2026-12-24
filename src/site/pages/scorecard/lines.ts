@@ -40,7 +40,8 @@ export function linesOf(row: Row, { yearly, byId }: Atlas, own: RwandaRecords): 
 
   function line(id: string, tonnes: (year: number) => number, missing: (year: number) => boolean): Line {
     const base = average(baseYears.map(tonnes));
-    return { id, name: plainName(byId.get(id)!), changes: years.map((year) => (missing(year) ? undefined : changeFrom(base, tonnes(year)))) };
+    const below = years.filter((year) => !missing(year) && tonnes(year) < 0);
+    return { id, name: plainName(byId.get(id)!), changes: years.map((year) => (missing(year) ? undefined : changeFrom(base, tonnes(year)))), ...(below.length && { below }) };
   }
   /** Nothing on record may mean that the record is missing, so outside the years compared it leaves a gap. */
   const onRecord = (id: string) =>

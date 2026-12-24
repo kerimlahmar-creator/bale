@@ -2,14 +2,18 @@
 import { memo } from "react";
 import { Table } from "../../parts/Table.tsx";
 import { moneyOf, type Subject } from "./answer.ts";
+import type { Row } from "../../../data/scorecard.ts";
+import { BUYERS } from "./form.ts";
 import type { Answer } from "./model.ts";
 import { Spread } from "./Soon.tsx";
+import { takenNote } from "./notes.ts";
 import { moneyRow } from "./tables.ts";
 
-export const Money = memo(function Money({ answer, subject }: { answer: Answer; subject: Subject }) {
+export const Money = memo(function Money({ answer, subject, tests }: { answer: Answer; subject: Subject; tests?: Row[] }) {
   const { side } = subject;
   const { money, rough } = moneyOf(subject, answer.outcome, answer.ranges);
   const rows = (lines: typeof money) => lines.map((line) => moneyRow(line, side));
+  const taken = side === "buys" ? takenNote(money, tests) : undefined;
   const given = answer.ask.changes.some((c) => c.kind === "supply");
   return (
     <>
@@ -17,14 +21,19 @@ export const Money = memo(function Money({ answer, subject }: { answer: Answer; 
         <h2>Money</h2>
         <Table
           caption="Money, in US dollars a year"
-          head={["A year, in US dollars", "Before", "Model says", "Range"]}
+          head={["A year, in US dollars", "Before", "Model says", answer.ask.buyers === BUYERS.middle ? "Range" : "Range, if your guess is right"]}
           rows={rows(money).map(({ id, name, before, after, range }) => ({ id, name, cells: [before, after, <Spread key="range" text={range} />] }))}
         />
+        {taken && (
+          <p className="taken">
+            <b>{taken.bold}</b> {taken.text}
+          </p>
+        )}
         <p className="note">
-          {side === "buys" && "Tariff collected is worked out from the trade on record, so what customs really collected may differ. "}
+          {side === "buys" && !taken && "Tariff collected is worked out from the trade on record, so what customs really collected may differ. "}
           A gain or loss is what the new prices are worth to {side === "buys" ? "buyers or sellers" : "sellers"}, counting what they no longer trade.
           {given && " It does not count what the extra clothes bring in."}
-          {side === "buys" && " The lines don’t add up to a total for the world: freight costs less when prices fall, and the model counts nobody as losing that."}
+          {side === "buys" && " Added up, they are still not the world’s: other countries’ tariffs bring in a little more or less too, and nobody is counted as losing the freight that is saved when prices fall."}
         </p>
       </section>
       {rough.length > 0 && (

@@ -135,6 +135,7 @@ export function* drawing(
     return (pick: (c: C) => number) => rangeOf(theirs.map((list) => list.reduce((sum, c) => sum + pick(c), 0)));
   };
   const buying = sums((r) => r.importers, actors?.buyers);
+  const mine = new Set(actors?.buyers);
   const selling = sums((r) => r.exporters, actors?.sellers);
   return {
     draws,
@@ -142,6 +143,7 @@ export function* drawing(
     exporters,
     worldTonnes: rangeOf(results.map((r) => r.worldTonnes.after)),
     worldSellers: rangeOf(results.map((r) => r.exporters.reduce((sum, c) => sum + c.sellers, 0))),
+    otherBuyers: rangeOf(results.map((r) => r.importers.reduce((sum, c) => (mine.has(c.id) ? sum : sum + c.buyers), 0))),
     together: {
       buyers: {
         tonnes: buying((c) => c.tonnes.after),

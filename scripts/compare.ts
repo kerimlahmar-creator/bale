@@ -21,17 +21,22 @@ export const percentile = (list: number[], share: number) => {
   const below = sorted[Math.floor(place)]!;
   return below + (place % 1) * (sorted[Math.ceil(place)]! - below);
 };
-/** Tonnes bought, by year and country. yearly.json has them too, but rounded for the charts. */
+/** Every test counts tonnes. Dollars are only for the check in section 11. */
+export type Unit = "tonnes" | "value";
+/** What each country bought, by year. yearly.json has it too, but rounded for the charts. */
 const bought = new Map(
   span(1995, LAST_YEAR).map((year) => {
-    const total = new Map<string, number>();
-    const { to, tonnes } = readFlows(year);
-    to.forEach((j, k) => total.set(ids[j]!, (total.get(ids[j]!) ?? 0) + tonnes[k]!));
-    return [year, total] as const;
+    const flows = readFlows(year);
+    const total = (unit: Unit) => {
+      const all = new Map<string, number>();
+      flows.to.forEach((j, k) => all.set(ids[j]!, (all.get(ids[j]!) ?? 0) + flows[unit][k]!));
+      return all;
+    };
+    return [year, { tonnes: total("tonnes"), value: total("value") }] as const;
   }),
 );
-export const tonnesIn = (country: string, year: number) => bought.get(year)!.get(country) ?? 0;
-export const average = (country: string, years: number[]) => mean(years.map((y) => tonnesIn(country, y)));
+export const tonnesIn = (country: string, year: number) => bought.get(year)!.tonnes.get(country) ?? 0;
+export const average = (country: string, years: number[], unit: Unit = "tonnes") => mean(years.map((y) => bought.get(y)![unit].get(country) ?? 0));
 export const logRatio = (now: number, base: number) => Math.log(Math.max(now / base, FLOOR));
 
 /** `known` are the policy changes found in laws and news. The database's own changes are read here. */
@@ -61,11 +66,11 @@ export function comparing(known: { countries: string[]; effective: string }[]) {
   };
 
   /** What happened to a country's imports, compared with similar countries over the same years. */
-  function measure(country: string, year: number, first: number, until = LAST_YEAR, own?: Map<number, number>) {
+  function measure(country: string, year: number, first: number, until = LAST_YEAR, { own, unit = "tonnes" }: { own?: Map<number, number>; unit?: Unit } = {}) {
     const baseYears = span(year - 3, year - 1);
     const windowYears = span(first, Math.min(first + 2, until, LAST_YEAR));
     const amount = (c: string, years: number[]) =>
-      own && c === country ? mean(years.map((y) => own.get(y)!)) : average(c, years);
+      own && c === country ? mean(years.map((y) => own.get(y)!)) : average(c, years, unit);
     const change = (c: string, years: number[]) => logRatio(amount(c, years), amount(c, baseYears));
     const fits = ids.filter(
       (c) =>

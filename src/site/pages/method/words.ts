@@ -26,6 +26,13 @@ export function estimated(csv: string): string {
   return `The tariffs and imports of ${main.countries} countries from 1996 to 2023 give ${value}, but anything from ${low} to ${high} would fit them too (the 95% confidence interval).`;
 }
 
+/** Fixed before the model ran is not the same as blind. */
+export function knownBefore(rows: Row[] = []): string {
+  const scored = rows.filter(isScored);
+  const seen = scored.filter((r) => r.set === "known").length;
+  return seen ? `But for ${seen} of the ${scored.length}, how imports had moved was already known when the list was made.` : "";
+}
+
 /** How many tests were taken out later, the scorecard's answer, and why its tests are weak. Only the last, until it has loaded. */
 export function tested(rows: Row[] = []): string {
   const sizes = rows.filter(isScored).map((r) => Math.abs(Math.exp(r.model) - 1));
