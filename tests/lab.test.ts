@@ -664,9 +664,12 @@ describe("how far to trust an answer", () => {
   it("says what happened in Rwanda beside a tariff like Rwanda's, and beside no other", () => {
     const { rows } = JSON.parse(readFileSync("public/data/scorecard.json", "utf8")) as Scorecard;
     const note = (code: string) => asInRwanda(decode(code, ids).changes, rows);
+    /** How much less, from the scorecard's own rows. Every one of the three is a fall. */
+    const less = (id: string, which: "model" | "happened") => `${Math.round(100 * (1 - Math.exp(rows.find((r) => r.id === id)![which])))}% less`;
     expect(note(CASES[0]!.code)!.bold).toBe("Rwanda has charged this since 2016.");
     expect(note(CASES[0]!.code)!.text).toBe(
-      "For Rwanda the model says 63% less. Next to similar countries, 40% less came in there and 99% less stayed, because most of what came in went on to DR Congo. The model can’t say whether traders would do the same here.",
+      `For Rwanda the model says ${less("eac-2016-rwanda", "model")}. Next to similar countries, ${less("eac-2016-rwanda", "happened")} came in there ` +
+        `and ${less("eac-2016-rwanda-kept", "happened")} stayed, because most of what came in went on to DR Congo. The model can’t say whether traders would do the same here.`,
     );
     expect(note(CASES[1]!.code)).toEqual(note(CASES[0]!.code));
     expect(asInRwanda(decode(CASES[0]!.code, ids).changes, undefined)).toBeUndefined();

@@ -261,6 +261,7 @@
   font-size: 14px;
   font-weight: 600;
   line-height: 1.45;
+  text-wrap: balance;
 }
 
 .slide-control {
@@ -387,6 +388,9 @@
   max-width: 68ch;
   margin-top: 8px;
   text-wrap: pretty;
+}
+.record a {
+  white-space: nowrap;
 }
 .warning {
   max-width: 72ch;
@@ -624,6 +628,10 @@
   }
   .slide-control {
     height: 34px;
+  }
+  /* As far under the handle as on a phone. */
+  .slide-marks {
+    margin-top: -3px;
   }
   .head {
     padding-top: 4px;

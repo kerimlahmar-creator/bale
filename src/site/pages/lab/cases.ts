@@ -43,7 +43,7 @@ export const CASES: Case[] = [
   {
     name: "Kenya bans used clothes",
     code: "KEN.ban",
-    about: "It did for four and a half months in 2020, because of the pandemic. The model asks what a ban that lasts would do.",
+    about: "Kenya did ban them for four and a half months in 2020, because of the pandemic. The model asks what a ban that lasts would do.",
     source: { title: "Library of Congress, 2024", url: "https://tile.loc.gov/storage-services/service/ll/llglrd/2024555214/2024555214.pdf" },
   },
   {

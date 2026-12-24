@@ -12,6 +12,11 @@ import { accessible, expect, globe, noSideways, open, test } from "./test.ts";
 
 test.describe.configure({ timeout: 120_000 });
 
+const base = loadBase(LAB_YEARS, labDuties);
+/** The tonnes Kenya bought in a year before any change, and how the page writes them. */
+const bought = base.tonnes.reduce((sum, tonnes, r) => (base.ids[base.to[r]!] === "KEN" ? sum + tonnes : sum), 0);
+const BOUGHT = Math.round(bought).toLocaleString("en-US");
+
 const lab = (page: Page, link = "") => open(page, `lab/${link}`);
 const lead = (page: Page) => page.locator(".lead");
 const range = (page: Page) => page.locator(".spread p").first();
@@ -20,7 +25,7 @@ const ready = (page: Page) => expect(range(page)).toHaveText(/other plausible nu
 const pick = (page: Page, name: string) => page.getByRole("combobox", { name, exact: true });
 const box = (page: Page, name: string) => page.getByRole("textbox", { name });
 const line = (page: Page, name: string) => page.getByRole("slider", { name });
-/** Whole tonnes in a sentence such as "72,100 tonnes a year, down 61% from 186,199". */
+/** The tonnes in a sentence such as "71,500 tonnes a year, down 61% from 185,363". */
 const tonnes = async (page: Page) => (await lead(page).innerText()).match(/[\d,]{4,}/g)!.map((x) => Number(x.replaceAll(",", "")));
 
 /** The lines that stay on top of a small screen: the answer over the form, and the question over the answer. */
@@ -36,7 +41,7 @@ async function choose(page: Page, field: string, typed: string, name: string): P
 test("opens on the first case, already worked out", async ({ page, isMobile }) => {
   await lab(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kenya");
-  await expect(lead(page)).toHaveText(/^At this tariff, the model says Kenya would buy [\d,]+ tonnes a year, down \d+% from 186,\d{3}\.$/);
+  await expect(lead(page)).toHaveText(new RegExp(`^At this tariff, the model says Kenya would buy [\\d,]+ tonnes a year, down \\d+% from ${BOUGHT}\\.$`));
   await expect(range(page)).toHaveText(/^Working out the range|^With other/);
   await ready(page);
   await expect(page).toHaveTitle("Bale policy lab: Kenya");
@@ -54,7 +59,6 @@ test("opens on the first case, already worked out", async ({ page, isMobile }) =
   await accessible(page);
 });
 
-const base = loadBase(LAB_YEARS, labDuties);
 for (const { is, code } of [
   { is: "a loss", code: "KEN.duty.0p-2.5kg.sum.general" },
   { is: "a gain", code: "KEN.duty.0p-0kg.sum" },
@@ -318,7 +322,7 @@ test("a damaged or outdated link opens the first case and says so", async ({ pag
 test("a ban stops everything", async ({ page }) => {
   await lab(page);
   await page.getByRole("button", { name: "Ban", exact: true }).click();
-  await expect(lead(page)).toHaveText(/^With this ban, the model says Kenya would buy no used clothes, instead of 186,\d{3} tonnes a year\.$/);
+  await expect(lead(page)).toHaveText(`With this ban, the model says Kenya would buy no used clothes, instead of ${BOUGHT} tonnes a year.`);
   await expect(range(page)).toHaveText("Other plausible numbers give the same answer.");
   await expect(page.getByText("The model takes a ban at its word")).toBeVisible();
   await expect(page.getByText("Price at the border")).toHaveCount(0); // nobody pays one
@@ -352,7 +356,7 @@ test("a group, with each member in a table", async ({ page }) => {
   await expect(members.locator("tbody tr")).toHaveCount(5);
   await expect(page.getByText("Don’t trust Rwanda’s part of this answer.")).toBeVisible();
   await ready(page);
-  await expect(members.locator("tbody tr").first()).toHaveText(/^Kenya186,\d{3}\st[\d,]+\st[\d,]+ to [\d,]+\st$/);
+  await expect(members.locator("tbody tr").first()).toHaveText(new RegExp(`^Kenya${BOUGHT}\\st[\\d,]+\\st[\\d,]+ to [\\d,]+\\st$`));
   await page.getByRole("button", { name: "Take out Rwanda" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Burundi and 3 others");
   await expect(page.getByText("Don’t trust")).toHaveCount(0);
@@ -409,7 +413,7 @@ test("another change asks who makes it, and up to three stand under each other",
 test("reset goes back to today's rules, and a rule can have two parts", async ({ page }) => {
   await lab(page);
   await page.getByRole("button", { name: "Reset to today’s rules" }).click();
-  await expect(lead(page)).toHaveText(/^Kenya bought 186,\d{3} tonnes a year\. Nothing is changed yet\.$/);
+  await expect(lead(page)).toHaveText(`Kenya bought ${BOUGHT} tonnes a year. Nothing is changed yet.`);
   await expect(box(page, "New tariff, % of the price")).toHaveValue("35");
   await expect(box(page, "New tariff, dollars a kilo")).toHaveValue("0.20");
   await expect(page.getByText("They pay 35% of the price or $0.20 a kilo, whichever is higher.")).toBeVisible();
@@ -451,7 +455,7 @@ test("the CSV file has the question, the link and every country", async ({ page 
   const text = readFileSync(await file.path(), "utf8");
   expect(text).toContain("What was asked,Kenya bans used clothes from every country.");
   expect(text).toContain("/lab/?v=1&do=KEN.ban");
-  expect(text).toMatch(/\nKenya,KEN,buyer,186\d{3}(\.\d+)?,0,0,0\n/);
+  expect(text).toContain(`\nKenya,KEN,buyer,${+bought.toFixed(6)},0,0,0\n`);
   expect(text.split("\n").length).toBeGreaterThan(300);
 });
 
