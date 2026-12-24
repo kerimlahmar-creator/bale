@@ -2,20 +2,36 @@
 //
 //   npm run build && node scripts/pictures.ts
 //
-// They are photographs of the built site, so they can't show anything it doesn't.
+// They are photographs of the built site, so they can't show anything it doesn't. The one for sharing is a page of the
+// site too, with less on it and everything larger, because most people see it 400 pixels wide.
 import { spawn } from "node:child_process";
 import { mkdirSync, statSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
 const PORT = 5193;
 const SITE = `http://127.0.0.1:${PORT}/bale/`;
-type Shot = { file: string; address: string; width: number; height: number; scale: number; ready: string; middle?: string; clip?: [top: number, height: number] };
+type Shot = { file: string; address: string; width: number; height: number; scale: number; ready: string; middle?: string; style?: string };
+/** The name of the site, the name of a place, its two bales, and the globe behind them. */
+const SHARED = `
+  .skip, nav, .controls, .lead, .bales .key, .bales ~ *, .side > :not(.globe), .globe-name, .tag, .rest, #film, .foot { display: none !important; }
+  .header, .numbers { position: absolute; left: 32px; z-index: 1; padding: 0; border: 0; }
+  .header { top: 20px; }
+  .brand { gap: 14px; padding: 0; }
+  .brand b { font-size: 44px; line-height: 48px; }
+  .brand span { font-size: 27px; }
+  .page { padding: 0; }
+  .numbers { top: 88px; width: 392px; grid-template-columns: 392px; }
+  .place { font-size: 112px !important; line-height: 88px; }
+  .bales-drawn { gap: 13px; margin-top: 12px; }
+  .bale-head { font-size: 25px; line-height: 30px; }
+  .side .globe { position: absolute; right: -4px; top: 36px; width: 400px; height: 400px; max-height: none; margin: 0; }
+`;
 /** `ready` is something that only stands on the page once it can be photographed, `middle` the words to scroll to. */
 const SHOTS: Shot[] = [
-  { file: "docs/pictures/rwanda.png", address: "rwanda/", width: 1280, height: 800, scale: 1.5, ready: "h1", middle: "Was it the tariff?", clip: [20, 580] },
+  { file: "docs/pictures/rwanda.png", address: "rwanda/", width: 1280, height: 700, scale: 1.5, ready: "h1", middle: "Was it the tariff?" },
   { file: "docs/pictures/lab.png", address: "lab/", width: 1280, height: 800, scale: 1.5, ready: "text=With other plausible numbers" },
   { file: "docs/pictures/scorecard.png", address: "scorecard/", width: 1280, height: 800, scale: 1.5, ready: "h1" },
-  { file: "public/preview.png", address: "", width: 1200, height: 630, scale: 1, ready: "canvas" },
+  { file: "public/preview.png", address: "", width: 800, height: 420, scale: 1.5, ready: "canvas", style: SHARED },
 ];
 
 const only = process.argv.slice(2);
@@ -27,15 +43,16 @@ try {
     if (k > 50) throw new Error("The site did not start. Run `npm run build` first.");
     await new Promise((done) => setTimeout(done, 100));
   }
-  for (const { file, address, width, height, scale, ready, middle, clip } of SHOTS) {
+  for (const { file, address, width, height, scale, ready, middle, style } of SHOTS) {
     if (only.length && !only.some((name) => file.includes(name))) continue;
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: "reduce" });
     await page.goto(SITE + address, { waitUntil: "networkidle" });
     await page.locator(ready).first().waitFor();
     await page.evaluate(() => document.fonts.ready);
+    if (style) await page.addStyleTag({ content: style });
     if (middle) await page.getByText(middle).evaluate((words) => words.scrollIntoView({ block: "center" }));
     await page.waitForTimeout(800); // the globe draws after the page can be read
-    await page.screenshot({ path: file, ...(clip && { clip: { x: 0, y: clip[0], width, height: clip[1] } }) });
+    await page.screenshot({ path: file });
     console.log(`${file}  ${Math.round(statSync(file).size / 1000)} kB`);
     await page.close();
   }

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { LOST, lost } from "./src/site/lost.ts";
 import { PAGES, type Page } from "./src/site/pages.ts";
 
 const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
@@ -80,6 +81,7 @@ function pages(): Plugin {
           if (page.folder) this.emitFile({ type: "asset", fileName: `${page.folder}index.html`, source });
           else built.source = source;
         }
+        this.emitFile({ type: "asset", fileName: "404.html", source: lost(fill(template, LOST)) });
       },
     },
   };

@@ -43,6 +43,8 @@ type Props = {
   /** The fold being pointed at, here or in the table or on the globe. */
   marked?: string;
   onMark?: (id: string | undefined) => void;
+  /** Of the cloth in pixels, where a picture has room for more than the usual. */
+  high?: number;
 };
 
 /** Below this width the phone's sizes apply. */
@@ -76,10 +78,10 @@ function writeIn({ name, short = name, amount }: Gone, room: number, most: numbe
 
 const lengthOf = (b: Bale) => [...b.folds, ...(b.gone ?? [])].reduce((sum, f) => sum + f.amount, 0);
 
-export function Bales({ bales, unit, label, longest, colors, marked, onMark }: Props) {
+export function Bales({ bales, unit, label, longest, colors, marked, onMark, high }: Props) {
   const [box, { width }] = useSize();
   const phone = width < PHONE;
-  const height = phone ? 56 : 66;
+  const height = high ?? (phone ? 56 : 66);
   const full = longest ?? Math.max(...bales.map(lengthOf));
 
   const goal: Record<string, number> = { full };
