@@ -46,7 +46,7 @@ export type KnownEvent = {
 
 type Test = Pick<
   Row,
-  "id" | "set" | "title" | "country" | "year" | "first" | "until" | "caution" | "sources" | "seen" | "kept" | "ban" | "takenOut"
+  "id" | "set" | "title" | "country" | "year" | "first" | "until" | "caution" | "sources" | "seen" | "kept" | "ban" | "takenOut" | "corrected"
 >;
 
 const DRAWS = 400;
@@ -146,13 +146,20 @@ const kept = (file: string) =>
     }),
   );
 const percent = (share: number): Duty => ({ percent: share, perKg: 0, rule: "sum" });
-/** Changes that turned out, after the first scores, to break a rule of docs/MODEL.md section 10.1 once every import tax is counted. */
-const takenOut = new Map(
-  (real ? (JSON.parse(readFileSync("src/model/events/taken-out.json", "utf8")) as ({ id: string } & NonNullable<Row["takenOut"]>)[]) : []).map(
-    ({ id, why, sources }) => [id, { why, sources }] as const,
-  ),
-);
+/**
+ * What a search for every import tax found after the first scores: docs/research/import-taxes.md. The two frozen lists stay
+ * as they are, and these three files say what is different.
+ */
+const foundLater = <T extends { id: string }>(file: string): T[] => (real ? JSON.parse(readFileSync(`src/model/events/${file}`, "utf8")) : []);
+/** Changes that break a rule of docs/MODEL.md section 10.1 once every import tax is counted. */
+const takenOut = new Map(foundLater<{ id: string } & NonNullable<Row["takenOut"]>>("taken-out.json").map(({ id, why, sources }) => [id, { why, sources }]));
 const outOf = (id: string) => (takenOut.has(id) ? { takenOut: takenOut.get(id)! } : {});
+/** Changes the program picked that are still tests, with the rates they really had. */
+const corrected = new Map(foundLater<{ id: string; before: number; after: number; why: string; sources: Source[] }>("corrected.json").map((c) => [c.id, c]));
+/** The same tests with their first rates, for the scores from before. */
+const asFirst = new Map<string, Scored>();
+/** Decisions that were near a rule, on either side of it. */
+const closeCalls = foundLater<{ id: string; why: string }>("close-calls.json");
 const tests: ReturnType<typeof runTest>[] = [];
 const notScored: Scorecard["notScored"] = [];
 
@@ -190,17 +197,27 @@ const recorded: Found[] = real
     : trial.found;
 for (const e of recorded) {
   const rate = (x: number) => `${+(x * 100).toFixed(1)}%`;
-  const title = `Tariff ${e.after > e.before ? "raised" : "cut"}, ${rate(e.before)} to ${rate(e.after)}`;
-  const sources = [{ title: "World Bank WITS / UNCTAD TRAINS", url: ratesOf(e.country) }];
-  const test = {
-    id: e.id, set: "record", title, country: e.country, year: e.year, first: e.year, caution: notes.get(e.id) ?? "", sources, seen: false, kept: false, ban: false,
-    ...outOf(e.id),
-  } as const;
-  const change: Change = { kind: "duty", importers: [e.country], exporters: "all", duty: percent(e.after) };
-  tests.push(runTest(test, { [e.country]: percent(e.before) }, [change]));
+  const run = (tax: string, { before, after }: Pick<Found, "before" | "after">, more: Partial<Test> = {}) => {
+    const test = {
+      id: e.id, set: "record", title: `${tax} ${after > before ? "raised" : "cut"}, ${rate(before)} to ${rate(after)}`, country: e.country, year: e.year, first: e.year,
+      caution: notes.get(e.id) ?? "", sources: [{ title: "World Bank WITS / UNCTAD TRAINS", url: ratesOf(e.country) }], seen: false, kept: false, ban: false,
+      ...outOf(e.id), ...more,
+    } as const;
+    const change: Change = { kind: "duty", importers: [e.country], exporters: "all", duty: percent(after) };
+    return runTest(test, { [e.country]: percent(before) }, [change]);
+  };
+  const first = run("Tariff", e);
+  const right = corrected.get(e.id);
+  if (right) asFirst.set(e.id, first);
+  const { title, model, low, high, inRange } = first.row;
+  // Its caution was about the first rates, and the reason for the new ones takes its place.
+  tests.push(right ? run("Import taxes", right, { caution: "", sources: right.sources, corrected: { why: right.why, was: { title, model, low, high, inRange } } }) : first);
 }
-const strangers = [...takenOut.keys()].filter((id) => !tests.some((t) => t.row.id === id));
-if (strangers.length) throw new Error(`taken-out.json names tests that do not exist: ${strangers.join(", ")}`);
+const strangers = [
+  ...[...takenOut.keys(), ...closeCalls.map((c) => c.id)].filter((id) => !tests.some((t) => t.row.id === id)),
+  ...[...corrected.keys()].filter((id) => !asFirst.has(id)),
+];
+if (strangers.length) throw new Error(`These were found later, but are not tests: ${strangers.join(", ")}`);
 
 /** Tariffs that never happened, in countries and years where nothing did. The model should do worse than "nothing". */
 function madeUp(): Found[] {
@@ -228,19 +245,27 @@ const verdictsOf = (rows: Row[]): Earlier["verdicts"] =>
 /** Section 10.5, rule 2: the scores of December 22, 2026, and those with the weights corrected but no test taken out yet. */
 function earlier(): Earlier[] {
   const first: Pick<Scorecard, "rows" | "fits"> = JSON.parse(readFileSync("data/first-scores.json", "utf8"));
-  const all = tests.filter((t) => !t.row.ban && !t.row.seen);
+  const all = tests.map((t) => asFirst.get(t.row.id) ?? t).filter((t) => !t.row.ban && !t.row.seen);
   return [
     { what: "first", fits: first.fits, verdicts: verdictsOf(first.rows.filter(isScored)) },
     { what: "weights", fits: fitsOf(all), verdicts: verdictsOf(all.map((t) => t.row)) },
   ];
 }
 
+const near = new Set(closeCalls.map((c) => c.id));
 const card: Scorecard = {
   rules: FROZEN,
   rows: tests.map((t) => t.row),
   notScored,
   fits: fitsOf(tests.filter((t) => isScored(t.row))),
   ...(real && { earlier: earlier() }),
+  ...(near.size && {
+    closeCalls: {
+      calls: closeCalls,
+      back: fit(tests.filter((t) => isScored(t.row) || near.has(t.row.id))),
+      without: fit(tests.filter((t) => isScored(t.row) && !near.has(t.row.id))),
+    },
+  }),
 };
 
 const factor = (x: number) => Math.exp(x).toFixed(2);
@@ -285,7 +310,7 @@ function asTable(rows: Row[]): string {
     in_the_score: isScored(r) ? "yes" : r.ban ? "no: a ban" : r.seen ? "no: its result was known" : "no: the tax had not changed that way",
     compared_with: r.controls.join(" "),
     from: r.wholeWorld ? "the whole world" : "the same region",
-    note: r.takenOut?.why ?? r.caution,
+    note: r.takenOut?.why ?? r.corrected?.why ?? r.caution,
   }));
   return [Object.keys(lines[0]!), ...lines.map((line) => Object.values(line).map(quote))].map((cells) => cells.join(",")).join("\n") + "\n";
 }

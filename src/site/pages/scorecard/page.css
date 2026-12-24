@@ -195,82 +195,6 @@
   cursor: pointer;
 }
 
-/* ---- The changes a program picked ---- */
-
-.record {
-  display: grid;
-  grid-template: "dots words" auto "dots table" 1fr / auto minmax(0, 1fr);
-  align-items: start;
-  gap: 18px 48px;
-  margin-top: 20px;
-}
-.record-table {
-  grid-area: table;
-}
-.dots {
-  grid-area: dots;
-  display: block;
-  max-width: 100%;
-  height: auto;
-  overflow: visible;
-}
-.dots text {
-  fill: var(--ink);
-  font: 400 14px var(--body);
-  paint-order: stroke;
-  stroke: var(--cotton);
-  stroke-width: 4px;
-  stroke-linejoin: round;
-}
-.dots .bold {
-  font-weight: 600;
-}
-.record p + .note {
-  margin-top: 6px;
-}
-.record-table tbody :is(th, td) {
-  vertical-align: top;
-}
-.record-table .note {
-  display: block;
-}
-.record-table .opener svg {
-  top: 10px;
-}
-.record-table td:last-of-type {
-  padding-right: 28px;
-  white-space: nowrap;
-}
-.record-table thead th:last-child {
-  width: 150px;
-}
-/* The cell around it has room of its own. */
-.record-open .opened {
-  padding-top: 0;
-}
-.record-open .doubling + .opened-parts {
-  margin-top: 16px;
-}
-.record-table [data-unclear] {
-  color: var(--soft-ink);
-}
-.record-table td:last-of-type:not([data-unclear], [colspan]) {
-  font-weight: 700;
-}
-.record-table .record-open td {
-  padding: 8px 0 0;
-  font-size: 16px;
-  font-stretch: 100%;
-  line-height: 1.45;
-  white-space: normal;
-}
-.record-table [data-open] :is(th, td) {
-  border-bottom-color: transparent;
-}
-.opened > p {
-  margin: 8px 0 24px;
-}
-
 /* ---- The scores ---- */
 
 .card h2 + p + .note {
@@ -394,13 +318,6 @@
   margin: 0;
 }
 
-@media (min-width: 900px) {
-  /* Stays beside the rows of its table, also when one is open. */
-  .dots {
-    position: sticky;
-    top: 16px;
-  }
-}
 @media (max-width: 1099px) {
   .card-top {
     grid-template-columns: minmax(0, 1fr);
@@ -414,9 +331,6 @@
   }
 }
 @media (max-width: 899px) {
-  .record {
-    grid-template: "words" "dots" "table" / minmax(0, 1fr);
-  }
   /* Beside its words a score would have no room left for its line. */
   .score {
     display: block;
@@ -473,9 +387,6 @@
   .doubling-axis {
     font-stretch: 88%;
   }
-  .record-table thead th:last-child {
-    width: auto;
-  }
   .score li {
     /* The same in every line, so that their drawings share one scale. */
     grid-template-columns: minmax(0, 1fr) 96px;
@@ -490,10 +401,5 @@
   }
   .score-axis span {
     grid-column: 1;
-  }
-}
-@media (max-width: 359px) {
-  .record-table td:last-of-type {
-    white-space: normal;
   }
 }

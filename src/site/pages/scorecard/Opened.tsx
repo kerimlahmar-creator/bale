@@ -1,5 +1,5 @@
 // What a row opens to: whether the tariff can explain what happened, the numbers, the bales before and after, and sources.
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import type { RwandaRecords } from "../../../data/format.ts";
 import type { Row } from "../../../data/scorecard.ts";
 import { Bales, type Bale } from "../../bale/Bales.tsx";
@@ -14,12 +14,12 @@ import { nameInSentence, plainName, REGIONS } from "../../places.ts";
 import { sumOf, toRows } from "../../rows.ts";
 import { loadRwanda, useLoaded } from "./files.ts";
 import { average, linesOf, stayedIn } from "./lines.ts";
-import { compared, curl, list, miss, moreOut, others, range, said } from "./words.ts";
+import { compared, curl, list, miss, moreOut, others, range, said, wasTested } from "./words.ts";
 
 const loadLines = () => Promise.all([loadAtlas(), loadRwanda()]).then(([atlas, own]) => ({ atlas, own }));
 
-/** `because` is the reason for the row's word, where the row itself has no room for it. */
-export function Opened({ row, name, because, children }: { row: Row; name: string; because?: string; children?: ReactNode }) {
+/** `because` is the reason for the row's word, where the row itself does not say it. */
+export function Opened({ row, name, because }: { row: Row; name: string; because?: string }) {
   const { got, failed, retry } = useLoaded(loadLines);
   const lines = useMemo(() => got && linesOf(row, got.atlas, got.own), [got, row]);
   const text = compared(row, name);
@@ -34,7 +34,6 @@ export function Opened({ row, name, because, children }: { row: Row; name: strin
   ];
   return (
     <div className="opened">
-      {children}
       <div className="opened-parts">
         <div>
           <h4>Was it the {row.ban ? "new rule" : "tariff"}?</h4>
@@ -62,6 +61,14 @@ export function Opened({ row, name, because, children }: { row: Row; name: strin
             <>
               <h4>Worth knowing</h4>
               <p>{curl(row.caution)}</p>
+            </>
+          )}
+          {row.corrected && (
+            <>
+              <h4>Corrected after the first scores</h4>
+              <p>
+                {curl(row.corrected.why)} {wasTested(row)}
+              </p>
             </>
           )}
         </div>

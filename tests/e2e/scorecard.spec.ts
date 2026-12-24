@@ -52,8 +52,7 @@ test.describe("with made-up scores", () => {
 
     const record = group(page, "Big tariff changes on record");
     await expect(record).toContainText("so they count for more");
-    await expect(record.locator("tbody tr.test-line")).toHaveCount(6);
-    await expect(record.locator(".dots")).toBeVisible();
+    await expect(record.locator(".test")).toHaveCount(6);
 
     const bans = group(page, "Import bans, not scored");
     await expect(bans).toContainText("The model says that a ban stops all trade, so only what happened is drawn.");
@@ -119,19 +118,21 @@ test.describe("with made-up scores", () => {
     await expect(row.getByRole("heading", { name: "Was it the tariff?" })).toBeHidden();
   });
 
-  test("a row of the table opens with a click anywhere on it", async ({ page }) => {
+  test("a row opens with a click anywhere on it, and says what was corrected", async ({ page }) => {
     await open(page, "scorecard/");
     const row = page.locator("#EGY-2002");
-    await row.locator("td").nth(1).click();
+    await expect(row).toContainText("All import taxes, 60% to 25%");
+    await row.locator(".test-word").click();
     await expect(row.getByRole("button", { name: "Egypt 2002" })).toHaveAttribute("aria-expanded", "true");
-    const opened = page.locator(".record-open:visible");
-    await expect(opened.getByRole("img").first()).toHaveAccessibleName(/^The model said \+35%/);
+    const opened = row.locator(".opened");
     await expect(opened.locator(".similar svg[width]").last()).toBeVisible();
+    await expect(opened.getByRole("heading", { name: "Corrected after the first scores" })).toBeVisible();
+    await expect(opened).toContainText("and it didn’t change. It was first tested with the customs duty alone, 40% to 5%.");
     await expect(row).toContainText("Too weak");
-    await expect(opened).toContainText("Trade moved more than the model said.");
+    await expect(row).toContainText("Trade moved more than the model said.");
     await noSideways(page);
     await accessible(page);
-    await row.locator("td").nth(1).click();
+    await row.locator(".test-word").click();
     await expect(opened).toHaveCount(0);
   });
 
@@ -181,7 +182,7 @@ test.describe("with made-up scores", () => {
     await expect(out.getByRole("link", { name: "A made-up finance law, p. 9" })).toBeVisible();
 
     const before = page.getByRole("table", { name: "The scores before and after each correction" });
-    await expect(before.locator("tbody tr")).toHaveText([/^First scores, December 22, 202615720\.030\.61$/, /^Weights corrected1593−0\.020\.70$/, /^1 change taken out14830\.070\.84$/]);
+    await expect(before.locator("tbody tr")).toHaveText([/^First scores, December 22, 202615720\.030\.61$/, /^Weights corrected1593−0\.020\.70$/, /^Import taxes corrected14830\.070\.84$/, /^With the closest one put back1593−0\.020\.70$/, /^Without the closest one that stayed13720\.050\.80$/]);
     await noSideways(page);
     await accessible(page);
   });

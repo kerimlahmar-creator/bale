@@ -178,6 +178,14 @@ def test_a_perfect_model_where_nothing_else_happens():
     assert fit["perfect"] == {name: {"low": n, "high": n} for name, n in [("skill", 1), ("slope", 1), ("inRange", 3)]}
 
 
+def test_what_was_taken_out_is_in_no_score():
+    tests = json.loads((TRIAL / "tests.json").read_text())
+    known, found_ones = tests["known"][:1], tests["found"][:3]
+    scores = score.score({"known": known, "found": found_ones, "takenOut": [found_ones[0]["id"]]}, draws=2)
+    assert found_ones[0]["id"] in rows(scores).index
+    assert scores["fits"]["record"] is None  # two are left, and a set of fewer than three gets no score
+
+
 @pytest.mark.parametrize(
     ("happened", "normal", "word"),
     [

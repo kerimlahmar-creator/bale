@@ -381,15 +381,9 @@ Desktop:
 | A case we had already seen                                                 |
 | Rwanda               |  ----o---[-::|::::]      |        |   ...           |
 |                                                                            |
-| Every big tariff change on record                                          |
-| Happened                      /     Each dot is one tariff change. On the  |
-| 4x  |               *   *   /       slanted line the model was exactly     |
-|     |           *   *    /          right. Dots nearer that line than the  |
-| Same|-------o--o----/----------     flat one beat guessing "no change".    |
-|     |     *    /                                                           |
-| 1/4 |  *  /  *                      Country    Change      Model  Happened |
-|      1/4     Same      4x           Country E  25% to 10%   ...    ...     |
-|           What the model said       Show all N                             |
+| Big tariff changes on record                                               |
+| Country E            |  ----o---[-::|::::]      |        |   Can't tell.   |
+| Import taxes cut     |          [:::|::::] * +45%       |                  |
 +----------------------------------------------------------------------------+
 ```
 
@@ -404,8 +398,7 @@ On a phone each row stacks: name, policy and year, chart, verdict. Keep the axis
 | Normal ups and downs | A Sacking band around "No change", with thin edges: how far similar countries move when nothing changes | The placebo test in [Abadie, Diamond and Hainmueller, 2007](https://www.nber.org/system/files/working_papers/t0335/revisions/t0335.rev0.pdf), Figure 4 |
 | Number beside the dot | On the side away from "No change", so it never crosses that line | Tested |
 | The case already seen | Rwanda, in its own group, with the reason | Carbon Brief marks which years a model had already seen |
-| What the model said against what happened | Same scale both ways. The slanted line is "exactly right", the flat line is "nothing happened" | [Manifold](https://manifold.markets/calibration)'s calibration chart, which explains in plain words how to read it. Economists plot the same thing: [Adão, Costinot and Donaldson, 2023](https://economics.mit.edu/sites/default/files/2023-05/Testing052928.pdf), Figure 6 (PDF page 37) |
-| Grey dots | Changes too small to tell from normal ups and downs | Same placebo test |
+| Changes a program picked | The same rows. A chart of what the model said against what happened stood here, until all but two of these changes were taken out | |
 | All the numbers | Model, range, what happened, the first year on its own, miss. Fit figures at the foot, with skill explained: 0 is no better than guessing nothing, 1 is perfect. CSV | [Kehoe, 2003](https://users.econ.umn.edu/~tkehoe/papers/NAFTAevaluation.pdf), Tables 1 and 6 (PDF pages 34 and 39) |
 | Tests that could not be scored | Listed, with the reason | `MODEL.md`, section 10.1 |
 | Rules first | "The tests and the numbers were fixed before the model was run", with a link to the commit | |

@@ -8,7 +8,6 @@ import { nameInSentence, plainName } from "../places.ts";
 import { REPOSITORY } from "../repository.ts";
 import { loadCard, loadForecast, useLoaded } from "./scorecard/files.ts";
 import "./scorecard/page.css";
-import { Record } from "./scorecard/Record.tsx";
 import { Forecast, NotTested, Numbers, TakenOut } from "./scorecard/Rest.tsx";
 import { Rows } from "./scorecard/Rows.tsx";
 import { Corrections, Scores } from "./scorecard/Scores.tsx";
@@ -110,12 +109,12 @@ export default function ScorecardPage() {
           <p className="note">
             A program picked these from tariffs and earlier trade alone, so they count for more.{less("record")}
           </p>
-          <Record rows={record} names={names} />
+          <Rows rows={record} names={names} />
         </section>
       )}
       <section>
         <h2>The scores</h2>
-        <Scores fits={card.fits} />
+        <Scores card={card} />
         <Corrections card={card} />
       </section>
       {takenOut.length > 0 && (

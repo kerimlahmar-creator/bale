@@ -39,7 +39,7 @@ The first scores were made on December 22, 2026, and are kept in [first-scores.j
 | A perfect model would get | -0.04 to 2.89 | -0.29 to 3.12 |
 
 - **The weights.** The old rule for repairing weights had replaced many that were right. The new one asks what customs offices weighed ([MODEL.md](MODEL.md), section 2).
-- **The taxes.** The database has a country's customs duty, but not the other taxes that only imports pay. Every change that the program had picked was checked for those, whatever it had scored. By rule 9 of section 10.1, which is older than the scores, a change is no test when a better source contradicts the database.
+- **The taxes.** The tests were built on customs duty. Some countries also had other taxes that only imports pay, and those changed too. All 21 changes were checked for them, whatever they had scored: [import-taxes.md](research/import-taxes.md). One that breaks a rule of [section 10.1](MODEL.md) with every import tax counted is no longer a test, and one that stays has the rates it really had. Those rules are older than the scores.
 
 ## The tests
 

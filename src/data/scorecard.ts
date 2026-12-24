@@ -24,6 +24,8 @@ export type Row = {
   ban: boolean;
   /** Why it was taken out of the scores after they were first seen: src/model/events/taken-out.json. */
   takenOut?: { why: string; sources: Source[] };
+  /** Why its rates were put right after that, and what the test had been with the first ones: src/model/events/corrected.json. */
+  corrected?: { why: string; was: Pick<Row, "title" | "model" | "low" | "high" | "inRange"> };
   model: number;
   low: number;
   high: number;
@@ -81,6 +83,8 @@ export type Scorecard = {
   fits: Record<"all" | "known" | "record", Fit | null>;
   /** Oldest first. Missing when nothing has been corrected. */
   earlier?: Earlier[];
+  /** Decisions about import taxes that were near a rule, and the scores if they had gone the other way: src/model/events/close-calls.json. */
+  closeCalls?: { calls: { id: string; why: string }[]; back: Fit | null; without: Fit | null };
 };
 
 /**

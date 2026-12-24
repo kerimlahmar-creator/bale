@@ -438,7 +438,7 @@
   {
    "id": "EGY-2002",
    "set": "record",
-   "title": "Tariff cut, 40% to 5%",
+   "title": "Import taxes cut, 60% to 25%",
    "country": "EGY",
    "year": 2002,
    "first": 2002,
@@ -456,6 +456,10 @@
    "seen": false,
    "kept": false,
    "ban": false,
+   "corrected": {
+    "why": "A made-up levy of 20% came on top of the duty, and it didn't change.",
+    "was": { "title": "Tariff cut, 40% to 5%", "model": 0.35, "low": 0.15, "high": 0.6, "inRange": false }
+   },
    "model": 0.3,
    "low": 0.16,
    "high": 0.46,
@@ -777,5 +781,13 @@
  "earlier": [
   { "what": "first", "verdicts": { "Can't tell": 8, "In range": 1, "Too weak": 4, "Too strong": 1, "Wrong way": 1 }, "fits": {"all": {"tests": 15, "inRange": 2, "closer": 8, "modelMiss": 0.543571, "nothingMiss": 0.587143, "skill": 0.03, "slope": 0.61, "luck": {"low": -1.56, "high": 2.22, "share": 0.41}, "perfect": {"skill": {"low": -0.06, "high": 0.31}, "slope": {"low": -0.35, "high": 2.6}, "inRange": {"low": 1.95, "high": 8}}}, "known": null, "record": null} },
   { "what": "weights", "verdicts": { "Can't tell": 6, "In range": 2, "Too weak": 4, "Too strong": 1, "Wrong way": 2 }, "fits": {"all": {"tests": 15, "inRange": 3, "closer": 8, "modelMiss": 0.543571, "nothingMiss": 0.587143, "skill": -0.02, "slope": 0.7, "luck": {"low": -1.56, "high": 2.22, "share": 0.41}, "perfect": {"skill": {"low": -0.06, "high": 0.31}, "slope": {"low": -0.35, "high": 2.6}, "inRange": {"low": 1.95, "high": 8}}}, "known": null, "record": null} }
- ]
+ ],
+ "closeCalls": {
+  "calls": [
+   { "id": "MAR-2004", "why": "A made-up tax of 0.9% decides it." },
+   { "id": "BIH-2007", "why": "It moved by a made-up 10.2 points, and the rule needs 10." }
+  ],
+  "back": { "tests": 15, "inRange": 3, "closer": 8, "modelMiss": 0.543571, "nothingMiss": 0.587143, "skill": -0.02, "slope": 0.7, "luck": { "low": -1.56, "high": 2.22, "share": 0.41 }, "perfect": { "skill": { "low": -0.06, "high": 0.31 }, "slope": { "low": -0.35, "high": 2.6 }, "inRange": { "low": 1.95, "high": 8 } } },
+  "without": { "tests": 13, "inRange": 2, "closer": 8, "modelMiss": 0.543571, "nothingMiss": 0.587143, "skill": 0.05, "slope": 0.8, "luck": { "low": -1.56, "high": 2.22, "share": 0.41 }, "perfect": { "skill": { "low": -0.06, "high": 0.31 }, "slope": { "low": -0.35, "high": 2.6 }, "inRange": { "low": 1.95, "high": 8 } } }
+ }
 }

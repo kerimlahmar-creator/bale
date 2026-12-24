@@ -3,7 +3,7 @@
 import type { Fit, Scorecard } from "../../../data/scorecard.ts";
 import { useSize } from "../../parts/measure.ts";
 import { Table } from "../../parts/Table.tsx";
-import { corrections, misses, overall, two, type Score } from "./words.ts";
+import { corrections, misses, overall, tooFew, two, type Score } from "./words.ts";
 
 const GROUPS = [
   { key: "all", name: (n: number) => `All ${n} changes` },
@@ -37,14 +37,15 @@ const SCORES: { score: Score; name: string; about: string; show: (x: number) => 
   },
 ];
 
-export function Scores({ fits }: { fits: Scorecard["fits"] }) {
+export function Scores({ card }: { card: Scorecard }) {
+  const { fits } = card;
   const found = GROUPS.flatMap(({ key, name }): Found[] => (fits[key] ? [{ name: name(fits[key].tests), fit: fits[key] }] : []));
   const all = fits.all;
   if (!all) return <p>There are too few tests to give a score.</p>;
   return (
     <>
       <p>
-        {misses(all)} {overall(all)}
+        {misses(all)} {overall(all)} {tooFew(card)}
       </p>
       <p className="note">
         Trade moves for many reasons, so even a model that was exactly right would score badly. A score inside the line can’t be told apart from a perfect one.
@@ -105,14 +106,15 @@ export function Scores({ fits }: { fits: Scorecard["fits"] }) {
 export function Corrections({ card }: { card: Scorecard }) {
   const sets = corrections(card);
   if (!sets.length) return null;
-  const out = card.rows.some((r) => r.takenOut);
+  const taxes = card.rows.some((r) => r.takenOut || r.corrected);
   return (
     <div className="corrections">
       <h3>What the corrections did</h3>
       <p>
-        {out ? "Two mistakes" : "A mistake"} in the data turned up after the first scores had been seen. Many weights in the trade records had been replaced though they
-        were right{out && ", and some of the tax changes had not happened the way the tests assumed"}. The model, its numbers and the rules stayed as they were. “Judged” counts the
-        changes after which trade moved more than its normal ups and downs.
+        {taxes ? "Two mistakes" : "A mistake"} in the data turned up after the first scores had been seen. Many weights in the trade records had been replaced though they
+        were right{taxes && ", and some of the tax changes had not happened the way the tests assumed"}. The model, its numbers and the rules stayed as they were. “Judged” counts
+        the changes after which trade moved more than its normal ups and downs.
+        {card.closeCalls && " Some decisions about taxes were near a rule, so the last lines show the scores with those decided the other way."}
       </p>
       <Table
         caption="The scores before and after each correction"

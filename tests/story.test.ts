@@ -10,7 +10,7 @@ import { AFTER, AGAIN, BEFORE, FOUND, LATER, monthsOf, shortAnswer, storyOf, unk
 import { estimated, nextToUnctad, repaired, tested } from "../src/site/pages/method/words.ts";
 import { average, linesOf, middleOfOthers, stayedIn } from "../src/site/pages/scorecard/lines.ts";
 import {
-  answer, byLuck, compared, corrections, curl, drawn, enforced, forecast, isScored, list, miss, misses, MEANS, month, moreOut, others, overall, policy, QUESTION, range, said, says, two, UNCLEAR, untested, wasJudged, WEAK,
+  answer, byLuck, compared, corrections, curl, drawn, enforced, forecast, isScored, list, miss, misses, MEANS, month, moreOut, others, overall, policy, QUESTION, range, said, says, tooFew, two, UNCLEAR, untested, wasJudged, wasTested, WEAK,
 } from "../src/site/pages/scorecard/words.ts";
 
 const read = <T>(file: string) => JSON.parse(readFileSync(file, "utf8")) as T;
@@ -98,10 +98,29 @@ describe("the answer at the top of the scorecard", () => {
     expect(lines).toEqual([
       ["First scores, December 22, 2026", 15, 7, 2, "0.03", "0.61"],
       ["Weights corrected", 15, 9, 3, "−0.02", "0.70"],
-      ["1 change taken out", 14, 8, 3, "0.07", "0.84"],
+      ["Import taxes corrected", 14, 8, 3, "0.07", "0.84"],
+      ["With the closest one put back", 15, 9, 3, "−0.02", "0.70"],
+      ["Without the closest one that stayed", 13, 7, 2, "0.05", "0.80"],
     ]);
     expect(corrections({ ...card, earlier: undefined })).toEqual([]);
-    expect(corrections({ ...card, rows: card.rows.filter((r) => !r.takenOut) }).map((c) => c.name)).toEqual(["First scores, December 22, 2026", "Weights corrected"]);
+    expect(corrections({ ...card, closeCalls: undefined })).toHaveLength(3);
+    expect(corrections({ ...card, rows: card.rows.filter((r) => !r.takenOut && !r.corrected) }).map((c) => c.name)).toEqual(["First scores, December 22, 2026", "Weights corrected"]);
+  });
+  it("says what a test with corrected rates had been", () => {
+    const row = like("EGY-2002");
+    expect(policy(row)).toBe("All import taxes, 60% to 25%");
+    expect(says(row).word).toBe("Too weak");
+    expect(wasTested(row)).toBe("It was first tested with the customs duty alone, 40% to 5%. The model then said +42%, and that was judged “Too weak”.");
+  });
+  it("says so when too few of the program's changes are left for a score", () => {
+    const left = (n: number) => ({
+      rows: [like("made-up-raised"), like("MAR-2004"), ...Array.from({ length: n }, () => like("TUN-2002"))],
+      fits: { ...card.fits, record: n < 3 ? null : card.fits.record },
+    });
+    expect(tooFew(left(2))).toBe("Only 2 of the changes that a program picked are left, and fewer than three get no score of their own.");
+    expect(tooFew(left(1))).toBe("Only 1 of the changes that a program picked is left, and fewer than three get no score of their own.");
+    expect(tooFew(left(3))).toBe("");
+    expect(tooFew(left(0))).toBe("");
   });
   it("asks before it answers, and says that the tests are weak whatever they show", () => {
     expect(QUESTION).toMatch(/\?$/);

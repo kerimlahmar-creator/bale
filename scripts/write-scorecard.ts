@@ -29,7 +29,7 @@ const line = (r: Row) => [
   change(r.happened),
   `within ${Math.exp(r.normal).toFixed(1)} times`,
   r.ban ? "Not scored" : verdict(r),
-  r.caution,
+  r.corrected ? `${r.corrected.why} First tested as "${r.corrected.was.title}", when the model said ${change(r.corrected.was.model)}.` : r.caution,
 ];
 const HEAD = ["Country", "Year", "Policy", "Model said (range)", "What happened", "Normal ups and downs", "Verdict", "What else was going on"];
 const show = (rows: Row[]) => table(HEAD, rows.map(line));
@@ -88,8 +88,19 @@ ${table(
 )}
 
 - **The weights.** The old rule for repairing weights had replaced many that were right. The new one asks what customs offices weighed ([MODEL.md](MODEL.md), section 2).
-- **The taxes.** The tests were built on customs duty. Some countries also had other taxes that only imports pay, and those changed too. All ${sets[0]!.fit.tests} changes were checked for them, whatever they had scored. One that breaks a rule of [section 10.1](MODEL.md) with every import tax counted is no longer a test. Those rules are older than the scores.
+- **The taxes.** The tests were built on customs duty. Some countries also had other taxes that only imports pay, and those changed too. All ${sets[0]!.fit.tests} changes were checked for them, whatever they had scored: [import-taxes.md](research/import-taxes.md). One that breaks a rule of [section 10.1](MODEL.md) with every import tax counted is no longer a test, and one that stays has the rates it really had. Those rules are older than the scores.
+${calls.length ? closeCalls() : ""}
+`;
+const calls = card.closeCalls?.calls ?? [];
+const closeCalls = () => `- **The close calls.** These decisions were near a rule. The last columns show the scores with each of them decided the other way.
 
+${table(
+  ["Change", "Decided", "Why it was close"],
+  calls.map(({ id, why }) => {
+    const r = card.rows.find((row) => row.id === id)!;
+    return [`${names.get(r.country) ?? r.country} ${r.year}`, r.takenOut ? "taken out" : "still a test", why];
+  }),
+)}
 `;
 const out = card.rows.filter((r) => r.takenOut);
 const takenOut = () => `## Taken out after the first scores

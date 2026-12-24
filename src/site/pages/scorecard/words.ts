@@ -1,8 +1,8 @@
 // Every sentence on the scorecard, written by rule from the scores: docs/MODEL.md section 10, and
 // docs/research/design-references.md part 1.9. The question, the answer, the word for each row and what the scores say
 // together are as they were before the real scores were opened, so a good result, a bad one and an unclear one get the
-// words they would have got anyway. Added since: MEANS, byLuck, enforced, moreOut, and what overall says of a score
-// above the line, which none of the first real ones is.
+// words they would have got anyway. Added since: MEANS, byLuck, enforced, moreOut, tooFew, what the corrections need, and
+// what overall says of a score above the line, which none of the first real ones is.
 import { isScored, verdict, type Fit, type Forecast, type Row, type Scorecard, type Verdict } from "../../../data/scorecard.ts";
 import { against, change, changeFrom, moved, span, times } from "../../changes.ts";
 import { amount, share } from "../../numbers.ts";
@@ -80,7 +80,8 @@ export const enforced = (row: Row): { word: string; because: string } =>
     : { word: UNCLEAR, because: "That is no bigger than normal ups and downs." };
 
 /** "10% to 20%". The numbers say by themselves whether a tariff was raised or cut. */
-export const policy = ({ title }: Pick<Row, "title">): string => curl(title.replace(/^Tariff (raised|cut), /, ""));
+export const policy = ({ title }: Pick<Row, "title">): string =>
+  curl(title.replace(/^Tariff (raised|cut), /, "").replace(/^Import taxes (raised|cut), /, "All import taxes, "));
 /** What a row counts, where that needs saying: Rwanda has two. */
 export const counts = (row: Pick<Row, "kept" | "seen">): string | undefined => (row.kept ? "What stayed in the country" : row.seen ? "Imports" : undefined);
 
@@ -156,16 +157,41 @@ export const misses = (fit: Fit): string =>
 export const wasJudged = (row: Row): string =>
   `The model said ${said(row)} and imports ${moved(row.happened)}, next to similar countries. It had been judged “${curl(verdict(row))}”.`;
 
-/** The scores as they were before each correction, oldest first, and as they are now. */
-export function corrections(card: Pick<Scorecard, "rows" | "fits" | "earlier">): { name: string; fit: Fit; judged: number }[] {
+/** The same for a change that is still a test, but had its rates put right. */
+export function wasTested(row: Row): string {
+  const { was } = row.corrected!;
+  return `It was first tested with the customs duty alone, ${policy(was)}. The model then said ${change(was.model)}, and that was judged “${curl(verdict({ ...row, ...was }))}”.`;
+}
+
+/** A group of fewer than three gets no score of its own: docs/MODEL.md, section 10.4. */
+export function tooFew({ rows, fits }: Pick<Scorecard, "rows" | "fits">): string {
+  const left = rows.filter((r) => r.set === "record" && isScored(r)).length;
+  return left && !fits.record ? `Only ${left} of the changes that a program picked ${left > 1 ? "are" : "is"} left, and fewer than three get no score of their own.` : "";
+}
+
+type Scores = { name: string; fit: Fit; judged: number };
+/** The close calls that went out, and those that stayed. */
+function closeCalls({ rows, closeCalls }: Pick<Scorecard, "rows" | "closeCalls">) {
+  const near = rows.filter((r) => closeCalls?.calls.some((c) => c.id === r.id));
+  return { out: near.filter((r) => r.takenOut), stayed: near.filter((r) => !r.takenOut) };
+}
+/** The scores as they were before each correction, oldest first, as they are now, and with every close call decided the other way. */
+export function corrections(card: Pick<Scorecard, "rows" | "fits" | "earlier" | "closeCalls">): Scores[] {
   const names = { first: "First scores, December 22, 2026", weights: "Weights corrected" };
   const past = (card.earlier ?? []).flatMap(({ what, fits: { all }, verdicts }) =>
     all ? [{ name: names[what], fit: all, judged: all.tests - (verdicts["Can't tell"] ?? 0) }] : [],
   );
-  const out = card.rows.filter((r) => r.takenOut).length;
   if (!past.length || !card.fits.all) return [];
-  const judged = card.rows.filter((r) => isScored(r) && verdict(r) !== "Can't tell").length;
-  return out ? [...past, { name: `${out} ${out > 1 ? "changes" : "change"} taken out`, fit: card.fits.all, judged }] : past;
+  if (!card.rows.some((r) => r.takenOut || r.corrected)) return past;
+  const now = card.rows.filter(isScored);
+  const { out, stayed } = closeCalls(card);
+  const closest = ({ length }: Row[]) => (length === 1 ? "the closest one" : `the ${length} closest`);
+  const sets: [string, Fit | null | undefined, Row[]][] = [
+    ["Import taxes corrected", card.fits.all, now],
+    [`With ${closest(out)} put back`, card.closeCalls?.back, [...now, ...out]],
+    [`Without ${closest(stayed)} that stayed`, card.closeCalls?.without, now.filter((r) => !stayed.includes(r))],
+  ];
+  return [...past, ...sets.flatMap(([name, fit, rows]) => (fit ? [{ name, fit, judged: rows.filter((r) => verdict(r) !== "Can't tell").length }] : []))];
 }
 
 const day = (date: string, how: Intl.DateTimeFormatOptions) => new Date(`${date}T12:00`).toLocaleDateString("en-US", how);

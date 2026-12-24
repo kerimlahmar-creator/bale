@@ -27,6 +27,7 @@ from bale.model import Market, Params, eu_members, make_policy, simulate
 
 LAST_YEAR = 2023  # section 10.2: 2024 is not used in any window
 FEWEST_CONTROLS = 5  # section 10.3: with fewer in the region, the whole world is used
+FEWEST_TESTS = 3  # section 10.4: a smaller set gets no score
 LEAST_LEFT = 0.01  # section 10.4: trade below 1% of the base counts as 1%, because zero has no logarithm
 DRAWS = 400  # section 9
 REPEATS = 2000  # section 10.4, points 5 and 6
@@ -315,7 +316,7 @@ def judge(model, low, high, happened):
 def fit(rows):
     """Points 1 to 6 for a list of rows. Bans and results that were known beforehand do not count."""
     rows = pd.DataFrame([row for row in rows if not row["ban"] and not row["seen"]])
-    if rows.empty:
+    if len(rows) < FEWEST_TESTS:
         return None
     model, low, high, happened = rows[["model", "low", "high", "happened"]].to_numpy().T
     real = judge(model, low, high, happened)
@@ -334,7 +335,7 @@ def fit(rows):
 
 
 def score(tests, draws=DRAWS):
-    """Every row and every fit for {"known": [...], "found": [...]}."""
+    """Every row and every fit for {"known": [...], "found": [...]}. What is named in "takenOut" gets a row, but no score."""
     cases = cases_from_known(tests["known"]) + cases_from_found(tests["found"])
     # The model runs hundreds of times for each case, so the processor's cores share the cases out.
     with ProcessPoolExecutor() as pool:
@@ -347,10 +348,11 @@ def score(tests, draws=DRAWS):
         if case.own_records:
             rows.append(make_row(case, prediction, controls, whole_world, kept=True))
 
+    tested = [row for row in rows if row["id"] not in tests.get("takenOut", [])]
     fits = {
-        "all": fit(rows),
-        "known": fit([row for row in rows if row["set"] == "known"]),
-        "record": fit([row for row in rows if row["set"] == "record"]),
+        "all": fit(tested),
+        "known": fit([row for row in tested if row["set"] == "known"]),
+        "record": fit([row for row in tested if row["set"] == "record"]),
     }
     for row in rows:
         del row["placebos"]  # only the fits need them
@@ -358,8 +360,17 @@ def score(tests, draws=DRAWS):
 
 
 def real_tests():
-    """The two frozen lists of section 10.1."""
-    return {"known": known_events(), "found": json.loads((EVENTS / "found.json").read_text())}
+    """The two frozen lists of section 10.1, with what was put right after the first scores (section 13)."""
+
+    def events(name):
+        return json.loads((EVENTS / name).read_text())
+
+    right = {change["id"]: {rate: change[rate] for rate in ("before", "after")} for change in events("corrected.json")}
+    return {
+        "known": known_events(),
+        "found": [change | right.get(change["id"], {}) for change in events("found.json")],
+        "takenOut": [change["id"] for change in events("taken-out.json")],
+    }
 
 
 def main():
