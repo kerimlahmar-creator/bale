@@ -59,14 +59,17 @@ export function useFont(font: string): 0 | 1 | 2 {
   return state;
 }
 
-const narrow = typeof matchMedia === "undefined" ? undefined : matchMedia("(max-width: 699px)");
-/** True where the phone's layout applies. The same width as in style.css. */
-export function useNarrow(): boolean {
+/** What a media query says now, for sizes that CSS can't set. Make `list` once, outside the component. */
+export const media = (query: string) => (typeof matchMedia === "undefined" ? undefined : matchMedia(query));
+export function useMedia(list: MediaQueryList | undefined): boolean {
   return useSyncExternalStore(
     (tell) => {
-      narrow?.addEventListener("change", tell);
-      return () => narrow?.removeEventListener("change", tell);
+      list?.addEventListener("change", tell);
+      return () => list?.removeEventListener("change", tell);
     },
-    () => narrow?.matches ?? false,
+    () => list?.matches ?? false,
   );
 }
+const narrow = media("(max-width: 699px)");
+/** True where the phone's layout applies. The same width as in style.css. */
+export const useNarrow = (): boolean => useMedia(narrow);
