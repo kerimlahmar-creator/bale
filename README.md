@@ -4,9 +4,11 @@ A 3D globe and trade model of the world's used clothes. See who has shipped them
 
 **[Open the site](https://kerimlahmar-creator.github.io/bale/)**
 
-[![The globe runs from 1995 to 2023 and turns to Rwanda. Its imports fall in the month its new tariff begins. In the policy lab, Kenya gets the same tariff and buys 61% less.](docs/pictures/bale.gif)](docs/video/bale.mp4)
+This is one of my two projects about tariffs. The other is [Landed](https://github.com/kerimlahmar-creator/landed), a sneaker made of glass that shows who gets the money from a $120 pair, and who pays when the tariff goes up.
 
-[Watch me explain it](https://kerimlahmar-creator.github.io/bale/#film) in 41 seconds. The moving picture is from [a silent film](docs/video/bale.mp4).
+[![The globe runs from 1995 to 2023 and turns to Rwanda. Its imports fall in the month its new tariff begins. In the policy lab, Kenya gets the same tariff and buys 61% less.](docs/pictures/bale.gif)](https://kerimlahmar-creator.github.io/bale/film/silent.mp4)
+
+[Watch me explain it](https://kerimlahmar-creator.github.io/bale/#film) in 41 seconds. The moving picture is from [a silent film](https://kerimlahmar-creator.github.io/bale/film/silent.mp4).
 
 ## What happened in Rwanda
 

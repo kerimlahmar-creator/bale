@@ -1,4 +1,5 @@
-// Films the built site for docs/video/bale.mp4, and cuts the moving picture in the README from it.
+// Films the built site for public/film/silent.mp4, and cuts the moving picture in the README from it.
+// GitHub doesn't play a file this big, so the README links to the site's copy.
 //
 //   npm run build && node scripts/video.ts     all of it, which needs ffmpeg
 //   node scripts/video.ts --draft lab          one scene, with a tenth of the pictures
@@ -11,7 +12,7 @@ import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { go, middle, shoot, words, type Scene } from "./film.ts";
 
 const WORK = "node_modules/.cache/video";
-const OUT = "docs/video/bale.mp4";
+const OUT = "public/film/silent.mp4";
 /** GitHub shows no film inside a README, so that has a GIF of these parts: the scene, and from which second to which. */
 const LOOP = "docs/pictures/bale.gif";
 const PARTS = [["world", 1, 9.4], ["rwanda", 0.6, 3.6], ["lab", 1.6, 7]] as const;
@@ -124,7 +125,7 @@ const every = process.argv.includes("--draft") ? 10 : 1;
 const scenes = SCENES.filter(({ name }) => !asked.length || asked.includes(name));
 await shoot(scenes, every, WORK);
 if (scenes.length === SCENES.length) {
-  mkdirSync("docs/video", { recursive: true });
+  mkdirSync("public/film", { recursive: true });
   writeFileSync(`${WORK}/list.txt`, scenes.map(({ name }) => `file '${name}.mp4'`).join("\n"));
   const out = every === 1 ? OUT : `${WORK}/draft.mp4`;
   const cut = PARTS.flatMap(([name, from, to]) => ["-ss", `${from}`, "-t", `${to - from}`, "-i", `${WORK}/${name}.mp4`]);

@@ -33,6 +33,8 @@ The same bale twice on a page needs the same `longest`, so that lengths can be c
 The film on the front page (`pages/globe/Film.tsx`) is in `public/film/`, with its captions and its first picture. Its
 length is in the heading and in a link, and a test compares them with the file. `#film` at the end of a link leads to it.
 
+`silent.mp4` beside it is the film that the README links to. `scripts/video.ts` makes it.
+
 ## Pure functions, tested in `tests/site.test.ts`
 - `data.ts`: `partners`, `routes`, `history`, `largerSide` answer questions from the files. `once` keeps files and forgets failures.
 - `facts.ts`: everything the page says about a place (`placeFacts`) or the world (`worldFacts`).
