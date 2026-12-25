@@ -2,6 +2,8 @@
 //
 //   node scripts/fetch-special-rates.mjs          around each tariff change in set B
 //   node scripts/fetch-special-rates.mjs --lab    for every sizeable importer, for the policy lab: see lab-years.mjs
+//   node scripts/fetch-special-rates.mjs --every  for every sizeable importer and every year since 1996 with a tariff on
+//                                                 record, to see how buyers switch between suppliers
 //
 // It asks WITS and keeps the answers in data-raw/wits-special/, one file per country and year. An answer takes a
 // minute or more however many countries are in the question, and the service seems to take one question at a time.
@@ -28,7 +30,18 @@ function sizeable() {
     ),
   ];
 }
-const wanted = process.argv.includes("--lab")
+/** Every year with a general duty on record, for countries that bought at least 500 tonnes in a normal year. */
+function every() {
+  const { years, usedInTonnes } = JSON.parse(readFileSync("public/data/yearly.json", "utf8"));
+  const middle = (list) => list.toSorted((a, b) => a - b)[Math.floor(list.length / 2)];
+  const large = new Set(["EU", ...Object.keys(usedInTonnes).filter((c) => middle(usedInTonnes[c].slice(0, years.indexOf(2023) + 1)) >= 500)]);
+  const onRecord = readFileSync("data/duties.csv", "utf8").trim().split("\n").slice(1).map((line) => line.split(","));
+  const kept = onRecord.filter(([country, year]) => large.has(country) && numberOf(country) && year >= 1996 && year <= 2023);
+  return [...new Set(kept.map(([country, year]) => `${country} ${year}`))].map((e) => ({ country: e.split(" ")[0], year: Number(e.split(" ")[1]) }));
+}
+const wanted = process.argv.includes("--every")
+  ? every()
+  : process.argv.includes("--lab")
   ? sizeable().flatMap((country) => labYears(country).map((year) => ({ country, year })))
   : candidates.flatMap((e) => [-1, 0, 1, 2].map((k) => ({ country: e.country, year: e.year + k })));
 const missing = wanted.filter((e) => !existsSync(`${dir}/${e.country}-${e.year}.json`));
