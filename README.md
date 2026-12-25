@@ -8,7 +8,7 @@ This is one of my two projects about tariffs. The other is [Landed](https://gith
 
 [![The globe runs from 1995 to 2023 and turns to Rwanda. Its imports fall in the month its new tariff begins. In the policy lab, Kenya gets the same tariff and buys 61% less.](docs/pictures/bale.gif)](https://kerimlahmar-creator.github.io/bale/film/silent.mp4)
 
-[Watch me explain it](https://kerimlahmar-creator.github.io/bale/#film) in 41 seconds. The moving picture is from [a silent film](https://kerimlahmar-creator.github.io/bale/film/silent.mp4).
+[Watch me explain it](https://kerimlahmar-creator.github.io/bale/#film) in 41 seconds.
 
 ## What happened in Rwanda
 
@@ -103,7 +103,7 @@ The Python version has [its own page](python/README.md).
 
 ## How it was made
 
-The question comes from my research on donated clothes and Rwanda's tariff. I asked Claude, Anthropic's AI model, to build this, and it wrote the code, the model and the documents. Its reviewers were AI too, so no human economist has checked it yet. If you find a mistake, please open an issue.
+The question comes from my research on donated clothes and Rwanda's tariff. I used Opus 5.6, Anthropic's AI model, to build this, and it wrote the code, aided in the development of the model and documents. Its reviewers were AI too, so no human economist has checked it yet. If you find a mistake, please open an issue.
 
 ## Data and licenses
 
