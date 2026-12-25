@@ -62,7 +62,7 @@ export const CASES: Case[] = [
   {
     name: "The EU stops shipping to the UAE",
     code: `${EU}.exportBan.ARE`,
-    about: "From May 21, 2027 the EU bans waste shipments to countries that are not on its list, and the United Arab Emirates isn’t on it. Sorted clothes may still go. This is the extreme case, where nothing does.",
+    about: "From May 21, 2027 the EU bans waste shipments to countries outside the OECD, unless they are on its list. The United Arab Emirates isn’t on it. Sorted clothes may still go. This is the extreme case, where nothing does.",
     sources: [{ title: "European Commission, December 2026", url: "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2848" }],
   },
   {

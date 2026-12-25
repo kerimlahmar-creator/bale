@@ -192,10 +192,17 @@ describe("a world of one seller and one buyer, which a calculator can check", ()
     expect(run(base, [inOtherWords, scarcer], numbers(1)).outcome).toEqual(run(base, [scarcer], numbers(1)).outcome);
   });
 
-  it("lowers the price when more is given away, and does not count the extra clothes as a gain", () => {
-    const { importer, exporter } = run(world(trade), [{ kind: "supply", exporters: ["seller"], factor: 1.21 }], numbers(1));
+  it("lowers the price when more is given away, and counts what the sellers have more or fewer of", () => {
+    const given = (factor: number, x: number) => run(world(trade), [{ kind: "supply", exporters: ["seller"], factor }], numbers(x));
+    const { importer, exporter } = given(1.21, 1);
     expect(importer("buyer").tonnes.after).toBeCloseTo(550, 6);
-    expect(exporter("seller")).toMatchObject({ price: expect.closeTo(1 / 1.1, 8), sellers: expect.closeTo(-105, 6) });
+    // Buyers spend the same whatever the price, so sellers gain nothing from more clothes, and lose nothing from fewer.
+    expect(exporter("seller")).toMatchObject({ price: expect.closeTo(1 / 1.1, 8), sellers: expect.closeTo(0, 6) });
+    expect(given(0.81, 1).exporter("seller")).toMatchObject({ price: expect.closeTo(1 / 0.9, 8), sellers: expect.closeTo(0, 6) });
+    // Where buyers care more about the price, fewer clothes are a loss: the price is up by a ninth, and a third less is sold.
+    expect(given(0.6561, 2).exporter("seller")).toMatchObject({ price: expect.closeTo(1 / 0.9, 8), sellers: expect.closeTo((1000 * (0.9 - 1)) / 3, 6) });
+    // Where they care less, it is a gain.
+    expect(given(0.81, 0.5).exporter("seller")).toMatchObject({ price: expect.closeTo(1 / 0.81, 8), sellers: expect.closeTo((1000 * (1 / 0.9 - 1)) / 1.5, 6) });
   });
 });
 

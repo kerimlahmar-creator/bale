@@ -22,7 +22,7 @@ import { notesOn } from "../src/site/pages/globe/notes.ts";
 import { placeOnGlobe, worldOnGlobe } from "../src/site/pages/globe/onGlobe.ts";
 import { everyone, hasEstimate, placeCsv, rowsOf, worldCsv } from "../src/site/pages/globe/tables.ts";
 import { search } from "../src/site/parts/search.ts";
-import { alsoResells, banOnPaper, LAST_FINAL_YEAR, LAST_RECORD, LAST_YEAR, missingNote, missingYears, nameInSentence, oneSided, regionOf, REGIONS, sentOn, WORLD } from "../src/site/places.ts";
+import { alsoResells, bannedIn, banOnPaper, LAST_FINAL_YEAR, LAST_RECORD, LAST_YEAR, missingNote, missingYears, nameInSentence, oneSided, regionOf, REGIONS, sentOn, WORLD } from "../src/site/places.ts";
 import { toCsv, toRows } from "../src/site/rows.ts";
 import { sentence, worldSentence, type Facts } from "../src/site/words.ts";
 
@@ -226,9 +226,19 @@ describe("the sentence", () => {
   });
   it("says what a country's rules are, and what only one side of a trade wrote down", () => {
     const at = (id: string) => countries.find((c) => c.id === id)!;
-    expect(banOnPaper(at("NGA"), true)).toBe("On paper: banned. Trade records still show used clothes coming in.");
-    expect(banOnPaper(at("ZWE"), false)).toBe("On paper: imports need a licence.");
-    expect(banOnPaper(at("KEN"), true)).toBeUndefined();
+    expect(banOnPaper(at("NGA"), [2023])).toBe("On paper: banned. Trade records still show used clothes coming in.");
+    expect(banOnPaper(at("ZWE"), [])).toBe("On paper: imports need a licence.");
+    expect(banOnPaper(at("KEN"), [2023])).toBeUndefined();
+    // What came in before a ban, or in the year in which it began, did not come in despite it.
+    expect(banOnPaper(at("IDN"), [2014, 2015])).toBe("On paper: banned since 2015.");
+    expect(banOnPaper(at("IDN"), [2014, 2016])).toBe("On paper: banned since 2015. Trade records still show used clothes coming in.");
+    const holds = (id: string, ...years: number[]) => years.map((year) => bannedIn(at(id).ban, year));
+    expect(holds("ARG", 2021, 2022, 2023)).toEqual([true, false, false]);
+    expect(holds("SDN", 2021, 2022, 2023)).toEqual([false, false, true]);
+    expect(holds("CHN", 2016, 2017, 2023)).toEqual([false, true, true]);
+    expect([holds("DOM", 1995), holds("PRY", 2000, 2001), holds("NGA", 1995), holds("KEN", 2023)]).toEqual([[true], [false, true], [true], [false]]);
+    // Every note with a year in it is read by one of these words.
+    for (const { ban } of countries) if (/\d{4}/.test(ban ?? "")) expect(ban).toMatch(/\b(since|until|of|in)( April| May)? \d{4}/);
     const listed = readFileSync("data/bans.csv", "utf8").trim().split("\n").slice(1).map((line) => line.slice(0, 3));
     expect(countries.filter((c) => c.ban).map((c) => c.id).sort()).toEqual(listed.sort());
 
@@ -596,7 +606,7 @@ describe("answers from the real files", () => {
     expect(partners(trade(1997), "DNK", "ships", "tonnes").every((p) => p.silent![0])).toBe(true);
     // Only the side that is missing: the Czech report for 1997 has what it bought.
     expect((["ships", "buys"] as const).map((side) => partners(trade(1997), "CZE", side, "tonnes").every((p) => p.silent![0]))).toEqual([true, false]);
-    expect(page("SWE", 1997)).toContain("The report of Denmark for 1997 lacks what it shipped. What came from there is only what Sweden wrote down.");
+    expect(page("SWE", 1997)).toContain("The report of Denmark for 1997 lacks this part of what it shipped. What came from there is only what Sweden wrote down.");
   });
   it("says what a country's own customs counted, where that is far from the total", () => {
     const lead = (id: string, years: number[], unit: Unit = "tonnes", side: Side = "buys") => placeFacts(trade(...years), id, unit, side).sentence;
@@ -763,6 +773,8 @@ describe("the bale's shape", () => {
     expect(d).toMatch(/^M0,3Q.*Z$/);
     expect(wires).toEqual([80, 160, 240]);
     expect(cloth(0.5, 80, 66).wires).toEqual([]);
+    // On the way down from a far larger bale: no wires, and not thousands.
+    expect(cloth(300, 0.06, 66)).toEqual(cloth(300, 400, 66));
   });
   it("lays folds end to end and skips empty ones", () => {
     const folds = endToEnd([{ a: 3 }, { a: 0 }, { a: 5 }], (f) => f.a, 10);

@@ -41,8 +41,7 @@ export const Money = memo(function Money({ answer, subject, tests }: { answer: A
         )}
         <p className="note">
           {side === "buys" && "Tariff collected is worked out, before the change too: it is the tariff times the trade on record. What customs really collected may be far from it. "}
-          A gain or loss is what the new prices are worth to {side === "buys" ? "buyers or sellers" : "sellers"}, counting what they no longer trade.
-          {given && " It does not count what the extra clothes bring in."}
+          A gain or loss is what the new prices {given && "and the change in what is given away "}are worth to {side === "buys" ? "buyers or sellers" : "sellers"}, counting what they no longer trade.
           {side === "buys" && " Added up, they are still not the world’s: other countries’ tariffs bring in a little more or less too, and nobody is counted as losing the freight that is saved when prices fall."}
         </p>
       </section>

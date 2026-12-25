@@ -94,9 +94,19 @@ export function missingNote(place: string, side?: Side): string | undefined {
   return found && `World trade records for ${span(found.years)} leave out ${found.what}.${found.more ? ` ${found.more}` : ""}`;
 }
 
-/** A ban on paper, and what the records show all the same. `some` is whether anything came in, in the years shown. */
-export const banOnPaper = ({ ban }: Country, some: boolean): string | undefined =>
-  ban && `On paper: ${ban[0]!.toLowerCase()}${ban.slice(1)}${some ? " Trade records still show used clothes coming in." : ""}`;
+/**
+ * Whether a ban on paper held for the whole of a year, by its own words: "Banned since 2015.", "Banned by a law of 1973.", "Banned
+ * until May 2022." A list of 2017 speaks for that year. Without a year in its words, it counts as always.
+ */
+export function bannedIn(ban: string | undefined, year: number): boolean {
+  const [, how, named] = /\b(since|until|of|in)(?: [A-Z][a-z]+)? (\d{4})/.exec(ban ?? "") ?? [];
+  if (!ban || !named) return Boolean(ban);
+  return how === "until" ? year < Number(named) : how === "in" ? year >= Number(named) : year > Number(named);
+}
+
+/** A ban on paper, and what the records show all the same. `cameIn` are the years in which anything did, of those shown. */
+export const banOnPaper = ({ ban }: Country, cameIn: number[]): string | undefined =>
+  ban && `On paper: ${ban[0]!.toLowerCase()}${ban.slice(1)}${cameIn.some((year) => bannedIn(ban, year)) ? " Trade records still show used clothes coming in." : ""}`;
 
 /** What only one side of a trade has written down. The tests work out the numbers again from public/data/rwanda.json. */
 const ONE_SIDED: Record<string, { side: Side; note: string }> = {

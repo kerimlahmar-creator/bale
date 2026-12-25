@@ -20,7 +20,7 @@ import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, oneTarif
 import { groupOf, groupsOf, said, titled, UNIONS } from "../src/site/pages/lab/groups.ts";
 import { readLink, start, writeLink } from "../src/site/pages/lab/link.ts";
 import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, hubsNote, insideNote, listsNotes, mixedNote, newClothesNote, noRowNote, onPage, onPaperNote, resellNote, rwandaNote, silentNote, startNotes, startsApart, takenNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
-import { askedInShort, cutOffLine, headline, inShort, lostInWords, rangeInWords, ruleInWords } from "../src/site/pages/lab/say.ts";
+import { askedInShort, cutOffLine, headline, inShort, lostInWords, ofPrice, rangeInWords, ruleInWords } from "../src/site/pages/lab/say.ts";
 import type { Answer } from "../src/site/pages/lab/model.ts";
 import { moneyRow, movedWords, shifted, spreadInTable } from "../src/site/pages/lab/tables.ts";
 import { LEFT_OUT, WHO } from "../src/site/pages/globe/beside.ts";
@@ -476,6 +476,7 @@ describe("the sentence", () => {
   it("writes a rule with two parts out", () => {
     expect(ruleInWords({ percent: 0.35, perKg: 0.2, rule: "max" })).toBe("35% of the price or $0.20 a kilo, whichever is higher");
     expect(ruleInWords({ percent: 0.1, perKg: 5.5, rule: "sum" })).toBe("10% of the price plus $5.50 a kilo");
+    expect([0.002, 0.95, 0.998, 2.98].map(ofPrice)).toEqual(["Less than 1%", "About 95%", "About 100%", "About 298%"].map((x) => `${x} of the average price at the border.`));
     expect(ruleInWords({ percent: 0.053, perKg: 0, rule: "sum" })).toBe("5.3% of the price");
     expect(ruleInWords({ percent: 0, perKg: 0, rule: "sum" })).toBe("no tariff");
   });
@@ -929,6 +930,18 @@ describe("notes appear only when they apply", () => {
       mixed: undefined, paper: "On paper, used clothes are banned or need a permit in Nigeria, so a tariff may decide little there. Without it, the model has the other buying 11% less than before.",
     });
     expect(under("RWA-GHA.duty.35p-0kg.sum").mixed).toMatch(/^For one of these countries this is a cut\. The model has it buying [\d,]+ tonnes more a year, and the other buying [\d,]+ tonnes less\.$/);
+    // With the trade deals kept, some of the trade moves to partners with a deal or comes back from them. That makes no cut and no rise.
+    const kept = under(`${south.join("-")}.duty.0p-2kg.sum.general`);
+    expect(kept.mixed).toMatch(/^For 2 of these countries this is a cut\. The model has them buying [\d,]+ tonnes more a year, and the others buying [\d,]+ tonnes less\.$/);
+    expect(under("RWA-GHA.duty.0p-2kg.sum.general").mixed).toMatch(/^For one of these countries this is a cut\. The model has it buying [\d,]+ tonnes more a year, and the other buying/);
+    const east = naming.groups.find((g) => g.name === "East Asia and the Pacific")!.ids;
+    expect(under(`${east.join("-")}.duty.0p-4kg.sum.general`).mixed).toBeUndefined();
+    // A cut for countries that buy next to nothing is not worth a note.
+    const union = decode("EU.duty.0p-0.2kg.sum".replace("EU", naming.groups.find((g) => g.name === "European Union")!.ids.join("-")), ids);
+    expect(union.changes).toHaveLength(1);
+    expect(under(encode(union)).mixed).toBeUndefined();
+    // Argentina's ban ended in 2022.
+    expect(under("ARG-CHL.duty.50p-0kg.sum.general").paper).toBeUndefined();
     expect(under(`${ids.join("-")}.duty.35p-0kg.sum`).paper).toMatch(/ banned or need a permit in \d\d of these countries, so /);
     // One country has its own note, a ban needs none, and Kenya and Ghana both charge less than this now and ban nothing.
     for (const code of ["NGA.duty.35p-0kg.sum", "NGA-GHA.ban", "KEN-GHA.duty.90p-0kg.sum"]) expect(under(code), code).toMatchObject({ mixed: undefined, paper: undefined });

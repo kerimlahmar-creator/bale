@@ -7,8 +7,12 @@ export function wireEvery(longest: number, phone = false): number {
   return [1, 2, 5, 10].map((k) => k * ten).find((step) => step >= least * 0.999999)!;
 }
 
-/** The outline of the cloth, which bulges about 5 px between wires. `gap` is the distance between wires in px. */
-export function cloth(width: number, gap: number, height: number): { d: string; wires: number[] } {
+/** Wires that stand still are at least 50 px apart. Nearer than this, a bale is sliding down from a far larger one, and they would make it black. */
+const TOO_TIGHT = 20;
+
+/** The outline of the cloth, which bulges about 5 px between wires. `apart` is the distance between wires in px. */
+export function cloth(width: number, apart: number, height: number): { d: string; wires: number[] } {
+  const gap = apart < TOO_TIGHT ? Infinity : apart;
   const spans: [number, number][] = [];
   for (let a = 0; a < width - 1; a += gap) spans.push([a, Math.min(width, a + gap)]);
   const bulge = (a: number, b: number) => Math.min(5, (b - a) / 14) * 1.6;

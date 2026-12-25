@@ -161,10 +161,12 @@ For each importer, base and new:
 
 For each exporter: tonnes and value the same way, summed over `j`, its price `p_hat_i`, and
 
-    sellers' loss or gain (producer surplus)       R_i * (p_hat_i^(1 + eta) - 1) / (1 + eta)
+    sellers' loss or gain (producer surplus)       R_i * (z_i * p_hat_i^(1 + eta) - 1) / (1 + eta)
                                                    R_i = sum_j X_ij
 
-(With a supply change `z_i`, multiply the bracket by `z_i`. The gain from the extra supply itself is not counted.)
+(`z_i` is 1 unless a scenario changes how much the country gives away. Then this counts both the new price and the clothes that its sellers have more or fewer of.)
+
+When one tariff is set for several countries, the lab says for how many it is a cut: those where the new tariff would take less than the old one from the trade of before, at the prices of before.
 
 The lab shows the buyers and sellers that an answer is about, and the buyers in all other countries on a line of their own: when a large buyer leaves, prices fall for everybody else, and that gain is often as large as the tariff.
 
@@ -425,3 +427,4 @@ These are not GSIM's numbers. GSIM is linear, which is right for small changes o
 | Dec 24, 2026 | No rule, number, test or score. Section 2: a warning where a country's own customs are far from a total. Section 11: how much of the trade only the seller wrote down, and two tests with years that the country's own customs weighed very differently | A fifth review, by an agent told to read as an economist. Angola's 196,047 tonnes of 2022, Nigeria's whole trade and the row Angola 2020 rested on figures that the countries' own customs don't have. Section 11 named the first, and the site didn't. The UN was asked for every country's own yearly totals and for the buyers' lists (`data/own-totals.csv`, `data/buyers-lists.csv`) | Yes |
 | Dec 24, 2026 | No rule, test or score. Section 8: the range of the price in shops has the source's 26% to 35% in it, and three counts of Rwanda's new clothes stand where there was one. Sections 2 and 11: reports that came too late for BACI, and trade that one side sent no report about | A sixth review, by two agents told to read as economists. The site said that there was no report from Iraq, Haiti or Honduras, and by now there is. "About 1,000 more" new clothes in Rwanda was four lines of a longer table. For a group of countries the policy lab now also says which ones ban used clothes on paper, and for which ones the tariff is a cut | Yes |
 | Dec 24, 2026 | No rule, number, test or score. Section 2: a report without one side of a country's trade is not a count of none. Section 4: the policy lab starts from the 2023 rules, and calls them that. Section 11: what the count of the tonnes that Rwanda's customs cleared leaves out, and routes that neither side lists | A seventh review, by an economist's, a designer's, an engineer's and a newcomer's eye. The site said that Iraq's customs counted no used clothes in years for which its report has no imports at all, and that Russia's sales to Tajikistan rested on Tajikistan's word, whose list doesn't have them either. It also gave what Rwanda's tariff brought in as if the count went on after 2021 | Yes |
+| Dec 24, 2026 | No test or score. Section 8: when a country gives away more or less, what its sellers gain or lose now counts the clothes that they have more or fewer of. Before, only the new price counted | An eighth review, by the same four kinds of readers. A country that gave away less seemed to gain by it: Germany $56 million a year from giving 30% less, where the whole is a loss of $24 million. No test has such a change, so no score moves. Both versions were changed together | Yes |

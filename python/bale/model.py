@@ -276,7 +276,7 @@ def buyers_gain(spending, import_price, epsilon):
 
 def sellers_gain(sales, price, supply, eta):
     """Section 8, producer surplus. At a price of zero the sellers lose all of it."""
-    return sales * supply * (price ** (1 + eta) - 1) / (1 + eta)
+    return sales * (supply * price ** (1 + eta) - 1) / (1 + eta)
 
 
 def measure(base, market, price, open_routes, closed_by_duty):

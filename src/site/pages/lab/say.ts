@@ -47,6 +47,9 @@ export function ruleInWords({ percent: share, perKg, rule }: Duty): string {
   return rule === "max" ? `${price} or ${kilo}, whichever is higher` : `${price} plus ${kilo}`;
 }
 
+/** What a tariff per kilo comes to. */
+export const ofPrice = (part: number): string => `${part < 0.005 ? "Less than 1%" : `About ${Math.round(part * 100)}%`} of the average price at the border.`;
+
 /** What has changed, as the start of a sentence. */
 function opening(changes: Change[]): string {
   const first = changes[0]!;

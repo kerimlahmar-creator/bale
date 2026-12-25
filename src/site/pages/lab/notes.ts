@@ -10,7 +10,7 @@ import { oddYears } from "../../doubts.ts";
 import { bothShares, ownShare, partnersLists } from "../../lists.ts";
 import { amount, bare, share, threeDigits } from "../../numbers.ts";
 import { ownBehind, ownStart, ownTotals } from "../../own.ts";
-import { alsoResells, missingYears, nameInSentence, sentOn, startSentence, whose } from "../../places.ts";
+import { alsoResells, bannedIn, missingYears, nameInSentence, sentOn, startSentence, whose } from "../../places.ts";
 import { times } from "../../words.ts";
 import { isScored } from "../scorecard/words.ts";
 import { closedTo, type Line, type Subject } from "./answer.ts";
@@ -197,13 +197,17 @@ export function insideNote({ ids, tonnes }: Subject, outcome: Outcome): string |
 }
 
 /** One tariff for several countries can be a rise for some of them and a cut for others. Their answers then hide each other. */
-export function mixedNote(changes: Change[], { ids, side }: Pick<Subject, "ids" | "side">, { importers }: Pick<Outcome, "importers">): string | undefined {
+export function mixedNote(changes: Change[], { ids, side }: Pick<Subject, "ids" | "side">, { importers, tariffs }: Pick<Outcome, "importers" | "tariffs">): string | undefined {
   if (side !== "buys" || ids.length < 2 || !changes.some((c) => c.kind === "duty")) return undefined;
   const mine = importers.filter((c) => ids.includes(c.id));
-  const rate = ({ revenue, value }: Outcome["importers"][number], when: "before" | "after") => revenue[when] / value[when];
-  const less = mine.filter((c) => rate(c, "after") < rate(c, "before") - 0.005);
+  // Not what they pay in the end: that also moves when trade goes to partners with a deal, or comes back from them.
+  const rise = ({ id }: { id: string }) => tariffs[id]!.after - tariffs[id]!.before;
+  const less = mine.filter((c) => rise(c) < -0.005);
   const rest = mine.filter((c) => !less.includes(c));
-  if (!less.length || !rest.some((c) => rate(c, "after") > rate(c, "before") + 0.005)) return undefined;
+  if (!less.length || !rest.some((c) => rise(c) > 0.005)) return undefined;
+  // Those that buy next to nothing hide nothing.
+  const bought = (list: typeof mine) => list.reduce((sum, c) => sum + c.tonnes.before, 0);
+  if (bought(less) < 0.01 * bought(mine)) return undefined;
   const buying = (list: typeof mine) => {
     const change = list.reduce((sum, c) => sum + c.tonnes.after - c.tonnes.before, 0);
     return `buying ${amount(threeDigits(Math.abs(change)), "tonnes")} ${change < 0 ? "less" : "more"}`;
@@ -216,7 +220,7 @@ const mix = (x: number) => Object.values(against(x)).join(" "); // "5% less than
 /** The page about one country says this under its tariff. In a group, the answer can rest on a few countries where the tariff may not decide. */
 export function onPaperNote(changes: Change[], { ids, side }: Pick<Subject, "ids" | "side">, { importers }: Pick<Outcome, "importers">, naming: Naming): string | undefined {
   if (side !== "buys" || ids.length < 2 || !changes.some((c) => c.kind === "duty")) return undefined;
-  const barred = ids.filter((id) => naming.byId.get(id)?.ban);
+  const barred = ids.filter((id) => bannedIn(naming.byId.get(id)?.ban, LAB_YEARS.at(-1)!));
   if (!barred.length) return undefined;
   const names = barred.map((id) => nameOf(naming, id)).sort((a, b) => a.replace("the ", "").localeCompare(b.replace("the ", "")));
   const where = names.length > 6 ? `${names.length} of these countries` : inARow(names);

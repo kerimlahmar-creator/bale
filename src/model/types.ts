@@ -116,6 +116,8 @@ export type Outcome = {
   routes: RouteOutcome[];
   worldTonnes: Pair;
   worldValue: Pair;
+  /** By importer: the average duty on the trade of before, by the old rules and by the new ones. Trade that moves doesn't change it. */
+  tariffs: Record<string, Pair>;
   pricedOut: string[];
 };
 

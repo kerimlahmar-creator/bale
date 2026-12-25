@@ -1,5 +1,5 @@
 // Section 8 of docs/MODEL.md: what a solution means for each country, in tonnes and dollars.
-import type { Policy } from "./solve.ts";
+import { dutyFactor, type Policy } from "./solve.ts";
 import type { Base, Outcome, Pair, Params, Range, Solution } from "./types.ts";
 
 /** Border cost is 26% to 35% of the shop price in Ghana, Kenya and Mozambique. An answer takes the middle, and its range all of them. */
@@ -11,7 +11,7 @@ export function inShops({ low, high }: Range): Range {
 }
 
 /** The outcome without its long list of routes, which is all the random draws need. */
-export type Countries = Omit<Outcome, "routes" | "pricedOut">;
+export type Countries = Omit<Outcome, "routes" | "tariffs" | "pricedOut">;
 
 const none = (): Pair => ({ before: 0, after: 0 });
 const add = (pair: Pair, before: number, after: number) => {
@@ -60,7 +60,10 @@ export function byCountry(base: Base, policy: Policy, solution: Solution, params
   });
   const exporters = selling.map((sums, i) => {
     const price = solution.exportPrice[i]!;
-    return { id: base.ids[i]!, ...sums, price, sellers: policy.supply[i]! * sums.value.before * area(price, params.eta) };
+    const supply = policy.supply[i]!;
+    // The new price, on what they sell now, and the clothes that they have more or fewer of.
+    const sellers = sums.value.before * (supply * area(price, params.eta) + (supply - 1) / (1 + params.eta));
+    return { id: base.ids[i]!, ...sums, price, sellers };
   });
   return {
     importers: importers.filter((c) => c.tonnes.before > 0),
@@ -68,6 +71,19 @@ export function byCountry(base: Base, policy: Policy, solution: Solution, params
     worldTonnes: total(exporters.map((c) => c.tonnes)),
     worldValue: total(exporters.map((c) => c.value)),
   };
+}
+
+/** For each importer, what the old and the new duties take from the trade of before, at the prices of before, as a share of its value. */
+function tariffsOf(base: Base, policy: Policy, params: Params): Record<string, Pair> {
+  const landed = base.ids.map(() => 0);
+  const taken = base.ids.map(() => none());
+  for (let r = 0; r < base.value.length; r++) {
+    const to = base.to[r]!;
+    const price = base.price[r]! * (1 + params.freight);
+    landed[to]! += base.value[r]!;
+    add(taken[to]!, ...([policy.before, policy.after].map((duties) => base.value[r]! * (dutyFactor(duties[r]!, price, 1) - 1)) as [number, number]));
+  }
+  return Object.fromEntries(base.ids.flatMap((id, j) => (landed[j]! > 0 ? [[id, { before: taken[j]!.before / landed[j]!, after: taken[j]!.after / landed[j]! }]] : [])));
 }
 
 export function outcomeOf(base: Base, policy: Policy, solution: Solution, params: Params): Outcome {
@@ -78,6 +94,7 @@ export function outcomeOf(base: Base, policy: Policy, solution: Solution, params
       to: base.ids[base.to[r]!]!,
       tonnes: { before: tonnes, after: tonnes * solution.quantity[r]! },
     })),
+    tariffs: tariffsOf(base, policy, params),
     pricedOut: solution.pricedOut,
   };
 }

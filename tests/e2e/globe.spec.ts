@@ -117,13 +117,37 @@ test("Back from the film leaves no voice behind", async ({ page }) => {
   await expect.poll(stopped).toBe(true);
 });
 
+test("a bale never turns black with wires on its way to another unit or country", async ({ page }) => {
+  await open(page, "?place=ARE&unit=dollars");
+  const wires = () =>
+    page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let most = 0;
+          const began = performance.now();
+          const look = () => {
+            for (const bale of document.querySelectorAll(".bale svg")) most = Math.max(most, bale.querySelectorAll(`path[stroke-width="2.5"]`).length);
+            if (performance.now() - began < 900) requestAnimationFrame(look);
+            else resolve(most);
+          };
+          look();
+        }),
+    );
+  for (const [name, place] of [["Tonnes", "ARE"], ["Dollars", "ARE"]]) {
+    const seen = wires();
+    await page.getByText(name!, { exact: true }).first().click();
+    expect(await seen, `${name} for ${place}`).toBeLessThan(20);
+  }
+});
+
 test("a page that is loaded again, or gone back to, stands where it stood", async ({ page }) => {
   await open(page, "?place=KEN");
   await page.evaluate(() => scrollTo(0, 700));
   await page.reload();
   await expect(page.locator(".lead")).toBeVisible();
   await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(700);
-  await page.evaluate(() => scrollTo(0, 500));
+  // A reader's own wheel ends the search for the old place.
+  await page.evaluate(() => (dispatchEvent(new Event("wheel")), scrollTo(0, 500)));
   await page.goto("./method/");
   await page.goBack();
   await expect(page.locator(".lead")).toBeVisible();

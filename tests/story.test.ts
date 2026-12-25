@@ -201,6 +201,8 @@ describe("the words for a row", () => {
     expect(enforced(ban)).toEqual({ word: UNCLEAR, because: "That is no bigger than normal ups and downs." });
     // Both can be past the edge of the drawing, so the words say which one goes further.
     expect(enforced(like("made-up-ban", { happened: 0.9, normal: 0.6, clear: true }))).toEqual({ word: "Imports rose", because: "That is more than normal ups and downs, which go up to +82%." });
+    // Not the same number twice: Indonesia's -76.99% is more than -76.89%.
+    expect(enforced(like("made-up-ban", { happened: -1.4692, normal: 1.4649, clear: true }))).toEqual({ word: "Imports fell", because: "That is only just more than normal ups and downs." });
     expect(enforced(like("made-up-ban", { happened: -3.5, normal: 2.2, clear: true }))).toEqual({ word: "Imports fell", because: "That is more than normal ups and downs, which go down to −89%." });
     expect(says(ROWS.unclear!).word).toBe(UNCLEAR);
   });

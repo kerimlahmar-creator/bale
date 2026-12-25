@@ -4,7 +4,7 @@ import type { Duty } from "../../../model/types.ts";
 import { Either } from "../../parts/Either.tsx";
 import { percent } from "../../numbers.ts";
 import { inOnePart, mainPart, partsOf, sameDuty, type Part } from "./form.ts";
-import { ruleInWords } from "./say.ts";
+import { ofPrice, ruleInWords } from "./say.ts";
 import { Limit, NumberBox, Slide } from "./Slide.tsx";
 
 type Props = {
@@ -131,6 +131,6 @@ export function Rule({ duty, now, price, notes, asked, onSet }: Props) {
   function note(): string {
     if (!only) return `They pay ${ruleInWords(duty)}.`;
     if (only === "percent" || !price || !duty.perKg) return "";
-    return `About ${percent(duty.perKg / price)} of the average price at the border.`;
+    return ofPrice(duty.perKg / price);
   }
 }

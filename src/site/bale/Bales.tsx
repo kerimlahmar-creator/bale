@@ -97,7 +97,8 @@ export function Bales({ bales, unit, label, longest, most, says, colors, marked,
 
   const goal: Record<string, number> = { full };
   for (const b of bales) for (const f of [...b.folds, ...(b.gone ?? []).map((g) => ({ ...g, id: g.name }))]) goal[`${b.id}/${f.id}`] = f.amount;
-  const shown = useSliding(goal);
+  // Dollars don't slide into tonnes: on the way the wires of one would be drawn on the other's scale.
+  const shown = useSliding(goal, unit);
 
   if (!(full > 0)) return null;
   const px = width / (shown.full || full);

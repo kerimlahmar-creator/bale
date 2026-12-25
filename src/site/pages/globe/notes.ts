@@ -23,7 +23,7 @@ export function notesOn(atlas: Atlas, place: string, years: number[], facts?: Pl
     incomplete ? undefined : missingNote(place, at?.side),
     before && `Until ${before.until}, ${name} was counted in ${nameInSentence(atlas.byId.get(before.as)!)}.`,
     oneSided(place, at?.side),
-    at?.side === "buys" ? banOnPaper(at.country, at.totals.some((t) => t > 0)) : undefined,
+    at?.side === "buys" ? banOnPaper(at.country, at.years.filter((_, k) => at.totals[k]! > 0)) : undefined,
   ].filter((note) => note !== undefined);
 }
 
@@ -44,6 +44,6 @@ function unconfirmed(name: string, { partners, years }: PlaceFacts): string[] {
   const [silent, half] = [large.filter((c) => c.unreported?.includes(year)), large.filter((c) => c.gaps?.ships?.includes(year))].map((list) => list.map(nameInSentence)) as [string[], string[]];
   return [
     ...(silent.length ? [`World trade records have no report from ${inARow(silent)} for ${year}. ${rest}`] : []),
-    ...(half.length ? [`The ${half.length > 1 ? "reports" : "report"} of ${inARow(half)} for ${year} ${half.length > 1 ? "lack what they" : "lacks what it"} shipped. ${rest}`] : []),
+    ...(half.length ? [`The ${half.length > 1 ? "reports" : "report"} of ${inARow(half)} for ${year} ${half.length > 1 ? "lack this part of what they" : "lacks this part of what it"} shipped. ${rest}`] : []),
   ];
 }

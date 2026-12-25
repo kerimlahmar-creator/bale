@@ -578,6 +578,8 @@
   }
   .change-fields > * {
     grid-area: 1 / 2 / span 2;
+    /* The boxes of a group are taller than this. Its lines stay together on top. */
+    align-content: start;
   }
   .change-fields > .boxes {
     grid-area: 1 / 1;

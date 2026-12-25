@@ -152,12 +152,12 @@ export function says(row: Row): { word: string; because: string } {
  * For a ban, which gets no such word: whether trade moved by more than it does anyway, and which way. Both can be past the
  * edge of the drawing, so the words say how far normal ups and downs go.
  */
-export const enforced = (row: Row): { word: string; because: string } =>
-  row.clear
-    ? row.happened < 0
-      ? { word: "Imports fell", because: `That is more than normal ups and downs, which go down to ${change(-row.normal)}.` }
-      : { word: "Imports rose", because: `That is more than normal ups and downs, which go up to ${change(row.normal)}.` }
-    : { word: UNCLEAR, because: "That is no bigger than normal ups and downs." };
+export function enforced(row: Row): { word: string; because: string } {
+  if (!row.clear) return { word: UNCLEAR, because: "That is no bigger than normal ups and downs." };
+  const [word, way, edge] = row.happened < 0 ? ["Imports fell", "down", change(-row.normal)] : ["Imports rose", "up", change(row.normal)];
+  // Indonesia: 76.99% against 76.89%. The same number twice would look like a mistake.
+  return { word, because: edge === change(row.happened) ? "That is only just more than normal ups and downs." : `That is more than normal ups and downs, which go ${way} to ${edge}.` };
+}
 
 /** "10% to 20%". The numbers say by themselves whether a tariff was raised or cut. */
 export const policy = ({ title }: Pick<Row, "title">): string =>
