@@ -3,7 +3,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { feature } from "topojson-client";
-import { repairWeights } from "../src/data/clean.ts";
+import { repairWeights, type CleanFlow } from "../src/data/clean.ts";
 import { encodeFlows, type Country, type RwandaRecords, type Yearly } from "../src/data/format.ts";
 import { believable, gapOf } from "../src/data/own.ts";
 import { codes, readFlows, readLate, readOwn, readReported, readSides, readUnbacked } from "./flows.ts";
@@ -142,8 +142,9 @@ const at = new Map(years.map((y, n) => [y, n]));
 /** From this share of a country's tonnes on, the site says that they are partly an estimate. */
 const A_LOT = 1 / 4;
 
-/** The dollars that are on neither side's list, by "2017 TJK". */
-const neither = { usedIn: new Map<string, number>(), usedOut: new Map<string, number>() };
+/** What is on nobody's list, by "2017 TJK". */
+const nobodys = { usedIn: new Map<string, CleanFlow[]>(), usedOut: new Map<string, CleanFlow[]>() };
+const sum = (list: { value: number; tonnes: number }[], key: "value" | "tonnes") => list.reduce((a, f) => a + f[key], 0);
 
 mkdirSync("public/data/flows", { recursive: true });
 const report: string[] = ["year,flows,value_kusd,tonnes_in_baci,tonnes_after_cleaning,weights_replaced,share_of_value_replaced"];
@@ -157,7 +158,6 @@ for (const year of years) {
     (yearly.usedInValue[f.to] ??= row())[n]! += f.value;
     (yearly.usedInTonnes[f.to] ??= row())[n]! += f.tonnes;
   }
-  const sum = (list: { value: number; tonnes: number }[], key: "value" | "tonnes") => list.reduce((a, f) => a + f[key], 0);
   const replaced = flows.filter((f) => f.replaced);
   const lacks = (f: { from: string; to: string }) => unlisted.get(`${year}-${f.from}-${f.to}`) ?? 0;
   for (const [who, marks] of [["seller", [1, 2, NEITHER]], ["buyer", [3, 4, NEITHER]]] as const) {
@@ -171,7 +171,10 @@ for (const year of years) {
   report.push([year, flows.length, sum(raw, "value").toFixed(0), sum(raw, "tonnes").toFixed(0), sum(flows, "tonnes").toFixed(0),
     replaced.length, (sum(replaced, "value") / sum(flows, "value")).toFixed(4)].join(","));
   for (const [way, side] of [["usedIn", "to"], ["usedOut", "from"]] as const) {
-    for (const [id, list] of groupBy(flows.filter((f) => lacks(f) === NEITHER), (f) => f[side])) neither[way].set(`${year} ${id}`, sum(list, "value"));
+    // Its own list falls short, and so does the other side's, or there is none.
+    const [short, other, has] = way === "usedIn" ? ([[3, 4], "from", "ships"] as const) : ([[1, 2], "to", "buys"] as const);
+    const none = flows.filter((f) => lacks(f) === NEITHER || ((short as readonly number[]).includes(lacks(f)) && noList(f[other], has)));
+    for (const [id, list] of groupBy(none, (f) => f[side])) nobodys[way].set(`${year} ${id}`, list);
     const guessed = groupBy(replaced, (f) => f[side]);
     const all = way === "usedIn" ? yearly.usedInTonnes : yearly.usedOutTonnes;
     for (const [id, list] of guessed) {
@@ -194,7 +197,7 @@ for (const table of [yearly.usedInValue, yearly.usedInTonnes, yearly.usedOutValu
 }
 /** Below a thousand tonnes and a million dollars, two offices are often far apart, and nothing hangs on it. */
 const ENOUGH = 1000;
-/** From this part of a country's dollars on, the site says that they are on neither side's list. */
+/** From this part of a country's trade on, the site says that it is on nobody's list. */
 const WORTH_SAYING = 1 / 10;
 for (const [way, totals] of Object.entries(readOwn()) as [keyof Yearly["own"], ReturnType<typeof readOwn>["usedIn"]][]) {
   const [values, weights] = way === "usedIn" ? [yearly.usedInValue, yearly.usedInTonnes] : [yearly.usedOutValue, yearly.usedOutTonnes];
@@ -205,11 +208,12 @@ for (const [way, totals] of Object.entries(readOwn()) as [keyof Yearly["own"], R
       const own = reported && believable(reported, here);
       const far = (mine: number | undefined, theirs: number) => mine !== undefined && theirs >= ENOUGH && gapOf(mine, theirs);
       if (own && (far(own.value, here.value) || far(own.tonnes, here.tonnes))) {
-        const part = (neither[way].get(`${year} ${id}`) ?? 0) / here.value;
+        const none = nobodys[way].get(`${year} ${id}`) ?? [];
+        const parts = [sum(none, "value") / here.value, sum(none, "tonnes") / here.tonnes].map((x) => +x.toFixed(2)) as [number, number];
         (yearly.own[way][id] ??= {})[year] = {
           value: Math.round(own.value),
           ...(own.tonnes !== undefined && { tonnes: Math.round(own.tonnes) }),
-          ...(part >= WORTH_SAYING && { neither: +part.toFixed(2) }),
+          ...(parts.some((x) => x >= WORTH_SAYING) && { neither: parts }),
         };
       }
     }

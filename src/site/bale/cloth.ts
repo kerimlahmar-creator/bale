@@ -31,6 +31,31 @@ export function endToEnd<T>(pieces: T[], widthOf: (piece: T) => number, from = 0
   });
 }
 
+/** Cloth on each side of a wire, at least. */
+const HOLDS = 4;
+
+/**
+ * What is left of pieces that lie end to end when a gap parts them. The gap comes out of the end of a piece, and a thin one
+ * keeps at least half of itself. With `wires`, a gap makes way for a wire, which would stand alone in it.
+ */
+export function parted(pieces: { x: number; width: number }[], gap: number, wires: number[] = []): { x: number; width: number }[] {
+  const left = pieces.map(({ x, width }) => ({ x, width }));
+  for (const [n, piece] of left.slice(0, -1).entries()) {
+    const next = left[n + 1]!;
+    const wide = Math.min(gap, piece.width / 2);
+    const usual = next.x - wide;
+    const wire = wires.find((w) => w > usual - HOLDS && w < next.x + HOLDS);
+    const from = wire === undefined ? usual : [wire - HOLDS - wide, wire + HOLDS].sort((a, b) => Math.abs(a - usual) - Math.abs(b - usual))[0]!;
+    // Never more than half of either piece.
+    const fits = from >= piece.x + piece.width / 2 && from + wide <= next.x + next.width / 2;
+    const start = fits ? from : usual;
+    piece.width = start - piece.x;
+    next.width -= start + wide - next.x;
+    next.x = start + wide;
+  }
+  return left;
+}
+
 /** The same numbers every time, so the cloth never flickers. */
 function* dice(seed: number): Generator<number, never> {
   for (let a = seed; ; ) {

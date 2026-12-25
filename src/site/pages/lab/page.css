@@ -308,8 +308,9 @@
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
-/* Just below the handle, which can stand over either end. */
+/* Just below the handle, which can stand over either end. A press on the tick is meant for the handle under it. */
 .slide-marks {
+  pointer-events: none;
   position: relative;
   height: 18px;
   margin-top: -6px;

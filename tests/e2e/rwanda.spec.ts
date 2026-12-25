@@ -92,6 +92,15 @@ test.describe("with made-up scores", () => {
     expect(first!.tags).toHaveLength(3);
     first!.tags.forEach((middle, n) => expect(Math.abs(middle - (first!.folds[n]![0]! + first!.folds[n]![1]!) / 2)).toBeLessThan(14));
     for (const n of [1, 2]) expect(first!.folds[n]![0]! - first!.folds[n - 1]![1]!).toBeCloseTo(9, 0);
+    // No wire stands alone in the white between two pieces.
+    const alone = await shown(page).locator(".bale svg").evaluateAll((all) =>
+      all.flatMap((svg) => {
+        const folds = [...svg.querySelectorAll(".fold")].map((e) => e.getBoundingClientRect());
+        const wires = [...svg.querySelectorAll('path[stroke-width="2.5"]')].map((e) => e.getBoundingClientRect()).map((b) => (b.left + b.right) / 2);
+        return wires.filter((x) => folds.slice(1).some((f, n) => x > folds[n]!.right - 3 && x < f.left + 3));
+      }),
+    );
+    expect(alone).toEqual([]);
     await expect(shown(page)).toHaveCount(1);
     await readStep(page, 7);
     await expect(heads).toHaveText(bales(2018, "19,688", "16,967"));

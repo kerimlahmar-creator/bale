@@ -189,6 +189,35 @@ test("the slider reaches a tariff beyond its usual end, and keeps its length whi
   await expect(slider).toHaveValue("400");
 });
 
+test("the line of one part of a tariff stays as long as it is while the other part moves", async ({ page }) => {
+  await lab(page, "?v=1&do=KEN.duty.250p-2.5kg.sum.general");
+  const [percent, dollars] = [line(page, "New tariff, % of the price"), line(page, "New tariff, dollars a kilo")];
+  const end = page.locator(".rule-part").first().locator(".slide-end").last();
+  await expect(end).toHaveText("250%");
+  for (let n = 0; n < 20; n++) await percent.press("PageDown");
+  await expect(percent).toHaveValue("50");
+  await expect(end).toHaveText("250%");
+  await dollars.press("ArrowRight");
+  await dollars.press("PageUp");
+  await box(page, "New tariff, dollars a kilo").fill("1");
+  await page.getByRole("button", { name: "The higher one" }).click();
+  await expect(percent).toHaveValue("50");
+  await expect(end).toHaveText("250%");
+});
+
+test("a mouse can take the handle by its middle, also where the old tariff's tick stands", async ({ page }) => {
+  await lab(page, "?v=1&do=UGA.duty.50p-0kg.sum.general");
+  const slider = line(page, "New tariff, % of the price");
+  await expect(slider).toHaveValue("50");
+  await page.locator(".slide-control").first().scrollIntoViewIfNeeded();
+  const { x, y, width, height } = (await page.locator(".slide-thumb").first().boundingBox())!;
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2 + 40, y + height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(55);
+});
+
 test("the slider stays where it is when it passes a case's number", async ({ page }) => {
   await page.goto("lab/?v=1&do=KEN.duty.0p-2.4kg.sum.general");
   const slider = line(page, "New tariff, dollars a kilo");
@@ -508,7 +537,7 @@ test("countries with different tariffs each go back to their own, until one is s
   await expect(lead(page)).toHaveText(asNow);
   await expect(page).toHaveURL(/\?v=1&do=KEN-RWA\.today$/);
   await expect(pick(page, "Start from")).toHaveText("The 2023 rules");
-  await expect(page.getByText("They charge different tariffs: 35% or $0.20 a kilo in Kenya and $2.50 a kilo in Rwanda.")).toBeVisible();
+  await expect(page.getByText("In 2023 they charged different tariffs: 35% or $0.20 a kilo in Kenya and $2.50 a kilo in Rwanda.")).toBeVisible();
   await expect(page.locator(".globe")).toHaveCount(0);
   await expect(reset).toBeDisabled();
   await accessible(page);

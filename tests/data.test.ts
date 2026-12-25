@@ -161,10 +161,26 @@ describe.each(["seller", "buyer"] as const)("the %ss' own lists", (who) => {
   });
 });
 
-it("has as many routes on neither side's list as section 11 of docs/MODEL.md says", () => {
-  const marks = Array.from({ length: 30 }, (_, n) => [...year(1995 + n).unlisted]).flat();
-  const said = `Those are ${marks.filter((m) => m === 5).length} of the ${marks.length.toLocaleString("en-US")} yearly figures for a route.`;
-  expect(readFileSync("docs/MODEL.md", "utf8")).toContain(said);
+it("has as many routes on nobody's list as section 11 of docs/MODEL.md says", () => {
+  const [sides, reported] = [readSides(), readReported()];
+  const sent = (y: number, id: string, way: "usedIn" | "usedOut") => reported.get(id)?.has(y) && ["used", "none"].includes(sides.get(`${y} ${id}`)![way]);
+  const [short, alone]: [string[], string[]] = [[], []];
+  let all = 0;
+  for (let y = 1995; y <= 2024; y++) {
+    const { from, to, unlisted } = year(y);
+    all += unlisted.length;
+    unlisted.forEach((mark, n) => {
+      const [seller, buyer] = [countries[from[n]!]!.id, countries[to[n]!]!.id];
+      if (mark === 5) short.push(`${y} ${seller} ${buyer}`);
+      else if (mark && !(sent(y, seller, "usedOut") && sent(y, buyer, "usedIn"))) alone.push(`${y} ${seller} ${buyer}`);
+    });
+  }
+  expect(short).toContain("2017 RUS TJK");
+  expect(alone).toContain("2024 HUN SOM");
+  expect(readFileSync("docs/MODEL.md", "utf8")).toContain(
+    `Those are ${short.length + alone.length} of the ${all.toLocaleString("en-US")} yearly figures for a route: for ${short.length} both lists fall short, ` +
+      `as for what Tajikistan bought from Russia in 2017, and for ${alone.length} one does and the other side sent none, as for what Somalia bought from Hungary in 2024.`,
+  );
 });
 
 it("marks China's sales to Rwanda the way Rwanda's page tells them", () => {

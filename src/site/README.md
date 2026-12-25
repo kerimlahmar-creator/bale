@@ -88,7 +88,8 @@ length is in the heading and in a link, and a test compares them with the file. 
   so, and `lists.ts` puts it in words: for a partner with a tenth or more of what a country bought or shipped, and as a share
   for a country's own list, a group or the world. For a group and the world the share also has the trade that one side sent no
   report about (`silent`). `scripts/fetch-lists.mjs` asks the UN for the lists. No sentence says which side is right. Where
-  neither list has half of a route, the mark is 5, and nobody "wrote it down".
+  neither list has half of a route, the mark is 5, and nobody "wrote it down". The same goes for a route that one list lacks
+  and the other side sent no list for (`nobodys`).
 - A report can lack one side of a country's trade, or the whole chapter that used clothes are in. Then its customs did not
   "count none". Those years are in `gaps` in `countries.json`, that side counts as `silent`, and `halfReport` in
   `src/model/notes.ts` says it. `scripts/fetch-sides.mjs` asks the UN what each report has.

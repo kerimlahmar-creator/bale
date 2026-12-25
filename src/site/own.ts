@@ -16,7 +16,7 @@ export type Own = {
   unit: Unit;
   /** The dollars are missing too, and not only the weight: then the rest is on the other side's lists alone. */
   alone: boolean;
-  /** Or on neither side's: the part of the dollars here for which that is so. */
+  /** Or on nobody's: the part of what is here for which that is so. */
   neither?: number;
   /** The dollars agree, so it is the weight that the two sides see differently. */
   weightOnly: boolean;
@@ -35,7 +35,7 @@ export function ownTotals({ yearly }: Pick<Atlas, "yearly">, id: string, side: S
     const gap = gapOf(said.counted, said.here);
     if (!gap) return [];
     const short = [money, ...(weight ? [weight] : [])].every(({ counted, here }) => counted < here / 2);
-    return [{ year, gap, ...said, unit: inTonnes ? "tonnes" : "dollars", alone: short, ...(short && neither && { neither }), weightOnly: !!inTonnes && !gapOf(money.counted, money.here) } satisfies Own];
+    return [{ year, gap, ...said, unit: inTonnes ? "tonnes" : "dollars", alone: short, ...(short && neither && { neither: neither[inTonnes ? 1 : 0] }), weightOnly: !!inTonnes && !gapOf(money.counted, money.here) } satisfies Own];
   });
 }
 
@@ -43,7 +43,7 @@ const PART: Record<Exclude<Gap, "none">, string> = { little: "almost none of", l
 const other = (side: Side) => (side === "buys" ? "sellers" : "buyers");
 /** Who has the rest: the other side alone, or for a part of it nobody. */
 const restOf = ({ alone, neither }: Own, side: Side, rest: string): string =>
-  !alone ? "" : neither ? ` For ${share(neither)} of this trade, the lists of the ${other(side)} have less than half too.` : ` ${rest} is only what the ${other(side)} wrote down.`;
+  !alone ? "" : neither ? ` For ${share(neither)} of this trade, the lists of the ${other(side)} don’t have half of it either.` : ` ${rest} is only what the ${other(side)} wrote down.`;
 /** In groups that one sentence can cover, in the order of their first year. */
 const alike = (found: Own[], by: (o: Own) => unknown[]) => [...groupBy(found, (o) => by(o).join()).values()];
 

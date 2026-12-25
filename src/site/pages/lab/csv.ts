@@ -35,6 +35,7 @@ export function toLines({ ask, link, outcome, ranges, careful }: Asked, { byId }
     ["Version of the model", VERSION],
     ["How fast buyers walk away (epsilon)", ask.buyers, mine],
     ["Unit", "tonnes a year"],
+    ["Rules it starts from", "the tariffs and trade deals of 2023, or of the closest year on record"],
     ["Before", "the 2021 to 2023 average on record"],
     ["After", "what the model says, a few years later"],
     ["Low and high", ranges ? `the 5th and 95th percentile of ${ranges.draws} runs with other plausible numbers` : "not worked out yet when this was saved"],

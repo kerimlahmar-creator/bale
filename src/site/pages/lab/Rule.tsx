@@ -54,11 +54,13 @@ export function Rule({ duty, now, price, notes, asked, onSet }: Props) {
   /** Why the number in use is not the one that was typed. It goes as soon as the tariff is another one. */
   const [limit, setLimit] = useState<{ duty: Duty; text: string }>();
   const beyond = limit && sameDuty(limit.duty, duty) ? limit.text : undefined;
-  /** How far a slider goes while its handle is moved. If it got shorter on the way down, the handle would run off. */
-  const [held, setHeld] = useState<{ duty: Duty; part: Part; most: number }>();
-  const set = (next: Duty, shown = parts, text?: string) => {
+  /** How far the sliders go while the reader is at them. If one got shorter on the way down, its handle would run off. */
+  const [held, setHeld] = useState<{ duty: Duty; most: Partial<Record<Part, number>> }>();
+  const goes = held && sameDuty(held.duty, duty) ? held.most : {};
+  const set = (next: Duty, shown = parts, { text, most = {} }: { text?: string; most?: typeof goes } = {}) => {
     setMine({ duty: next, parts: shown });
     setLimit(text ? { duty: next, text } : undefined);
+    setHeld({ duty: next, most });
     onSet(next);
   };
   const only = parts.length === 1 ? parts[0]! : undefined;
@@ -70,12 +72,12 @@ export function Rule({ duty, now, price, notes, asked, onSet }: Props) {
     const { name, line, further, typed, step, large, format } = SCALE[part];
     const [value, today] = [read(duty, part), now && read(now, part)];
     const reach = (x: number) => (x > line ? Math.ceil(x / further) * further : line);
-    const moving = held?.part === part && sameDuty(held.duty, duty) ? held.most : 0;
-    const most = Math.max(reach(value), reach(today ?? 0), moving);
+    const most = Math.max(reach(value), reach(today ?? 0), goes[part] ?? 0);
     const marked = today !== undefined && (only ? main === part || sameDuty(now!, NONE) : partsOf(now!).includes(part));
     const type = (x: number, asked?: number) => {
       const highest = ruleInWords(write(NONE, part, typed)).replaceAll(" ", "\u00A0");
-      set(write(duty, part, x), parts, asked === undefined ? undefined : asked < 0 ? "A tariff can’t be below zero, so the model used 0." : `The lab goes up to ${highest}, so the model used that.`);
+      const text = asked === undefined ? undefined : asked < 0 ? "A tariff can’t be below zero, so the model used 0." : `The lab goes up to ${highest}, so the model used that.`;
+      set(write(duty, part, x), parts, { text, most: { ...goes, [part]: undefined } });
     };
     return (
       <div key={part} className="rule-part">
@@ -96,11 +98,7 @@ export function Rule({ duty, now, price, notes, asked, onSet }: Props) {
           say={ruleInWords(write(NONE, part, value))}
           mark={marked ? { at: today, text: "Before" } : undefined}
           ends={part === "percent" ? ["0%", percent(most / 100)] : ["$0", `$${most}`]}
-          onSlide={(x) => {
-            const next = write(duty, part, x);
-            setHeld({ duty: next, part, most });
-            set(next);
-          }}
+          onSlide={(x) => set(write(duty, part, x), parts, { most: { ...goes, [part]: most } })}
         />
       </div>
     );
@@ -121,7 +119,7 @@ export function Rule({ duty, now, price, notes, asked, onSet }: Props) {
         )}
       </div>
       {parts.map(partOf)}
-      {!only && <Either label="Which part counts" value={duty.rule} choices={RULES} onPick={(rule) => set({ ...duty, rule })} />}
+      {!only && <Either label="Which part counts" value={duty.rule} choices={RULES} onPick={(rule) => set({ ...duty, rule }, parts, { most: goes })} />}
       <Limit>{beyond}</Limit>
       <p className="note">{[beyond ? "" : note(), ...notes].join(" ")}</p>
     </div>

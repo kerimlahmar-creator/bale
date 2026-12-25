@@ -65,9 +65,10 @@ export type Yearly = {
   /**
    * What a country's own customs counted, in the years in which that is less than half of the dollars or the tonnes here, or
    * more than twice as much: `{ AGO: { 2022: { value: 91203, tonnes: 93139 } } }`. No tonnes means no weight to go by.
-   * `neither` is the part of the dollars here of which neither side's list has half, from a tenth on.
+   * `neither` is the part of the dollars here, and of the tonnes, that is on nobody's list: neither has half of it, or one
+   * hasn't and the other side sent none. It is there if either part is a tenth or more.
    */
-  own: Record<"usedIn" | "usedOut", Record<string, Record<number, OwnTotal & { neither?: number }>>>;
+  own: Record<"usedIn" | "usedOut", Record<string, Record<number, OwnTotal & { neither?: [dollars: number, tonnes: number] }>>>;
 };
 
 /** What Rwanda itself reported, in tonnes, for the story. The columns line up with `years`. */

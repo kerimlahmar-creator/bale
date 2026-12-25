@@ -32,11 +32,15 @@ export function todayNotes(who: string[], duties: Duties, naming: Naming): strin
     if (!record) return [`We could not find a tariff for ${nameOf(naming, who[0]!)}, so the model starts from zero.`];
     return [onPage(dutyOnRecord(record)), ...(record.note ? [onPage(record.note)] : [])];
   }
-  const missing = unknown ? [`We could not find a tariff for ${unknown} of them, so the model starts those from zero.`] : [];
-  if (same) return [`They all charge the same: ${ruleInWords(duty)}.`, ...(haveDeals(who, duties) ? ["Countries with a trade deal may pay less."] : []), ...missing];
-  if (who.length > 5) return [`They charge different tariffs. The most common is ${ruleInWords(duty)}.`, ...missing];
+  const missing = unknown ? [`We could not find a tariff for ${unknown} of them, so the model starts from zero there.`] : [];
+  // The records are of 2023 or the closest year there is, and nobody has checked them against today's.
+  const years = [...new Set(who.flatMap((id) => duties[id]?.year ?? []))].sort();
+  if (!years.length) return missing;
+  const when = years.length > 1 ? `By records from ${years[0]} to ${years.at(-1)},` : `In ${years[0]}`;
+  if (same) return [`${when} ${unknown ? "those on record" : "they"} all charged the same: ${ruleInWords(duty)}.`, ...(haveDeals(who, duties) ? ["Countries with a trade deal may pay less."] : []), ...missing];
+  if (who.length > 5) return [`${when} they charged different tariffs. The most common was ${ruleInWords(duty)}.`, ...missing];
   const each = who.filter((id) => duties[id]).map((id) => `${ruleInWords(duties[id]!)} in ${nameOf(naming, id)}`);
-  return [`They charge different tariffs: ${inARow(each.map((text) => text.replace(" of the price", "").replace(", whichever is higher", "")))}.`, ...missing];
+  return [`${when} they charged different tariffs: ${inARow(each.map((text) => text.replace(" of the price", "").replace(", whichever is higher", "")))}.`, ...missing];
 }
 
 /** What the EU's single market makes of a change that only some of its members make. */

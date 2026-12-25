@@ -133,6 +133,7 @@ function InYear({ year, look, all }: { year: Year; look?: "came" | "out"; all: Y
     {
       id: "out",
       title: `Went out again, ${year.year}`,
+      apart: true,
       folds: [fold("congo", "DR Congo", toCongo, look === "came"), fold("rest", "Others", out - toCongo, look === "came")],
       below: ({ px }) => {
         const [from, to] = [ends.out! * px, ends.came! * px];

@@ -26,6 +26,13 @@ export const AGAIN = [2022, 2023];
 export const STARTS = { year: 2016, month: 7 };
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
+/** All 34 kinds of clothes in chapters 61 and 62. The UN has no weight for the chapters as a whole. */
+const KINDS = [61, 62].flatMap((chapter) => Array.from({ length: 17 }, (_, n) => 100 * chapter + n + 1));
+const newClothes = (year: number): Source => ({
+  title: `UN Comtrade, new clothes in ${year} (JSON)`,
+  url: `https://comtradeapi.un.org/public/v1/preview/C/A/HS?reporterCode=646&period=${year}&partnerCode=0&cmdCode=${KINDS}&flowCode=M&partner2Code=0&motCode=0&customsCode=C00`,
+});
+
 const SOURCES = {
   imports: { title: "Rwanda’s own reports of imports", url: "https://wits.worldbank.org/trade/comtrade/en/country/RWA/year/2017/tradeflow/Imports/partner/ALL/product/630900" },
   exports: { title: "Rwanda’s own reports of exports", url: "https://wits.worldbank.org/trade/comtrade/en/country/RWA/year/2017/tradeflow/Exports/partner/ALL/product/630900" },
@@ -53,9 +60,9 @@ const SOURCES = {
   seized: { title: "The EastAfrican, February 3, 2018", url: "https://www.theeastafrican.co.ke/tea/business-tech/rwanda-fights-secondhand-clothes--10801472" },
   sellers: { title: "Romaine Loubes, “The sources of factor immobility among self-employed workers”, working paper, pages 1 and 3", url: "https://rloubes.github.io/Website/files/WP_TradeStuck.pdf" },
   makers: { title: "The same paper, page 6", url: "https://rloubes.github.io/Website/files/WP_TradeStuck.pdf#page=6" },
-  new2015: { title: "UN Comtrade, new clothes in 2015 (JSON)", url: "https://comtradeapi.un.org/public/v1/preview/C/A/HS?reporterCode=646&period=2015&partnerCode=0&cmdCode=61,62&flowCode=M&partner2Code=0&motCode=0&customsCode=C00" },
-  new2017: { title: "UN Comtrade, new clothes in 2017 (JSON)", url: "https://comtradeapi.un.org/public/v1/preview/C/A/HS?reporterCode=646&period=2017&partnerCode=0&cmdCode=61,62&flowCode=M&partner2Code=0&motCode=0&customsCode=C00" },
-  new2019: { title: "UN Comtrade, new clothes in 2019 (JSON)", url: "https://comtradeapi.un.org/public/v1/preview/C/A/HS?reporterCode=646&period=2019&partnerCode=0&cmdCode=61,62&flowCode=M&partner2Code=0&motCode=0&customsCode=C00" },
+  new2015: newClothes(2015),
+  new2017: newClothes(2017),
+  new2019: newClothes(2019),
   advice: { title: "Garth Frazer and Victor Steenbergen, October 2017, page 1", url: "https://www.theigc.org/sites/default/files/2018/08/Frazer-and-Steenbergen-2017-policy-brief-Rwanda.pdf" },
   frazer: { title: "Garth Frazer, 2008", url: "https://www.jstor.org/stable/20108883" },
   brooks: { title: "Andrew Brooks and David Simon, 2012", url: "https://www.academia.edu/1984174/Unravelling_the_Relationships_between_Used_Clothing_Imports_and_the_Decline_of_African_Clothing_Industries" },

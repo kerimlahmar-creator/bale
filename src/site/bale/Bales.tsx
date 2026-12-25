@@ -6,7 +6,7 @@ import { textWidth, useFont, useSize } from "../parts/measure.ts";
 import { useSliding } from "../parts/motion.ts";
 import { Colors, Tip, type Meaning } from "../parts/small.tsx";
 import { paint, type Color } from "../places.ts";
-import { cloth, endToEnd, placeTag, threads, wireEvery, wrap } from "./cloth.ts";
+import { cloth, endToEnd, parted, placeTag, threads, wireEvery, wrap } from "./cloth.ts";
 import "./bale.css";
 
 export type Fold = { id: string; name: string; short?: string; amount: number; color: Color; faded?: boolean };
@@ -160,8 +160,7 @@ function OneBale({ bale, says, amounts, total, unit, width, height, px, every, m
   const gone = endToEnd(bale.gone ?? [], (g) => now(g.name, g.amount), long);
   const { d, wires } = cloth(long, every * px, height);
 
-  // The gap comes out of the fold, but a thin fold keeps at least half of itself.
-  const seen = folds.map((f, n) => (n === folds.length - 1 ? f : { x: f.x, width: Math.max(f.width - (bale.apart ? WIDE_GAP : GAP), f.width / 2) }));
+  const seen = bale.apart ? parted(folds, WIDE_GAP, wires) : parted(folds, GAP);
   const tags = folds.map((f, n) => (fonts ? placeTag(bale.apart ? seen[n]! : f, wires, tagsFor(f.name, f.short ?? f.name), bale.apart) : undefined));
   const point = (fold: string | undefined) => {
     setAt(fold);
@@ -195,7 +194,7 @@ function OneBale({ bale, says, amounts, total, unit, width, height, px, every, m
                 <rect
                   key={f.id}
                   className="fold"
-                  x={f.x}
+                  x={seen[n]!.x}
                   y={-AIR}
                   width={seen[n]!.width}
                   height={height + 2 * AIR}
@@ -208,7 +207,7 @@ function OneBale({ bale, says, amounts, total, unit, width, height, px, every, m
               ))}
               {/* No thread crosses a wide gap. */}
               {bale.apart &&
-                seen.slice(0, -1).map((s, n) => <rect key={n} x={s.x + s.width} y={-AIR} width={folds[n]!.width - s.width} height={height + 2 * AIR} fill="var(--cotton)" />)}
+                seen.slice(0, -1).map((s, n) => <rect key={n} x={s.x + s.width} y={-AIR} width={seen[n + 1]!.x - s.x - s.width} height={height + 2 * AIR} fill="var(--cotton)" />)}
               {bale.model && <rect y={-AIR} width={width} height={height + 2 * AIR} fill={`url(#${id}h)`} />}
             </g>
             {bale.model && <path d={d} fill="none" stroke="var(--ink)" strokeWidth="1.5" strokeDasharray="5 4" />}

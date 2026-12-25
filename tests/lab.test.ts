@@ -735,9 +735,20 @@ describe("notes appear only when they apply", () => {
     expect(todayNotes([banned[0]], labDuties, naming)[0]).toContain(`On paper: ${onPage(banned[1].ban!)}`);
     const missing = ids.find((id) => !labDuties[id] && base.ids.includes(id))!;
     expect(todayNotes([missing], labDuties, naming)[0]).toMatch(/^We could not find a tariff for .*, so the model starts from zero\.$/);
-    expect(todayNotes(["DEU", "FRA"], labDuties, naming)[0]).toBe("They all charge the same: 5.3% of the price.");
-    expect(todayNotes(["KEN", "UGA"], labDuties, naming)).toEqual(["They charge different tariffs: 35% or $0.20 a kilo in Kenya and 50% in Uganda."]);
-    expect(todayNotes(naming.groups.find((g) => g.name === "Sub-Saharan Africa")!.ids, labDuties, naming)[0]).toBe("They charge different tariffs. The most common is 20% of the price.");
+    // For several countries too it says of when that is: Uganda has raised its tariff since.
+    expect(todayNotes(["DEU", "FRA"], labDuties, naming)[0]).toBe("In 2023 they all charged the same: 5.3% of the price.");
+    expect(todayNotes(["KEN", "UGA"], labDuties, naming)).toEqual(["In 2023 they charged different tariffs: 35% or $0.20 a kilo in Kenya and 50% in Uganda."]);
+    expect(todayNotes(["ZAF", "BWA"], labDuties, naming)[0]).toMatch(/^In 2017 they all charged the same: 60% of the price/);
+    expect(todayNotes(["ZAF", "KEN"], labDuties, naming)[0]).toMatch(/^By records from 2017 to 2023, they charged different tariffs: /);
+    const none = ids.filter((id) => !labDuties[id] && base.ids.includes(id)).slice(0, 2);
+    expect(todayNotes(none, labDuties, naming)).toEqual(["We could not find a tariff for 2 of them, so the model starts from zero there."]);
+    expect(todayNotes(["KEN", "UGA", none[0]!], labDuties, naming)).toEqual([
+      "In 2023 they charged different tariffs: 35% or $0.20 a kilo in Kenya and 50% in Uganda.",
+      "We could not find a tariff for 1 of them, so the model starts from zero there.",
+    ]);
+    const free = Object.keys(labDuties).find((id) => labDuties[id]!.year === 2023 && !labDuties[id]!.percent && !labDuties[id]!.perKg)!;
+    expect(todayNotes([free, none[0]!], labDuties, naming)[0]).toBe("In 2023 those on record all charged the same: no tariff.");
+    expect(todayNotes(naming.groups.find((g) => g.name === "Sub-Saharan Africa")!.ids, labDuties, naming)[0]).toBe("By records from 2017 to 2023, they charged different tariffs. The most common was 20% of the price.");
   });
 
   it("a member of the European Union can't act alone", () => {
@@ -1051,6 +1062,7 @@ describe("the CSV file", () => {
     expect(lines.slice(1, 3)).toEqual(careful.map((text) => ["Careful", text]));
     expect(lines[3]).toEqual(["What was asked", "Kenya bans used clothes from every country."]);
     expect(lines[4]![1]).toMatch(/do=KEN\.ban$/);
+    expect(lines.find((l) => l[0] === "Rules it starts from")![1]).toBe("the tariffs and trade deals of 2023, or of the closest year on record");
     const top = lines.findIndex((l) => l[0] === "country");
     const rows = lines.slice(top + 1);
     expect(rows).toHaveLength(o.importers.length + o.exporters.length);

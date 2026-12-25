@@ -139,15 +139,15 @@ function Giving({ factor, onSet }: { factor: number; onSet: (factor: number) => 
     setLimit(asked === undefined ? undefined : { percent: x, text: `The lab goes ${asked > 0 ? "up" : "down"} to ${moreOrLess(x)}, so the model used that.` });
     onSet(+(1 + x / 100).toFixed(6));
   };
-  const words = percent ? moreOrLess(percent) : "as much as now";
+  const words = percent ? moreOrLess(percent) : "as much as before";
   return (
     <div className="field">
       <span className="label">How much more or less?</span>
       <div className="rule-row">
         <NumberBox label="Percent more or less" value={percent} {...GIVING.typed} step={1} large={10} format={{ maximumFractionDigits: 2, signDisplay: "exceptZero" }} onType={set} />
-        <span>% of what they give now</span>
+        <span>% of what they gave before</span>
       </div>
-      <Slide label="Percent more or less" value={percent} {...GIVING.line} step={1} large={10} say={words} mark={{ at: 0, text: "Now" }} ends={["Half", "Twice"]} onSlide={(x) => set(x)} />
+      <Slide label="Percent more or less" value={percent} {...GIVING.line} step={1} large={10} say={words} mark={{ at: 0, text: "Before" }} ends={["Half", "Twice"]} onSlide={(x) => set(x)} />
       <Limit>{beyond}</Limit>
       {!beyond && percent !== 0 && <p className="note">{`At the old prices they would ship ${words}. Prices then move, so shipments change by less than that.`}</p>}
     </div>
