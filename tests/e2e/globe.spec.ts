@@ -117,7 +117,7 @@ test("Back from the film leaves no voice behind", async ({ page }) => {
   await expect.poll(stopped).toBe(true);
 });
 
-test("a bale never turns black with wires on its way to another unit or country", async ({ page }) => {
+test("a bale never turns black with wires on its way to another unit", async ({ page }) => {
   await open(page, "?place=ARE&unit=dollars");
   const wires = () =>
     page.evaluate(
@@ -138,6 +138,24 @@ test("a bale never turns black with wires on its way to another unit or country"
     await page.getByText(name!, { exact: true }).first().click();
     expect(await seen, `${name} for ${place}`).toBeLessThan(20);
   }
+});
+
+test("Back to another country in another unit draws its bale at the right length", async ({ page }) => {
+  await open(page, "?place=KEN");
+  /** How far the outline of the cloth goes, in percent of the width that is there. */
+  const long = () =>
+    page.locator(".bales-drawn").first().evaluate((box) => {
+      const outline = box.querySelector(".bale svg path")!.getAttribute("d")!;
+      return Math.round((100 * Math.max(...[...outline.matchAll(/([\d.]+),/g)].map(([, x]) => Number(x)))) / box.clientWidth);
+    });
+  await expect.poll(long).toBe(100);
+  await page.getByRole("table").getByRole("link", { name: "China", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("China");
+  await page.getByText("Dollars", { exact: true }).first().click();
+  await expect(page).toHaveURL(/unit=dollars/);
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kenya");
+  await expect.poll(long).toBe(100);
 });
 
 test("a page that is loaded again, or gone back to, stands where it stood", async ({ page }) => {

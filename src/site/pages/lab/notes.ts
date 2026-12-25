@@ -3,9 +3,9 @@ import type { RwandaRecords } from "../../../data/format.ts";
 import { verdict, type Row } from "../../../data/scorecard.ts";
 import { LAB_YEARS } from "../../../model/base.ts";
 import { dutyOnRecord, noReport } from "../../../model/notes.ts";
-import type { Change, Outcome } from "../../../model/types.ts";
+import type { Change, Outcome, Pair } from "../../../model/types.ts";
 import { against, changeFrom, span } from "../../changes.ts";
-import { estimatedShares, history, partners, type Atlas, type Trade } from "../../data.ts";
+import { estimatedShares, history, noList, partners, type Atlas, type Trade } from "../../data.ts";
 import { oddYears } from "../../doubts.ts";
 import { bothShares, ownShare, partnersLists } from "../../lists.ts";
 import { amount, bare, share, threeDigits } from "../../numbers.ts";
@@ -141,7 +141,7 @@ export function listsNotes({ ids, side }: Pick<Subject, "ids" | "side">, start: 
   const [id = ""] = ids;
   const name = nameOf(naming, id);
   const own = ids.length > 1 ? [] : ownInLab(atlas, id, side);
-  const others = years.filter((year) => !own.some((o) => o.year === year && o.alone));
+  const others = years.filter((year) => !noList(atlas.byId.get(id), side, year) && !own.some((o) => o.year === year && o.alone));
   const notes = ids.length > 1
     ? [bothShares(lines, years)]
     : [partnersLists(name, side, lines, years), ...ownStart(name, side, own), others.length ? ownShare(name, side, lines, years, others) : undefined];
@@ -202,9 +202,9 @@ export function mixedNote(changes: Change[], { ids, side }: Pick<Subject, "ids" 
   const mine = importers.filter((c) => ids.includes(c.id));
   // Not what they pay in the end: that also moves when trade goes to partners with a deal, or comes back from them.
   const rise = ({ id }: { id: string }) => tariffs[id]!.after - tariffs[id]!.before;
-  const less = mine.filter((c) => rise(c) < -0.005);
+  const less = mine.filter((c) => rise(c) < -1e-6);
   const rest = mine.filter((c) => !less.includes(c));
-  if (!less.length || !rest.some((c) => rise(c) > 0.005)) return undefined;
+  if (!less.length || !rest.some((c) => rise(c) > 1e-6)) return undefined;
   // Those that buy next to nothing hide nothing.
   const bought = (list: typeof mine) => list.reduce((sum, c) => sum + c.tonnes.before, 0);
   if (bought(less) < 0.01 * bought(mine)) return undefined;
@@ -234,10 +234,29 @@ export function onPaperNote(changes: Change[], { ids, side }: Pick<Subject, "ids
 export const banNote = (changes: Change[]): string | undefined =>
   changes.some((c) => c.kind === "ban" || c.kind === "exportBan") ? "The model takes a ban at its word: nothing gets through. In countries that ban used clothes today, some still does." : undefined;
 
-/** The one time the boxes after the bale and the list of countries don't add up. docs/MODEL.md, section 11: dollars are balanced. */
-export function heavierNote({ side, ids, tonnes }: Subject, { worldTonnes }: Pick<Outcome, "worldTonnes">, naming: Naming): string | undefined {
+const both = (pairs: (Pair | undefined)[]) => (["before", "after"] as const).map((when) => pairs.reduce((sum, p) => sum + (p?.[when] ?? 0), 0)) as [number, number];
+
+/** docs/MODEL.md, section 11: dollars are balanced. So someone's tonnes can rise where the model has them trading less, and the other way round. */
+export function weightNote({ side, ids, tonnes }: Subject, { atOldPrices }: Pick<Outcome, "atOldPrices">, naming: Naming): string | undefined {
+  const [before, after] = both(ids.map((id) => atOldPrices[side][id]));
+  const more = tonnes.after - tonnes.before;
+  // Under half a percent, the answer itself says "about as much".
+  if (Math.abs(more) < tonnes.before / 200 || more * (after - before) >= 0) return undefined;
+  const [who, their] = ids.length === 1 ? [nameOf(naming, ids[0]!), "Its"] : ["these countries", "Their"];
+  const [buy, comes] = side === "buys" ? ["buy", "come from"] : ["ship", "go"];
+  return (
+    `The model balances dollars, not tonnes. In dollars at the old prices, ${who} would ${buy} ${mix(changeFrom(before, after))} before. ` +
+    `${their} tonnes ${more > 0 ? "rise" : "fall"} because more would ${comes} where bales cost ${more > 0 ? "less" : "more"} a kilo.`
+  );
+}
+
+/** The one time the boxes after the bale and the list of countries don't add up, for the same reason. */
+export function heavierNote({ side, ids, tonnes }: Subject, { worldTonnes, atOldPrices }: Pick<Outcome, "worldTonnes" | "atOldPrices">, naming: Naming): string | undefined {
   const lost = tonnes.before - tonnes.after;
   if (!(lost > 0 && worldTonnes.after - worldTonnes.before > lost / 100)) return undefined;
+  // Where more is given away, that is why, or part of it.
+  const [before, after] = both(Object.values(atOldPrices.ships));
+  if (after > before) return undefined;
   const who = ids.length === 1 ? `${nameOf(naming, ids[0]!)} loses` : "these countries lose";
   return `Other countries ${side === "buys" ? "gain" : "ship"} more tonnes than ${who}. The model balances dollars, not tonnes, and their bales cost less a kilo.`;
 }

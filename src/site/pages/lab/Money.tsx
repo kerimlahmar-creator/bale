@@ -4,16 +4,19 @@ import { Table } from "../../parts/Table.tsx";
 import { MINISTRY, SHOPS } from "../studies.ts";
 import { moneyOf, type Subject } from "./answer.ts";
 import type { Row } from "../../../data/scorecard.ts";
+import { countedApart } from "../../../model/scenario.ts";
 import { BUYERS } from "./form.ts";
+import { titled, type Naming } from "./groups.ts";
 import type { Answer } from "./model.ts";
 import { Spread } from "./Soon.tsx";
 import { newClothesNote, takenNote } from "./notes.ts";
 import { moneyRow } from "./tables.ts";
 
-export const Money = memo(function Money({ answer, subject, tests }: { answer: Answer; subject: Subject; tests?: Row[] }) {
+export const Money = memo(function Money({ answer, subject, tests, naming }: { answer: Answer; subject: Subject; tests?: Row[]; naming: Naming }) {
   const { side } = subject;
-  const { money, rough } = moneyOf(subject, answer.outcome, answer.ranges);
-  const rows = (lines: typeof money) => lines.map((line) => moneyRow(line, side));
+  const { buyers } = countedApart(answer.ask);
+  const { money, rough } = moneyOf(subject, answer.outcome, answer.ranges, buyers);
+  const rows = (lines: typeof money) => lines.map((line) => moneyRow(line, side, titled(buyers, naming)));
   const [amounts, changes] = [money.filter((line) => line.before !== undefined), money.filter((line) => line.before === undefined)];
   const range = answer.ask.buyers === BUYERS.middle ? "Range" : "Range, if your guess is right";
   const taken = side === "buys" ? takenNote(money, tests) : undefined;
@@ -41,8 +44,8 @@ export const Money = memo(function Money({ answer, subject, tests }: { answer: A
         )}
         <p className="note">
           {side === "buys" && "Tariff collected is worked out, before the change too: it is the tariff times the trade on record. What customs really collected may be far from it. "}
-          A gain or loss is what the new prices {given && "and the change in what is given away "}are worth to {side === "buys" ? "buyers or sellers" : "sellers"}, counting what they no longer trade.
-          {side === "buys" && " Added up, they are still not the world’s: other countries’ tariffs bring in a little more or less too, and nobody is counted as losing the freight that is saved when prices fall."}
+          A gain or loss is what the new prices {given && "and the change in what is given away "}are worth to buyers or sellers, counting what they no longer trade. Added up, they are still not the world’s:
+          {side === "buys" ? " other countries’ tariffs bring in a little more or less too," : " tariffs bring in more or less too,"} and nobody is counted as losing the freight that is saved when prices fall.
         </p>
       </section>
       {rough.length > 0 && (

@@ -6,7 +6,7 @@ import { buildBase, LAB_YEARS } from "./base.ts";
 import { drawing, MIDDLE } from "./draws.ts";
 import { exceptions } from "./notes.ts";
 import { outcomeOf } from "./outcome.ts";
-import { actorsOf, validate } from "./scenario.ts";
+import { countedApart, validate } from "./scenario.ts";
 import { policyFor, solve } from "./solve.ts";
 import type { Base, PresentDuty, WorkerReply, WorkerRequest } from "./types.ts";
 
@@ -53,7 +53,7 @@ async function answer({ id, scenario, draws, epsilon }: WorkerRequest): Promise<
     const outcome = outcomeOf(trade, policy, solve(trade, policy, params), params);
     send({ id, kind: "outcome", outcome, notes: exceptions(trade, scenario) });
 
-    const work = drawing(trade, policy, draws, { epsilon, actors: actorsOf(scenario) });
+    const work = drawing(trade, policy, draws, { epsilon, actors: countedApart(scenario) });
     let since = performance.now();
     for (;;) {
       const step = work.next();

@@ -481,6 +481,18 @@ describe("the range", () => {
     }
   });
 
+  it("keeps the trade at the old prices, which is what it balances", () => {
+    const { outcome } = run(lab, [duty(["KEN"], percent(0.5))]);
+    const { buys, ships } = outcome.atOldPrices;
+    for (const c of outcome.exporters) {
+      expect(ships[c.id]!.before).toBeCloseTo(c.value.before, 6);
+      expect(ships[c.id]!.after / (c.value.after / c.price)).toBeCloseTo(1, 9);
+    }
+    const all = (side: typeof buys, when: "before" | "after") => total(Object.values(side).map((p) => p[when]));
+    for (const when of ["before", "after"] as const) expect(all(buys, when) / all(ships, when)).toBeCloseTo(1, 12);
+    expect(buys.KEN!.after).toBeLessThan(buys.KEN!.before);
+  });
+
   it("adds all sellers up within each draw", () => {
     const { exporters, worldSellers } = drawRanges(lab, policy, 100);
     const middle = total(run(lab, [duty(["KEN"], percent(0.5))]).outcome.exporters.map((c) => c.sellers));

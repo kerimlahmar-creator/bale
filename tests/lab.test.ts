@@ -9,17 +9,17 @@ import { drawRanges, MIDDLE, NUMBERS } from "../src/model/draws.ts";
 import { exceptions, dutyOnRecord } from "../src/model/notes.ts";
 import { outcomeOf } from "../src/model/outcome.ts";
 import { LAB_YEARS } from "../src/model/base.ts";
-import { actorsOf, decode, encode } from "../src/model/scenario.ts";
+import { actorsOf, countedApart, cutOff, decode, encode } from "../src/model/scenario.ts";
 import { policyFor, solve } from "../src/model/solve.ts";
 import type { Change, Outcome, Range, Ranges, WorkerReply, WorkerRequest } from "../src/model/types.ts";
 import type { StartMessage } from "../src/model/worker.ts";
-import { closedTo, cutOff, lostBy, membersOf, moneyOf, movedBy, partnersIn, priceOf, rowsOf, subjectOf } from "../src/site/pages/lab/answer.ts";
+import { closedTo, lostBy, membersOf, moneyOf, movedBy, partnersIn, priceOf, rowsOf, subjectOf } from "../src/site/pages/lab/answer.ts";
 import { askOf, caseOf, CASES } from "../src/site/pages/lab/cases.ts";
 import { fileFor, toLines } from "../src/site/pages/lab/csv.ts";
 import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, oneTariff, partsOf, readNumber, reset, sameDuty, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
 import { groupOf, groupsOf, said, titled, UNIONS } from "../src/site/pages/lab/groups.ts";
 import { readLink, start, writeLink } from "../src/site/pages/lab/link.ts";
-import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, hubsNote, insideNote, listsNotes, mixedNote, newClothesNote, noRowNote, onPage, onPaperNote, resellNote, rwandaNote, silentNote, startNotes, startsApart, takenNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
+import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, hubsNote, insideNote, listsNotes, mixedNote, newClothesNote, noRowNote, onPage, onPaperNote, resellNote, rwandaNote, silentNote, startNotes, startsApart, takenNote, weightNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
 import { askedInShort, cutOffLine, headline, inShort, lostInWords, ofPrice, rangeInWords, ruleInWords } from "../src/site/pages/lab/say.ts";
 import type { Answer } from "../src/site/pages/lab/model.ts";
 import { moneyRow, movedWords, shifted, spreadInTable } from "../src/site/pages/lab/tables.ts";
@@ -39,7 +39,7 @@ function outcome(code: string): { changes: Change[]; outcome: Outcome } {
 }
 function ranges(code: string, draws = 30): Ranges {
   const scenario = decode(code, ids);
-  return drawRanges(base, policyFor(base, scenario), draws, 1, actorsOf(scenario));
+  return drawRanges(base, policyFor(base, scenario), draws, 1, countedApart(scenario));
 }
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 
@@ -568,6 +568,34 @@ describe("the numbers under the sentence", () => {
     expect(moneyOf(subjectOf(ban.changes, ban.outcome), ban.outcome).money.map((l) => l.id)).not.toContain("price"); // nobody pays one
   });
 
+  it("show who gains and who loses on both sides, also when it is the sellers who change something", () => {
+    const answer = (code: string) => {
+      const { changes, outcome: o } = outcome(code);
+      const { buyers } = countedApart({ changes });
+      const { money } = moneyOf(subjectOf(changes, o), o, ranges(code), buyers);
+      const line = (id: string) => money.find((l) => l.id === id)?.after ?? 0;
+      // Everybody is on one of the lines, and each range has its number in it.
+      expect(line("sellers") + line("otherSellers")).toBeCloseTo(1000 * sum(o.exporters.map((c) => c.sellers)));
+      expect(line("buyers") + line("others") + line("allBuyers")).toBeCloseTo(1000 * sum(o.importers.map((c) => c.buyers)));
+      for (const { id, after, range } of money) {
+        expect(after, `${code} ${id}`).toBeGreaterThanOrEqual(range!.low);
+        expect(after, `${code} ${id}`).toBeLessThanOrEqual(range!.high);
+      }
+      return { line, o, names: money.map((l) => moneyRow(l, "ships", titled(buyers, naming)).name).slice(-4) };
+    };
+    const stop = answer("USA.exportBan.GTM");
+    expect(stop.names).toEqual(["Sellers’ gain or loss", "Sellers’ gain or loss, elsewhere", "Buyers’ gain or loss, Guatemala", "Buyers’ gain or loss, elsewhere"]);
+    expect(stop.line("buyers")).toBe(1000 * stop.o.importers.find((c) => c.id === "GTM")!.buyers);
+    // docs/MODEL.md, section 13.
+    expect(stop.line("buyers") / stop.line("sellers")).toBeGreaterThan(3);
+    expect(answer(CASES.find((c) => c.code.includes("exportBan"))!.code).names).toContain("Buyers’ gain or loss, United Arab Emirates");
+    expect(answer("USA.exportBan.KEN-UGA-RWA").names).toContain("Buyers’ gain or loss, Kenya and 2 others");
+    expect(answer("USA.supply.1.2x").names).toEqual(["Price at their ports", "Sellers’ gain or loss", "Sellers’ gain or loss, elsewhere", "Buyers’ gain or loss, worldwide"]);
+    // In an answer about buyers, only they are apart.
+    expect(countedApart({ changes: decode("KEN.ban_USA.exportBan.UGA", ids).changes }).buyers).toEqual(["KEN"]);
+    expect(countedApart({ changes: decode("USA.exportBan.UGA_KEN.ban", ids).changes }).buyers).toEqual(["KEN", "UGA"]);
+  });
+
   it("know what a kilo costs at the border", () => {
     const { outcome: o } = outcome("KEN.ban");
     const { value, tonnes } = o.importers.find((c) => c.id === "KEN")!;
@@ -934,6 +962,9 @@ describe("notes appear only when they apply", () => {
     const kept = under(`${south.join("-")}.duty.0p-2kg.sum.general`);
     expect(kept.mixed).toMatch(/^For 2 of these countries this is a cut\. The model has them buying [\d,]+ tonnes more a year, and the others buying [\d,]+ tonnes less\.$/);
     expect(under("RWA-GHA.duty.0p-2kg.sum.general").mixed).toMatch(/^For one of these countries this is a cut\. The model has it buying [\d,]+ tonnes more a year, and the other buying/);
+    // A small cut is a cut too: the European Union's 5.3% would fall to 3%, although most of its trade pays nothing.
+    const europe = naming.groups.find((g) => g.name === "Europe and Central Asia")!.ids;
+    expect(under(`${europe.join("-")}.duty.3p-0kg.sum.general`).mixed).toMatch(/^For 43 of these countries this is a cut\. /);
     const east = naming.groups.find((g) => g.name === "East Asia and the Pacific")!.ids;
     expect(under(`${east.join("-")}.duty.0p-4kg.sum.general`).mixed).toBeUndefined();
     // A cut for countries that buy next to nothing is not worth a note.
@@ -1005,6 +1036,27 @@ describe("notes appear only when they apply", () => {
     expect(note("GTM.ban")).toMatch(/^Other countries gain more tonnes than Guatemala loses\. The model balances dollars, not tonnes,/);
     expect(note("KEN.ban")).toBeUndefined();
     expect(note("UGA.duty.0p-0kg.sum")).toBeUndefined();
+    // With more from the United States, the others gain more for that reason too.
+    expect(note("KEN.ban_USA.supply.1.2x")).toBeUndefined();
+  });
+
+  it("tonnes that go up although the model has less being shipped or bought", () => {
+    const see = (code: string) => {
+      const { changes, outcome: o } = outcome(code);
+      const { side, ids: who, tonnes } = subjectOf(changes, o);
+      const { before, after } = o.atOldPrices[side][who[0]!]!;
+      return { tonnes: tonnes.after / tonnes.before - 1, worth: after / before - 1, note: weightNote({ side, ids: who, tonnes }, o, naming) };
+    };
+    const [stop, ban] = [see("USA.exportBan.GTM"), see("CHL.ban.CHN")];
+    expect([stop.tonnes, stop.worth].map((x) => Math.round(100 * x))).toEqual([2, -4]);
+    expect(stop.note).toBe(
+      "The model balances dollars, not tonnes. In dollars at the old prices, the United States would ship 4% less than before. Its tonnes rise because more would go where bales cost less a kilo.",
+    );
+    expect([ban.tonnes, ban.worth].map((x) => Math.round(100 * x))).toEqual([10, -10]); // docs/MODEL.md, section 11
+    expect(ban.note).toBe(
+      "The model balances dollars, not tonnes. In dollars at the old prices, Chile would buy 10% less than before. Its tonnes rise because more would come from where bales cost less a kilo.",
+    );
+    for (const code of ["KEN.ban", "USA.exportBan", "USA.exportBan.KEN", "UGA.duty.0p-0kg.sum", "USA.supply.1.2x"]) expect(see(code).note, code).toBeUndefined();
   });
 
   it("Rwanda, above its answer", () => {

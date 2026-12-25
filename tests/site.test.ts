@@ -626,6 +626,8 @@ describe("answers from the real files", () => {
     expect(lead("RWA", [2023])).not.toMatch(/own customs/);
     // The sentence has said it, so the note under the bales doesn't. It does of the other year.
     const about = (id: string, ...years: number[]) => notesOn(atlas, id, years, placeFacts(trade(...years), id, "tonnes"));
+    // The Emirates sent no report for 2024, so they have no list for it that could lack anything.
+    expect(about("ARE", 2022, 2024).join(" ")).toMatch(/ the United Arab Emirates’ own list for 2022 has less than half, or nothing\./);
     expect(about("NGA", 2023)).toEqual([expect.stringMatching(/^On paper: banned\. /)]);
     expect(about("PHL", 2022, 2023)[0]).toMatch(/^For \d\d% of this trade, the Philippines’ own list for 2023 has less than half, or nothing\. /);
   });

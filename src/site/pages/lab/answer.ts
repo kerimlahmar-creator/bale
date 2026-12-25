@@ -2,7 +2,7 @@
 // Only adding up and picking out. The model has done the rest.
 import type { Country } from "../../../data/format.ts";
 import { MIDDLE } from "../../../model/draws.ts";
-import { actorsOf } from "../../../model/scenario.ts";
+import { actorsOf, cutOff, isOfSellers } from "../../../model/scenario.ts";
 import type { Change, Outcome, Pair, Range, Ranges } from "../../../model/types.ts";
 import type { Partner } from "../../data.ts";
 import type { Side } from "../../link.ts";
@@ -22,7 +22,7 @@ const added = (pairs: Pair[]): Pair => ({ before: sum(pairs.map((p) => p.before)
 const growth = ({ before, after }: Pair) => after - before;
 const one = (id: string, list: string[]) => list.includes(id);
 
-const sideOf = ({ kind }: Change): Side => (kind === "exportBan" || kind === "supply" ? "ships" : "buys");
+const sideOf = (change: Change): Side => (isOfSellers(change) ? "ships" : "buys");
 
 /** The first change decides whose answer it is. */
 export function subjectOf(changes: Change[], outcome: Outcome): Subject {
@@ -87,11 +87,6 @@ export function membersOf(side: Side, ids: string[], outcome: Outcome, ranges?: 
     .sort((a, b) => b.tonnes.before - a.tonnes.before);
 }
 
-/** The buyers someone has stopped shipping to, where a scenario names them. */
-export const cutOff = (changes: Change[]): string[] => [
-  ...new Set(changes.flatMap((c) => (c.kind === "exportBan" && c.importers !== "all" ? c.importers : []))),
-];
-
 export type Shift = { from: string; to: string; tonnes: number };
 export type Moved = {
   /** The other countries buy more than before, or less. */
@@ -145,7 +140,7 @@ export function movedBy(changes: Change[], subject: Subject, outcome: Outcome, m
 
 /** One line of the money table. Dollars are whole dollars, and a price is how many times what it was. */
 export type Line = {
-  id: "value" | "revenue" | "price" | "buyers" | "others" | "sellers" | "newClothes" | "shopPrice";
+  id: "value" | "revenue" | "price" | "buyers" | "others" | "allBuyers" | "sellers" | "otherSellers" | "newClothes" | "shopPrice";
   unit: "dollars" | "tonnes" | "times";
   before?: number;
   after: number;
@@ -157,10 +152,13 @@ const times = (r: Range | undefined, k: number): Range | undefined => r && { low
 /**
  * What it does to money, and the two rougher guesses. A group's ranges come from the model, which adds the group up in
  * every run. Its members' ranges must never be added. Prices don't add up at all, so a group has none, and neither has
- * a country that buys nothing any more.
+ * a country that buys nothing any more. `apart` are the buyers who get a line of their own in an answer about sellers
+ * (`countedApart`).
  */
-export function moneyOf({ side, ids, tonnes }: Subject, outcome: Outcome, ranges?: Ranges): { money: Line[]; rough: Line[] } {
+export function moneyOf({ side, ids, tonnes }: Subject, outcome: Outcome, ranges?: Ranges, apart: string[] = []): { money: Line[]; rough: Line[] } {
   if (side === "ships") {
+    const rest = outcome.exporters.filter((c) => !one(c.id, ids));
+    const [cut, others] = [true, false].map((is) => outcome.importers.filter((c) => one(c.id, apart) === is)) as [typeof outcome.importers, typeof outcome.importers];
     const all = outcome.exporters.filter((c) => one(c.id, ids));
     const spread = ranges?.together.sellers;
     const value = added(all.map((c) => c.value));
@@ -170,6 +168,9 @@ export function moneyOf({ side, ids, tonnes }: Subject, outcome: Outcome, ranges
         { id: "value", unit: "dollars", before: value.before * THOUSAND, after: value.after * THOUSAND, range: times(spread?.value, THOUSAND) },
         ...(single ? [{ id: "price", unit: "times", after: single.price, range: ranges?.exporters.find((r) => r.id === single.id)?.price } as const] : []),
         { id: "sellers", unit: "dollars", after: sum(all.map((c) => c.sellers)) * THOUSAND, range: times(spread?.sellers, THOUSAND) },
+        ...(rest.length ? [{ id: "otherSellers", unit: "dollars", after: sum(rest.map((c) => c.sellers)) * THOUSAND, range: times(ranges?.otherSellers, THOUSAND) } as const] : []),
+        ...(cut.length ? [{ id: "buyers", unit: "dollars", after: sum(cut.map((c) => c.buyers)) * THOUSAND, range: times(ranges?.together.buyers.buyers, THOUSAND) } as const] : []),
+        { id: cut.length ? "others" : "allBuyers", unit: "dollars", after: sum(others.map((c) => c.buyers)) * THOUSAND, range: times(ranges?.otherBuyers, THOUSAND) },
       ],
       rough: [],
     };

@@ -42,6 +42,20 @@ export function actorsOf({ changes }: Scenario): Actors {
   };
 }
 
+/** The buyers someone has stopped shipping to, where a scenario names them. */
+export const cutOff = (changes: Change[]): string[] => [
+  ...new Set(changes.flatMap((c) => (c.kind === "exportBan" && c.importers !== "all" ? c.importers : []))),
+];
+
+/** A change of what is shipped, and not of what is let in. */
+export const isOfSellers = ({ kind }: Change): boolean => kind === "exportBan" || kind === "supply";
+
+/** Whose gains are added up apart from everybody else's: the actors, and in an answer about sellers also the buyers that it cuts off. */
+export function countedApart({ changes }: Scenario): Actors {
+  const { buyers, sellers } = actorsOf({ changes });
+  return { sellers, buyers: isOfSellers(changes[0]!) ? [...new Set([...buyers, ...cutOff(changes)])] : buyers };
+}
+
 // ---- Web links ----------------------------------------------------------------------------------
 //
 //   KEN.duty.50p-0kg.sum                  Kenya charges 50%

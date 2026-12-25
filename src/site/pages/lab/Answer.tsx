@@ -1,7 +1,7 @@
 // The first half of the results: who it is about and the sentence, then the two bales with the range under the second one.
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { LAB_YEARS } from "../../../model/base.ts";
-import { actorsOf } from "../../../model/scenario.ts";
+import { actorsOf, cutOff } from "../../../model/scenario.ts";
 import type { Range } from "../../../model/types.ts";
 import { Bales, type Bale, type Scale } from "../../bale/Bales.tsx";
 import { loadTrade } from "../../data.ts";
@@ -12,11 +12,11 @@ import { Table } from "../../parts/Table.tsx";
 import { nameInSentence, REGIONS } from "../../places.ts";
 import type { Row } from "../../rows.ts";
 import { useLoaded } from "../scorecard/files.ts";
-import { cutOff, lostBy, membersOf, type Subject } from "./answer.ts";
+import { lostBy, membersOf, type Subject } from "./answer.ts";
 import { BUYERS, whoOf } from "./form.ts";
 import type { Naming } from "./groups.ts";
 import type { Answer as Given } from "./model.ts";
-import { agreeNotes, banNote, closedNotes, heavierNote, insideNote, listsNotes, mixedNote, noRowNote, onPage, onPaperNote, resellNote, silentNote, startNotes, startsApart, type Warning } from "./notes.ts";
+import { agreeNotes, banNote, closedNotes, heavierNote, insideNote, listsNotes, mixedNote, noRowNote, onPage, onPaperNote, resellNote, silentNote, startNotes, startsApart, weightNote, type Warning } from "./notes.ts";
 import { cutOffLine, headline, isQuiet, lostInWords, rangeInWords, type Told } from "./say.ts";
 import { Spread } from "./Soon.tsx";
 import { spreadInTable } from "./tables.ts";
@@ -121,7 +121,7 @@ export function Answer({ answer, subject, rows, told, naming, children }: Props)
     const gap = outcome.routes.reduce((sum, r) => sum + (r.to === id && from.has(r.from) ? r.tonnes.before : 0), 0);
     return gap > 0 ? [cutOffLine(nameInSentence(byId.get(id)!), buyer.tonnes, gap, ranges?.importers.find((r) => r.id === id)?.tonnes)] : [];
   });
-  const ofAnswer = [mixedNote(ask.changes, subject, outcome), onPaperNote(ask.changes, subject, outcome, naming), ...agreeNotes(ask.changes, naming), ...closedNotes(outcome, ids, naming), ...notes.map(onPage), banNote(ask.changes), heavierNote(subject, outcome, naming), resellNote(outcome, ids, naming), insideNote(subject, outcome)];
+  const ofAnswer = [weightNote(subject, outcome, naming), mixedNote(ask.changes, subject, outcome), onPaperNote(ask.changes, subject, outcome, naming), ...agreeNotes(ask.changes, naming), ...closedNotes(outcome, ids, naming), ...notes.map(onPage), banNote(ask.changes), heavierNote(subject, outcome, naming), resellNote(outcome, ids, naming), insideNote(subject, outcome)];
   const start = [silentNote(ids, naming), ...lists, ...startNotes(subject, records?.atlas, naming, noRecords)];
   const ofRecords = tonnes.before > 0 ? [...(told.still ? notes.map(onPage) : []), ...start] : [];
   const beside = (quiet ? ofRecords : [...ofAnswer, ...start]).filter((note) => note !== undefined);

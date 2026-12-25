@@ -1,4 +1,4 @@
-// The answer as a file: what was asked, how it was worked out, and every country's numbers in full.
+// The answer as a file: what was asked, how it was worked out, and every country's tonnes in full.
 import { MIDDLE } from "../../../model/draws.ts";
 import { describe } from "../../../model/scenario.ts";
 import type { Outcome, Range, Ranges } from "../../../model/types.ts";

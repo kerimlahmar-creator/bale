@@ -121,12 +121,12 @@ function Lab({ countries, duties }: Things) {
               {later && !quiet && (
                 <>
                   <Elsewhere changes={later.answer.ask.changes} outcome={later.answer.outcome} subject={later.subject} naming={naming} />
-                  <Money answer={later.answer} subject={later.subject} tests={tests} />
+                  <Money answer={later.answer} subject={later.subject} tests={tests} naming={naming} />
                 </>
               )}
               <p className="note last">
                 The model leaves out smuggling, places that buy to sell on, other taxes on imports, factories and jobs. <a href="../method/">The method page</a> says more. Dollars and the model’s numbers
-                are rounded to three digits here. The CSV file has them in full.
+                are rounded to three digits here. The CSV file has every country’s tonnes in full.
               </p>
             </div>
           ) : (

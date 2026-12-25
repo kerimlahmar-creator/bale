@@ -1,6 +1,6 @@
 // What to know about the records of the place on the page. It stands under its bales.
 import { halfReport, noReport } from "../../../model/notes.ts";
-import type { Atlas } from "../../data.ts";
+import { noList, type Atlas } from "../../data.ts";
 import type { PlaceFacts, WorldFacts } from "../../facts.ts";
 import { bothShares, ownShare, partnersLists } from "../../lists.ts";
 import { banOnPaper, countedIn, inARow, missingFrom, missingNote, nameInSentence, oneSided } from "../../places.ts";
@@ -30,9 +30,9 @@ export function notesOn(atlas: Atlas, place: string, years: number[], facts?: Pl
 /** Which of this only one side wrote down, although the other sent a report. */
 function byWhom(name: string, facts: PlaceFacts | WorldFacts, years: number[]): (string | undefined)[] {
   if (!("partners" in facts)) return [bothShares(facts.routes, years)];
-  const { side, partners, own } = facts;
-  // The sentence above has said it already of a year that its own customs have less than half of.
-  const others = years.filter((year) => !own.some((o) => o.year === year && o.alone));
+  const { country, side, partners, own } = facts;
+  // The sentence above has said it already of a year that its own customs have less than half of, and of one without a report.
+  const others = years.filter((year) => !noList(country, side, year) && !own.some((o) => o.year === year && o.alone));
   return [partnersLists(name, side, partners, years), others.length ? ownShare(name, side, partners, years, others) : undefined];
 }
 

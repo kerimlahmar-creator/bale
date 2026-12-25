@@ -25,7 +25,7 @@ const GLUE = "\u00A0";
 const tonnes = (x: number) => brief(threeDigits(Math.abs(x)), "tonnes").replaceAll(" ", GLUE);
 
 /** The lines whose number is a gain or a loss, and not an amount. */
-const GAINS = new Set<Line["id"]>(["buyers", "others", "sellers"]);
+const GAINS = new Set<Line["id"]>(["buyers", "others", "allBuyers", "sellers", "otherSellers"]);
 function written(line: Line, x: number): string {
   if (line.unit === "times") return change(x);
   if (line.unit === "tonnes") return tonnes(x);
@@ -36,20 +36,24 @@ const NAMES: Record<Line["id"], [buys: string, ships: string]> = {
   value: ["Value of imports, before freight", "Value of exports, before freight"],
   revenue: ["Tariff collected", ""],
   price: ["Price at the border, tariff included", "Price at their ports"],
-  buyers: ["Buyers’ gain or loss", ""],
-  others: ["Buyers’ gain or loss, elsewhere", ""],
+  buyers: ["Buyers’ gain or loss", "Buyers’ gain or loss"],
+  others: ["Buyers’ gain or loss, elsewhere", "Buyers’ gain or loss, elsewhere"],
+  allBuyers: ["", "Buyers’ gain or loss, worldwide"],
   sellers: ["Sellers’ gain or loss, worldwide", "Sellers’ gain or loss"],
+  otherSellers: ["", "Sellers’ gain or loss, elsewhere"],
   newClothes: ["New clothes bought instead", ""],
   shopPrice: ["Price in shops", ""],
 };
 
 /** Without a `range`, it is still being worked out. */
 export type MoneyRow = { id: Line["id"]; name: string; before: string; after: string; range?: string };
-export function moneyRow(line: Line, side: "buys" | "ships"): MoneyRow {
+/** `apart` names the buyers with a line of their own in an answer about sellers. */
+export function moneyRow(line: Line, side: "buys" | "ships", apart = ""): MoneyRow {
   const fewer = line.unit === "tonnes" && line.after < 0;
+  const whose = side === "ships" && line.id === "buyers" ? `, ${apart}` : "";
   return {
     id: line.id,
-    name: fewer ? "New clothes no longer bought" : NAMES[line.id][side === "buys" ? 0 : 1],
+    name: fewer ? "New clothes no longer bought" : NAMES[line.id][side === "buys" ? 0 : 1] + whose,
     before: line.before === undefined ? "" : dollars(line.before),
     after: written(line, line.after),
     range: line.range && spread(line, line.range),

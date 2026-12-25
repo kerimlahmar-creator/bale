@@ -118,6 +118,8 @@ export type Outcome = {
   worldValue: Pair;
   /** By importer: the average duty on the trade of before, by the old rules and by the new ones. Trade that moves doesn't change it. */
   tariffs: Record<string, Pair>;
+  /** What each country buys and ships at the prices of before, in thousand US$, FOB. The model balances this, and not tonnes. */
+  atOldPrices: Record<"buys" | "ships", Record<string, Pair>>;
   pricedOut: string[];
 };
 
@@ -146,8 +148,9 @@ export type Ranges = {
   worldTonnes: Range;
   /** Every seller's gain or loss, added up within each draw. */
   worldSellers: Range;
-  /** The gain or loss of every buyer that the scenario is not about, added up within each draw. */
+  /** The gain or loss of every buyer, and of every seller, that is not among the `Actors`, added up within each draw. */
   otherBuyers: Range;
+  otherSellers: Range;
   /** All of the scenario's `Actors` added up within each draw. Prices don't add up, so they are left out. */
   together: {
     buyers: Record<"tonnes" | "value" | "revenue" | "buyers" | "newClothes", Range>;

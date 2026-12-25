@@ -23,14 +23,16 @@ type Amounts = Record<string, number>;
  */
 export function useSliding(goal: Amounts, scene = "", ms = 300): Amounts {
   const [shown, setShown] = useState({ scene, amounts: goal });
+  // Another scene starts where it is going. Without this, the old amounts of a scene would be back when a reader returns to it.
+  if (shown.scene !== scene) setShown({ scene, amounts: goal });
   const now = useRef({ scene, amounts: goal });
   const still = useCalm();
   const key = JSON.stringify(goal);
   useEffect(() => {
     const to = JSON.parse(key) as Amounts;
-    const from = now.current.scene === scene ? now.current.amounts : to;
+    if (now.current.scene !== scene) now.current = { scene, amounts: to };
+    const from = now.current.amounts;
     const names = [...new Set([...Object.keys(from), ...Object.keys(to)])];
-    now.current = { scene, amounts: from };
     if (names.every((n) => from[n] === to[n])) return;
     const began = performance.now();
     let frame = requestAnimationFrame(function step(time) {

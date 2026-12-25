@@ -137,6 +137,7 @@ export function* drawing(
   const buying = sums((r) => r.importers, actors?.buyers);
   const mine = new Set(actors?.buyers);
   const selling = sums((r) => r.exporters, actors?.sellers);
+  const shipping = new Set(actors?.sellers);
   return {
     draws,
     importers,
@@ -144,6 +145,7 @@ export function* drawing(
     worldTonnes: rangeOf(results.map((r) => r.worldTonnes.after)),
     worldSellers: rangeOf(results.map((r) => r.exporters.reduce((sum, c) => sum + c.sellers, 0))),
     otherBuyers: rangeOf(results.map((r) => r.importers.reduce((sum, c) => (mine.has(c.id) ? sum : sum + c.buyers), 0))),
+    otherSellers: rangeOf(results.map((r) => r.exporters.reduce((sum, c) => (shipping.has(c.id) ? sum : sum + c.sellers), 0))),
     together: {
       buyers: {
         tonnes: buying((c) => c.tonnes.after),

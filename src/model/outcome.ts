@@ -11,7 +11,7 @@ export function inShops({ low, high }: Range): Range {
 }
 
 /** The outcome without its long list of routes, which is all the random draws need. */
-export type Countries = Omit<Outcome, "routes" | "tariffs" | "pricedOut">;
+export type Countries = Omit<Outcome, "routes" | "tariffs" | "atOldPrices" | "pricedOut">;
 
 const none = (): Pair => ({ before: 0, after: 0 });
 const add = (pair: Pair, before: number, after: number) => {
@@ -86,6 +86,18 @@ function tariffsOf(base: Base, policy: Policy, params: Params): Record<string, P
   return Object.fromEntries(base.ids.flatMap((id, j) => (landed[j]! > 0 ? [[id, { before: taken[j]!.before / landed[j]!, after: taken[j]!.after / landed[j]! }]] : [])));
 }
 
+/** Section 6 balances this. Section 11 says what that means for the tonnes. */
+function atOldPrices(base: Base, { quantity }: Solution): Outcome["atOldPrices"] {
+  const [buys, ships] = [base.ids.map(none), base.ids.map(none)];
+  for (let r = 0; r < base.value.length; r++) {
+    const [before, after] = [base.value[r]!, base.value[r]! * quantity[r]!];
+    add(buys[base.to[r]!]!, before, after);
+    add(ships[base.from[r]!]!, before, after);
+  }
+  const named = (pairs: Pair[]) => Object.fromEntries(base.ids.map((id, n) => [id, pairs[n]!]));
+  return { buys: named(buys), ships: named(ships) };
+}
+
 export function outcomeOf(base: Base, policy: Policy, solution: Solution, params: Params): Outcome {
   return {
     ...byCountry(base, policy, solution, params),
@@ -95,6 +107,7 @@ export function outcomeOf(base: Base, policy: Policy, solution: Solution, params
       tonnes: { before: tonnes, after: tonnes * solution.quantity[r]! },
     })),
     tariffs: tariffsOf(base, policy, params),
+    atOldPrices: atOldPrices(base, solution),
     pricedOut: solution.pricedOut,
   };
 }
