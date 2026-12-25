@@ -2,6 +2,7 @@
 import type { Partner } from "../../data.ts";
 import type { PlaceFacts, WorldFacts } from "../../facts.ts";
 import { yearInSentence, yearLabel, type Doubts } from "../../doubts.ts";
+import { lacks } from "../../lists.ts";
 import { brief, percent, threeDigits, type Unit } from "../../numbers.ts";
 import type { TableRow } from "../../parts/Table.tsx";
 import { regionOf } from "../../places.ts";
@@ -48,12 +49,12 @@ const plain = (x: number, unit: Unit) => (unit === "tonnes" ? +x.toPrecision(7) 
 const yearHeads = ({ unit, years, doubts }: Pick<PlaceFacts, "unit" | "years" | "doubts">) =>
   years.map((y) => `${unit === "tonnes" ? "tonnes" : "US dollars"} in ${yearInSentence(y, doubts)}`);
 /**
- * The last columns: the years that are not on the seller's own list, and those in which a weight is an estimate. Dollars
- * are always as recorded, so their file has none of the second.
+ * The last columns: the years that are not on the seller's own list or the buyer's, and those in which a weight is an
+ * estimate. Dollars are always as recorded, so their file has none of the last.
  */
-const lastHeads = (unit: Unit) => ["years in which the list of the seller has less than half of it", ...(unit === "tonnes" ? ["years in which the weight is an estimate from the price"] : [])];
+const lastHeads = (unit: Unit) => [...["seller", "buyer"].map((who) => `years in which the list of the ${who} has less than half of it`), ...(unit === "tonnes" ? ["years in which the weight is an estimate from the price"] : [])];
 const lastCells = (unit: Unit, years: number[], { guessed, unlisted }: Pick<Partner, "guessed" | "unlisted">) =>
-  [years.filter((_, k) => unlisted[k]), ...(unit === "tonnes" ? [guessed] : [])].map((list) => list.join(" and "));
+  [...(["seller", "buyer"] as const).map((who) => years.filter((_, k) => lacks(unlisted[k]!, who))), ...(unit === "tonnes" ? [guessed] : [])].map((list) => list.join(" and "));
 
 export const placeCsv = ({ country, side, years, unit, partners, doubts }: PlaceFacts): (string | number)[][] => [
   ["shipped from", "bought by", "region of the shipper", ...yearHeads({ unit, years, doubts }), ...lastHeads(unit)],

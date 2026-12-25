@@ -66,6 +66,8 @@ export function nameInSentence(country: Country): string {
   return the.test(name) ? `the ${name}` : name;
 }
 export const startSentence = (text: string): string => text[0]!.toUpperCase() + text.slice(1);
+/** "Kenya, Uganda and Ghana". */
+export const inARow = (names: string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 export const whose = (name: string): string => `${name}${name.endsWith("s") ? "’" : "’s"}`;
 
 /** Years for which world trade records leave out most of what a place bought or shipped. No sentence may rest on them. */

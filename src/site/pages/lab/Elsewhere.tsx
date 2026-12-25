@@ -2,13 +2,15 @@
 import { memo, useMemo, useState } from "react";
 import type { Change, Outcome } from "../../../model/types.ts";
 import { Globe, type GlobeName, type Route } from "../../globe/Globe.tsx";
+import { loadAtlas } from "../../data.ts";
 import { brief, threeDigits } from "../../numbers.ts";
 import { useNarrow } from "../../parts/measure.ts";
+import { useLoaded } from "../scorecard/files.ts";
 import { Table } from "../../parts/Table.tsx";
 import { alsoResells, regionOf, shortName } from "../../places.ts";
 import { movedBy, type Subject } from "./answer.ts";
 import { said, type Naming } from "./groups.ts";
-import { hubsNote } from "./notes.ts";
+import { hubsNote, startsApart } from "./notes.ts";
 import { movedWords, shifted } from "./tables.ts";
 import { groupBy } from "../../../model/group.ts";
 
@@ -21,6 +23,7 @@ type Props = { changes: Change[]; outcome: Outcome; subject: Subject; naming: Na
 export const Elsewhere = memo(function Elsewhere({ changes, outcome, subject, naming }: Props) {
   const phone = useNarrow();
   const { byId } = naming;
+  const { got: atlas } = useLoaded(loadAtlas);
   const [marked, setMarked] = useState<string>();
   const [asTable, setAsTable] = useState(false);
   const moved = useMemo(() => movedBy(changes, subject, outcome, ROUTES[phone ? "phone" : "desktop"]), [changes, subject, outcome, phone]);
@@ -51,7 +54,8 @@ export const Elsewhere = memo(function Elsewhere({ changes, outcome, subject, na
   const tonnesOf = (id: string) => outcome.importers.find((c) => c.id === id)?.tonnes;
   const nameOf = (id: string) => byId.get(id)?.name ?? id;
   const alone = subject.ids.length === 1 ? subject.ids[0] : undefined;
-  const hubs = moved.way === "more" ? hubsNote(moved.countries.map((c) => c.id), outcome, naming) : undefined;
+  const listed = moved.countries.map((c) => c.id);
+  const hubs = moved.way === "more" ? hubsNote(listed, outcome, naming) : undefined;
   return (
     <section className="elsewhere">
       <h2>{words.title}</h2>
@@ -98,6 +102,11 @@ export const Elsewhere = memo(function Elsewhere({ changes, outcome, subject, na
           onMark={setMarked}
         />
         {hubs && <p className="note">{hubs}</p>}
+        {startsApart(listed, atlas, naming).map((note) => (
+          <p key={note} className="note">
+            {note}
+          </p>
+        ))}
         <button type="button" className="textlink" aria-expanded={asTable} onClick={() => setAsTable(!asTable)}>
           {asTable ? "Hide the table" : "Show the arrows as a table"}
         </button>

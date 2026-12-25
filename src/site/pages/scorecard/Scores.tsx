@@ -5,7 +5,7 @@ import { arrive } from "../../parts/keep.ts";
 import { useSize } from "../../parts/measure.ts";
 import { Table } from "../../parts/Table.tsx";
 import type { Names } from "./Rows.tsx";
-import { atFirst, corrections, inDollars, misses, overall, perPolicy, sameModel, tooFew, two, whole, type Score } from "./words.ts";
+import { atFirst, corrections, dependsOnWeights, inDollars, misses, overall, perPolicy, sameModel, tooFew, two, whole, type Score } from "./words.ts";
 
 const GROUPS = [
   { key: "all", name: (n: number) => `All ${n} changes` },
@@ -71,7 +71,10 @@ export function Scores({ card, names }: { card: Scorecard; names: Names }) {
           <section key={score} className="score">
             <div>
               <h3>{name}</h3>
-              <p className="note">{about}</p>
+              <p className="note">
+                {about}
+                {score === "inRange" && ` ${dependsOnWeights(card.rows, names)}`}
+              </p>
             </div>
             <ul>
               <li className="score-axis" aria-hidden="true">

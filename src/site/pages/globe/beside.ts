@@ -27,9 +27,9 @@ export const LEFT_OUT = [
   },
   {
     bold: "Pakistan and Angola are the least sure part.",
-    text: "Pakistan sells used clothes to Kenya too, so it may need less, not more. Angola’s number hangs on one weight that looks wrong.",
-    link: "The model’s limits",
-    to: "./method/#limits",
+    text: "Pakistan sells used clothes to Kenya too, so it may need less, not more. Angola’s number hangs on one weight that looks too high. By its own customs, it bought less than half as much in 2022.",
+    link: "What can be wrong with a weight",
+    to: "./method/#data",
   },
   {
     bold: "The model has not been shown to work.",

@@ -133,11 +133,11 @@ export default function GlobePage() {
       const traded = partner?.amounts[last];
       if (!partner || !traded) return `Nothing ${side === "buys" ? "shipped to" : "bought from"} ${name} ${inThatYear}`;
       // An arrow's title has both ends of it, and a country's has only its own name.
-      const seller = nameInSentence(side === "buys" ? partner.country : at.country);
-      return `${amount(traded, unit)} ${kind === "arrow" ? "" : `${side === "buys" ? "to" : "from"} ${name} `}${onRoute(partner.guessed)}, ${ofAll(traded)}${besides(seller, partner.unlisted[last])}`;
+      const [seller, buyer] = (side === "buys" ? [partner.country, at.country] : [at.country, partner.country]).map(nameInSentence) as [string, string];
+      return `${amount(traded, unit)} ${kind === "arrow" ? "" : `${side === "buys" ? "to" : "from"} ${name} `}${onRoute(partner.guessed)}, ${ofAll(traded)}${besides(seller, buyer, partner.unlisted[last])}`;
     }
     const route = world!.routes.find((r) => `${r.from.id}-${r.to.id}` === id);
-    if (route?.amounts[last]) return `${amount(route.amounts[last], unit)} ${onRoute(route.guessed)}, ${ofAll(route.amounts[last])}${besides(nameInSentence(route.from), route.unlisted[last])}`;
+    if (route?.amounts[last]) return `${amount(route.amounts[last], unit)} ${onRoute(route.guessed)}, ${ofAll(route.amounts[last])}${besides(nameInSentence(route.from), nameInSentence(route.to), route.unlisted[last])}`;
     const { bought, shipped } = inYear(id);
     return `Bought ${amount(bought, "tonnes")} and shipped ${amount(shipped, "tonnes")} ${inThatYear}`;
   }

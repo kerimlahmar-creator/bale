@@ -31,6 +31,11 @@ export type Row = {
    * from the last year before to the first full ones after, and to the `later` ones that it goes on for. Changes too.
    */
   collected?: { model: number; low: number; high: number; happened: number; later: { years: number[]; happened: number } };
+  /**
+   * Years of the test in which the country's own customs weighed less than half of the tonnes `here`, or more than twice as
+   * many, and what happened if theirs are right. Only for tests that count, to read them by: no score uses it.
+   */
+  own?: { years: { year: number; here: number; own: number }[]; happened: number; inRange: boolean };
   /** New clothes bought instead, in tonnes a year: the side sum in section 8 of docs/MODEL.md, and how much more its customs counted. */
   newClothes?: { model: number; happened: number };
   model: number;

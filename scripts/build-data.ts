@@ -5,7 +5,8 @@ import { createRequire } from "node:module";
 import { feature } from "topojson-client";
 import { repairWeights } from "../src/data/clean.ts";
 import { encodeFlows, type Country, type RwandaRecords, type Yearly } from "../src/data/format.ts";
-import { codes, readUnbacked, readFlows, readReported } from "./flows.ts";
+import { believable, gapOf } from "../src/data/own.ts";
+import { codes, readUnbacked, readFlows, readOwn, readReported } from "./flows.ts";
 import { presentDuties } from "./present-duties.ts";
 import { groupBy } from "../src/model/group.ts";
 
@@ -43,11 +44,14 @@ const flows = readFlows();
 const byYear = groupBy(flows, (f) => f.year);
 const repaired = groupBy(repairWeights(flows, readUnbacked()), (f) => f.year);
 const years = [...byYear.keys()].sort();
-/** How far the seller's own list falls short, by year, seller and buyer. A route that is not here is on it. */
+/** Whose own list falls short, by year, seller and buyer: `Flows.unlisted`. A route that is not here is on both. */
 const unlisted = new Map<string, number>();
-for (const line of read("sellers-lists.csv")) {
-  const [year, seller, ...short] = line.split(",");
-  short.forEach((buyers, n) => buyers.split(" ").filter(Boolean).forEach((buyer) => unlisted.set(`${year}-${seller}-${buyer}`, n + 1)));
+for (const [side, mark] of [["buyers", 3], ["sellers", 1]] as const) {
+  for (const line of read(`${side}-lists.csv`)) {
+    const [year, who, ...short] = line.split(",");
+    short.forEach((others, n) => others.split(" ").filter(Boolean).forEach((other) =>
+      unlisted.set(side === "sellers" ? `${year}-${who}-${other}` : `${year}-${other}-${who}`, mark + n)));
+  }
 }
 
 // ---- Countries ----------------------------------------------------------------------------------
@@ -112,7 +116,7 @@ const index = new Map(ids.map((c, n) => [c, n]));
 
 // ---- Yearly numbers -----------------------------------------------------------------------------
 const row = () => years.map(() => 0);
-const yearly: Yearly = { years, usedInValue: {}, usedInTonnes: {}, usedOutValue: {}, usedOutTonnes: {}, estimated: { usedIn: {}, usedOut: {} }, unlisted: [] };
+const yearly: Yearly = { years, usedInValue: {}, usedInTonnes: {}, usedOutValue: {}, usedOutTonnes: {}, estimated: { usedIn: {}, usedOut: {} }, unlisted: { seller: [], buyer: [] }, own: { usedIn: {}, usedOut: {} } };
 const at = new Map(years.map((y, n) => [y, n]));
 /** From this share of a country's tonnes on, the site says that they are partly an estimate. */
 const A_LOT = 1 / 4;
@@ -132,9 +136,11 @@ for (const year of years) {
   const sum = (list: { value: number; tonnes: number }[], key: "value" | "tonnes") => list.reduce((a, f) => a + f[key], 0);
   const replaced = flows.filter((f) => f.replaced);
   const lacks = (f: { from: string; to: string }) => unlisted.get(`${year}-${f.from}-${f.to}`) ?? 0;
-  const short = flows.filter((f) => lacks(f));
-  if (!short.length) throw new Error(`data/sellers-lists.csv has nothing for ${year}. Run scripts/fetch-sellers.mjs`);
-  yearly.unlisted.push(+(sum(short, "value") / sum(flows, "value")).toFixed(3));
+  for (const [who, marks] of [["seller", [1, 2]], ["buyer", [3, 4]]] as const) {
+    const short = flows.filter((f) => marks.some((mark) => mark === lacks(f)));
+    if (!short.length) throw new Error(`data/${who}s-lists.csv has nothing for ${year}. Run scripts/fetch-lists.mjs`);
+    yearly.unlisted[who].push(+(sum(short, "value") / sum(flows, "value")).toFixed(3));
+  }
   report.push([year, flows.length, sum(raw, "value").toFixed(0), sum(raw, "tonnes").toFixed(0), sum(flows, "tonnes").toFixed(0),
     replaced.length, (sum(replaced, "value") / sum(flows, "value")).toFixed(4)].join(","));
   for (const [way, side] of [["usedIn", "to"], ["usedOut", "from"]] as const) {
@@ -157,6 +163,22 @@ for (const year of years) {
 }
 for (const table of [yearly.usedInValue, yearly.usedInTonnes, yearly.usedOutValue, yearly.usedOutTonnes]) {
   for (const list of Object.values(table)) list.forEach((x, n) => (list[n] = Math.round(x * 10) / 10));
+}
+/** Below a thousand tonnes and a million dollars, two offices are often far apart, and nothing hangs on it. */
+const ENOUGH = 1000;
+for (const [way, totals] of Object.entries(readOwn()) as [keyof Yearly["own"], ReturnType<typeof readOwn>["usedIn"]][]) {
+  const [values, weights] = way === "usedIn" ? [yearly.usedInValue, yearly.usedInTonnes] : [yearly.usedOutValue, yearly.usedOutTonnes];
+  for (const id of Object.keys(values).sort()) {
+    for (const [n, year] of years.entries()) {
+      const here = { value: values[id]![n]!, tonnes: weights[id]![n]! };
+      const reported = totals.get(`${year} ${id}`);
+      const own = reported && believable(reported, here);
+      const far = (mine: number | undefined, theirs: number) => mine !== undefined && theirs >= ENOUGH && gapOf(mine, theirs);
+      if (own && (far(own.value, here.value) || far(own.tonnes, here.tonnes))) {
+        (yearly.own[way][id] ??= {})[year] = { value: Math.round(own.value), ...(own.tonnes !== undefined && { tonnes: Math.round(own.tonnes) }) };
+      }
+    }
+  }
 }
 
 // Rwanda's own reports of what came in and what went on to its neighbors, and its customs' count of clothes cleared

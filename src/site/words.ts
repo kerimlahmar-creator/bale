@@ -2,6 +2,7 @@
 import type { Odd } from "./doubts.ts";
 import type { Side } from "./link.ts";
 import { amount, percent, share, type Unit } from "./numbers.ts";
+import { ownWords, type Own } from "./own.ts";
 import { LAST_FINAL_YEAR, startSentence, type Missing } from "./places.ts";
 
 export type Facts = {
@@ -21,6 +22,8 @@ export type Facts = {
   estimated?: Record<number, number>;
   /** Years that stand out from both the year before and the year after. */
   odd?: Odd[];
+  /** What its own customs counted, where that is far from these totals. */
+  own?: Own[];
   /** The place was counted under another name up to this year. */
   countedIn?: { until: number; name: string };
   /** Since this year, most of what it bought went on to another country. */
@@ -70,7 +73,7 @@ const list = (years: number[]) => years.join(" and ");
 const said = (year: number) => (year > LAST_FINAL_YEAR ? `${year} (not final)` : String(year));
 
 export function sentence(facts: Facts): string {
-  const { name, side, unit, history, top, missing, estimated = {}, odd = [], countedIn, sentOn } = facts;
+  const { name, side, unit, history, top, missing, estimated = {}, odd = [], own = [], countedIn, sentOn } = facts;
   const without = missing?.years ?? [];
   const years = [...new Set(facts.years)].sort((a, b) => a - b); // a year against itself is just that year
   const last = years.at(-1)!;
@@ -98,6 +101,7 @@ export function sentence(facts: Facts): string {
   const care = [
     guessedTop ? " The weight of that part is an estimate from the price." : guessed.length ? ` For ${guessed.join(" and ")}, the weight is an estimate from the price.` : "",
     ...strange,
+    own.length ? ` ${ownWords(name, side, unit, own, years)}` : "",
   ].join("");
   /** The newest sound year ends the sentence, also when much of it is an estimate. */
   const rough = sound && estimated[sound.year] ? `, ${part(estimated[sound.year]!)} of it estimated` : "";
@@ -142,7 +146,7 @@ export function sentence(facts: Facts): string {
 
   /** A fall looks larger when it starts from an odd year: the highest of all, and well above the three before it. */
   function peak(): boolean {
-    if (estimated[first] || odd.some((o) => o.year === first)) return false;
+    if (estimated[first] || odd.some((o) => o.year === first) || own.some((o) => o.year === first)) return false;
     const rest = history.filter((h) => h.year !== first && !without.includes(h.year));
     const three = rest.filter((h) => h.year < first).slice(-3).map((h) => h.amount);
     if (three.length < 3 || Math.min(...three) === 0) return false;

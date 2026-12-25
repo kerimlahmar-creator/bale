@@ -18,7 +18,7 @@ import { fileFor, toLines } from "../src/site/pages/lab/csv.ts";
 import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, oneTariff, partsOf, readNumber, reset, sameDuty, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
 import { groupOf, groupsOf, said, titled, UNIONS } from "../src/site/pages/lab/groups.ts";
 import { readLink, start, writeLink } from "../src/site/pages/lab/link.ts";
-import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, hubsNote, insideNote, listsNote, newClothesNote, onPage, resellNote, rwandaNote, silentNote, startNotes, takenNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
+import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, hubsNote, insideNote, listsNotes, newClothesNote, noRowNote, onPage, resellNote, rwandaNote, silentNote, startNotes, startsApart, takenNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
 import { askedInShort, cutOffLine, headline, inShort, lostInWords, rangeInWords, ruleInWords } from "../src/site/pages/lab/say.ts";
 import type { Answer } from "../src/site/pages/lab/model.ts";
 import { moneyRow, movedWords, shifted, spreadInTable } from "../src/site/pages/lab/tables.ts";
@@ -55,6 +55,15 @@ describe("what stands beside the film on the front page", () => {
     const { outcome: o } = outcome(CASES[0]!.code);
     const sold = o.routes.find((r) => r.from === "PAK" && r.to === "KEN")!.tonnes;
     expect(sold.after).toBeLessThan(sold.before / 2);
+    // Angola's total for 2022 is mostly one route, and more than twice what its own customs weighed.
+    expect(hubs).toMatch(/hangs on one weight that looks too high\. By its own customs, it bought less than half as much in 2022\.$/);
+    const yearly = JSON.parse(readFileSync("public/data/yearly.json", "utf8")) as Yearly;
+    const here = yearly.usedInTonnes.AGO![yearly.years.indexOf(2022)]!;
+    expect(yearly.own.usedIn.AGO![2022]!.tonnes).toBeLessThan(here / 2);
+    const file = readFileSync("public/data/flows/2022.bin");
+    const f = decodeFlows(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
+    const [china, angola] = ["CHN", "AGO"].map((id) => ids.indexOf(id));
+    expect(f.tonnes[f.from.findIndex((from, n) => from === china && f.to[n] === angola)]! / here).toBeGreaterThan(0.75);
     // The two that Kerim names are the two that the model has gaining most.
     const gains = o.importers.map((c) => ({ id: c.id, more: c.tonnes.after - c.tonnes.before })).sort((a, b) => b.more - a.more);
     expect(gains.slice(0, 2).map((c) => c.id)).toEqual(["PAK", "AGO"]);
@@ -816,24 +825,57 @@ describe("notes appear only when they apply", () => {
     );
     expect(silentNote(countries.map((c) => c.id), naming)).toMatch(/^World trade records have no report from \d\d of these countries themselves for some or all of 2021 to 2023/);
     expect(silentNote(["KEN", "UGA"], naming)).toBeUndefined();
+  });
+  it("names the members of a group that its table leaves out", () => {
+    const buys = { ids: ["KEN", "MYT", "UGA"], side: "buys" as const };
+    expect(noRowNote(buys, ["KEN", "UGA"], naming)).toBe("Mayotte has no row: the records have nothing that it bought from 2021 to 2023.");
+    expect(noRowNote({ ...buys, side: "ships" }, ["KEN"], naming)).toBe("Mayotte and Uganda have no row: the records have nothing that they shipped from 2021 to 2023.");
+    expect(noRowNote(buys, ["KEN", "MYT", "UGA"], naming)).toBeUndefined();
     // Its warning says that most of what it bought in 2023 is left out.
     expect(silentNote(["RWA"], naming)).toBeUndefined();
   });
 
-  it("what only the buyers wrote down, in the years the model starts from", () => {
+  it("what only one side wrote down, and what its own customs counted, in the years the model starts from", () => {
     const yearly = JSON.parse(readFileSync("public/data/yearly.json", "utf8")) as Yearly;
     const flows = LAB_YEARS.map((year) => {
       const file = readFileSync(`public/data/flows/${year}.bin`);
       return decodeFlows(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
     });
     const start = { atlas: { countries, yearly, byId }, years: LAB_YEARS, flows };
-    const note = (side: "buys" | "ships", ...who: string[]) => listsNote({ side, ids: who }, start, naming);
+    const notes = (side: "buys" | "ships", ...who: string[]) => listsNotes({ side, ids: who }, start, naming);
+    const note = (side: "buys" | "ships", ...who: string[]) => {
+      expect(notes(side, ...who)).toHaveLength(1);
+      return notes(side, ...who)[0];
+    };
     expect(note("buys", "UGA")).toBe("The lists of China and the United States for 2021 to 2023 have less than half of what came from them. The rest is only what Uganda wrote down.");
     expect(note("buys", "PAK")).toBe("The United States’ own lists for 2021 to 2023 have less than half of what came from there. The rest is only what Pakistan wrote down.");
     expect(note("ships", "CHN")).toBe("For 25% of this trade, China’s own lists for 2021 to 2023 have less than half, or nothing. The rest is only what the buyers wrote down.");
     expect(note("buys", "KEN", "UGA", "TZA")).toBe("For 30% of this trade, the sellers’ own lists for 2021 to 2023 have less than half, or nothing. The rest is only what the buyers wrote down.");
-    expect(note("buys", "IND")).toBeUndefined();
-    expect(listsNote({ side: "buys", ids: ["UGA"] }, undefined, naming)).toBeUndefined(); // on its way, or it did not load
+    expect(note("buys", "IND")).toBe("For 26% of this trade, India’s own lists for 2021 to 2023 have less than half, or nothing. The rest is only what the sellers wrote down.");
+    // What its own customs counted. The years this has said it of are not in the share under it.
+    expect(note("buys", "AGO")).toBe("Angola’s own customs have less than half of what the model starts from in 2022.");
+    expect(note("buys", "NGA")).toBe("Nigeria’s own customs have almost none of what the model starts from in 2021 to 2023. The rest is only what the sellers wrote down.");
+    expect(note("buys", "BLR")).toBe("Belarus’ own customs have more than twice what the model starts from in 2021.");
+    expect(note("buys", "MEX")).toBe("Mexico’s own customs have none of what the model starts from in 2021 to 2023. It is only what the sellers wrote down.");
+    expect(notes("buys", "PHL")).toEqual([
+      "The Philippines’ own customs have less than half of what the model starts from in 2022. The rest is only what the sellers wrote down.",
+      "For 21% of this trade, the Philippines’ own lists for 2021 and 2023 have less than half, or nothing. The rest is only what the sellers wrote down.",
+    ]);
+    expect(notes("buys", "GHA")).toEqual([]);
+    expect(listsNotes({ side: "buys", ids: ["UGA"] }, undefined, naming)).toEqual([]); // on its way, or it did not load
+  });
+
+  it("which of the countries that buy more it starts too high or too low", () => {
+    const yearly = JSON.parse(readFileSync("public/data/yearly.json", "utf8")) as Yearly;
+    const under = (...who: string[]) => startsApart(who, { yearly }, naming);
+    // Under the case the lab opens on.
+    expect(under("PAK", "AGO", "UGA", "GHA")).toEqual(["Angola’s own customs have less than half of what the model starts from in 2022, so its number may be too large."]);
+    expect(under("NGA", "AGO", "BLR")).toEqual([
+      "The own customs of Nigeria (2021 to 2023) and Angola (2022) have less than half of what the model starts from, so their numbers may be too large.",
+      "Belarus’ own customs have more than twice what the model starts from in 2021, so its number may be too small.",
+    ]);
+    expect(under("KEN", "PAK")).toEqual([]);
+    expect(startsApart(["AGO"], undefined, naming)).toEqual([]);
   });
 
   it("what the start rests on: weights from the price, and years that stand out", () => {

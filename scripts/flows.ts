@@ -1,6 +1,8 @@
 // Reads BACI's rows from data/, who reported each year, and the odd weights that no customs office is behind.
 import { readFileSync } from "node:fs";
-import { nameOf, type RawFlow } from "../src/data/clean.ts";
+import { IMPOSSIBLE, nameOf, weightedMedian, type RawFlow } from "../src/data/clean.ts";
+import type { Reported } from "../src/data/own.ts";
+import { groupBy } from "../src/model/group.ts";
 
 const read = (file: string) => readFileSync(`data/${file}`, "utf8").trim().split("\n").slice(1);
 
@@ -37,6 +39,29 @@ export function readReported(): Map<string, Set<number>> {
     return Array.from({ length: last - first + 1 }, (_, n) => first + n);
   };
   return new Map(read("trade-reports.csv").map((l) => l.split(",") as [string, string]).map(([place, runs]) => [place, new Set(runs.split(" ").flatMap(span))]));
+}
+
+/**
+ * What each country's own customs counted in all, by "2022 AGO": data/own-totals.csv. Only from reports that were there in
+ * time for BACI, so that a gap is never just a late report. A report without used clothes in it counts none. What
+ * `judgeWeights` calls an impossible price is marked, in either direction: Mozambique's 2019 has 35 million tonnes.
+ */
+export function readOwn(): Record<"usedIn" | "usedOut", Map<string, Reported>> {
+  const normal = new Map([...groupBy(readFlows().filter((f) => f.tonnes > 0 && f.value > 0), (f) => f.year)]
+    .map(([year, list]) => [year, weightedMedian(list.map((f) => ({ x: f.value / f.tonnes, w: f.value })))]));
+  const lines = new Map(read("own-totals.csv").map((l) => l.split(",")).map(([year, country, ...cells]) => [`${year} ${country}`, cells]));
+  const own = { usedIn: new Map<string, Reported>(), usedOut: new Map<string, Reported>() };
+  for (const [country, years] of readReported()) {
+    for (const year of years) {
+      const cells = lines.get(`${year} ${country}`) ?? [];
+      for (const [way, value, tonnes] of [["usedIn", cells[0], cells[1]], ["usedOut", cells[2], cells[3]]] as const) {
+        const times = Number(value) / Number(tonnes) / (normal.get(year) ?? 1);
+        const impossible = Number(tonnes) > 0 && !(times > 1 / IMPOSSIBLE && times < IMPOSSIBLE);
+        own[way].set(`${year} ${country}`, { value: Number(value || 0), ...((tonnes || !value) && { tonnes: Number(tonnes || 0) }), ...(impossible && { impossible }) });
+      }
+    }
+  }
+  return own;
 }
 
 /** The odd weights that nobody weighed, or that a customs office's own weighing contradicts: data/weights-checked.csv. */

@@ -303,6 +303,15 @@ test.describe("with the real scores", () => {
     expect((await csv.text()).trim().split("\n").length).toBeGreaterThanOrEqual(card.rows.length + 1);
   });
 
+  test("says of a result whose weights the country's own customs dispute that it depends on them", async ({ page }) => {
+    await open(page, "scorecard/#angola-2020");
+    await expect(page.locator(".opened")).toContainText("Angola’s own customs weighed 188,923 tonnes in 2018, not 82,811, and 93,139 tonnes in 2022, not 196,047.");
+    await expect(page.locator(".opened")).toContainText("So this result depends on whose weights are right.");
+    await expect(page.getByText("By the weights of its own customs, Angola 2020 would be outside and judged “Too weak”.")).toBeVisible();
+    await noSideways(page);
+    await accessible(page);
+  });
+
   test("opens every row without trouble", async ({ page }) => {
     await open(page, "scorecard/");
     const buttons = page.locator("main .test-line .opener");

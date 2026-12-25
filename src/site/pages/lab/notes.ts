@@ -7,8 +7,9 @@ import type { Change, Outcome } from "../../../model/types.ts";
 import { against, span } from "../../changes.ts";
 import { estimatedShares, history, partners, type Atlas, type Trade } from "../../data.ts";
 import { oddYears } from "../../doubts.ts";
-import { SELLERS, shareUnlisted, suppliersLists } from "../../lists.ts";
+import { bothShares, ownShare, partnersLists } from "../../lists.ts";
 import { amount, bare, share, threeDigits } from "../../numbers.ts";
+import { ownBehind, ownStart, ownTotals } from "../../own.ts";
 import { alsoResells, missingYears, nameInSentence, sentOn, startSentence, whose } from "../../places.ts";
 import { times } from "../../words.ts";
 import { isScored } from "../scorecard/words.ts";
@@ -73,6 +74,15 @@ export function silentNote(ids: string[], naming: Naming): string | undefined {
   );
 }
 
+/** Members of a group with nothing on record in those years have no row, so the table has fewer countries than the sentence above it. */
+export function noRowNote({ ids, side }: Pick<Subject, "ids" | "side">, rows: string[], naming: Naming): string | undefined {
+  const without = ids.filter((id) => !rows.includes(id));
+  if (!without.length) return undefined;
+  const [has, it] = without.length === 1 ? ["has", "it"] : ["have", "they"];
+  const names = startSentence(inARow(without.map((id) => nameOf(naming, id))));
+  return `${names} ${has} no row: the records have nothing that ${it} ${side === "buys" ? "bought" : "shipped"} from ${LAB_YEARS[0]} to ${LAB_YEARS.at(-1)}.`;
+}
+
 /** A tariff so high that new clothes would be cheaper, on some routes or on all of them. */
 export function closedNotes(outcome: Outcome, who: string[], naming: Naming): string[] {
   const dear = outcome.pricedOut.filter((id) => who.includes(id)).map((id) => ({ name: nameOf(naming, id), ...closedTo(id, outcome) }));
@@ -115,14 +125,28 @@ export function startNotes({ ids, side }: Pick<Subject, "ids" | "side">, atlas: 
   return [...(guessed / all >= 0.25 ? [`For at least ${share(guessed / all)} of the tonnes that the model starts from here, the weight is an estimate from the price.`] : []), ...odd];
 }
 
-/** Which of the trade before the change only the buyers wrote down, although the sellers sent a report. `start` is the trade of the lab's years. */
-export function listsNote({ ids, side }: Pick<Subject, "ids" | "side">, start: Trade | undefined, naming: Naming): string | undefined {
-  if (!start) return undefined;
+/** What a country's own customs counted in the lab's years, where that is far from what the model starts from. */
+const ownInLab = (atlas: Pick<Atlas, "yearly">, id: string, side: Subject["side"]) =>
+  ownTotals(atlas, id, side, "tonnes").filter((o) => LAB_YEARS.includes(o.year) && !missingYears(id, side).includes(o.year));
+
+/** Which of the trade before the change only one side wrote down, although the other sent a report. `start` is the trade of the lab's years. */
+export function listsNotes({ ids, side }: Pick<Subject, "ids" | "side">, start: Trade | undefined, naming: Naming): string[] {
+  if (!start) return [];
+  const { atlas, years } = start;
   const lines = ids.flatMap((id) => partners(start, id, side, "tonnes"));
-  if (ids.length > 1) return shareUnlisted(SELLERS, lines, start.years);
-  const name = nameOf(naming, ids[0]!);
-  return side === "buys" ? suppliersLists(name, lines, start.years) : shareUnlisted(whose(name), lines, start.years);
+  const [id = ""] = ids;
+  const name = nameOf(naming, id);
+  const own = ids.length > 1 ? [] : ownInLab(atlas, id, side);
+  const others = years.filter((year) => !own.some((o) => o.year === year && o.alone));
+  const notes = ids.length > 1
+    ? [bothShares(lines, years)]
+    : [partnersLists(name, side, lines, years), ...ownStart(name, side, own), others.length ? ownShare(name, side, lines, years, others) : undefined];
+  return notes.filter((note) => note !== undefined);
 }
+
+/** Of the countries that buy more or less than before: those whose own customs have far less, or far more, than the model starts from. */
+export const startsApart = (ids: string[], atlas: Pick<Atlas, "yearly"> | undefined, naming: Naming): string[] =>
+  atlas ? ownBehind(ids.map((id) => ({ name: nameOf(naming, id), own: ownInLab(atlas, id, "buys") }))) : [];
 
 /** Places that buy to sell. The model takes what they buy as worn there. */
 export function resellNote(outcome: Outcome, ids: string[], naming: Naming): string | undefined {

@@ -69,6 +69,7 @@ test("opens on the first case, already worked out", async ({ page, isMobile }) =
   await expect(page.locator(".gains tbody tr")).toHaveCount(8);
   await expect(page.locator(".gains tfoot")).toHaveText(/^\d+ others\+[\d,]+\st$/);
   await expect(page.getByText(`These ${isMobile ? 8 : 12} routes grow most`)).toHaveText(/with \d+% of all the growth\.$/);
+  await expect(page.getByText("The own customs of Angola (2022) and")).toHaveText(/ have less than half of what the model starts from, so their numbers may be too large\.$/);
   // On the other pages "what happened" is the result. Here the first bale is what came before the change.
   await expect(page.getByText("Before, 2021 to 2023")).toBeVisible();
   await expect(page.getByText("What happened")).toHaveCount(0);
@@ -400,6 +401,12 @@ test("a group, with each member in a table", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Take out Tanzania" })).toBeFocused();
   await noSideways(page);
   await accessible(page);
+  // One that the records have nothing for is not in the table, and the page says which.
+  await expect(page.getByText(/ha(s|ve) no row/)).toHaveCount(0);
+  await choose(page, "Who changes the rules?", "sub-saharan", "Sub-Saharan Africa");
+  await expect(lead(page)).toHaveText(/^If all 50 charged this tariff,/);
+  await expect(page.getByRole("button", { name: "Show all 49", exact: true })).toBeVisible();
+  await expect(page.getByText("Mayotte has no row: the records have nothing that it bought from 2021 to 2023.")).toBeVisible();
 });
 
 test("Rwanda comes with a warning above its answer", async ({ page }) => {

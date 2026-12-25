@@ -2,8 +2,8 @@
 import { noReport } from "../../../model/notes.ts";
 import type { Atlas } from "../../data.ts";
 import type { PlaceFacts, WorldFacts } from "../../facts.ts";
-import { SELLERS, shareUnlisted, suppliersLists } from "../../lists.ts";
-import { banOnPaper, countedIn, missingFrom, missingNote, nameInSentence, oneSided, whose } from "../../places.ts";
+import { bothShares, ownShare, partnersLists } from "../../lists.ts";
+import { banOnPaper, countedIn, missingFrom, missingNote, nameInSentence, oneSided } from "../../places.ts";
 import { NAMED } from "../../rows.ts";
 
 export function notesOn(atlas: Atlas, place: string, years: number[], facts?: PlaceFacts | WorldFacts): string[] {
@@ -17,7 +17,7 @@ export function notesOn(atlas: Atlas, place: string, years: number[], facts?: Pl
     incomplete ? missing.more : undefined,
     at && !incomplete ? noReport(name, at.country.unreported, years, at.side) : undefined,
     at?.side === "buys" ? unconfirmed(name, at) : undefined,
-    facts && byWhom(name, facts, years),
+    ...(facts ? byWhom(name, facts, years) : []),
     // What is about other years comes after what is about these.
     incomplete ? undefined : missingNote(place, at?.side),
     before && `Until ${before.until}, ${name} was counted in ${nameInSentence(atlas.byId.get(before.as)!)}.`,
@@ -26,10 +26,13 @@ export function notesOn(atlas: Atlas, place: string, years: number[], facts?: Pl
   ].filter((note) => note !== undefined);
 }
 
-/** Which of this only the buyers wrote down, although the sellers sent a report. */
-function byWhom(name: string, facts: PlaceFacts | WorldFacts, years: number[]): string | undefined {
-  if (!("partners" in facts)) return shareUnlisted(SELLERS, facts.routes, years);
-  return facts.side === "buys" ? suppliersLists(name, facts.partners, years) : shareUnlisted(whose(name), facts.partners, years);
+/** Which of this only one side wrote down, although the other sent a report. */
+function byWhom(name: string, facts: PlaceFacts | WorldFacts, years: number[]): (string | undefined)[] {
+  if (!("partners" in facts)) return [bothShares(facts.routes, years)];
+  const { side, partners, own } = facts;
+  // The sentence above has said it already of a year that its own customs have less than half of.
+  const others = years.filter((year) => !own.some((o) => o.year === year && o.alone));
+  return [partnersLists(name, side, partners, years), others.length ? ownShare(name, side, partners, years, others) : undefined];
 }
 
 /** A large supplier without a report of its own can be a slip of the buyer's customs, as Anguilla, a small island, may be for Chile. */

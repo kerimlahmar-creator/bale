@@ -4,7 +4,7 @@ import type { Unit } from "./numbers.ts";
 import { LAST_FINAL_YEAR, missingYears } from "./places.ts";
 
 /** In the order that they are named, the most serious first. */
-const DOUBTS = ["incomplete", "possibly a mistake", "not final", "partly estimated"] as const;
+const DOUBTS = ["incomplete", "possibly a mistake", "weight disputed", "not final", "partly estimated"] as const;
 export type Doubt = (typeof DOUBTS)[number];
 /** By year. A year that is simply on record is not in it. */
 export type Doubts = Record<number, Doubt[]>;
@@ -31,14 +31,15 @@ export function oddYears(history: { year: number; amount: number }[], unit: Unit
   });
 }
 
-/** `estimated` are the years in which a quarter or more of the amount is an estimate. */
-export function doubtsAbout(years: number[], place: string, side: Side | undefined, estimated: number[] = [], odd: Odd[] = []): Doubts {
+/** `estimated` are the years in which a quarter or more of the amount is an estimate, and `disputed` those in which its own customs weighed far more or less. */
+export function doubtsAbout(years: number[], place: string, side: Side | undefined, { estimated = [], odd = [], disputed = [] }: { estimated?: number[]; odd?: Odd[]; disputed?: number[] } = {}): Doubts {
   const missing = missingYears(place, side);
   const doubts: Doubts = {};
   for (const year of years) {
     const is: Record<Doubt, boolean> = {
       incomplete: missing.includes(year),
       "possibly a mistake": odd.some((o) => o.year === year),
+      "weight disputed": disputed.includes(year) && !missing.includes(year),
       "not final": year > LAST_FINAL_YEAR && !missing.includes(year),
       "partly estimated": estimated.includes(year),
     };

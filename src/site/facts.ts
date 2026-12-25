@@ -4,6 +4,7 @@ import { estimatedShares, history, largerSide, partners, routes, type Partner, t
 import { doubtsAbout, isWhole, oddYears, type Doubts, type Odd } from "./doubts.ts";
 import type { Side } from "./link.ts";
 import type { Unit } from "./numbers.ts";
+import { ownTotals, type Own } from "./own.ts";
 import { countedIn, missingFrom, missingYears, nameInSentence, regionOf, sentOn, WORLD } from "./places.ts";
 import { sumOf, toRegions, toRows, type Row } from "./rows.ts";
 import { sentence, worldSentence } from "./words.ts";
@@ -26,6 +27,8 @@ export type PlaceFacts = Common & {
   country: Country;
   side: Side;
   partners: Partner[];
+  /** What its own customs counted, for the years on the page in which that is far from the totals here. */
+  own: Own[];
 };
 export type WorldFacts = Common & { routes: WorldRoute[] };
 
@@ -62,9 +65,12 @@ export function placeFacts(trade: Trade, id: string, unit: Unit, asked?: Side): 
   const before = countedIn(id);
   const estimated = unit === "tonnes" ? estimatedShares(atlas, id, side) : {}; // dollars are always as recorded
   const odd = oddYears(all, unit, missingYears(id, side));
-  const doubts = doubtsAbout(all.map((h) => h.year), id, side, Object.keys(estimated).map(Number), odd);
+  const own = ownTotals(atlas, id, side, unit).filter((o) => !missingYears(id, side).includes(o.year));
+  const disputed = own.filter((o) => o.weightOnly).map((o) => o.year);
+  const doubts = doubtsAbout(all.map((h) => h.year), id, side, { estimated: Object.keys(estimated).map(Number), odd, disputed });
+  const onPage = own.filter((o) => years.includes(o.year));
   return {
-    country, side, years, unit, partners: list, totals, history: all, doubts, most: mostOf(all, doubts, odd),
+    country, side, years, unit, partners: list, totals, history: all, doubts, own: onPage, most: mostOf(all, doubts, odd),
     rows: toRows(list, side, regionOf(country).color),
     sentence: sentence({
       name: nameInSentence(country),
@@ -73,6 +79,7 @@ export function placeFacts(trade: Trade, id: string, unit: Unit, asked?: Side): 
       missing: missingFrom(id, side),
       estimated,
       odd,
+      own: onPage,
       sentOn: sentOn(id),
       countedIn: before && { until: before.until, name: nameInSentence(atlas.byId.get(before.as)!) },
     }),

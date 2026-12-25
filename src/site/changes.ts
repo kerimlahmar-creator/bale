@@ -43,5 +43,15 @@ export function moved(x: number): string {
   return percent === 0 ? "hardly changed" : `${percent > 0 ? "rose" : "fell"} by ${Math.abs(percent)}%`;
 }
 
+/** The same for years with gaps: "2011 to 2014, 2016 and 2018". */
+export function spans(years: number[]): string {
+  const runs: number[][] = [];
+  for (const year of [...years].sort((a, b) => a - b)) {
+    if (runs.at(-1)?.at(-1) === year - 1) runs.at(-1)!.push(year);
+    else runs.push([year]);
+  }
+  const each = runs.flatMap((run) => (run.length > 2 ? [span(run)] : run.map(String)));
+  return each.length > 1 ? `${each.slice(0, -1).join(", ")} and ${each.at(-1)}` : (each[0] ?? "");
+}
 /** "2017 to 2019", "2022 and 2023" or "2017". */
 export const span = (years: number[]): string => (years.length > 2 ? `${years[0]} to ${years.at(-1)}` : years.join(" and "));

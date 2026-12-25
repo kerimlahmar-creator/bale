@@ -4,7 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { RwandaRecords, Yearly } from "../src/data/format.ts";
 import { isScored, verdict, type Fit, type Forecast, type Row, type Scorecard, type Source } from "../src/data/scorecard.ts";
 import { average, middleOfOthers, stayedIn } from "../src/site/pages/scorecard/lines.ts";
-import { answer, atFirst, corrections, inDollars, overall, perPolicy, sameInDollars, sameModel } from "../src/site/pages/scorecard/words.ts";
+import { answer, atFirst, corrections, dependsOnWeights, inDollars, overall, ownCustoms, perPolicy, sameInDollars, sameModel } from "../src/site/pages/scorecard/words.ts";
 
 const [from = "public/data/scorecard.json", to = "docs/SCORECARD.md"] = process.argv.slice(2);
 const read = <T>(file: string): T => JSON.parse(readFileSync(file, "utf8"));
@@ -29,7 +29,10 @@ const line = (r: Row) => [
   change(r.happened),
   `within ${Math.exp(r.normal).toFixed(1)} times`,
   r.ban ? "Not scored" : verdict(r),
-  r.corrected ? `${r.corrected.why} First tested as "${r.corrected.was.title}", when the model said ${change(r.corrected.was.model)}.` : r.caution,
+  [
+    r.corrected ? `${r.corrected.why} First tested as "${r.corrected.was.title}", when the model said ${change(r.corrected.was.model)}.` : r.caution,
+    plain(ownCustoms(r, names.get(r.country)!) ?? ""),
+  ].filter(Boolean).join(" "),
 ];
 const HEAD = ["Country", "Year", "Policy", "Model said (range)", "What happened", "Normal ups and downs", "Verdict", "What else was going on"];
 const show = (rows: Row[]) => table(HEAD, rows.map(line));
@@ -47,7 +50,10 @@ const score = (label: string, show: (fit: Fit) => string) => [
   ...GROUPS.map((group) => (card.fits[group] ? show(card.fits[group]) : "too few")),
 ];
 /** The page's sentences, with the plain signs that this file uses. */
-const plain = (sentence: string) => sentence.replaceAll("’", "'").replaceAll("−", "-");
+const plain = (sentence: string) => sentence.replaceAll("’", "'").replace(/[“”]/g, '"').replaceAll("−", "-");
+
+/** Whether a test is in range can depend on whose weights are right. */
+const byWeights = dependsOnWeights(card.rows, (id) => names.get(id) ?? id);
 
 /** Section 10.6, estimated by `python -m bale.epsilon ../data/epsilon.csv`. */
 const estimates = readFileSync("data/epsilon.csv", "utf8").trim().split("\n").slice(1).map((l) => {
@@ -201,7 +207,7 @@ ${table(
 
 - **Skill:** 0 is no better than guessing that nothing happens. 1 would be perfect if nothing but tariffs moved trade.
 - **Slope:** 1 means trade moved as much as the model said, 0 means the model's numbers say nothing, 2 means trade moved twice as much.
-- **A perfect model** still misses, because trade moves for many other reasons. The lines above show where 90% of models that were exactly right would land. A score inside those lines can't be told apart from a perfect one. The lines come from 2,000 draws of luck. With other draws, the upper end for the slope moves by about 1, so those are whole numbers.
+${byWeights ? `- **Inside the model's range:** ${plain(byWeights)}\n` : ""}- **A perfect model** still misses, because trade moves for many other reasons. The lines above show where 90% of models that were exactly right would land. A score inside those lines can't be told apart from a perfect one. The lines come from 2,000 draws of luck. With other draws, the upper end for the slope moves by about 1, so those are whole numbers.
 - **Together:** ${card.fits.all ? plain(`${overall(card.fits.all)} ${perPolicy(card)}`.trim()) : "there are too few tests to say."}
 - **These tests are weak**, and that was known before they were run ([MODEL.md](MODEL.md), section 10.5). They can show that the model is badly wrong. They cannot show that it is right.
 

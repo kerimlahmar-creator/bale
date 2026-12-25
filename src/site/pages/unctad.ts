@@ -14,4 +14,5 @@ export const COMING_IN = [
   { name: "Pakistan", id: "PAK", tonnes: 503_032 },
   { name: "Uganda", id: "UGA", tonnes: 45_184 },
   { name: "Kenya", id: "KEN", tonnes: 180_054 },
+  { name: "Nigeria", id: "NGA", tonnes: 13_222 },
 ];

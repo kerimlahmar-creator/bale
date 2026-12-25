@@ -1,5 +1,6 @@
 // The small files the site loads. `scripts/build-data.ts` writes them, and `src/site/data.ts` and `src/model/node.ts` read them.
 import type { PresentDuty } from "../model/types.ts";
+import type { OwnTotal } from "./own.ts";
 
 export type Country = {
   /** ISO 3166 three-letter code, or BACI's own for a place without one. */
@@ -29,8 +30,9 @@ export type Flows = {
   /** 1 where `clean.ts` replaced the weight, so that it is an estimate from the value. */
   estimated: Uint8Array;
   /**
-   * What the seller's own list lacks, although it sent a report: 1 where it has less than half of these dollars, 2 where it
-   * has less than a tenth or none, so that the figure rests on the buyer's word. From data/sellers-lists.csv.
+   * Whose own list lacks it, although that side sent a report: 1 where the seller's has less than half of these dollars, 2
+   * where it has less than a tenth or none, and 3 and 4 the same for the buyer's. The figure then rests on the other side's
+   * word. From data/sellers-lists.csv and data/buyers-lists.csv.
    */
   unlisted: Uint8Array;
 };
@@ -47,8 +49,13 @@ export type Yearly = {
    * a quarter: `{ PAK: { 2021: 0.479 } }`. Those are estimates, worked out from the dollars.
    */
   estimated: { usedIn: Record<string, Record<number, number>>; usedOut: Record<string, Record<number, number>> };
-  /** The share of each year's dollars, in all the world, for which the seller's own list has less than half (`Flows.unlisted`). */
-  unlisted: number[];
+  /** The share of each year's dollars, in all the world, for which the seller's own list has less than half, and the buyer's (`Flows.unlisted`). */
+  unlisted: Record<"seller" | "buyer", number[]>;
+  /**
+   * What a country's own customs counted, in the years in which that is less than half of the dollars or the tonnes here, or
+   * more than twice as much: `{ AGO: { 2022: { value: 91203, tonnes: 93139 } } }`. No tonnes means no weight to go by.
+   */
+  own: { usedIn: Record<string, Record<number, OwnTotal>>; usedOut: Record<string, Record<number, OwnTotal>> };
 };
 
 /** What Rwanda itself reported, in tonnes, for the story. The columns line up with `years`. */

@@ -59,10 +59,27 @@ export function largestOdd(atlas: Atlas): string {
   return `The largest is what ${nameInSentence(atlas.byId.get(id)!)} ${side === "buys" ? "bought" : "shipped"} in ${year}: ${here} tonnes, against ${before} the year before and ${after} the year after.`;
 }
 
-/** How much of the world's trade is not on the seller's own list, in the last final year and in all of them. */
-export function offTheList({ years, unlisted }: Yearly): string {
-  const final = unlisted.filter((_, n) => years[n]! <= LAST_FINAL_YEAR);
+/** How much of the world's trade is not on the seller's own list, or the buyer's, in the last final year and in all of them. */
+export function offTheList({ years, unlisted }: Pick<Yearly, "years" | "unlisted">, who: keyof Yearly["unlisted"]): string {
+  const final = unlisted[who].filter((_, n) => years[n]! <= LAST_FINAL_YEAR);
   return `${percent(final.at(-1)!)} of the dollars in ${LAST_FINAL_YEAR}, and for ${percent(Math.min(...final))} to ${percent(Math.max(...final))} in every year since ${years[0]}`;
+}
+
+/** A total that is off by less than the rule for weights looks for: what Angola bought in 2022, here and by its own customs. */
+export function notCaught({ years, usedInTonnes, own }: Pick<Yearly, "years" | "usedInTonnes" | "own">): string {
+  const here = usedInTonnes.AGO![years.indexOf(2022)]!;
+  return `Angola bought ${bare(here, "tonnes")} tonnes in 2022 by these records, and ${bare(own.usedIn.AGO![2022]!.tonnes!, "tonnes")} by its own customs.`;
+}
+
+/** How many of the yearly totals are far from what the country's own customs counted, of those that they could have counted. */
+export function apart({ yearly, countries }: Pick<Atlas, "yearly" | "countries">): string {
+  const { years, usedInValue, usedInTonnes, usedOutValue, usedOutTonnes, own } = yearly;
+  const large = (values?: number[], weights?: number[]) => (n: number) => (values?.[n] ?? 0) >= 1000 || (weights?.[n] ?? 0) >= 1000;
+  const all = countries.flatMap(({ id, unreported }) =>
+    [large(usedInValue[id], usedInTonnes[id]), large(usedOutValue[id], usedOutTonnes[id])].map((is) => years.filter((y, n) => is(n) && !unreported?.includes(y)).length),
+  );
+  const far = [own.usedIn, own.usedOut].flatMap((side) => Object.values(side).map((found) => Object.keys(found).length));
+  return `${percent(sum(far) / sum(all))} of the yearly totals of 1,000 tonnes or $1 million and more`;
 }
 
 /** What the policy lab starts from, next to the map that every page links to. */

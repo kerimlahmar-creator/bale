@@ -1,7 +1,7 @@
 // Groups that can change their rules together, and how a list of countries reads in a sentence.
 import type { Country } from "../../../data/format.ts";
 import { members } from "../../../model/eu.ts";
-import { nameInSentence, plainName } from "../../places.ts";
+import { inARow, nameInSentence, plainName } from "../../places.ts";
 
 export type Group = {
   /** Never looks like a country's id. */
@@ -85,7 +85,7 @@ export const groupOf = (ids: string[], groups: Group[]): Group | undefined => {
 };
 
 /** "Kenya", "Kenya and Uganda", "Kenya, Uganda, Tanzania and Burundi". */
-export const inARow = (names: string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+export { inARow };
 
 export type Naming = { byId: Map<string, Country>; groups: Group[] };
 

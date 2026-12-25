@@ -21,13 +21,14 @@ After 8 of 9 changes, trade moved no more than it often does by itself, so they 
 
 - **Skill:** 0 is no better than guessing that nothing happens. 1 would be perfect if nothing but tariffs moved trade.
 - **Slope:** 1 means trade moved as much as the model said, 0 means the model's numbers say nothing, 2 means trade moved twice as much.
+- **Inside the model's range:** By the weights of its own customs, Angola 2020 would be outside and judged "Too weak".
 - **A perfect model** still misses, because trade moves for many other reasons. The lines above show where 90% of models that were exactly right would land. A score inside those lines can't be told apart from a perfect one. The lines come from 2,000 draws of luck. With other draws, the upper end for the slope moves by about 1, so those are whole numbers.
 - **Together:** The scores don't show that the model is right. Even of models that were exactly right, fewer than 1 in 20 would get a skill this high. So either luck helped, or trade reacts more than the model says. Luck alone gives a slope at least this high 9% of the time. That counts every row as a test of its own. But the 9 rows are only 6 policies, and countries under one policy may share their luck. Counted that way, a model that was exactly right would get a skill of -0.30 to 0.16, so 0.16 no longer stands out. Luck alone would do as well 17% of the time.
 - **These tests are weak**, and that was known before they were run ([MODEL.md](MODEL.md), section 10.5). They can show that the model is badly wrong. They cannot show that it is right.
 
 ## The same tests in dollars
 
-The tests count tonnes, and weights are recorded less well than dollars. By the same rules in dollars, the skill is 0.20 and not 0.16. Burundi 2016 becomes “Wrong way”: the model said -11%, and imports rose to 2.6 times as much. Algeria 2002 becomes “Can't tell”: imports rose to 3.1 times as much, and normal ups and downs go up to 3.6 times. This check was added after the scores had been seen.
+The tests count tonnes, and weights are recorded less well than dollars. By the same rules in dollars, the skill is 0.20 and not 0.16. Burundi 2016 becomes "Wrong way": the model said -11%, and imports rose to 2.6 times as much. Algeria 2002 becomes "Can't tell": imports rose to 3.1 times as much, and normal ups and downs go up to 3.6 times. This check was added after the scores had been seen.
 
 | Country | Year | Model said, in dollars | What happened, in dollars | Normal ups and downs | Verdict in dollars | Verdict in tonnes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -87,7 +88,7 @@ How imports moved was already known when these were sorted, so they count for le
 | Guatemala | 2006 | US used clothes made duty-free, from 16% | +15% (+8% to +25%) | +48% | within 8.7 times | Can't tell | The old rate is the average of 18%, 15% and 15%. |
 | Honduras | 2006 | US used clothes made duty-free, from 15% | +14% (+7% to +23%) | +80% | within 8.7 times | Can't tell | The economy shrank 2.4% in 2009, the last year counted. |
 | Nicaragua | 2006 | US used clothes made duty-free, from 15% | +15% (+8% to +24%) | +79% | within 8.7 times | Can't tell | The economy shrank 3.3% in 2009, the last year counted. The treaty let Nicaragua keep older limits on used clothing for ten years. |
-| Angola | 2020 | 10% to 20% | -8% (-13% to -4%) | -4% | within 1.9 times | Can't tell | The kwanza lost much of its value from 2018 to 2020, the economy shrank, and then came the pandemic. |
+| Angola | 2020 | 10% to 20% | -8% (-13% to -4%) | -4% | within 1.9 times | Can't tell | The kwanza lost much of its value from 2018 to 2020, the economy shrank, and then came the pandemic. Angola's own customs weighed 188,923 tonnes in 2018, not 82,811, and 93,139 tonnes in 2022, not 196,047. With those numbers, its imports fell by 48% next to similar countries, and the test would be judged "Too weak". So this result depends on whose weights are right. |
 
 ### Big tariff changes on record
 
@@ -95,7 +96,7 @@ A program picked these from tariffs and earlier trade alone. By its rules it lef
 
 | Country | Year | Policy | Model said (range) | What happened | Normal ups and downs | Verdict | What else was going on |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Algeria | 2002 | Import taxes cut, 146.7% to 101.1% | +22% (+11% to +38%) | 10.1 times | within 2.5 times | Too weak | Used clothes also paid a special tax of 100% until July 2001. After that they paid a temporary duty, which began at 60% and fell every year, and a consumption tax of 20%. So the price with taxes fell by 18%, and not by 7%. The special tax had been 60% in 1997 and 50% in 1998, and when it went to 100%, imports fell from 10,991 tonnes in 1997 to 472 in 1999. So part of the rise after 2001 is a return to what was normal. First tested as "Tariff cut, 40% to 30%", when the model said +8%. |
+| Algeria | 2002 | Import taxes cut, 146.7% to 101.1% | +22% (+11% to +38%) | 10.1 times | within 2.5 times | Too weak | Used clothes also paid a special tax of 100% until July 2001. After that they paid a temporary duty, which began at 60% and fell every year, and a consumption tax of 20%. So the price with taxes fell by 18%, and not by 7%. The special tax had been 60% in 1997 and 50% in 1998, and when it went to 100%, imports fell from 10,991 tonnes in 1997 to 472 in 1999. So part of the rise after 2001 is a return to what was normal. First tested as "Tariff cut, 40% to 30%", when the model said +8%. Algeria's own customs weighed 18,737 tonnes in 2004, not 7,957. With that number, its imports rose to 14.1 times as much next to similar countries, which is outside the model's range too. |
 | Solomon Islands | 2007 | Tariff cut, 20% to 10% | +9% (+4% to +15%) | +13% | within 3.0 times | Can't tell | The old rate rests on one year's record. |
 
 ## Taken out after the first scores

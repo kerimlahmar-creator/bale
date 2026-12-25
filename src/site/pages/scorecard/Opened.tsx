@@ -4,9 +4,10 @@ import type { RwandaRecords } from "../../../data/format.ts";
 import type { Row } from "../../../data/scorecard.ts";
 import { Bales, type Bale } from "../../bale/Bales.tsx";
 import { change, span, times } from "../../changes.ts";
-import { loadAtlas, partners } from "../../data.ts";
+import { loadAtlas, partners, type Atlas } from "../../data.ts";
 import { writeLink } from "../../link.ts";
 import { amount, bare } from "../../numbers.ts";
+import { ownStart, ownTotals } from "../../own.ts";
 import { useTrade } from "../../parts/hooks.ts";
 import { Similar } from "../../parts/Similar.tsx";
 import { Failed, Waiting } from "../../parts/small.tsx";
@@ -14,7 +15,11 @@ import { nameInSentence, plainName, REGIONS } from "../../places.ts";
 import { sumOf, toRows } from "../../rows.ts";
 import { loadRwanda, useLoaded } from "./files.ts";
 import { congoShare, average, linesOf, stayedIn } from "./lines.ts";
-import { compared, curl, list, missed, moreOut, others, range, said, wasTested } from "./words.ts";
+import { compared, curl, list, missed, moreOut, others, ownCustoms, range, said, wasTested } from "./words.ts";
+
+/** What its own customs counted, in the years of the row in which that is far from the tonnes here. */
+const ownIn = (atlas: Atlas, { country, baseYears, windowYears }: Row) =>
+  ownTotals(atlas, country, "buys", "tonnes").filter((o) => baseYears.includes(o.year) || windowYears.includes(o.year));
 
 const loadLines = () => Promise.all([loadAtlas(), loadRwanda()]).then(([atlas, own]) => ({ atlas, own }));
 
@@ -23,6 +28,8 @@ export function Opened({ row, name, because }: { row: Row; name: string; because
   const { got, failed, retry } = useLoaded(loadLines);
   const lines = useMemo(() => got && linesOf(row, got.atlas, got.own), [got, row]);
   const text = compared(row, name);
+  // A test that counts has its own sum for this. Of the others it is only said that the two sides' records are far apart.
+  const theirs = ownCustoms(row, name) ?? (got && !row.kept ? ownStart(name, "buys", ownIn(got.atlas, row), "is counted here").join(" ") : undefined);
   const facts = [
     ["The model said", said(row)],
     ["Its range", range(row)],
@@ -57,10 +64,11 @@ export function Opened({ row, name, because }: { row: Row; name: string; because
           ) : (
             <Waiting>Loading the chart.</Waiting>
           )}
-          {row.caution && (
+          {(row.caution || theirs) && (
             <>
               <h4>Worth knowing</h4>
-              <p>{curl(row.caution)}</p>
+              {row.caution && <p>{curl(row.caution)}</p>}
+              {theirs && <p>{theirs}</p>}
             </>
           )}
           {row.corrected && (

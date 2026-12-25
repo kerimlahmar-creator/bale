@@ -7,7 +7,8 @@
 // that a change was "too small to judge", and overall says first what it comes to, and how rare a score above the line is.
 import { isScored, verdict, type Fit, type Forecast, type Judged, type Row, type Scorecard, type Verdict } from "../../../data/scorecard.ts";
 import { against, change, changeFrom, moved, ofBefore, span, times } from "../../changes.ts";
-import { amount, share } from "../../numbers.ts";
+import { amount, bare, share } from "../../numbers.ts";
+import { whose } from "../../places.ts";
 import { average } from "./lines.ts";
 
 /** The data files have straight apostrophes, and in some places British spelling. */
@@ -239,6 +240,30 @@ export function overall(fit: Fit): string {
 /** The guess that nothing happens is the lowest bar there is. */
 export const misses = (fit: Fit): string =>
   `On average the model was off by a factor of ${Math.exp(fit.modelMiss).toFixed(2)}, and guessing every time that nothing happens is off by ${Math.exp(fit.nothingMiss).toFixed(2)}.`;
+
+/** The word for a row by the weights of the country's own customs. Normal ups and downs are other countries', so they stay. */
+const byItsOwn = (row: Row): Verdict => verdict({ ...row, ...row.own!, clear: Math.abs(row.own!.happened) > row.normal });
+/** What a test says with those weights, where they are far from the ones here. */
+export function ownCustoms(row: Row, name: string): string | undefined {
+  if (!row.own) return undefined;
+  const { years, happened, inRange } = row.own;
+  const weighed = years.map(({ year, own, here }) => `${amount(own, "tonnes")} in ${year}, not ${bare(here, "tonnes")}`);
+  const start = `${whose(name)} own customs weighed ${weighed.join(", and ")}. With ${years.length > 1 ? "those numbers" : "that number"}, its imports ${moved(happened)} next to similar countries`;
+  const word = byItsOwn(row);
+  const depends = "this result depends on whose weights are right.";
+  if (word !== verdict(row)) return `${start}, and the test would be judged “${curl(word)}”. So ${depends}`;
+  const range = `${inRange ? "inside" : "outside"} the model’s range`;
+  return inRange === row.inRange ? `${start}, which is ${range} too.` : `${start}, which is ${range}. So ${depends}`;
+}
+/** Beside the number of tests in range: what those weights would change. */
+export function dependsOnWeights(rows: Row[], names: Named): string {
+  const found = rows.filter((r) => isScored(r) && r.own).flatMap((r) => {
+    const [place, word] = [r.own!.inRange ? "inside" : "outside", byItsOwn(r)];
+    const would = [...(r.own!.inRange === r.inRange ? [] : [place]), ...(word === verdict(r) ? [] : [`judged “${curl(word)}”`])];
+    return would.length ? [`${names(r.country)} ${r.year} would be ${list(would)}`] : [];
+  });
+  return found.length ? `By the weights of ${found.length > 1 ? "their" : "its"} own customs, ${found.join(", and ")}.` : "";
+}
 
 /** What a change that was taken out had scored, so that nobody has to wonder which way it counted. */
 export const wasJudged = (row: Row): string =>

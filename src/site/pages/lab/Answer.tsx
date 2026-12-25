@@ -16,7 +16,7 @@ import { cutOff, lostBy, membersOf, type Subject } from "./answer.ts";
 import { BUYERS, whoOf } from "./form.ts";
 import type { Naming } from "./groups.ts";
 import type { Answer as Given } from "./model.ts";
-import { agreeNotes, banNote, closedNotes, heavierNote, insideNote, listsNote, onPage, resellNote, silentNote, startNotes, type Warning } from "./notes.ts";
+import { agreeNotes, banNote, closedNotes, heavierNote, insideNote, listsNotes, noRowNote, onPage, resellNote, silentNote, startNotes, type Warning } from "./notes.ts";
 import { cutOffLine, headline, isQuiet, lostInWords, rangeInWords, type Told } from "./say.ts";
 import { Spread } from "./Soon.tsx";
 import { spreadInTable } from "./tables.ts";
@@ -63,7 +63,7 @@ export function Answer({ answer, subject, rows, told, naming, children }: Props)
   /** Every year of every place, and every route of the lab's years, for what the start rests on. The answer doesn't wait for it. */
   const { got: records, failed: noRecords } = useLoaded(loadStart);
   const asked = ids.join(" ");
-  const lists = useMemo(() => listsNote({ side, ids: asked.split(" ") }, records, naming), [side, asked, records, naming]);
+  const lists = useMemo(() => listsNotes({ side, ids: asked.split(" ") }, records, naming), [side, asked, records, naming]);
 
   const folds = (k: 0 | 1) => rows.map((r) => ({ id: r.id, name: r.name, short: r.short, color: r.color, amount: r.amounts[k]! }));
   const lost = lostBy(subject, ask.changes, outcome);
@@ -122,7 +122,7 @@ export function Answer({ answer, subject, rows, told, naming, children }: Props)
     return gap > 0 ? [cutOffLine(nameInSentence(byId.get(id)!), buyer.tonnes, gap, ranges?.importers.find((r) => r.id === id)?.tonnes)] : [];
   });
   const ofAnswer = [...agreeNotes(ask.changes, naming), ...closedNotes(outcome, ids, naming), ...notes.map(onPage), banNote(ask.changes), heavierNote(subject, outcome, naming), resellNote(outcome, ids, naming), insideNote(subject, outcome)];
-  const start = [silentNote(ids, naming), lists, ...startNotes(subject, records?.atlas, naming, noRecords)];
+  const start = [silentNote(ids, naming), ...lists, ...startNotes(subject, records?.atlas, naming, noRecords)];
   const ofRecords = tonnes.before > 0 ? [...(told.still ? notes.map(onPage) : []), ...start] : [];
   const beside = (quiet ? ofRecords : [...ofAnswer, ...start]).filter((note) => note !== undefined);
   // With a change on each side, the other side's countries are listed too, or their answer would be nowhere.
@@ -132,6 +132,7 @@ export function Answer({ answer, subject, rows, told, naming, children }: Props)
   const listed = (which: "buys" | "ships", list: string[]) =>
     membersOf(which, list, outcome, ranges).map((m) => ({ ...m, id: `${which}/${m.id}`, name: `${byId.get(m.id)?.name ?? m.id}${mixed ? `, ${which}` : ""}` }));
   const members = ids.length > 1 || mixed ? [...listed(does[0], ids), ...listed(does[1], others)] : [];
+  const noRow = noRowNote(subject, membersOf(side, ids, outcome).map((m) => m.id), naming);
 
   return (
     <div className="picture">
@@ -177,6 +178,7 @@ export function Answer({ answer, subject, rows, told, naming, children }: Props)
               cells: [brief(m.tonnes.before, "tonnes"), brief(threeDigits(m.tonnes.after), "tonnes"), <Spread key="range" text={m.range && spreadInTable(m.range)} />],
             }))}
           />
+          {noRow && <p className="note">{noRow}</p>}
         </section>
       )}
     </div>

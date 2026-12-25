@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { IMPOSSIBLE, judgeWeights, nameOf, repairWeights, UNUSUAL, weightedMedian } from "../src/data/clean.ts";
 import { decodeFlows, encodeFlows, type Country, type DutyRecord, type Yearly } from "../src/data/format.ts";
+import { believable, gapOf } from "../src/data/own.ts";
 import { members } from "../src/model/eu.ts";
 import { readFlows, readReported } from "../scripts/flows.ts";
 
@@ -119,40 +120,116 @@ describe("repairing weights", () => {
   });
 });
 
-describe("the sellers' own lists", () => {
-  const lines = readFileSync("data/sellers-lists.csv", "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
+describe.each(["seller", "buyer"] as const)("the %ss' own lists", (who) => {
+  const read = (side: string) => readFileSync(`data/${side}s-lists.csv`, "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
+  const lines = read(who);
   const reported = readReported();
   const traded = new Set(readFlows().map((f) => `${f.year}-${f.from}-${f.to}`));
 
-  it("names only sellers that sent a report, and only shipments that BACI has", () => {
+  it("name only places that sent a report, and only shipments that BACI has", () => {
     expect(new Set(lines.map(([y]) => y)).size).toBe(30);
-    for (const [y, seller, half, tenth] of lines) {
-      expect(reported.get(seller!)?.has(Number(y)), `${seller} in ${y}`).toBe(true);
-      const buyers = `${half} ${tenth}`.split(" ").filter(Boolean);
-      expect(new Set(buyers).size).toBe(buyers.length);
-      expect(buyers.filter((buyer) => !traded.has(`${y}-${seller}-${buyer}`))).toEqual([]);
+    for (const [y, by, half, tenth] of lines) {
+      expect(reported.get(by!)?.has(Number(y)), `${by} in ${y}`).toBe(true);
+      const others = `${half} ${tenth}`.split(" ").filter(Boolean);
+      expect(new Set(others).size).toBe(others.length);
+      expect(others.filter((other) => !traded.has(who === "seller" ? `${y}-${by}-${other}` : `${y}-${other}-${by}`))).toEqual([]);
     }
   });
 
-  it("are what the site marks, and what Rwanda's page says of China", () => {
-    const rwanda = readFileSync("data/rwanda-other-side.csv", "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
-    for (const y of [2013, 2015, 2017, 2022]) {
-      const f = year(y);
-      const marks = new Map([...f.from].map((from, n) => [`${countries[from]!.id}-${countries[f.to[n]!]!.id}`, f.unlisted[n]]));
-      const listed = lines.filter(([at]) => at === String(y)).flatMap(([, seller, ...short]) => short.flatMap((buyers, n) => buyers.split(" ").filter(Boolean).map((buyer) => [`${seller}-${buyer}`, n + 1] as const)));
-      expect([...marks].filter(([, mark]) => mark).sort()).toEqual([...listed].sort());
-      // China's own tonnes for Rwanda, from the other file: 41, 24, none and 4,123.
-      const china = Number(rwanda.find(([at]) => at === String(y))![5]);
-      expect(marks.get("CHN-RWA"), `China in ${y}`).toBe(china < 100 ? 2 : 1);
-    }
+  /** Route by route, 1 for less than half and 2 for less than a tenth. */
+  const marked = (side: "seller" | "buyer", y: number) =>
+    new Map(read(side).filter(([at]) => at === String(y)).flatMap(([, by, ...short]) => short.flatMap((others, n) => others.split(" ").filter(Boolean).map((other) => [side === "seller" ? `${by}-${other}` : `${other}-${by}`, n + 1] as const))));
+
+  it.each([2013, 2015, 2017, 2022])("are what the site marks for %i", (y) => {
+    const f = year(y);
+    const [first, mine] = who === "seller" ? [1, marked("seller", y)] : [3, marked("buyer", y)];
+    const marks = new Map([...f.from].map((from, n) => [`${countries[from]!.id}-${countries[f.to[n]!]!.id}`, f.unlisted[n]!]));
+    // Where both fall short, the mark is the seller's.
+    const others = who === "seller" ? new Map<string, number>() : marked("seller", y);
+    const expected = [...mine].filter(([route]) => !others.has(route)).map(([route, n]) => [route, first + n - 1]);
+    expect([...marks].filter(([, mark]) => (who === "seller" ? mark === 1 || mark === 2 : mark > 2)).sort()).toEqual(expected.sort());
   });
 
   it("are missing the share of the dollars that the method page gives", () => {
     const { years, unlisted } = JSON.parse(readFileSync("public/data/yearly.json", "utf8")) as Yearly;
-    expect(unlisted).toHaveLength(years.length);
+    expect(unlisted[who]).toHaveLength(years.length);
     const f = year(2017);
-    const [all, short] = [f.value, f.value.filter((_, n) => f.unlisted[n])].map((list) => list.reduce((a, b) => a + b, 0)) as [number, number];
-    expect(unlisted[years.indexOf(2017)]).toBeCloseTo(short / all, 3);
+    const route = (n: number) => `${countries[f.from[n]!]!.id}-${countries[f.to[n]!]!.id}`;
+    const mine = marked(who, 2017);
+    const [all, short] = [f.value, f.value.filter((_, n) => mine.has(route(n)))].map((list) => list.reduce((a, b) => a + b, 0)) as [number, number];
+    expect(unlisted[who][years.indexOf(2017)]).toBeCloseTo(short / all, 3);
+  });
+});
+
+it("marks China's sales to Rwanda the way Rwanda's page tells them", () => {
+  const rwanda = readFileSync("data/rwanda-other-side.csv", "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
+  const at = (id: string) => countries.findIndex((c) => c.id === id);
+  for (const y of [2013, 2015, 2017, 2022]) {
+    const f = year(y);
+    // China's own tonnes for Rwanda, from the other file: 41, 24, none and 4,123.
+    const china = Number(rwanda.find(([when]) => when === String(y))![5]);
+    expect(f.unlisted[f.from.findIndex((from, n) => from === at("CHN") && f.to[n] === at("RWA"))], `China in ${y}`).toBe(china < 100 ? 2 : 1);
+  }
+});
+
+describe("what each country's own customs counted", () => {
+  const rows = readFileSync("data/own-totals.csv", "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
+  const file = new Map(rows.map(([y, id, ...cells]) => [`${y} ${id}`, cells.map((x) => (x === "" ? undefined : Number(x)))]));
+  const yearly = JSON.parse(readFileSync("public/data/yearly.json", "utf8")) as Yearly;
+  const { years, own, usedInValue, usedInTonnes, usedOutValue, usedOutTonnes } = yearly;
+  const reported = readReported();
+  const SIDES = [["bought", own.usedIn, usedInValue, usedInTonnes, 0], ["shipped", own.usedOut, usedOutValue, usedOutTonnes, 2]] as const;
+
+  it.each(SIDES)("is on the site only where it is far from what was %s", (_, side, values, weights, first) => {
+    for (const [id, byYear] of Object.entries(side)) {
+      for (const [y, { value, tonnes }] of Object.entries(byYear)) {
+        const n = years.indexOf(Number(y));
+        const said = file.get(`${y} ${id}`)?.slice(first, first + 2) ?? [0, 0];
+        // As in the file. A weight with an impossible price is left out.
+        expect(Math.abs(value - (said[0] ?? 0)), `${id} in ${y}`).toBeLessThanOrEqual(0.5);
+        if (tonnes !== undefined) expect(Math.abs(tonnes - (said[1] ?? 0)), `${id} in ${y}`).toBeLessThanOrEqual(0.5);
+        expect(reported.get(id)?.has(Number(y)), `${id} in ${y}`).toBe(true);
+        const far = (mine = 0, here: number) => here >= 1000 && (mine < here / 2 || mine > here * 2);
+        expect(far(said[0], values[id]![n]!) || (tonnes !== undefined && far(said[1], weights[id]![n]!)), `${id} in ${y}`).toBe(true);
+      }
+    }
+  });
+  it.each(SIDES)("is there for every such year of what was %s", (_, side, values, weights, first) => {
+    const missing = countries.flatMap(({ id }) =>
+      years.filter((y, n) => {
+        const said = file.get(`${y} ${id}`)?.slice(first, first + 2);
+        if (!said || !reported.get(id)?.has(y) || side[id]?.[y]) return false;
+        const [money, weight] = [said[0] ?? 0, said[1]];
+        const [dollars, tonnes] = [values[id]?.[n] ?? 0, weights[id]?.[n] ?? 0];
+        // Less than half of both, by a weight that can be right: nothing to doubt about such a report.
+        return dollars >= 1000 && tonnes >= 1000 && money < dollars / 2 && weight !== undefined && weight < tonnes / 2 && money / weight < 8 && money / weight > 0.1;
+      }).map((y) => `${id} ${y}`),
+    );
+    expect(missing).toEqual([]);
+  });
+  it("has the countries that the pages name", () => {
+    const tonnes = (id: string, y: number) => Math.round(own.usedIn[id]![y]!.tonnes!);
+    expect([2021, 2022, 2023].every((y) => own.usedIn.NGA![y]!.value < usedInValue.NGA![years.indexOf(y)]! / 10)).toBe(true);
+    expect([tonnes("NGA", 2023), tonnes("AGO", 2022)]).toEqual([817, 93_139]);
+    // China and Mexico report every year, and have no used clothes coming in.
+    expect([own.usedIn.CHN![2022], own.usedIn.MEX![2022]]).toEqual([{ value: 0, tonnes: 0 }, { value: 0, tonnes: 0 }]);
+    // $103.9 million for Rwanda in 2006 can't be right, so nothing is said about it.
+    expect(own.usedIn.RWA?.[2006]).toBeUndefined();
+  });
+});
+
+describe("a country's own total next to the one here", () => {
+  it("is far from it when it is less than half or more than twice as much", () => {
+    expect([0, 9, 10, 49, 50, 200, 201].map((counted) => gapOf(counted, 100))).toEqual(["none", "little", "less", "less", undefined, undefined, "more"]);
+  });
+  it("is left out when the report can't be right", () => {
+    const here = { value: 100, tonnes: 100 };
+    expect(believable({ value: 40, tonnes: 30 }, here)).toEqual({ value: 40, tonnes: 30 });
+    expect(believable({ value: 40 }, here)).toEqual({ value: 40 });
+    expect(believable({ value: 900 }, here)).toBeUndefined();
+    // An impossible price means that one of the two is wrong. If both are far too low, the dollars still say something.
+    expect(believable({ value: 40, tonnes: 1, impossible: true }, here)).toEqual({ value: 40 });
+    expect(believable({ value: 90, tonnes: 1, impossible: true }, here)).toBeUndefined();
   });
 });
 

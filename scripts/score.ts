@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import iso from "i18n-iso-countries";
 import type { RwandaRecords, Yearly } from "../src/data/format.ts";
+import { believable, gapOf } from "../src/data/own.ts";
 import { clearedIn, collectedIn } from "../src/data/rwanda.ts";
 import { isScored, verdict, type Counted, type Earlier, type Fit, type Row, type Scorecard, type Source } from "../src/data/scorecard.ts";
 import { drawParams, generator, MIDDLE, rangeOf } from "../src/model/draws.ts";
@@ -16,6 +17,7 @@ import { byCountry } from "../src/model/outcome.ts";
 import { policyFor, solve } from "../src/model/solve.ts";
 import type { Change, Duty, Params } from "../src/model/types.ts";
 import { average, comparing, logRatio, mean, span, TONNES, tonnesIn, type Unit } from "./compare.ts";
+import { readOwn } from "./flows.ts";
 import type { Found } from "./find-changes.ts";
 import { FROZEN } from "./frozen.ts";
 import { groupBy } from "../src/model/group.ts";
@@ -159,13 +161,31 @@ function onePerPolicy(tests: Scored[]): Scorecard["onePerPolicy"] {
   };
 }
 
+/** What each country's own customs counted. The tests for trying the program out have made-up countries and years. */
+const ownTotals = real ? readOwn().usedIn : new Map<string, never>();
+/** The same test with those tonnes, in the years in which they are far from the ones here. */
+function byItsOwnCustoms({ country, year, first, until }: Test, { baseYears, windowYears, low, high }: Pick<Row, "baseYears" | "windowYears" | "low" | "high">): Row["own"] {
+  const all = [...baseYears, ...windowYears];
+  const years = all.flatMap((y) => {
+    const reported = ownTotals.get(`${y} ${country}`);
+    const here = tonnesIn(country, y);
+    const own = reported && believable(reported, { value: average(country, [y], "value"), tonnes: here })?.tonnes;
+    return own !== undefined && gapOf(own, here) ? [{ year: y, here, own }] : [];
+  });
+  if (!years.length) return undefined;
+  const swapped = new Map(all.map((y) => [y, years.find((x) => x.year === y)?.own ?? tonnesIn(country, y)]));
+  const { happened } = measure(country, year, first, until, { own: swapped }).row;
+  return { years, happened, inRange: happened >= low && happened <= high };
+}
+
 type Ran = Scored & { inDollars: () => Scored };
 function runTest(test: Test, before: Record<string, Duty>, changes: Change[], own?: Map<number, number>): Ran {
   const run = (unit: Unit): Scored => {
     const { row, placebos } = measure(test.country, test.year, test.first, test.until, { own, unit });
     const { model, low, high } = predict(unit, test.country, test.year, before, changes);
     const inRange = row.happened >= low && row.happened <= high;
-    return { row: { ...test, model, low, high, inRange, ...row }, placebos };
+    const others = unit === "tonnes" && isScored(test) ? byItsOwnCustoms(test, { ...row, low, high }) : undefined;
+    return { row: { ...test, model, low, high, inRange, ...row, ...(others && { own: others }) }, placebos };
   };
   return { ...run("tonnes"), inDollars: () => run("value") };
 }
@@ -375,6 +395,7 @@ function asTable(rows: Row[]): string {
     happened_percent: percent(r.happened),
     first_year_percent: percent(r.firstYear),
     own_change_percent: percent(r.raw),
+    happened_by_its_own_weights_percent: r.own ? percent(r.own.happened) : "",
     normal_times: +Math.exp(r.normal).toFixed(2),
     verdict: r.ban ? "" : verdict(r),
     in_the_score: isScored(r) ? "yes" : r.ban ? "no: a ban" : r.seen ? "no: its result was known" : "no: the tax had not changed that way",

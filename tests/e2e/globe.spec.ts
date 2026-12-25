@@ -95,7 +95,7 @@ test("a link can lead straight to the film, which waits there", async ({ page })
   await expect(film.getByRole("button", { name: "Play" })).toBeInViewport({ ratio: 1 });
   // What the film leaves out stands beside it, each with a way to more.
   const links = film.getByRole("listitem").getByRole("link");
-  await expect(links).toHaveText(["See every year", "What the records can’t say", "Try it yourself", "The model’s limits", "See the tests"]);
+  await expect(links).toHaveText(["See every year", "What the records can’t say", "Try it yourself", "What can be wrong with a weight", "See the tests"]);
   for (const to of await links.evaluateAll((all) => all.map((a) => a.getAttribute("href")!))) {
     await page.goto(to);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -433,6 +433,9 @@ test("a year to doubt is marked wherever it is named", async ({ page }) => {
   await open(page, "?place=AGO&years=2014");
   await expect(page.locator(".lead")).toHaveText(/^Angola bought 481,044 tonnes .+ The total is 3\.6 times the year before’s and 3\.9 times the year after’s, so it may be a mistake in the records\.$/);
   await expect(page.locator(".bale-head")).toHaveText(/^2014, possibly a mistake 481,044 tonnes$/);
+  await open(page, "?place=AGO&years=2022");
+  await expect(page.locator(".lead")).toHaveText(/ Angola’s own customs counted 93,139 tonnes, less than half of that\.$/);
+  await expect(page.locator(".bale-head")).toHaveText(/^2022, weight disputed 196,047 tonnes$/);
   await open(page, "?place=PAK&years=2021");
   await expect(page.locator(".lead")).toHaveText(/, 48% of it shipped from the United States\. The weight of that part is an estimate from the price\.$/);
   await expect(page.locator(".bale-head")).toHaveText(/^2021, partly estimated [\d,]+ tonnes$/);
@@ -490,8 +493,8 @@ test("every supplier can be listed and downloaded", async ({ page }) => {
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download CSV" }).click()]);
   expect(file.suggestedFilename()).toMatch(/\.csv$/);
   const lines = (await readFile(await file.path(), "utf8")).trim().split("\n");
-  expect(lines[0]).toMatch(/shipped from,bought by,region of the shipper,tonnes in 2015,tonnes in 2017,years in which the list of the seller has less than half of it,years in which the weight is an estimate from the price$/);
-  expect(lines.find((line) => line.startsWith("China,Rwanda,"))).toMatch(/,2015 and 2017,$/);
+  expect(lines[0]).toMatch(/shipped from,bought by,region of the shipper,tonnes in 2015,tonnes in 2017,years in which the list of the seller has less than half of it,years in which the list of the buyer has less than half of it,years in which the weight is an estimate from the price$/);
+  expect(lines.find((line) => line.startsWith("China,Rwanda,"))).toMatch(/,2015 and 2017,,$/);
   expect(lines).toHaveLength(count + 1);
   await page.getByRole("button", { name: "Show the 8 largest suppliers" }).click();
   await expect(button).toBeVisible();

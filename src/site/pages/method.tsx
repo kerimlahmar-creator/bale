@@ -11,7 +11,7 @@ import { Doubling, DoublingAxis } from "../parts/Doubling.tsx";
 import { fileOnGitHub, REPOSITORY } from "../repository.ts";
 import { BUYERS } from "./lab/form.ts";
 import { Equation, Letter, Route, Sum } from "./method/maths.tsx";
-import { estimated, knownBefore, largestOdd, nextToUnctad, offTheList, repaired, tested } from "./method/words.ts";
+import { apart, estimated, knownBefore, largestOdd, nextToUnctad, notCaught, offTheList, repaired, tested } from "./method/words.ts";
 import { loadCard, loadRwanda, useLoaded } from "./scorecard/files.ts";
 import { INTO_RWANDA, MAP, TONNES } from "./unctad.ts";
 import "./method/page.css";
@@ -371,15 +371,19 @@ export default function MethodPage() {
         also used shoes, blankets and household linen, with no way to split them.
       </p>
       <p>
-        <b>Two lists that differ.</b> Every shipment should be on the seller’s list and on the buyer’s. {atlas && `The seller’s own list has less than half of BACI’s figure, or nothing, for ${offTheList(atlas.yearly)}.`}{" "}
+        <b>Two lists that differ.</b> Every shipment should be on the seller’s list and on the buyer’s. {atlas && `The seller’s own list has less than half of BACI’s figure, or nothing, for ${offTheList(atlas.yearly, "seller")}. The buyer’s has less than half for ${offTheList(atlas.yearly, "buyer")}.`}{" "}
         Neither has to be wrong: <Source to="https://unstats.un.org/unsd/trade/eg-imts/IMTS%202010%20(English).pdf">the United Nations asks</Source> buyers for the country that goods
-        first came from, and sellers for the last place they know of. So clothes “from China” may have come by way of another country.
+        first came from, and sellers for the last place they know of. So clothes “from China” may have come by way of another country. And what is brought in past a ban
+        may never reach the buyer’s list: Nigeria’s has almost nothing.
       </p>
       <p>
         <b>Weights.</b> Some are impossible. In 2016 Switzerland is down as sending Mozambique 2.4 million tonnes for $2.6 million. Those are replaced, using
         the usual price per kilo on that route. Others are only odd, and most of those turn out to be real. For the big ones, the reports of both customs
         offices were {REPOSITORY ? <a href={fileOnGitHub("data/weights-checked.csv")}>looked up</a> : "looked up"}, and an odd weight stays only when
-        somebody weighed the clothes and everybody who did is behind it. In all, this touches {repaired(cleaning)} of the dollars. The dollars never change.
+        somebody weighed the clothes and everybody who did is behind it. In all, this touches {repaired(cleaning)} of the dollars. The dollars never change.{" "}
+        “Odd” means that a kilo cost more than 4 times what is usual on that route, or less than a quarter of it. A weight that is off by less is not looked up, so some that are
+        wrong are still here.
+        {atlas && ` ${notCaught(atlas.yearly)}`}
       </p>
       <p>
         <b>Tariffs.</b> The World Bank’s <Source to="https://wits.worldbank.org/">WITS</Source> for general rates and trade deals, and laws and tariff
@@ -406,6 +410,10 @@ export default function MethodPage() {
 
       <Part id="limits" />
       <ul>
+        <li>
+          <b>What it starts from.</b> The model takes the records of 2021 to 2023 as they are, even where a country’s own customs counted far less, like Nigeria’s in all three years and
+          Angola’s in 2022. Where that is too high, so is what the country buys after a change. The policy lab says so.
+        </li>
         <li>
           <b>Smuggling.</b> A high tariff rewards hiding bales or sending them through a neighbor. Records show only what was declared.
         </li>
@@ -445,9 +453,14 @@ export default function MethodPage() {
           missing.{atlas && ` That is so for ${atlas.countries.filter((c) => c.unreported?.length).length} of the ${atlas.countries.length} places in at least one year.`}
         </li>
         <li>
-          <b>“The rest is only what the buyer wrote down”</b> is said when the seller sent a report, and its own list has less than half of BACI’s dollars for that route, or nothing. The
-          globe and the policy lab say it of a supplier with a tenth or more of what a country bought, and of a seller, several countries or the world when a tenth or more of the trade
-          is like that. It does not say which of the two lists is right. The opposite, a shipment that is only on the seller’s list, was not looked for.
+          <b>“The rest is only what the buyer wrote down”</b>, or the seller, is said when the other side sent a report too, and its list has less than half of BACI’s dollars for that
+          route, or nothing. The globe and the policy lab say it of a partner with a tenth or more of what a country bought or shipped, and of a country’s own list, several countries
+          or the world when a tenth or more of the trade is like that. It does not say which of the two lists is right.
+        </li>
+        <li>
+          <b>What a country’s “own customs counted”</b> is said when that is less than half of the total here, or more than twice as much.{atlas && ` That is so for ${apart(atlas)}.`} A
+          report that came too late for BACI is left out, and so is one with an impossible price per kilo. “Weight disputed” marks the years in which only the tonnes are that far
+          apart, and the dollars are not.
         </li>
         <li>
           <b>“Partly estimated”</b> means that at least a quarter of a country’s weight that year is an estimate from the price, by the rule for weights above.

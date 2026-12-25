@@ -4,13 +4,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Country, RwandaRecords, Yearly } from "../src/data/format.ts";
 import { verdict, type Counted, type Fit, type Forecast, type Row, type Scorecard } from "../src/data/scorecard.ts";
-import { against, change, changeFrom, moved, REACH, span, spot } from "../src/site/changes.ts";
+import { against, change, changeFrom, moved, REACH, span, spans, spot } from "../src/site/changes.ts";
 import type { Atlas } from "../src/site/data.ts";
 import { AFTER, AGAIN, BEFORE, FOUND, LATER, monthsOf, shortAnswer, storyOf, unknowns, whoseRecords, whyOwn, yearsOf } from "../src/site/pages/rwanda/story.ts";
-import { estimated, largestOdd, nextToUnctad, offTheList, repaired, tested } from "../src/site/pages/method/words.ts";
+import { apart, estimated, largestOdd, nextToUnctad, notCaught, offTheList, repaired, tested } from "../src/site/pages/method/words.ts";
 import { average, linesOf, middleOfOthers, stayedIn } from "../src/site/pages/scorecard/lines.ts";
 import {
-  answer, atFirst, byLuck, compared, corrections, curl, drawn, enforced, forecast, inDollars, isScored, list, miss, missed, misses, MEANS, month, moreOut, others, overall, perPolicy, policy, QUESTION, range, said, sameInDollars, since, sameModel, says, tooFew, two, UNCLEAR, untested, wasJudged, wasTested, WEAK,
+  answer, atFirst, byLuck, compared, corrections, curl, dependsOnWeights, drawn, enforced, forecast, inDollars, isScored, list, miss, missed, misses, MEANS, month, moreOut, others, overall, ownCustoms, perPolicy, policy, QUESTION, range, said, sameInDollars, since, sameModel, says, tooFew, two, UNCLEAR, untested, wasJudged, wasTested, WEAK,
 } from "../src/site/pages/scorecard/words.ts";
 
 const read = <T>(file: string) => JSON.parse(readFileSync(file, "utf8")) as T;
@@ -58,6 +58,12 @@ describe("how a change is written", () => {
     expect(changeFrom(200, 0)).toBeCloseTo(ln(0.01));
     expect(changeFrom(200, -50)).toBeCloseTo(ln(0.01));
   });
+});
+
+it("writes years with gaps between them", () => {
+  expect([[2015], [2015, 2016], [2014, 2015, 2016], [2011, 2012, 2014], [2018, 2011, 2012, 2013, 2016], []].map(spans)).toEqual([
+    "2015", "2015 and 2016", "2014 to 2016", "2011, 2012 and 2014", "2011 to 2013, 2016 and 2018", "",
+  ]);
 });
 
 describe("the answer at the top of the scorecard", () => {
@@ -246,6 +252,37 @@ describe("the words for a row", () => {
     expect(untested(short, card.rows)).toEqual(["NGA"]);
   });
   it("gives months, not days that a source may not have", () => expect(month("2022-04-01")).toBe("April 2022"));
+});
+
+describe("a test whose weights the country's own customs dispute", () => {
+  const [angola, algeria] = [{ country: "AGO", year: 2020, inRange: true }, { country: "DZA", year: 2002, inRange: false }];
+  const names = (id: string) => ({ AGO: "Angola", DZA: "Algeria", KEN: "Kenya" })[id] ?? id;
+  const own = (happened: number, inRange: boolean, ...years: [number, number, number][]) => ({ years: years.map(([year, here, own]) => ({ year, here, own })), happened, inRange });
+  /** A model that said 14% less, with a range from 19% to 9% less, for a place where trade often moves by up to twice as much. */
+  const model = { model: -0.15, low: -0.21, high: -0.09, normal: Math.log(2), clear: false };
+  it("says what they weighed, what then happened, and whether the result changes", () => {
+    const row = (happened: number, inRange = false, was: Partial<Row> = {}) =>
+      ownCustoms(like("made-up-cut", { ...angola, ...model, happened: -0.1, ...was, own: own(happened, inRange, [2018, 82_811, 188_923], [2022, 196_047, 93_139]) }), "Angola");
+    const start = "Angola’s own customs weighed 188,923 tonnes in 2018, not 82,811, and 93,139 tonnes in 2022, not 196,047. With those numbers, its imports";
+    // Far enough for a verdict, not far enough for one, and still in range.
+    expect(row(Math.log(0.45))).toBe(`${start} fell by 55% next to similar countries, and the test would be judged “Too weak”. So this result depends on whose weights are right.`);
+    expect(row(Math.log(0.6))).toBe(`${start} fell by 40% next to similar countries, which is outside the model’s range. So this result depends on whose weights are right.`);
+    expect(row(-0.16, true)).toBe(`${start} fell by 15% next to similar countries, which is inside the model’s range too.`);
+    const algeria = { ...model, model: 0.2, low: 0.1, high: 0.32, happened: Math.log(10), clear: true, inRange: false };
+    expect(ownCustoms(like("made-up-raised", { ...algeria, own: own(Math.log(14.1), false, [2004, 7957, 18_737]) }), "Algeria")).toBe(
+      "Algeria’s own customs weighed 18,737 tonnes in 2004, not 7,957. With that number, its imports rose to 14.1 times as much next to similar countries, which is outside the model’s range too.",
+    );
+    expect(ownCustoms(like("made-up-cut"), "Kenya")).toBeUndefined();
+  });
+  it("says it beside the number in range too, if the result would change", () => {
+    const row = (part: Partial<Row>, happened: number, inRange: boolean) => like("made-up-cut", { ...model, ...part, own: own(happened, inRange, [2022, 2, 1]) });
+    const out = row({ ...angola, happened: -0.1 }, Math.log(0.45), false);
+    const into = row({ ...algeria, happened: -0.4 }, -0.1, true);
+    const same = row({ ...algeria, happened: -0.4 }, -0.5, false);
+    expect(dependsOnWeights([out, same], names)).toBe("By the weights of its own customs, Angola 2020 would be outside and judged “Too weak”.");
+    expect(dependsOnWeights([out, into], names)).toBe("By the weights of their own customs, Angola 2020 would be outside and judged “Too weak”, and Algeria 2002 would be inside.");
+    expect(dependsOnWeights([same], names)).toBe("");
+  });
 });
 
 describe("the scores together", () => {
@@ -556,21 +593,38 @@ describe("the method page's figures", () => {
     expect(tested([...two, out])).toBe(`Later, 1 of the 3 tests was taken out, because better sources showed that the change was not what the list said. ${tested(two)}`);
     expect(tested()).toBe("The tests are weak: a tariff should move trade a little, and trade often moves more than that for other reasons.");
   });
+  it("give a total that the rule for weights doesn't catch, and how many totals are far from a country's own", () => {
+    expect(notCaught(yearly)).toBe("Angola bought 196,047 tonnes in 2022 by these records, and 93,139 by its own customs.");
+    const [a, b] = [{ id: "AAA" }, { id: "BBB", unreported: [2002] }] as unknown as Country[];
+    const none = [0, 0, 0];
+    const madeUp = {
+      years: [2001, 2002, 2003],
+      // Large enough in dollars or in tonnes: A bought in all three years, B in one of the two that it reported. Only B shipped.
+      usedInValue: { AAA: [2000, 10, 3000], BBB: [5000, 5000, 10] }, usedInTonnes: { AAA: [1, 1000, 1], BBB: [1, 1, 1] },
+      usedOutValue: { AAA: none, BBB: [1000, 0, 0] }, usedOutTonnes: { AAA: none, BBB: none },
+      own: { usedIn: { AAA: { 2002: { value: 1 } } }, usedOut: { BBB: { 2001: { value: 1 } } } },
+    };
+    expect(apart({ countries: [a!, b!], yearly: madeUp as unknown as Yearly })).toBe("40% of the yearly totals of 1,000 tonnes or $1 million and more");
+    expect(apart(atlas)).toMatch(/^\d\d% of the yearly totals/);
+  });
   it("give the largest total that may be a mistake", () => {
     expect(largestOdd(atlas)).toBe("The largest is what Angola bought in 2014: 481,044 tonnes, against 134,413 the year before and 122,998 the year after.");
   });
   it("say how much is not on the seller's own list, without the year that is not final", () => {
-    expect(offTheList({ years: [2021, 2022, 2023, 2024], unlisted: [0.21, 0.304, 0.24, 0.9] } as unknown as Yearly)).toBe("24% of the dollars in 2023, and for 21% to 30% in every year since 2021");
-    expect(offTheList(yearly)).toMatch(/^\d\d% of the dollars in 2023, and for \d\d?% to \d\d% in every year since 1995$/);
+    const madeUp = { years: [2021, 2022, 2023, 2024], unlisted: { seller: [0.21, 0.304, 0.24, 0.9], buyer: [0.1, 0.12, 0.09, 0.9] } };
+    expect(offTheList(madeUp, "seller")).toBe("24% of the dollars in 2023, and for 21% to 30% in every year since 2021");
+    expect(offTheList(madeUp, "buyer")).toBe("9% of the dollars in 2023, and for 9% to 12% in every year since 2021");
+    for (const who of ["seller", "buyer"] as const) expect(offTheList(yearly, who)).toMatch(/^\d\d?% of the dollars in 2023, and for \d\d?% to \d\d% in every year since 1995$/);
   });
   it("say how far UNCTAD's map is from this site, from both sets of tonnes", () => {
     const flat = (tonnes: number) => [2020, 2021, 2022, 2023, 2024].map((year) => (year > 2020 && year < 2024 ? tonnes : 9e9));
-    // Twice as much as the map for Pakistan, half as much for Uganda, the same for Kenya.
-    const madeUp = { years: [2020, 2021, 2022, 2023, 2024], usedInTonnes: { PAK: flat(2 * 503_032), UGA: flat(45_184 / 2), KEN: flat(180_054), CHN: flat(4_775_198 - 2 * 503_032 - 45_184 / 2 - 180_054 + 477_520) } };
+    // Twice as much as the map for Pakistan, half as much for Uganda, the same for Kenya, five times as much for Nigeria.
+    const [pak, uga, ken, nga] = [2 * 503_032, 45_184 / 2, 180_054, 5 * 13_222] as [number, number, number, number];
+    const madeUp = { years: [2020, 2021, 2022, 2023, 2024], usedInTonnes: { PAK: flat(pak), UGA: flat(uga), KEN: flat(ken), NGA: flat(nga), CHN: flat(4_775_198 - pak - uga - ken - nga + 477_520) } };
     expect(nextToUnctad(madeUp as unknown as Yearly)).toBe(
-      "For 2021 to 2023 Bale has 10% more tonnes than that map for the whole world, 2.0 times as much for Pakistan, 50% less for Uganda and about as much for Kenya.",
+      "For 2021 to 2023 Bale has 10% more tonnes than that map for the whole world, 2.0 times as much for Pakistan, 50% less for Uganda, about as much for Kenya and 5.0 times as much for Nigeria.",
     );
-    expect(nextToUnctad(yearly)).toMatch(/^For 2021 to 2023 Bale has \d+% more tonnes than that map for the whole world, .+ for Pakistan, .+ for Uganda and .+ for Kenya\.$/);
+    expect(nextToUnctad(yearly)).toMatch(/^For 2021 to 2023 Bale has \d+% more tonnes than that map for the whole world, .+ for Pakistan, .+ for Uganda, .+ for Kenya and 5\.8 times as much for Nigeria\.$/);
   });
 });
 
