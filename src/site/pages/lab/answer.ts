@@ -2,7 +2,7 @@
 // Only adding up and picking out. The model has done the rest.
 import type { Country } from "../../../data/format.ts";
 import { MIDDLE } from "../../../model/draws.ts";
-import { actorsOf, cutOff, isOfSellers } from "../../../model/scenario.ts";
+import { actorsOf, countedApart, cutOff, isOfSellers } from "../../../model/scenario.ts";
 import type { Change, Outcome, Pair, Range, Ranges } from "../../../model/types.ts";
 import type { Partner } from "../../data.ts";
 import type { Side } from "../../link.ts";
@@ -87,6 +87,17 @@ export function membersOf(side: Side, ids: string[], outcome: Outcome, ranges?: 
     .sort((a, b) => b.tonnes.before - a.tonnes.before);
 }
 
+/**
+ * A ban shuts some of a buyer's suppliers out, and not all of them. The model's price for that buyer is an index that counts
+ * their clothes at the choke price (docs/MODEL.md, section 8). Nobody pays that, so the page has no price then.
+ */
+export function shutsOut(changes: Change[], buyer: string, { routes }: Pick<Outcome, "routes">): boolean {
+  const has = (list: string[] | "all", id: string) => list === "all" || list.includes(id);
+  const barred = (seller: string) => changes.some((c) => (c.kind === "ban" || c.kind === "exportBan") && has(c.importers, buyer) && has(c.exporters, seller));
+  const mine = routes.filter((r) => r.to === buyer);
+  return mine.some((r) => r.tonnes.after > 0) && mine.some((r) => r.tonnes.before > 0 && r.tonnes.after === 0 && barred(r.from));
+}
+
 export type Shift = { from: string; to: string; tonnes: number };
 export type Moved = {
   /** The other countries buy more than before, or less. */
@@ -152,11 +163,12 @@ const times = (r: Range | undefined, k: number): Range | undefined => r && { low
 /**
  * What it does to money, and the two rougher guesses. A group's ranges come from the model, which adds the group up in
  * every run. Its members' ranges must never be added. Prices don't add up at all, so a group has none, and neither has
- * a country that buys nothing any more. `apart` are the buyers who get a line of their own in an answer about sellers
- * (`countedApart`).
+ * a country that buys nothing any more. In an answer about sellers, the buyers that they cut off get a line of
+ * their own (`countedApart`).
  */
-export function moneyOf({ side, ids, tonnes }: Subject, outcome: Outcome, ranges?: Ranges, apart: string[] = []): { money: Line[]; rough: Line[] } {
+export function moneyOf({ side, ids, tonnes }: Subject, outcome: Outcome, ranges?: Ranges, changes: Change[] = []): { money: Line[]; rough: Line[] } {
   if (side === "ships") {
+    const apart = changes.length ? countedApart({ changes }).buyers : [];
     const rest = outcome.exporters.filter((c) => !one(c.id, ids));
     const [cut, others] = [true, false].map((is) => outcome.importers.filter((c) => one(c.id, apart) === is)) as [typeof outcome.importers, typeof outcome.importers];
     const all = outcome.exporters.filter((c) => one(c.id, ids));
@@ -179,7 +191,7 @@ export function moneyOf({ side, ids, tonnes }: Subject, outcome: Outcome, ranges
   const others = outcome.importers.filter((c) => !one(c.id, ids));
   const spread = ranges?.together.buyers;
   const [value, revenue] = [added(all.map((c) => c.value)), added(all.map((c) => c.revenue))];
-  const single = all.length === 1 && tonnes.after > 0 ? all[0] : undefined;
+  const single = all.length === 1 && tonnes.after > 0 && !shutsOut(changes, all[0]!.id, outcome) ? all[0] : undefined;
   const own = ranges?.importers.find((r) => r.id === single?.id);
   return {
     money: [

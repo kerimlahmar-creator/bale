@@ -13,7 +13,7 @@ import { actorsOf, countedApart, cutOff, decode, encode } from "../src/model/sce
 import { policyFor, solve } from "../src/model/solve.ts";
 import type { Change, Outcome, Range, Ranges, WorkerReply, WorkerRequest } from "../src/model/types.ts";
 import type { StartMessage } from "../src/model/worker.ts";
-import { closedTo, lostBy, membersOf, moneyOf, movedBy, partnersIn, priceOf, rowsOf, subjectOf } from "../src/site/pages/lab/answer.ts";
+import { closedTo, lostBy, membersOf, moneyOf, movedBy, partnersIn, priceOf, rowsOf, shutsOut, subjectOf } from "../src/site/pages/lab/answer.ts";
 import { askOf, caseOf, CASES } from "../src/site/pages/lab/cases.ts";
 import { fileFor, toLines } from "../src/site/pages/lab/csv.ts";
 import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, oneTariff, partsOf, readNumber, reset, sameDuty, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
@@ -572,7 +572,7 @@ describe("the numbers under the sentence", () => {
     const answer = (code: string) => {
       const { changes, outcome: o } = outcome(code);
       const { buyers } = countedApart({ changes });
-      const { money } = moneyOf(subjectOf(changes, o), o, ranges(code), buyers);
+      const { money } = moneyOf(subjectOf(changes, o), o, ranges(code), changes);
       const line = (id: string) => money.find((l) => l.id === id)?.after ?? 0;
       // Everybody is on one of the lines, and each range has its number in it.
       expect(line("sellers") + line("otherSellers")).toBeCloseTo(1000 * sum(o.exporters.map((c) => c.sellers)));
@@ -594,6 +594,25 @@ describe("the numbers under the sentence", () => {
     // In an answer about buyers, only they are apart.
     expect(countedApart({ changes: decode("KEN.ban_USA.exportBan.UGA", ids).changes }).buyers).toEqual(["KEN"]);
     expect(countedApart({ changes: decode("USA.exportBan.UGA_KEN.ban", ids).changes }).buyers).toEqual(["KEN", "UGA"]);
+  });
+
+  it("give no price where a ban shuts out some suppliers, because nobody pays the one in the index", () => {
+    const lines = (code: string) => {
+      const { changes, outcome: o } = outcome(code);
+      const { money, rough } = moneyOf(subjectOf(changes, o), o, undefined, changes);
+      return { o, prices: [...money, ...rough].filter((l) => l.unit === "times").map((l) => l.id), out: shutsOut(changes, subjectOf(changes, o).ids[0]!, o) };
+    };
+    const ghana = lines("GHA.ban.GBR");
+    expect(ghana).toMatchObject({ prices: [], out: true });
+    // docs/MODEL.md, section 13: the index, and what the clothes that still come cost.
+    const { borderPrice, value } = ghana.o.importers.find((c) => c.id === "GHA")!;
+    expect(Math.round(100 * (borderPrice - 1))).toBe(53);
+    expect(value.after / ghana.o.atOldPrices.buys.GHA!.after).toBeGreaterThan(1);
+    expect(value.after / ghana.o.atOldPrices.buys.GHA!.after).toBeLessThan(1.01);
+    expect(lines("KEN.duty.35p-0kg.sum_USA.exportBan.KEN")).toMatchObject({ prices: [], out: true });
+    expect(lines("KEN.duty.0p-2.5kg.sum.general")).toMatchObject({ prices: ["price", "shopPrice"], out: false });
+    expect(lines("KEN.duty.35p-0kg.sum_USA.exportBan.UGA")).toMatchObject({ prices: ["price", "shopPrice"], out: false });
+    expect(lines("KEN.ban")).toMatchObject({ prices: [], out: false }); // nothing is bought at all
   });
 
   it("know what a kilo costs at the border", () => {
@@ -1050,13 +1069,14 @@ describe("notes appear only when they apply", () => {
     const [stop, ban] = [see("USA.exportBan.GTM"), see("CHL.ban.CHN")];
     expect([stop.tonnes, stop.worth].map((x) => Math.round(100 * x))).toEqual([2, -4]);
     expect(stop.note).toBe(
-      "The model balances dollars, not tonnes. In dollars at the old prices, the United States would ship 4% less than before. Its tonnes rise because more would go where bales cost less a kilo.",
+      "The model balances dollars, not tonnes. In dollars at the old prices, the United States would ship 4% less than before. Its tonnes rise because a larger part would be bales that cost less a kilo.",
     );
     expect([ban.tonnes, ban.worth].map((x) => Math.round(100 * x))).toEqual([10, -10]); // docs/MODEL.md, section 11
     expect(ban.note).toBe(
-      "The model balances dollars, not tonnes. In dollars at the old prices, Chile would buy 10% less than before. Its tonnes rise because more would come from where bales cost less a kilo.",
+      "The model balances dollars, not tonnes. In dollars at the old prices, Chile would buy 10% less than before. Its tonnes rise because a larger part would be bales that cost less a kilo.",
     );
-    for (const code of ["KEN.ban", "USA.exportBan", "USA.exportBan.KEN", "UGA.duty.0p-0kg.sum", "USA.supply.1.2x"]) expect(see(code).note, code).toBeUndefined();
+    // The last one: "about as much as before" needs no reason.
+    for (const code of ["KEN.ban", "USA.exportBan", "USA.exportBan.KEN", "UGA.duty.0p-0kg.sum", "USA.supply.1.2x", "KEN-PAK.duty.10p-0kg.sum.general"]) expect(see(code).note, code).toBeUndefined();
   });
 
   it("Rwanda, above its answer", () => {

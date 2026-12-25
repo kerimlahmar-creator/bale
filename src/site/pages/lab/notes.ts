@@ -16,7 +16,7 @@ import { isScored } from "../scorecard/words.ts";
 import { closedTo, type Line, type Subject } from "./answer.ts";
 import { haveDeals, today, type Duties } from "./form.ts";
 import { EU, inARow, UNIONS, type Naming } from "./groups.ts";
-import { ruleInWords } from "./say.ts";
+import { HARDLY, ruleInWords } from "./say.ts";
 
 /** The model and the command line write for any screen. This is the page's own type, and its own words for the same things. */
 export const onPage = (text: string): string =>
@@ -240,13 +240,12 @@ const both = (pairs: (Pair | undefined)[]) => (["before", "after"] as const).map
 export function weightNote({ side, ids, tonnes }: Subject, { atOldPrices }: Pick<Outcome, "atOldPrices">, naming: Naming): string | undefined {
   const [before, after] = both(ids.map((id) => atOldPrices[side][id]));
   const more = tonnes.after - tonnes.before;
-  // Under half a percent, the answer itself says "about as much".
-  if (Math.abs(more) < tonnes.before / 200 || more * (after - before) >= 0) return undefined;
+  // Where the answer itself says "about as much", there is nothing to explain.
+  if (Math.abs(more) < HARDLY * tonnes.before || more * (after - before) >= 0) return undefined;
   const [who, their] = ids.length === 1 ? [nameOf(naming, ids[0]!), "Its"] : ["these countries", "Their"];
-  const [buy, comes] = side === "buys" ? ["buy", "come from"] : ["ship", "go"];
   return (
-    `The model balances dollars, not tonnes. In dollars at the old prices, ${who} would ${buy} ${mix(changeFrom(before, after))} before. ` +
-    `${their} tonnes ${more > 0 ? "rise" : "fall"} because more would ${comes} where bales cost ${more > 0 ? "less" : "more"} a kilo.`
+    `The model balances dollars, not tonnes. In dollars at the old prices, ${who} would ${side === "buys" ? "buy" : "ship"} ${mix(changeFrom(before, after))} before. ` +
+    `${their} tonnes ${more > 0 ? "rise" : "fall"} because a larger part would be bales that cost ${more > 0 ? "less" : "more"} a kilo.`
   );
 }
 

@@ -32,7 +32,7 @@ const DOES = {
   ships: { will: "ship", does: "ships", did: "shipped", none: "ship no used clothes" },
 };
 /** Less than this is "hardly". It is far smaller than the doubt about any answer. */
-const HARDLY = 0.01;
+export const HARDLY = 0.01;
 
 /** "61%", "more than 99%". A change is never called nothing or everything when it isn't. */
 const part = (share: number) => percent(Math.abs(share)).replace(">", "more than ").replace("<", "less than ");
