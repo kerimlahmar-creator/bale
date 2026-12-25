@@ -7,8 +7,8 @@ import { average, logRatio, percentile, span } from "./compare.ts";
 const linesOf = (file: string) => readFileSync(file, "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
 const { rows }: Scorecard = JSON.parse(readFileSync("public/data/scorecard.json", "utf8"));
 
-/** When each country in data/bans.csv closed. The others were closed all along, or nobody says since when. */
-const SINCE: Record<string, number> = { BOL: 2007, DZA: 2012, IDN: 2015, IND: 2004, PER: 2005, PRY: 2000, SDN: 2022, ZWE: 2015 };
+/** When each country in data/bans.csv closed. Haiti never did: its ban is hardly enforced. The others were closed all along, or nobody says since when. */
+const SINCE: Record<string, number> = { BOL: 2007, DZA: 2012, HTI: Infinity, IDN: 2015, IND: 2004, PER: 2005, PRY: 2000, SDN: 2022, ZWE: 2015 };
 const closed = ({ windowYears }: Row) => linesOf("data/bans.csv").map(([id]) => id!).filter((id) => (SINCE[id] ?? 0) <= windowYears.at(-1)!);
 
 /** Section 10.3 again, without some of the countries. */

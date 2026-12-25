@@ -4,6 +4,7 @@ import { IMPOSSIBLE, judgeWeights, nameOf, repairWeights, UNUSUAL, weightedMedia
 import { decodeFlows, encodeFlows, type Country, type DutyRecord, type Yearly } from "../src/data/format.ts";
 import { believable, gapOf } from "../src/data/own.ts";
 import { members } from "../src/model/eu.ts";
+import { rowsOf } from "../scripts/csv.ts";
 import { readFlows, readLate, readReported, readSides } from "../scripts/flows.ts";
 
 const countries: Country[] = JSON.parse(readFileSync("public/data/countries.json", "utf8"));
@@ -314,6 +315,40 @@ describe("today's duties", () => {
     expect(duties.ZMB!.perKg).toBeCloseTo(2.5 / 19.06, 3); // K2.50 a kilo, in dollars
   });
 
+  it("has what the laws say where the World Bank's record leaves something out", () => {
+    // docs/research/tariffs-today.md has the laws. Amounts in local money are at the average rate of 2021 to 2023.
+    expect(duties.PAK).toMatchObject({ percent: 0.15, perKg: 0, deals: { LKA: 0.12, MYS: 0.12 } }); // a deal waives only the 3% tariff
+    expect(duties.TUN).toMatchObject({ percent: 0, rule: "sum", all: true });
+    expect(duties.TUN!.perKg).toBeCloseTo(1 / 3.0014, 3); // a dinar a kilo
+    expect(duties.MOZ).toMatchObject({ percent: 0.2, rule: "sum", all: true });
+    expect(duties.MOZ!.perKg).toBeCloseTo(25 / 64.4006, 3); // 25 meticais a kilo
+    for (const id of ["TUN", "MOZ"]) expect(duties[id], id).not.toHaveProperty("deals"); // no deal waives these
+    expect(duties.CHL).toMatchObject({ percent: 0.06 * 1.5, deals: { USA: 0 } });
+    expect(duties.CMR!.percent).toBeCloseTo(0.3 + 0.125 * 1.3, 5);
+    expect(duties.CMR!.deals!.GAB).toBe(0.125); // its neighbors pay the excise too
+    expect(duties).toMatchObject({ HTI: { percent: 0.32 }, BGD: { percent: 0.28 }, IRQ: { percent: 0.065 } });
+    expect(duties.UZB).toMatchObject({ percent: 0.3, perKg: 5, rule: "max", deals: { RUS: 0 } });
+    expect(duties.RUS).toMatchObject({ percent: 0.15, rule: "max", year: 2022 });
+    for (const id of ["BLR", "KGZ", "ARM"]) expect(duties[id], id).toMatchObject({ percent: 0.15, perKg: duties.RUS!.perKg, rule: "max", year: 2022 });
+  });
+
+  it("has Turkey's additional duty for poorer countries too, and none for its free trade partners", () => {
+    expect(duties.TUR).toMatchObject({ percent: 0.153, deals: { DEU: 0, GBR: 0, AFG: 0.1, KEN: 0.142 } });
+    for (const id of ["PAK", "BGD", "IND"]) expect(duties.TUR!.deals, id).not.toHaveProperty(id); // on an older list
+  });
+
+  it("never starts from an average that nobody pays", () => {
+    // Canada's two lines are free (for wiping rags) and 18%. The database gives 9%.
+    expect(duties.CAN).toMatchObject({ percent: 0.18, deals: { USA: 0, JPN: 0 } });
+    const byHand = new Set(rowsOf("duties-by-hand.csv").map(([id]) => id));
+    const europe = members(2023);
+    for (const [id, year, , low, high] of rowsOf("duties.csv")) {
+      const country = id === "EU" ? "DEU" : id!;
+      if (europe.has(country) && id !== "EU") continue;
+      if (duties[country]?.year === Number(year) && !byHand.has(id)) expect(Number(high) - Number(low), `${id} ${year}`).toBeLessThan(0.01);
+    }
+  });
+
   it("gives the European Union one duty, and Britain its own", () => {
     for (const id of members(2023)) expect(duties[id]).toEqual(duties.DEU);
     expect(duties.GBR!.dealsYear).not.toBe(2017); // the deals of 2017 were the Union's
@@ -321,9 +356,6 @@ describe("today's duties", () => {
 
   it("lists as trade deals only suppliers on the map that pay less than everyone else", () => {
     expect(duties.GTM).toMatchObject({ percent: 0.15, deals: { USA: 0 } });
-    // Tunisia's last tariff on record is from 2016, so its deals are looked for as far back: Arab countries, not the EU.
-    expect(duties.TUN).toMatchObject({ year: 2016, dealsYear: 2015, deals: { MAR: 0, ARE: 0 } });
-    expect(duties.TUN!.deals).not.toHaveProperty("ITA");
     for (const [id, { percent, perKg, deals = {} }] of Object.entries(duties)) {
       expect(ids).toContain(id);
       for (const [supplier, rate] of Object.entries(deals)) {

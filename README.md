@@ -87,7 +87,7 @@ npm run sim -- --country KEN --duty 2.5/kg
 
 ```
 Kenya                                 before      after        low       high    change
-Imports, tonnes                      185,363     71,540     40,760    114,540    -61.4%
+Imports, tonnes                      185,363     71,544     40,764    114,542    -61.4%
 ```
 
 The Python version has [its own page](python/README.md).
@@ -108,7 +108,7 @@ The question comes from my research on donated clothes and Rwanda's tariff. I us
 ## Data and licenses
 
 - **Trade:** [BACI](https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37) from CEPII, version 202601, under the [Etalab 2.0](https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf) license. Some weights are impossible, or a customs office that weighed the clothes says otherwise, and were replaced by [one rule](docs/MODEL.md#2-data). [What changed](data/cleaning-report.csv), and [what the customs offices said](data/weights-checked.csv).
-- **Tariffs:** the World Bank's [WITS](https://wits.worldbank.org/) with data from UNCTAD TRAINS, and laws and tariff lists named in `data/`.
+- **Tariffs:** the World Bank's [WITS](https://wits.worldbank.org/) with data from UNCTAD TRAINS, and laws and tariff lists named in `data/`. For 46 countries that buy 69% of the tonnes, [the laws were looked up](docs/research/tariffs-today.md).
 - **Rwanda's own records:** its reports to [UN Comtrade](https://comtrade.un.org/), by year and by month, and two counts of the new clothes it bought: [its trade ministry's](data/rwanda-new-clothes.csv) and [the UN's](data/rwanda-all-new-clothes.csv).
 - **Each side's own lists,** also from UN Comtrade: where the [sellers'](data/sellers-lists.csv) or the [buyers'](data/buyers-lists.csv) have less than half of BACI's figure, so that it rests on the other side's word, [what each country's own customs counted](data/own-totals.csv) in a year, and [which reports lack one side of a country's trade](data/reported-sides.csv).
 - **Population and income:** World Bank, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

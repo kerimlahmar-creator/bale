@@ -206,8 +206,9 @@ describe("what is said beside a result", () => {
     expect(dutyOnRecord(labDuties.PAN)).toBe("Duty in 2023: 10%. No trade deal is on record, so everyone pays this in the model.");
     for (const duty of Object.values(labDuties)) {
       const taxed = duty.percent > 0 || duty.perKg > 0;
-      expect(dutyOnRecord(duty)).toMatch(duty.deals ? /ha(s|ve) a trade deal/ : taxed ? /No trade deal is on record/ : /^((?!deal).)*$/);
+      expect(dutyOnRecord(duty)).toMatch(duty.deals ? /ha(s|ve) a trade deal/ : duty.all ? /trade deal or not/ : taxed ? /No trade deal is on record/ : /^((?!deal).)*$/);
     }
+    expect(dutyOnRecord(labDuties.TUN)).toMatch(/^Duty in 2023: \$0\.33\d? per kg\. No tariff, but a charge of 1 dinar a kilo .*\. In the model everyone pays this, trade deal or not\.$/);
   });
 });
 
@@ -776,7 +777,7 @@ describe("the tables", () => {
 describe("notes appear only when they apply", () => {
   it("today's tariff: its year if old, its note, its ban on paper, and when it is not known", () => {
     expect(todayNotes(["KEN"], labDuties, naming)).toEqual(["Tariff in 2023: 35% or $0.20 a kilo, whichever is higher. 4 countries have a trade deal and may pay less."]);
-    expect(todayNotes(["RWA"], labDuties, naming)).toEqual(["Tariff in 2023: $2.50 a kilo. 4 countries have a trade deal and may pay less.", "Used shoes pay $5.00 a kilo."]);
+    expect(todayNotes(["RWA"], labDuties, naming)).toEqual(["Tariff in 2023: $2.50 a kilo. Used shoes pay $5.00 a kilo. 4 countries have a trade deal and may pay less."]);
     const old = Object.entries(labDuties).find(([, d]) => d.year < 2021)!;
     expect(todayNotes([old[0]], labDuties, naming)[0]).toMatch(new RegExp(`^Tariff in ${old[1].year}: `));
     const banned = Object.entries(labDuties).find(([, d]) => d.ban)!;
@@ -962,17 +963,17 @@ describe("notes appear only when they apply", () => {
     };
     const south = naming.groups.find((g) => g.name === "Sub-Saharan Africa")!.ids;
     const { mine, mixed, paper } = under(`${south.join("-")}.duty.35p-0kg.sum`);
-    // The nine it is a cut for buy more, and nobody else does by much.
+    // The eleven it is a cut for buy more, and nobody else does by much.
     const change = (list: typeof mine) => sum(list.map((c) => c.tonnes.after - c.tonnes.before));
-    const more = [...mine].sort((a, b) => change([b]) - change([a])).slice(0, 9);
-    expect(mixed).toBe("For 9 of these countries this is a cut. The model has them buying 108,000 tonnes more a year, and the others buying 116,000 tonnes less.");
-    expect(change(more)).toBeGreaterThan(105_000);
-    expect(change(more)).toBeLessThan(112_000);
+    const more = [...mine].sort((a, b) => change([b]) - change([a])).slice(0, 11);
+    expect(mixed).toBe("For 11 of these countries this is a cut. The model has them buying 153,000 tonnes more a year, and the others buying 114,000 tonnes less.");
+    expect(change(more)).toBeGreaterThan(150_000);
+    expect(change(more)).toBeLessThan(157_000);
     expect(paper).toBe(
-      "On paper, used clothes are banned or need a permit in Ethiopia, Namibia, Nigeria, South Africa, Sudan and Zimbabwe, so a tariff may decide little there. Without them, the model has the others buying 4% less than before.",
+      "On paper, used clothes are banned or need a permit in Ethiopia, Namibia, Nigeria, South Africa, Sudan and Zimbabwe, so a tariff may decide little there. Without them, the model has the others buying 1% less than before.",
     );
     const others = mine.filter((c) => !["ETH", "NAM", "NGA", "ZAF", "SDN", "ZWE"].includes(c.id));
-    expect(change(others) / sum(others.map((c) => c.tonnes.before))).toBeCloseTo(-0.04, 2);
+    expect(change(others) / sum(others.map((c) => c.tonnes.before))).toBeCloseTo(-0.01, 2);
     expect(under("NGA-GHA.duty.35p-0kg.sum")).toMatchObject({
       mixed: undefined, paper: "On paper, used clothes are banned or need a permit in Nigeria, so a tariff may decide little there. Without it, the model has the other buying 11% less than before.",
     });
@@ -983,7 +984,7 @@ describe("notes appear only when they apply", () => {
     expect(under("RWA-GHA.duty.0p-2kg.sum.general").mixed).toMatch(/^For one of these countries this is a cut\. The model has it buying [\d,]+ tonnes more a year, and the other buying/);
     // A small cut is a cut too: the European Union's 5.3% would fall to 3%, although most of its trade pays nothing.
     const europe = naming.groups.find((g) => g.name === "Europe and Central Asia")!.ids;
-    expect(under(`${europe.join("-")}.duty.3p-0kg.sum.general`).mixed).toMatch(/^For 43 of these countries this is a cut\. /);
+    expect(under(`${europe.join("-")}.duty.3p-0kg.sum.general`).mixed).toMatch(/^For 44 of these countries this is a cut\. /);
     const east = naming.groups.find((g) => g.name === "East Asia and the Pacific")!.ids;
     expect(under(`${east.join("-")}.duty.0p-4kg.sum.general`).mixed).toBeUndefined();
     // A cut for countries that buy next to nothing is not worth a note.

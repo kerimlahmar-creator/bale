@@ -105,6 +105,8 @@ export type DutyRecord = PresentDuty & {
   year: number;
   /** The year the trade deals were recorded. The database has none for 2022 and 2023. */
   dealsYear?: number;
+  /** True where a trade deal does not spare its suppliers a charge per kilo, so that the model has everyone paying all of it. */
+  all?: true;
   note?: string;
   /** Where imports are banned or need a licence, although trade is on record. */
   ban?: string;

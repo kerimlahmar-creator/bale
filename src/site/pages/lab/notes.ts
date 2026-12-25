@@ -30,7 +30,7 @@ export function todayNotes(who: string[], duties: Duties, naming: Naming): strin
   if (who.length === 1) {
     const record = duties[who[0]!];
     if (!record) return [`We could not find a tariff for ${nameOf(naming, who[0]!)}, so the model starts from zero.`];
-    return [onPage(dutyOnRecord(record)), ...(record.note ? [onPage(record.note)] : [])];
+    return [onPage(dutyOnRecord(record))];
   }
   const missing = unknown ? [`We could not find a tariff for ${unknown} of them, so the model starts from zero there.`] : [];
   // The records are of 2023 or the closest year there is, and nobody has checked them against today's.

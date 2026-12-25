@@ -1,0 +1,13 @@
+iso3,from,to,percent_before,per_kilo_before,rule_before,percent_after,per_kilo_after,rule_after,pay_nothing,what,law
+RUS,1998-02-01,1998-02-01,30,0,sum,30,1.08,max,ARM AZE BLR GEO KAZ KGZ MDA TJK TKM UKR UZB,"A floor of 1 ECU a kilo under the 30%","Government decree 1608 of December 19, 1997"
+UZB,2005-01-01,2005-01-01,30,0,sum,50,0,sum,,"A new 20% excise on imports","Tariff and excise lists for 2004 and 2005 (lex.uz)"
+LKA,2004-11-04,2006-09-16,31,0,sum,56.1,0,sum,,"A new cess of 15% on the price plus a tenth, raised to 20%","Customs notices of November 2004, 2006 and 2007"
+FJI,2008-11-21,2008-11-21,27,0.56,max,32,0.56,max,,"The tariff raised by 5 points","Budget for 2009; WTO trade policy review of 2009 (WT/TPR/S/213)"
+MWI,2012-06-08,2012-06-08,56.25,0,sum,25,0,sum,,"A 25% excise on the price with duty taken off again","Budget speeches of 2011 and 2012"
+RUS,2013-09-01,2015-09-01,20,0.92,max,15,0.20,max,ARM AZE BLR GEO KAZ KGZ MDA TJK TKM UKR UZB,"Three cuts: 20% with a floor of €0.70 a kilo became 15% with €0.18","Eurasian Commission, Council decisions 45 of 2013, 47 of 2014 and 44 of 2015"
+BLR,2013-09-01,2015-09-01,20,0.92,max,15,0.20,max,ARM AZE GEO KAZ KGZ MDA RUS TJK TKM UKR UZB,"The same tariff as Russia","As for Russia"
+KAZ,2013-09-01,2015-09-01,20,0.92,max,15,0.20,max,ARM AZE BLR GEO KGZ MDA RUS TJK TKM UKR UZB,"The same tariff as Russia","As for Russia"
+ARM,2015-01-02,2015-09-01,10,0,sum,15,0.20,max,AZE BLR GEO KAZ KGZ MDA RUS TJK TKM UKR UZB,"Joined the Eurasian union and took its tariff","Notices to the WTO for 2013 and 2015; Council decision 44 of 2015"
+KGZ,2015-08-12,2015-09-01,12,0,sum,15,0.20,max,ARM AZE BLR GEO KAZ MDA RUS TJK TKM UKR UZB,"Joined the Eurasian union and took its tariff","Notices to the WTO for 2014 and 2015; Council decision 44 of 2015"
+UZB,2017-10-01,2020-01-01,50,1.50,sum,30,5,max,,"A floor of $1.50 a kilo became $5, and a 50% excise on imports ended","Decrees of 2009, 2017, 2018 and PP-4470 of 2019 (lex.uz)"
+KAZ,2020-01-03,2020-12-01,15,0.20,max,12,0,sum,ARM AZE BLR GEO KGZ MDA RUS TJK TKM UKR UZB,"The floor taken off, and the tariff cut to 12%","Council decisions 109 of 2019 and 95 of 2020"

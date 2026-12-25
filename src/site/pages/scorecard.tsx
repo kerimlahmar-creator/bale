@@ -6,7 +6,7 @@ import { DoublingKey } from "../parts/Doubling.tsx";
 import { arrive } from "../parts/keep.ts";
 import { Failed, Waiting } from "../parts/small.tsx";
 import { nameInSentence, plainName } from "../places.ts";
-import { REPOSITORY } from "../repository.ts";
+import { fileOnGitHub, REPOSITORY } from "../repository.ts";
 import { loadCard, loadForecast, useLoaded } from "./scorecard/files.ts";
 import "./scorecard/page.css";
 import { Forecast, NotTested, Numbers, TakenOut } from "./scorecard/Rest.tsx";
@@ -133,6 +133,14 @@ export default function ScorecardPage() {
         <h2>The scores</h2>
         <Scores card={card} names={names} />
         <Corrections card={card} />
+      </section>
+      <section>
+        <h2>Could a stronger test be made?</h2>
+        <p>
+          Not yet. In the tariff laws of about 100 countries we found 12 changes that a fair new test could use. Even if the model were exactly right, such a test
+          would show it only 3 times in 10. We had asked for at least 5 in 10, so it was not run.{" "}
+          {REPOSITORY && <a href={fileOnGitHub("docs/research/stronger-tests.md")}>How that was worked out</a>}
+        </p>
       </section>
       {takenOut.length > 0 && (
         <section id="taken-out" ref={arrive}>

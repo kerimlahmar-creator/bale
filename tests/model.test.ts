@@ -1,14 +1,15 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { buildBase } from "../src/model/base.ts";
+import { rowsOf } from "../scripts/csv.ts";
+import { buildBase, LAB_YEARS } from "../src/model/base.ts";
 import { drawParams, drawRanges, generator, MIDDLE, rangeOf } from "../src/model/draws.ts";
 import { members } from "../src/model/eu.ts";
-import { countries, loadBase, readFlows } from "../src/model/node.ts";
+import { countries, labDuties, loadBase, readFlows } from "../src/model/node.ts";
 import { outcomeOf } from "../src/model/outcome.ts";
 import { decode, describe as inWords, encode, validate } from "../src/model/scenario.ts";
 import { policyFor, solve, type Policy } from "../src/model/solve.ts";
-import type { Base, Change, Duty, Params, Scenario, Solution, WorkerReply } from "../src/model/types.ts";
+import type { Base, Change, Duty, Params, PresentDuty, Scenario, Solution, WorkerReply } from "../src/model/types.ts";
 import { ban, BAN, duty, EXAMPLE, exportBan, GSIM, HEAVY, PER_KILO, percent, perKg, world } from "./fixtures.ts";
 import { groupBy } from "../src/model/group.ts";
 
@@ -695,8 +696,8 @@ describe("the command line", () => {
     expect(table).toMatch(/Duty in 2023: 35% or \$0\.20 per kg, whichever is higher\. 4 countries have a trade deal/);
     const tonnes = lab.tonnes.reduce((sum, t, r) => sum + (lab.ids[lab.to[r]!] === "KEN" ? t : 0), 0);
     expect(table).toMatch(new RegExp(`Imports, tonnes +${Math.round(tonnes).toLocaleString("en-US")} `));
-    const everyone = sim("--country", "IRQ", "--duty", "50%", "--from", "all").stdout;
-    expect(everyone).toMatch(/^Iraq charges 50% on used clothes from every country\./);
+    const everyone = sim("--country", "DJI", "--duty", "50%", "--from", "all").stdout;
+    expect(everyone).toMatch(/^Djibouti charges 50% on used clothes from every country\./);
     expect(everyone).toMatch(/Duty: not known, so it counts as zero\.$/m);
     const policy = ["--country", "ken", "--duty", "35%|0.9/kg", "--from", "usa, gbr", "--now", "10%"];
     const json = JSON.parse(sim(...policy, "--years", "2019-2021", "--json").stdout);
@@ -761,4 +762,30 @@ describe("the command line", () => {
     expect(noTrade).toMatch(nothing);
     expect(noTrade).toMatch(/^Duty: 35% or \$0\.20 per kg, whichever is higher\.$/m);
   }, 60_000);
+});
+
+describe("the small levies that the lab leaves out", () => {
+  const levies = rowsOf("small-levies.csv").map(([id, percent]) => ({ id: id!, levy: Number(percent) / 100 }));
+  /** How much a country's tonnes change, in points, when its general duty does. */
+  const change = (duties: Record<string, PresentDuty>, id: string, duty: Duty) => {
+    const start = loadBase(LAB_YEARS, duties);
+    const policy = policyFor(start, { changes: [{ kind: "duty", importers: [id], exporters: "general", duty }] });
+    const { tonnes } = outcomeOf(start, policy, solve(start, policy, MIDDLE), MIDDLE).importers.find((c) => c.id === id)!;
+    return 100 * (tonnes.after / tonnes.before - 1);
+  };
+
+  it("come to less than 5% each, and move no answer by more than the document says", () => {
+    let most = 0;
+    for (const { id, levy } of levies) {
+      expect(levy, id).toBeLessThan(0.05);
+      const { percent, perKg, rule, deals = {} } = labDuties[id]!;
+      const on = (duty: Duty): Duty => ({ ...duty, percent: duty.percent + levy });
+      const withLevy = { ...labDuties, [id]: { ...on({ percent, perKg, rule }), deals: Object.fromEntries(Object.entries(deals).map(([s, rate]) => [s, rate + levy])) } };
+      for (const duty of [{ percent: 0, perKg: 0, rule: "sum" }, { percent: 2 * percent, perKg: 2 * perKg, rule }, { percent: 0, perKg: 2.5, rule: "sum" }] as Duty[]) {
+        most = Math.max(most, Math.abs(change(labDuties, id, duty) - change(withLevy, id, on(duty))));
+      }
+    }
+    const said = /move by at most ([\d.]+) points/.exec(readFileSync("docs/MODEL.md", "utf8"));
+    expect(Number(said?.[1])).toBeCloseTo(most, 1);
+  });
 });

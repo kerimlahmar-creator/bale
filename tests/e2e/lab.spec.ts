@@ -69,7 +69,7 @@ test("opens on the first case, already worked out", async ({ page, isMobile }) =
   await expect(page.locator(".gains tbody tr")).toHaveCount(8);
   await expect(page.locator(".gains tfoot")).toHaveText(/^\d+ others\+[\d,]+\st$/);
   await expect(page.getByText(`These ${isMobile ? 8 : 12} routes grow most`)).toHaveText(/with \d+% of all the growth\.$/);
-  await expect(page.getByText("The own customs of Angola (2022) and")).toHaveText(/ have less than half of what the model starts from, so their numbers may be too large\.$/);
+  await expect(page.getByText("Angola’s own customs have less than half of what the model starts from in 2022, so its number may be too large.")).toBeVisible();
   // On the other pages "what happened" is the result. Here the first bale is what came before the change.
   await expect(page.getByText("Before, 2021 to 2023")).toBeVisible();
   await expect(page.getByText("What happened")).toHaveCount(0);
@@ -563,8 +563,8 @@ test("says so when there is nothing to compare, or no tariff to start from", asy
   await expect(lead(page)).toHaveText(/^With this ban, the model says Chile would still buy [\d,]+ tonnes a year\. Nothing changes\.$/);
   await expect(page.getByText("No trade in these years falls under this policy")).toBeVisible();
   await expect(page.locator(".bale")).toHaveCount(1);
-  await lab(page, "?v=1&do=IRQ.duty.40p-0kg.sum.general");
-  await expect(page.getByText("We could not find a tariff for Iraq, so the model starts from zero.")).toBeVisible();
+  await lab(page, "?v=1&do=DJI.duty.40p-0kg.sum.general");
+  await expect(page.getByText("We could not find a tariff for Djibouti, so the model starts from zero.")).toBeVisible();
   await expect(page.locator(".rule-part").getByText("Before")).toHaveCount(0); // nobody knows where it would be
 });
 

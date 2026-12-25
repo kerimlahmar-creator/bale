@@ -32,8 +32,9 @@ export function dutyOnRecord(duty: (Partial<DutyRecord> & Pick<DutyRecord, "perc
   const recorded = duty.year !== undefined; // and not one that somebody typed in
   return [
     `Duty${where}${duty.year ? ` in ${duty.year}` : ""}: ${describeDuty(duty).replace(/,$/, "")}.`,
+    ...(duty.note ? [duty.note] : []),
     ...(deals ? [`${deals} ${deals === 1 ? "country has" : "countries have"} a trade deal and may pay less.`] : []),
-    ...(recorded && taxed && !deals ? ["No trade deal is on record, so everyone pays this in the model."] : []),
+    ...(recorded && taxed && !deals ? [duty.all ? "In the model everyone pays this, trade deal or not." : "No trade deal is on record, so everyone pays this in the model."] : []),
     ...(duty.ban ? [`On paper: ${duty.ban}`] : []),
   ].join(" ");
 }

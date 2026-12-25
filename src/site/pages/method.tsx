@@ -386,8 +386,9 @@ export default function MethodPage() {
         {atlas && ` ${notCaught(atlas.yearly)}`}
       </p>
       <p>
-        <b>Tariffs.</b> The World Bank’s <Source to="https://wits.worldbank.org/">WITS</Source> for general rates and trade deals, and laws and tariff
-        lists for rates charged per kilo.
+        <b>Tariffs.</b> The World Bank’s <Source to="https://wits.worldbank.org/">WITS</Source> for general rates and trade deals. It leaves out charges per kilo and
+        many extra duties, so the laws of the largest buyers were looked up too.{" "}
+        {REPOSITORY && <a href={fileOnGitHub("docs/research/tariffs-today.md")}>What they said</a>}
       </p>
       <p>
         <b>Rwanda.</b> The <a href="../rwanda/">story of its tariff</a> uses Rwanda’s own reports to the United Nations. BACI leaves out most of what Rwanda sends on to DR Congo,
@@ -426,6 +427,10 @@ export default function MethodPage() {
         <li>
           <b>Better bales.</b> A tariff of $2.50 a kilo is a small part of the price of good clothes and a large part of the price of cheap ones, so traders may send better ones. The model
           keeps the price per kilo of every route as it was.
+        </li>
+        <li>
+          <b>Small taxes on all imports.</b> Many countries also charge a few percent on nearly everything, for a railway or an inspection. Those stay when a tariff changes, so the
+          policy lab leaves them out. With them, its answers would move by about one point at most.
         </li>
         <li>
           <b>Bans on paper.</b> Some countries ban used clothes, yet others report selling to them. The model takes that trade as it is.
