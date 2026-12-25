@@ -7,7 +7,7 @@ import { verdict, type Counted, type Fit, type Forecast, type Row, type Scorecar
 import { against, change, changeFrom, moved, REACH, span, spot } from "../src/site/changes.ts";
 import type { Atlas } from "../src/site/data.ts";
 import { AFTER, AGAIN, BEFORE, FOUND, LATER, monthsOf, shortAnswer, storyOf, unknowns, whoseRecords, whyOwn, yearsOf } from "../src/site/pages/rwanda/story.ts";
-import { estimated, largestOdd, nextToUnctad, repaired, tested } from "../src/site/pages/method/words.ts";
+import { estimated, largestOdd, nextToUnctad, offTheList, repaired, tested } from "../src/site/pages/method/words.ts";
 import { average, linesOf, middleOfOthers, stayedIn } from "../src/site/pages/scorecard/lines.ts";
 import {
   answer, atFirst, byLuck, compared, corrections, curl, drawn, enforced, forecast, inDollars, isScored, list, miss, missed, misses, MEANS, month, moreOut, others, overall, perPolicy, policy, QUESTION, range, said, sameInDollars, since, sameModel, says, tooFew, two, UNCLEAR, untested, wasJudged, wasTested, WEAK,
@@ -365,7 +365,7 @@ describe("the Rwanda story", () => {
   it("says that 2015 was a peak, and what the fall is against the year before", () => {
     expect(steps.find((s) => s.id === "half")!.note).toBe(
       "2015 was the highest year in these records. Against 2014, imports in 2017 were 20% lower. " +
-        "The countries that shipped clothes there wrote down no such peak: 5% more than in 2014, and Rwanda 66% more.",
+        "The countries that shipped clothes there wrote down no such peak, and far less in all: 8,032 tonnes, 5% more than in 2014. Rwanda has 66% more.",
     );
     const came = yearsOf(records).map((y) => y.came);
     expect(Math.max(...came)).toBe(came[yearsOf(records).findIndex((y) => y.year === 2015)]);
@@ -515,8 +515,10 @@ describe("the Rwanda story", () => {
         "If one bale in ten that went there in 2017 came back, 2,167 tonnes stayed that year, and not 625.",
       "Whether every bale that was written down for DR Congo got there. DR Congo’s own reports never have more than 5% of them: 579 tonnes in 2017, where Rwanda has 15,427. " +
         "They may name the country that a bale first came from, or miss what crosses that border. But goods that only pass through pay no tariff, so a bale that stayed behind saved its owner $2.50 a kilo.",
-      "Why 2015 stands out. Rwanda’s imports rose 66% that year, and what other countries say they shipped there rose 5%. Traders may have filled up from stores in Kenya or Tanzania, because East Africa’s leaders had discussed a ban in February 2015. Or too much was written down. " +
-        "Three years together agree better. Between 2013 to 2015 and 2017 to 2019, imports fell by 27%, and what the others shipped by 23%.",
+      "Why 2015 stands out. Rwanda’s imports rose 66% that year, and what other countries say they shipped there rose 5%. Traders may have filled up from stores in Kenya or Tanzania, because East Africa’s leaders had discussed a ban in February 2015. Or too much was written down.",
+      "Why the countries that shipped the clothes list so few. For 2013 to 2015 they have 23,464 tonnes in all, where Rwanda has 80,985. For 2017 to 2019 they have 18,055, and Rwanda 59,049. " +
+        "China is the largest supplier in Rwanda’s records for 2017, and its own list has nothing for Rwanda that year. A seller may name the port where a bale left the ship, in Kenya or Tanzania. " +
+        "Between those years Rwanda’s imports fell by 27%, and what the sellers list by 23%, or by 37% without China.",
       "How much already went to DR Congo before 2016 without being recorded. If it was a lot, less stayed in Rwanda before the tariff than these records say, and the real fall was smaller.",
       "Why customs cleared 28,900 tonnes in 2015, when by the trade reports 35,801 stayed. Bale found no source that explains the difference.",
       "Why about 14,000 tonnes stayed in 2022, under the same tariff. And in 2024 exports were 3,546 tonnes higher than imports. Bale found no source that explains either.",
@@ -529,6 +531,7 @@ describe("the Rwanda story", () => {
     );
     expect(theirs!.text).toBe(
       "The United Nations’ trade body adjusts odd figures in its own map of this trade, and there the tariff did much less. It has 17,686 tonnes coming in for 2015 and 15,328 for 2017, which is 13% less. By Rwanda’s reports it was 52% less. " +
+        "What the sellers say they shipped is lower still, 8,032 tonnes and 5,654, which is 30% less. " +
         "So the answer depends on whose records you take. We take Rwanda’s, because its customs cleared 28,900 tonnes into the country in 2015, more than that map has coming in. But that count comes from the same office as the reports, so it is no second witness.",
     );
     expect(theirs!.sources!.map((s) => s.url)).toContain("https://unctad-ted.github.io/SHC-trade-visualization/data/weight/bilateral_history.json");
@@ -555,6 +558,10 @@ describe("the method page's figures", () => {
   });
   it("give the largest total that may be a mistake", () => {
     expect(largestOdd(atlas)).toBe("The largest is what Angola bought in 2014: 481,044 tonnes, against 134,413 the year before and 122,998 the year after.");
+  });
+  it("say how much is not on the seller's own list, without the year that is not final", () => {
+    expect(offTheList({ years: [2021, 2022, 2023, 2024], unlisted: [0.21, 0.304, 0.24, 0.9] } as unknown as Yearly)).toBe("24% of the dollars in 2023, and for 21% to 30% in every year since 2021");
+    expect(offTheList(yearly)).toMatch(/^\d\d% of the dollars in 2023, and for \d\d?% to \d\d% in every year since 1995$/);
   });
   it("say how far UNCTAD's map is from this site, from both sets of tonnes", () => {
     const flat = (tonnes: number) => [2020, 2021, 2022, 2023, 2024].map((year) => (year > 2020 && year < 2024 ? tonnes : 9e9));

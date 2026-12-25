@@ -18,7 +18,7 @@ test("an arrow says what it is, and never opens the country under it", async ({ 
   const press = () => (isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   if (!isMobile) await page.mouse.move(x, y);
   else await press();
-  await expect(tip).toHaveText(/^China to Rwanda[\d,]+ tonnes in 2017, \d+% of the total$/);
+  await expect(tip).toHaveText(/^China to Rwanda[\d,]+ tonnes in 2017, \d+% of the total\. China’s own list has little or nothing of it\.$/);
   await expect(page.locator("tr[data-marked]")).toHaveText(/^China/);
   await expect(page.locator(".bale").last().locator(".fold:not([data-faded])")).toHaveCount(1);
   await press();

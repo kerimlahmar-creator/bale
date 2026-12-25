@@ -8,7 +8,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const KEPT = "data-raw/rwanda-other-side";
-const [RWANDA, CONGO] = [646, 180];
+/** By Rwanda's records China is its largest supplier in 2017, and China's own list for that year has no line for Rwanda. */
+const [RWANDA, CONGO, CHINA] = [646, 180, 156];
 const YEARS = Array.from({ length: 12 }, (_, n) => 2012 + n);
 /** DR Congo has reported to the UN from 2015 to 2023 (data/trade-reports.csv). */
 const CONGO_FROM = 2015;
@@ -38,8 +39,9 @@ for (const year of YEARS) {
   // Reporter 0 would be the world as a whole, and 97 is the EU, whose members report for themselves.
   const sellers = (await ask(`to-rwanda-${year}`, `partnerCode=${RWANDA}&period=${year}&flowCode=X`)).filter((row) => row.reporterCode !== 0 && row.reporterCode !== 97);
   const congo = year >= CONGO_FROM ? await ask(`congo-${year}`, `reporterCode=${CONGO}&partnerCode=${RWANDA}&period=${year}&flowCode=M`) : [];
+  const china = sellers.filter((row) => row.reporterCode === CHINA);
   const unweighed = sellers.filter((row) => !(row.netWgt > 0)).length;
-  lines.push([year, tonnes(sellers).toFixed(1), sellers.length, unweighed, congo.length ? tonnes(congo).toFixed(1) : ""].join(","));
+  lines.push([year, tonnes(sellers).toFixed(1), sellers.length, unweighed, ...[congo, china].map((rows) => (rows.length ? tonnes(rows).toFixed(1) : ""))].join(","));
   console.log(lines.at(-1));
 }
-writeFileSync("data/rwanda-other-side.csv", `year,sellers_tonnes,sellers,sellers_without_weight,dr_congo_tonnes\n${lines.join("\n")}\n`);
+writeFileSync("data/rwanda-other-side.csv", `year,sellers_tonnes,sellers,sellers_without_weight,dr_congo_tonnes,china_tonnes\n${lines.join("\n")}\n`);

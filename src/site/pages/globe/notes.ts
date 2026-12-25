@@ -1,25 +1,35 @@
 // What to know about the records of the place on the page. It stands under its bales.
 import { noReport } from "../../../model/notes.ts";
 import type { Atlas } from "../../data.ts";
-import type { PlaceFacts } from "../../facts.ts";
-import { banOnPaper, countedIn, missingFrom, missingNote, nameInSentence, oneSided } from "../../places.ts";
+import type { PlaceFacts, WorldFacts } from "../../facts.ts";
+import { SELLERS, shareUnlisted, suppliersLists } from "../../lists.ts";
+import { banOnPaper, countedIn, missingFrom, missingNote, nameInSentence, oneSided, whose } from "../../places.ts";
 import { NAMED } from "../../rows.ts";
 
-/** `at` is not there for the world. */
-export function notesOn(atlas: Atlas, place: string, years: number[], at?: PlaceFacts): string[] {
+export function notesOn(atlas: Atlas, place: string, years: number[], facts?: PlaceFacts | WorldFacts): string[] {
+  const at = facts && "partners" in facts ? facts : undefined;
   const missing = missingFrom(place, at?.side);
   const incomplete = missing && years.some((y) => missing.years.includes(y));
   const name = at ? nameInSentence(at.country) : "the world";
   const before = countedIn(place);
   return [
     // The sentence has said what is missing if one of the years on the page is without it.
-    incomplete ? missing.more : missingNote(place, at?.side),
+    incomplete ? missing.more : undefined,
     at && !incomplete ? noReport(name, at.country.unreported, years, at.side) : undefined,
     at?.side === "buys" ? unconfirmed(name, at) : undefined,
+    facts && byWhom(name, facts, years),
+    // What is about other years comes after what is about these.
+    incomplete ? undefined : missingNote(place, at?.side),
     before && `Until ${before.until}, ${name} was counted in ${nameInSentence(atlas.byId.get(before.as)!)}.`,
     oneSided(place, at?.side),
     at?.side === "buys" ? banOnPaper(at.country, at.totals.some((t) => t > 0)) : undefined,
   ].filter((note) => note !== undefined);
+}
+
+/** Which of this only the buyers wrote down, although the sellers sent a report. */
+function byWhom(name: string, facts: PlaceFacts | WorldFacts, years: number[]): string | undefined {
+  if (!("partners" in facts)) return shareUnlisted(SELLERS, facts.routes, years);
+  return facts.side === "buys" ? suppliersLists(name, facts.partners, years) : shareUnlisted(whose(name), facts.partners, years);
 }
 
 /** A large supplier without a report of its own can be a slip of the buyer's customs, as Anguilla, a small island, may be for Chile. */

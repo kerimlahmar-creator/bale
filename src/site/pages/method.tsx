@@ -11,7 +11,7 @@ import { Doubling, DoublingAxis } from "../parts/Doubling.tsx";
 import { fileOnGitHub, REPOSITORY } from "../repository.ts";
 import { BUYERS } from "./lab/form.ts";
 import { Equation, Letter, Route, Sum } from "./method/maths.tsx";
-import { estimated, knownBefore, largestOdd, nextToUnctad, repaired, tested } from "./method/words.ts";
+import { estimated, knownBefore, largestOdd, nextToUnctad, offTheList, repaired, tested } from "./method/words.ts";
 import { loadCard, loadRwanda, useLoaded } from "./scorecard/files.ts";
 import { INTO_RWANDA, MAP, TONNES } from "./unctad.ts";
 import "./method/page.css";
@@ -371,6 +371,11 @@ export default function MethodPage() {
         also used shoes, blankets and household linen, with no way to split them.
       </p>
       <p>
+        <b>Two lists that differ.</b> Every shipment should be on the seller’s list and on the buyer’s. {atlas && `The seller’s own list has less than half of BACI’s figure, or nothing, for ${offTheList(atlas.yearly)}.`}{" "}
+        Neither has to be wrong: <Source to="https://unstats.un.org/unsd/trade/eg-imts/IMTS%202010%20(English).pdf">the United Nations asks</Source> buyers for the country that goods
+        first came from, and sellers for the last place they know of. So clothes “from China” may have come by way of another country.
+      </p>
+      <p>
         <b>Weights.</b> Some are impossible. In 2016 Switzerland is down as sending Mozambique 2.4 million tonnes for $2.6 million. Those are replaced, using
         the usual price per kilo on that route. Others are only odd, and most of those turn out to be real. For the big ones, the reports of both customs
         offices were {REPOSITORY ? <a href={fileOnGitHub("data/weights-checked.csv")}>looked up</a> : "looked up"}, and an odd weight stays only when
@@ -438,6 +443,11 @@ export default function MethodPage() {
         <li>
           <b>“No report from a country itself”</b> is said for years in which it sent the United Nations no figures. BACI then has only what its partners reported, and some trade may be
           missing.{atlas && ` That is so for ${atlas.countries.filter((c) => c.unreported?.length).length} of the ${atlas.countries.length} places in at least one year.`}
+        </li>
+        <li>
+          <b>“The rest is only what the buyer wrote down”</b> is said when the seller sent a report, and its own list has less than half of BACI’s dollars for that route, or nothing. The
+          globe and the policy lab say it of a supplier with a tenth or more of what a country bought, and of a seller, several countries or the world when a tenth or more of the trade
+          is like that. It does not say which of the two lists is right. The opposite, a shipment that is only on the seller’s list, was not looked for.
         </li>
         <li>
           <b>“Partly estimated”</b> means that at least a quarter of a country’s weight that year is an estimate from the price, by the rule for weights above.

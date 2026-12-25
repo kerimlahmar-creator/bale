@@ -81,6 +81,9 @@ length is in the heading and in a link, and a test compares them with the file. 
 - World trade records leave out most of some trades: what Rwanda bought in 2023 and 2024 and shipped since 2015, and US
   shipments to Pakistan in 2024 (`missingFrom` in `places.ts`). No sentence rests on them. A country that sent no report
   of its own has a note (`noReport` in `src/model/notes.ts`), because only its partners' reports are there.
+- Where the seller did report, and its own list has less than half of a route, `unlisted` in the yearly files says so, and
+  `lists.ts` puts it in words: for a supplier with a tenth or more of what a country bought, and as a share for a seller, a
+  group or the world. `scripts/fetch-sellers.mjs` asks the UN for the lists. No sentence says which side is right.
 - What counts as a scored test is said once, in `src/data/scorecard.ts`, for the site and for the script that scores.
 
 ## Checks

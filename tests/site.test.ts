@@ -15,6 +15,7 @@ import { boldOf, draw, makeReady, radiusOf, samplesOf, scaleBy, widthsOf, type P
 import { arc, dashes, finish, grow, LEAST, lift, seen, spread, widthOf, type Line } from "../src/site/globe/routes.ts";
 import { angle, apply, bestLook, between, inReach, onBall, turnTo, undo, whereIs } from "../src/site/globe/sphere.ts";
 import { goTo, placeInLink, readLink, start, tidyYears, writeLink, type Side, type View } from "../src/site/link.ts";
+import { besides, SELLERS, shareUnlisted, suppliersLists } from "../src/site/lists.ts";
 import { amount, bare, brief, onScale, percent, share, type Unit } from "../src/site/numbers.ts";
 import { notesOn } from "../src/site/pages/globe/notes.ts";
 import { placeOnGlobe, worldOnGlobe } from "../src/site/pages/globe/onGlobe.ts";
@@ -298,8 +299,14 @@ describe("answers from the real files", () => {
       tonnes: Float32Array.from(list, (f) => f[2]),
       value: Float32Array.from(list, (f) => f[3]),
       estimated: Uint8Array.from(list, (f) => Number(f[2] === 20)),
+      unlisted: Uint8Array.from(list, (f) => (f[2] === 7 ? 2 : 0)),
     });
     const small = { atlas, flows: [year([[usa, ken, 5, 9], [chn, ken, 7, 2], [ken, usa, 1, 1]]), year([[usa, ken, 20, 3]])] };
+    // The seven tonnes are not on their seller's list. A sum of several routes has no such mark.
+    expect(partners(small, "KEN", "buys", "tonnes").map((p) => p.unlisted)).toEqual([[0, 0], [2, 0]]);
+    expect(partners(small, "CHN", "ships", "dollars").map((p) => p.unlisted)).toEqual([[2, 0]]);
+    expect(partners(small, WORLD, "buys", "tonnes").map((p) => p.unlisted)).toEqual([[0, 0], [0, 0], [0, 0]]);
+    expect(routes(small, "tonnes").map((r) => r.unlisted)).toEqual([[0, 0], [2, 0], [0, 0]]);
     const say = (list: { country: Country; amounts: number[] }[]) => list.map((p) => [p.country.id, ...p.amounts]);
     expect(say(partners(small, "KEN", "buys", "tonnes"))).toEqual([["USA", 5, 20], ["CHN", 7, 0]]);
     expect(say(partners(small, "KEN", "buys", "dollars"))).toEqual([["USA", 9000, 3000], ["CHN", 2000, 0]]);
@@ -466,6 +473,38 @@ describe("answers from the real files", () => {
     expect(both.length).toBeGreaterThan(8);
     expect(both.some((n) => / and .* for 2023\. /.test(n))).toBe(true);
   });
+  it("says whose word it is when a seller's own list lacks what a buyer wrote down", () => {
+    const from = (id: string, amounts: number[], unlisted: number[]) => ({ country: atlas.byId.get(id)!, amounts, guessed: [], unlisted });
+    const [usa, deu, pak, are] = [from("USA", [91, 60], [0, 0]), from("DEU", [9, 40], [2, 1]), from("PAK", [30, 30], [2, 2]), from("ARE", [30, 5], [1, 1])];
+    const kenya = (years: number[], ...list: ReturnType<typeof from>[]) => suppliersLists("Kenya", list, years);
+    expect(kenya([2015, 2017], usa)).toBeUndefined();
+    expect(kenya([2015, 2017], usa, pak)).toBe("Pakistan’s own lists for 2015 and 2017 have little or nothing for Kenya. What came from there is only what Kenya wrote down.");
+    // Germany sold less than a tenth of it in the first year.
+    expect(kenya([2015, 2017], usa, deu)).toBe("Germany’s own list for 2017 has less than half of what came from there. The rest is only what Kenya wrote down.");
+    expect(kenya([2015, 2017], usa, pak, are)).toBe(
+      "The lists of Pakistan and the United Arab Emirates for one or both of 2015 and 2017 have less than half of what came from them. The rest is only what Kenya wrote down.",
+    );
+    const three = (id: string, ...unlisted: number[]) => from(id, [10, 10, 10], unlisted);
+    expect(kenya([2021, 2022, 2023], three("PAK", 2, 2, 2), three("CHN", 2, 2, 2))).toBe(
+      "The lists of Pakistan and China for 2021 to 2023 have little or nothing for Kenya. What came from them is only what Kenya wrote down.",
+    );
+    expect(kenya([2021, 2022, 2023], three("PAK", 2, 0, 2), three("CHN", 0, 2, 2), three("USA", 0, 0, 1))).toBe(
+      "The lists of Pakistan, China and the United States for some or all of 2021 to 2023 have less than half of what came from them. The rest is only what Kenya wrote down.",
+    );
+    // For a seller, for several countries and for the world, it is only how much of the trade.
+    expect(shareUnlisted(SELLERS, [usa, deu, pak], [2015, 2017])).toBe(
+      "For 42% of this trade, the sellers’ own lists for 2015 and 2017 have less than half, or nothing. The rest is only what the buyers wrote down.",
+    );
+    expect(shareUnlisted("the United States’", [from("KEN", [8], [0]), from("UGA", [2], [1])], [2022])).toBe(
+      "For 20% of this trade, the United States’ own list for 2022 has less than half, or nothing. The rest is only what the buyers wrote down.",
+    );
+    expect(shareUnlisted(SELLERS, [from("KEN", [8], [0]), from("UGA", [2], [1])], [2022])).toMatch(/, the sellers’ own lists for 2022 have less/);
+    expect(shareUnlisted(SELLERS, [from("KEN", [95], [0]), from("UGA", [5], [2])], [2022])).toBeUndefined();
+    expect(shareUnlisted(SELLERS, [], [2022])).toBeUndefined();
+    expect([0, 1, 2, undefined].map((lacks) => besides("the United States", lacks))).toEqual([
+      "", ". The United States’ own list has less than half of it.", ". The United States’ own list has little or nothing of it.", "",
+    ]);
+  });
   it("applies one rule for places that also resell", () => {
     expect(alsoResells(50, 60, 1000)).toBe(true);
     expect(alsoResells(9, 60, 1000)).toBe(false); // buys less than 1% of the world's
@@ -475,15 +514,16 @@ describe("answers from the real files", () => {
     const facts = placeFacts(both, "RWA", "tonnes");
     expect(new Set(everyone(facts).map((r) => r.id)).size).toBe(facts.partners.length);
     const lines = placeCsv(facts);
-    expect(lines[0]).toEqual(["shipped from", "bought by", "region of the shipper", "tonnes in 2015", "tonnes in 2017", "years in which the weight is an estimate from the price"]);
+    expect(lines[0]).toEqual(["shipped from", "bought by", "region of the shipper", "tonnes in 2015", "tonnes in 2017", "years in which the list of the seller has less than half of it", "years in which the weight is an estimate from the price"]);
     expect(lines).toHaveLength(facts.partners.length + 1);
+    expect(lines.find((l) => l[0] === "China")!.slice(5)).toEqual(["2015 and 2017", ""]);
     expect(sum(lines.slice(1).map((l) => Number(l[4])))).toBeCloseTo(facts.totals[1]!, 1);
   });
   it("sends the warning about a year along in the file, which travels without the page", () => {
-    const heads = (id: string, ...years: number[]) => placeCsv(placeFacts(trade(...years), id, "tonnes", "buys"))[0]!.slice(3, -1);
+    const heads = (id: string, ...years: number[]) => placeCsv(placeFacts(trade(...years), id, "tonnes", "buys"))[0]!.slice(3, -2);
     expect(heads("RWA", 2023, 2024)).toEqual(["tonnes in 2023 (incomplete)", "tonnes in 2024 (incomplete)"]);
     expect(heads("AGO", 2013, 2014)).toEqual(["tonnes in 2013", "tonnes in 2014 (possibly a mistake)"]);
-    expect(worldCsv(worldFacts(trade(2023, 2024), "dollars"))[0]!.slice(3)).toEqual(["US dollars in 2023", "US dollars in 2024 (not final)"]);
+    expect(worldCsv(worldFacts(trade(2023, 2024), "dollars"))[0]!.slice(3, -1)).toEqual(["US dollars in 2023", "US dollars in 2024 (not final)"]);
   });
   it("puts every year of the whole world's file in its own column", () => {
     const years = [2015, 2017];
@@ -500,7 +540,7 @@ describe("answers from the real files", () => {
 });
 
 describe("rows and files", () => {
-  const partner = (id: string, ...amounts: number[]) => ({ country: atlas.byId.get(id)!, amounts, guessed: [] });
+  const partner = (id: string, ...amounts: number[]) => ({ country: atlas.byId.get(id)!, amounts, guessed: [], unlisted: amounts.map(() => 0) });
   it("folds small suppliers into the rest of their region", () => {
     const rows = toRows([partner("CHN", 9), partner("DEU", 5), partner("PAK", 4), partner("KOR", 2), partner("KEN", 1), partner("ARE", 1)], "buys", "denim", 3);
     expect(rows.map((r) => [r.name, r.amounts[0], r.count])).toEqual([

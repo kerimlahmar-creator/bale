@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { IMPOSSIBLE, judgeWeights, nameOf, repairWeights, UNUSUAL, weightedMedian } from "../src/data/clean.ts";
-import { decodeFlows, encodeFlows, type Country, type DutyRecord } from "../src/data/format.ts";
+import { decodeFlows, encodeFlows, type Country, type DutyRecord, type Yearly } from "../src/data/format.ts";
 import { members } from "../src/model/eu.ts";
-import { readFlows } from "../scripts/flows.ts";
+import { readFlows, readReported } from "../scripts/flows.ts";
 
 const countries: Country[] = JSON.parse(readFileSync("public/data/countries.json", "utf8"));
 const year = (y: number) => {
@@ -119,10 +119,47 @@ describe("repairing weights", () => {
   });
 });
 
+describe("the sellers' own lists", () => {
+  const lines = readFileSync("data/sellers-lists.csv", "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
+  const reported = readReported();
+  const traded = new Set(readFlows().map((f) => `${f.year}-${f.from}-${f.to}`));
+
+  it("names only sellers that sent a report, and only shipments that BACI has", () => {
+    expect(new Set(lines.map(([y]) => y)).size).toBe(30);
+    for (const [y, seller, half, tenth] of lines) {
+      expect(reported.get(seller!)?.has(Number(y)), `${seller} in ${y}`).toBe(true);
+      const buyers = `${half} ${tenth}`.split(" ").filter(Boolean);
+      expect(new Set(buyers).size).toBe(buyers.length);
+      expect(buyers.filter((buyer) => !traded.has(`${y}-${seller}-${buyer}`))).toEqual([]);
+    }
+  });
+
+  it("are what the site marks, and what Rwanda's page says of China", () => {
+    const rwanda = readFileSync("data/rwanda-other-side.csv", "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
+    for (const y of [2013, 2015, 2017, 2022]) {
+      const f = year(y);
+      const marks = new Map([...f.from].map((from, n) => [`${countries[from]!.id}-${countries[f.to[n]!]!.id}`, f.unlisted[n]]));
+      const listed = lines.filter(([at]) => at === String(y)).flatMap(([, seller, ...short]) => short.flatMap((buyers, n) => buyers.split(" ").filter(Boolean).map((buyer) => [`${seller}-${buyer}`, n + 1] as const)));
+      expect([...marks].filter(([, mark]) => mark).sort()).toEqual([...listed].sort());
+      // China's own tonnes for Rwanda, from the other file: 41, 24, none and 4,123.
+      const china = Number(rwanda.find(([at]) => at === String(y))![5]);
+      expect(marks.get("CHN-RWA"), `China in ${y}`).toBe(china < 100 ? 2 : 1);
+    }
+  });
+
+  it("are missing the share of the dollars that the method page gives", () => {
+    const { years, unlisted } = JSON.parse(readFileSync("public/data/yearly.json", "utf8")) as Yearly;
+    expect(unlisted).toHaveLength(years.length);
+    const f = year(2017);
+    const [all, short] = [f.value, f.value.filter((_, n) => f.unlisted[n])].map((list) => list.reduce((a, b) => a + b, 0)) as [number, number];
+    expect(unlisted[years.indexOf(2017)]).toBeCloseTo(short / all, 3);
+  });
+});
+
 it("reads back the bytes it writes", () => {
   const f = {
     year: 2001, from: Uint8Array.of(1, 2), to: Uint8Array.of(3, 4),
-    value: Float32Array.of(1.5, 2.5), tonnes: Float32Array.of(3, 4), estimated: Uint8Array.of(0, 1),
+    value: Float32Array.of(1.5, 2.5), tonnes: Float32Array.of(3, 4), estimated: Uint8Array.of(0, 1), unlisted: Uint8Array.of(2, 0),
   };
   expect(decodeFlows(encodeFlows(f))).toEqual(f);
   expect(() => decodeFlows(encodeFlows(f).slice(0, 20))).toThrow();
@@ -146,6 +183,9 @@ describe("today's duties", () => {
 
   it("lists as trade deals only suppliers on the map that pay less than everyone else", () => {
     expect(duties.GTM).toMatchObject({ percent: 0.15, deals: { USA: 0 } });
+    // Tunisia's last tariff on record is from 2016, so its deals are looked for as far back: Arab countries, not the EU.
+    expect(duties.TUN).toMatchObject({ year: 2016, dealsYear: 2015, deals: { MAR: 0, ARE: 0 } });
+    expect(duties.TUN!.deals).not.toHaveProperty("ITA");
     for (const [id, { percent, perKg, deals = {} }] of Object.entries(duties)) {
       expect(ids).toContain(id);
       for (const [supplier, rate] of Object.entries(deals)) {

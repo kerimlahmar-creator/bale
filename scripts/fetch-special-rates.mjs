@@ -1,7 +1,7 @@
 // Lower duties for some suppliers: trade deals and schemes for poor countries.
 //
 //   node scripts/fetch-special-rates.mjs          around each tariff change in set B
-//   node scripts/fetch-special-rates.mjs --lab    2017 to 2021 for every sizeable importer, for the policy lab
+//   node scripts/fetch-special-rates.mjs --lab    for every sizeable importer, for the policy lab: see lab-years.mjs
 //
 // It asks WITS and keeps the answers in data-raw/wits-special/, one file per country and year. An answer takes a
 // minute or more however many countries are in the question, and the service seems to take one question at a time.
@@ -9,6 +9,7 @@
 // Order for set B: find-changes, this, build-special-rates, find-changes again. For the lab: this, build-lab-deals.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { members } from "../src/model/eu.ts";
+import { labYears } from "./lab-years.mjs";
 import { candidates } from "./special-candidates.mjs";
 import { numberOf } from "./wits.mjs";
 
@@ -27,10 +28,8 @@ function sizeable() {
     ),
   ];
 }
-/** The latest years first. WITS has only general duties for 2022 and 2023. */
-const LAB_YEARS = [2021, 2020, 2019, 2018, 2017];
 const wanted = process.argv.includes("--lab")
-  ? sizeable().flatMap((country) => LAB_YEARS.map((year) => ({ country, year })))
+  ? sizeable().flatMap((country) => labYears(country).map((year) => ({ country, year })))
   : candidates.flatMap((e) => [-1, 0, 1, 2].map((k) => ({ country: e.country, year: e.year + k })));
 const missing = wanted.filter((e) => !existsSync(`${dir}/${e.country}-${e.year}.json`));
 const jobs = [];

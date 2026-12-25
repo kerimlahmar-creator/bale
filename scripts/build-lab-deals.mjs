@@ -2,14 +2,15 @@
 //
 //   node scripts/build-lab-deals.mjs    reads data-raw/wits-special/, writes data/lab-deals.csv
 //
-// One row per importer, year and rate. For each importer it takes the latest year, 2017 to 2021, in which WITS has
-// any rate below the general one. WITS has none at all for 2022 and 2023, only the general duties.
+// One row per importer, year and rate. For each importer it takes the latest year in which WITS has any rate below
+// the general one, from the years in lab-years.mjs.
 //
 // Since 2018 some rates are for groups whose members the World Bank doesn't list. A year with such a group can't show
 // that a deal has ended, so the deals of the years before it are kept.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { members } from "../src/model/eu.ts";
+import { labYears } from "./lab-years.mjs";
 
 const iso = createRequire(import.meta.url)("i18n-iso-countries");
 const dir = "data-raw/wits-special";
@@ -41,12 +42,11 @@ function countriesIn(code, year, importer) {
 /** WITS stores its rates in a form that turns 5.3 into 5.30000019073486. */
 const round = (rate) => (rate === null ? null : +rate.toFixed(3));
 
-const YEARS = [2017, 2018, 2019, 2020, 2021];
-const importers = [...new Set(["EU", ...ids])].filter((c) => YEARS.some((y) => existsSync(`${dir}/${c}-${y}.json`)));
+const importers = [...new Set(["EU", ...ids])].filter((c) => labYears(c).some((y) => existsSync(`${dir}/${c}-${y}.json`)));
 const out = [];
 for (const importer of importers.sort()) {
   let deals = new Map(); // each supplier's year, general duty and own rate
-  for (const year of YEARS) {
+  for (const year of labYears(importer).toSorted()) {
     const file = `${dir}/${importer}-${year}.json`;
     const answer = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
     if (!answer) continue;

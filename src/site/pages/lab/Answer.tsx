@@ -1,10 +1,10 @@
 // The first half of the results: who it is about and the sentence, then the two bales with the range under the second one.
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { LAB_YEARS } from "../../../model/base.ts";
 import { actorsOf } from "../../../model/scenario.ts";
 import type { Range } from "../../../model/types.ts";
 import { Bales, type Bale, type Scale } from "../../bale/Bales.tsx";
-import { loadAtlas } from "../../data.ts";
+import { loadTrade } from "../../data.ts";
 import { brief, threeDigits } from "../../numbers.ts";
 import { useNarrow } from "../../parts/measure.ts";
 import { PlaceName, Said } from "../../parts/small.tsx";
@@ -16,7 +16,7 @@ import { cutOff, lostBy, membersOf, type Subject } from "./answer.ts";
 import { BUYERS, whoOf } from "./form.ts";
 import type { Naming } from "./groups.ts";
 import type { Answer as Given } from "./model.ts";
-import { agreeNotes, banNote, closedNotes, heavierNote, insideNote, onPage, resellNote, silentNote, startNotes, type Warning } from "./notes.ts";
+import { agreeNotes, banNote, closedNotes, heavierNote, insideNote, listsNote, onPage, resellNote, silentNote, startNotes, type Warning } from "./notes.ts";
 import { cutOffLine, headline, isQuiet, lostInWords, rangeInWords, type Told } from "./say.ts";
 import { Spread } from "./Soon.tsx";
 import { spreadInTable } from "./tables.ts";
@@ -29,6 +29,7 @@ const FEW = 5;
 /** A dashed box narrower than this has no room for its name and its amount. */
 const ROOM = 100;
 const BEFORE = `${LAB_YEARS[0]} to ${LAB_YEARS.at(-1)}`;
+const loadStart = () => loadTrade(LAB_YEARS);
 /** "1.42 million" stays on one line. */
 const glued = (text: string) => text.replaceAll(" million", "\u00A0million");
 
@@ -59,8 +60,10 @@ export function Answer({ answer, subject, rows, told, naming, children }: Props)
   const [asTable, setAsTable] = useState(false);
   /** What the page opened on is there to be read. Only what comes after it is read out. */
   const [opening] = useState(ask);
-  /** Every year of every place, for what the start rests on. The answer doesn't wait for it. */
-  const { got: atlas, failed: noAtlas } = useLoaded(loadAtlas);
+  /** Every year of every place, and every route of the lab's years, for what the start rests on. The answer doesn't wait for it. */
+  const { got: records, failed: noRecords } = useLoaded(loadStart);
+  const asked = ids.join(" ");
+  const lists = useMemo(() => listsNote({ side, ids: asked.split(" ") }, records, naming), [side, asked, records, naming]);
 
   const folds = (k: 0 | 1) => rows.map((r) => ({ id: r.id, name: r.name, short: r.short, color: r.color, amount: r.amounts[k]! }));
   const lost = lostBy(subject, ask.changes, outcome);
@@ -119,7 +122,7 @@ export function Answer({ answer, subject, rows, told, naming, children }: Props)
     return gap > 0 ? [cutOffLine(nameInSentence(byId.get(id)!), buyer.tonnes, gap, ranges?.importers.find((r) => r.id === id)?.tonnes)] : [];
   });
   const ofAnswer = [...agreeNotes(ask.changes, naming), ...closedNotes(outcome, ids, naming), ...notes.map(onPage), banNote(ask.changes), heavierNote(subject, outcome, naming), resellNote(outcome, ids, naming), insideNote(subject, outcome)];
-  const start = [silentNote(ids, naming), ...startNotes(subject, atlas, naming, noAtlas)];
+  const start = [silentNote(ids, naming), lists, ...startNotes(subject, records?.atlas, naming, noRecords)];
   const ofRecords = tonnes.before > 0 ? [...(told.still ? notes.map(onPage) : []), ...start] : [];
   const beside = (quiet ? ofRecords : [...ofAnswer, ...start]).filter((note) => note !== undefined);
   // With a change on each side, the other side's countries are listed too, or their answer would be nowhere.

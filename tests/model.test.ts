@@ -40,6 +40,7 @@ describe("the starting trade", () => {
     value: Float32Array.from(value),
     tonnes: Float32Array.from(tonnes),
     estimated: new Uint8Array(value.length),
+    unlisted: new Uint8Array(value.length),
   });
 
   it("is the average of the years, with a missing flow counted as zero", () => {

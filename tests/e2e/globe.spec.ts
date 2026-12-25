@@ -490,7 +490,8 @@ test("every supplier can be listed and downloaded", async ({ page }) => {
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download CSV" }).click()]);
   expect(file.suggestedFilename()).toMatch(/\.csv$/);
   const lines = (await readFile(await file.path(), "utf8")).trim().split("\n");
-  expect(lines[0]).toMatch(/shipped from,bought by,region of the shipper,tonnes in 2015,tonnes in 2017,years in which the weight is an estimate from the price$/);
+  expect(lines[0]).toMatch(/shipped from,bought by,region of the shipper,tonnes in 2015,tonnes in 2017,years in which the list of the seller has less than half of it,years in which the weight is an estimate from the price$/);
+  expect(lines.find((line) => line.startsWith("China,Rwanda,"))).toMatch(/,2015 and 2017,$/);
   expect(lines).toHaveLength(count + 1);
   await page.getByRole("button", { name: "Show the 8 largest suppliers" }).click();
   await expect(button).toBeVisible();

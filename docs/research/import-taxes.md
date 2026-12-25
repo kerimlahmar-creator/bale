@@ -43,6 +43,8 @@ The rule asks for two things: the price with taxes moves by 9% or more, and the 
 
 "Or" means whichever is more. A duty per kilo was turned into a percentage with the average price that year. All of the price changes are my sums.
 
+For Tanzania in 2016 that is the price of 2017, without freight. The scored test takes the prices of 2013 to 2015 and adds a tenth for freight, which gives +14% for Tanzania and +12% for Burundi. Both pass the rule either way.
+
 ## The 11 that a program picked
 
 The rule asks for three things: the rate moves by 10 points or more from the year before, it was within 5 points of that in the two years before, and it stays at least 5 points away for three years.

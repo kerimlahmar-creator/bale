@@ -66,6 +66,7 @@ export function nameInSentence(country: Country): string {
   return the.test(name) ? `the ${name}` : name;
 }
 export const startSentence = (text: string): string => text[0]!.toUpperCase() + text.slice(1);
+export const whose = (name: string): string => `${name}${name.endsWith("s") ? "’" : "’s"}`;
 
 /** Years for which world trade records leave out most of what a place bought or shipped. No sentence may rest on them. */
 export type Missing = { years: number[]; side: Side; what: string; more?: string };

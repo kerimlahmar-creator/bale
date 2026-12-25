@@ -38,6 +38,7 @@ const SOURCES = {
   cabinet: { title: "Rwanda’s trade ministry, December 2022, PDF page 14", url: "https://www.minicom.gov.rw/fileadmin/user_upload/Minicom/Publications/Policies/Rwanda_Strategy_for_Textile_Apparel_and_Leather_Strategy__December_2022.pdf#page=14" },
   congo: { title: "DR Congo’s own reports of imports, 2017", url: "https://wits.worldbank.org/trade/comtrade/en/country/ZAR/year/2017/tradeflow/Imports/partner/ALL/product/630900" },
   shipped: { title: "What other countries say they shipped to Rwanda in 2015 (JSON)", url: "https://comtradeapi.un.org/public/v1/preview/C/A/HS?cmdCode=6309&partnerCode=646&period=2015&flowCode=X&partner2Code=0&customsCode=C00&motCode=0" },
+  china: { title: "Everywhere that China says it shipped used clothes in 2017 (JSON)", url: "https://comtradeapi.un.org/public/v1/preview/C/A/HS?cmdCode=6309&reporterCode=156&period=2017&flowCode=X&partner2Code=0&customsCode=C00&motCode=0" },
   wolff: { title: "Emil Wolff, “The global politics of African industrial policy”, 2020", url: "https://doi.org/10.1080/09692290.2020.1751240" },
   heron: { title: "Peter O’Reilly and Tony Heron, “Institutions, ideas and regional policy (un-)coordination”, 2022", url: "https://doi.org/10.1080/09692290.2022.2062614" },
   behuria: { title: "Pritish Behuria, “Twenty-first Century Industrial Policy in a Small Developing Country”, 2019", url: "https://doi.org/10.1111/dech.12498" },
@@ -195,7 +196,7 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
       // Half of a peak is a smaller fall than it sounds.
       note:
         `2015 was the highest year in these records. Against 2014, imports in 2017 were ${lower(changeFrom(in2014.came, in2017.came))}. ` +
-        `The countries that shipped clothes there wrote down no such peak: ${by(others.sellers(2014, 2015))} more than in 2014, and Rwanda ${by(changeFrom(in2014.came, in2015.came))} more.`,
+        `The countries that shipped clothes there wrote down no such peak, and far less in all: ${amount(others.listed([2015]), "tonnes")}, ${by(others.sellers(2014, 2015))} more than in 2014. Rwanda has ${by(changeFrom(in2014.came, in2015.came))} more.`,
       sources: [SOURCES.shipped],
       shown: { kind: "year", year: in2017, look: "came" },
       picture: sayYear(in2017),
@@ -301,11 +302,19 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
 }
 
 /** The same trade as the countries at its other end wrote it down. */
-function otherSide({ years, sellers, congoGot, imports }: RwandaRecords) {
+function otherSide({ years, sellers, chinaSent, congoGot, imports }: RwandaRecords) {
   const at = (list: (number | null)[], year: number) => list[years.indexOf(year)]!;
+  const sum = (list: (number | null)[], span: number[]) => span.reduce((all, year) => all + (at(list, year) ?? 0), 0);
+  const withoutChina = (span: number[]) => sum(sellers, span) - sum(chinaSent, span);
   const over = (list: (number | null)[], span: number[]) => average(span.map((year) => at(list, year)));
   return {
     congoGot: (year: number) => at(congoGot, year),
+    /** What all sellers list for these years together, and what Rwanda does. */
+    listed: (span: number[]) => sum(sellers, span),
+    imported: (span: number[]) => sum(imports, span),
+    /** The years in which China, though it reported its trade, has no line for Rwanda. */
+    chinaSilent: (year: number) => at(chinaSent, year) === null,
+    withoutChinaOver: changeFrom(withoutChina(BEFORE), withoutChina(AFTER)),
     sellers: (from: number, to: number) => changeFrom(at(sellers, from), at(sellers, to)),
     imports: (from: number, to: number) => changeFrom(at(imports, from), at(imports, to)),
     /** Three years before the tariff against three after it. */
@@ -338,9 +347,15 @@ export function unknowns(records: RwandaRecords): Item[] {
     },
     {
       text:
-        `Why 2015 stands out. Rwanda’s imports rose ${by(others.imports(2014, 2015))} that year, and what other countries say they shipped there rose ${by(others.sellers(2014, 2015))}. Traders may have filled up from stores in Kenya or Tanzania, because East Africa’s leaders had discussed a ban in February 2015. Or too much was written down. ` +
-        `Three years together agree better. Between ${span(BEFORE)} and ${span(AFTER)}, imports fell by ${by(others.importsOver)}, and what the others shipped by ${by(others.sellersOver)}.`,
+        `Why 2015 stands out. Rwanda’s imports rose ${by(others.imports(2014, 2015))} that year, and what other countries say they shipped there rose ${by(others.sellers(2014, 2015))}. Traders may have filled up from stores in Kenya or Tanzania, because East Africa’s leaders had discussed a ban in February 2015. Or too much was written down.`,
       sources: [SOURCES.shipped, SOURCES.cabinet],
+    },
+    {
+      text:
+        `Why the countries that shipped the clothes list so few. For ${span(BEFORE)} they have ${amount(others.listed(BEFORE), "tonnes")} in all, where Rwanda has ${bare(others.imported(BEFORE), "tonnes")}. For ${span(AFTER)} they have ${bare(others.listed(AFTER), "tonnes")}, and Rwanda ${bare(others.imported(AFTER), "tonnes")}. ` +
+        `China is the largest supplier in Rwanda’s records for 2017, and ${others.chinaSilent(2017) ? "its own list has nothing for Rwanda that year" : "it lists far less"}. A seller may name the port where a bale left the ship, in Kenya or Tanzania. ` +
+        `Between those years Rwanda’s imports fell by ${by(others.importsOver)}, and what the sellers list by ${by(others.sellersOver)}, or by ${by(others.withoutChinaOver)} without China.`,
+      sources: [SOURCES.shipped, SOURCES.china],
     },
     {
       text: "How much already went to DR Congo before 2016 without being recorded. If it was a lot, less stayed in Rwanda before the tariff than these records say, and the real fall was smaller.",
@@ -395,6 +410,7 @@ export function whyOwn(records: RwandaRecords, yearly: Yearly): Item[] {
   const world = (table: "usedInTonnes" | "usedOutTonnes", year: number) => bare(yearly[table][RWANDA]![yearly.years.indexOf(year)]!, "tonnes");
   const [theirs, ours] = [changeFrom(INTO_RWANDA[2015], INTO_RWANDA[2017]), changeFrom(records.imports[at(2015)]!, records.imports[at(2017)]!)];
   const cleared = records.cleared[at(2015)]!;
+  const sold = (year: number) => records.sellers[at(year)]!;
   return [
     {
       text:
@@ -404,6 +420,7 @@ export function whyOwn(records: RwandaRecords, yearly: Yearly): Item[] {
     {
       text:
         `The United Nations’ trade body adjusts odd figures in its own map of this trade, and there the tariff did much less. It has ${bare(INTO_RWANDA[2015], "tonnes")} tonnes coming in for 2015 and ${bare(INTO_RWANDA[2017], "tonnes")} for 2017, which is ${against(theirs).much}. By Rwanda’s reports it was ${against(ours).much}. ` +
+        `What the sellers say they shipped is lower still, ${bare(sold(2015), "tonnes")} tonnes and ${bare(sold(2017), "tonnes")}, which is ${against(changeFrom(sold(2015), sold(2017))).much}. ` +
         `So the answer depends on whose records you take. We take Rwanda’s, because its customs cleared ${bare(cleared, "tonnes")} tonnes into the country in 2015, ${cleared > INTO_RWANDA[2015] ? "more than that map has coming in" : "about what its reports say"}. But that count comes from the same office as the reports, so it is no second witness.`,
       sources: [MAP, TONNES, SOURCES.customs],
     },

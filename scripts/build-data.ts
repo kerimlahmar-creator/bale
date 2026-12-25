@@ -43,6 +43,12 @@ const flows = readFlows();
 const byYear = groupBy(flows, (f) => f.year);
 const repaired = groupBy(repairWeights(flows, readUnbacked()), (f) => f.year);
 const years = [...byYear.keys()].sort();
+/** How far the seller's own list falls short, by year, seller and buyer. A route that is not here is on it. */
+const unlisted = new Map<string, number>();
+for (const line of read("sellers-lists.csv")) {
+  const [year, seller, ...short] = line.split(",");
+  short.forEach((buyers, n) => buyers.split(" ").filter(Boolean).forEach((buyer) => unlisted.set(`${year}-${seller}-${buyer}`, n + 1)));
+}
 
 // ---- Countries ----------------------------------------------------------------------------------
 type Ring = [number, number][];
@@ -106,7 +112,7 @@ const index = new Map(ids.map((c, n) => [c, n]));
 
 // ---- Yearly numbers -----------------------------------------------------------------------------
 const row = () => years.map(() => 0);
-const yearly: Yearly = { years, usedInValue: {}, usedInTonnes: {}, usedOutValue: {}, usedOutTonnes: {}, estimated: { usedIn: {}, usedOut: {} } };
+const yearly: Yearly = { years, usedInValue: {}, usedInTonnes: {}, usedOutValue: {}, usedOutTonnes: {}, estimated: { usedIn: {}, usedOut: {} }, unlisted: [] };
 const at = new Map(years.map((y, n) => [y, n]));
 /** From this share of a country's tonnes on, the site says that they are partly an estimate. */
 const A_LOT = 1 / 4;
@@ -125,6 +131,10 @@ for (const year of years) {
   }
   const sum = (list: { value: number; tonnes: number }[], key: "value" | "tonnes") => list.reduce((a, f) => a + f[key], 0);
   const replaced = flows.filter((f) => f.replaced);
+  const lacks = (f: { from: string; to: string }) => unlisted.get(`${year}-${f.from}-${f.to}`) ?? 0;
+  const short = flows.filter((f) => lacks(f));
+  if (!short.length) throw new Error(`data/sellers-lists.csv has nothing for ${year}. Run scripts/fetch-sellers.mjs`);
+  yearly.unlisted.push(+(sum(short, "value") / sum(flows, "value")).toFixed(3));
   report.push([year, flows.length, sum(raw, "value").toFixed(0), sum(raw, "tonnes").toFixed(0), sum(flows, "tonnes").toFixed(0),
     replaced.length, (sum(replaced, "value") / sum(flows, "value")).toFixed(4)].join(","));
   for (const [way, side] of [["usedIn", "to"], ["usedOut", "from"]] as const) {
@@ -142,6 +152,7 @@ for (const year of years) {
     value: Float32Array.from(flows, (f) => f.value),
     tonnes: Float32Array.from(flows, (f) => f.tonnes),
     estimated: Uint8Array.from(flows, (f) => Number(f.replaced)),
+    unlisted: Uint8Array.from(flows, lacks),
   })));
 }
 for (const table of [yearly.usedInValue, yearly.usedInTonnes, yearly.usedOutValue, yearly.usedOutTonnes]) {
@@ -153,12 +164,12 @@ for (const table of [yearly.usedInValue, yearly.usedInTonnes, yearly.usedOutValu
 const cleared = new Map(read("rwanda-customs-count.csv").map((line) => line.split(",").map(Number) as [number, number]));
 // The other side of the same trade, and the four rows of finished clothes on the same page of that paper.
 const inYears = (file: string, column: number) => new Map(read(file).map((line) => line.split(",")).filter((cells) => cells[column]).map((cells) => [Number(cells[0]), Number(cells[column])]));
-const [sellers, congoGot] = [inYears("rwanda-other-side.csv", 1), inYears("rwanda-other-side.csv", 4)];
+const [sellers, congoGot, chinaSent] = [inYears("rwanda-other-side.csv", 1), inYears("rwanda-other-side.csv", 4), inYears("rwanda-other-side.csv", 5)];
 const newClothes = new Map(read("rwanda-new-clothes.csv").map((line) => line.split(",").map(Number)).map(([year = 0, ...kinds]) => [year, kinds.reduce((sum, x) => sum + x, 0)]));
 const people = new Map(read("world-bank.csv").map((l) => l.split(",")).filter(([id]) => id === "RWA").map(([, year, n]) => [Number(year), Number(n)]));
 const months = read("rwanda-by-month.csv").map((line) => line.split(","));
 const rwanda: RwandaRecords = {
-  years: [], imports: [], exports: [], toCongo: [], cleared: [], sellers: [], congoGot: [], newClothes: [], people: [],
+  years: [], imports: [], exports: [], toCongo: [], cleared: [], sellers: [], chinaSent: [], congoGot: [], newClothes: [], people: [],
   months: { from: parseInt(months[0]![0]!), imports: months.map((m) => Number(m[1])), exports: months.map((m) => Number(m[2])) },
 };
 for (const line of read("rwanda-own-records.csv")) {
@@ -169,6 +180,7 @@ for (const line of read("rwanda-own-records.csv")) {
   rwanda.toCongo.push(toCongo);
   rwanda.cleared.push(cleared.get(year) ?? null);
   rwanda.sellers.push(sellers.get(year) ?? null);
+  rwanda.chinaSent.push(chinaSent.get(year) ?? null);
   rwanda.congoGot.push(congoGot.get(year) ?? null);
   rwanda.newClothes.push(newClothes.has(year) ? Math.round(10 * newClothes.get(year)!) / 10 : null);
   rwanda.people.push(people.get(year)!);

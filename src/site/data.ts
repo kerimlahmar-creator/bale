@@ -70,14 +70,18 @@ const measured = (flows: Flows, unit: Unit) => (n: number) => (unit === "tonnes"
 const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
 export const byTotal = (a: { amounts: number[] }, b: { amounts: number[] }) => total(b.amounts) - total(a.amounts);
 
-/** A trading partner, with one amount for each year asked about. `guessed` are the years in which its weight is an estimate. */
-export type Partner = { country: Country; amounts: number[]; guessed: number[] };
+/**
+ * A trading partner, with one amount for each year asked about. `guessed` are the years in which its weight is an estimate,
+ * and `unlisted` has, for each year, how far the seller's own list falls short (`Flows.unlisted`).
+ */
+export type Partner = { country: Country; amounts: number[]; guessed: number[]; unlisted: number[] };
 
 /** Who a place buys from (or ships to), largest first over all the years asked about. */
 export function partners({ atlas, flows }: Pick<Trade, "atlas" | "flows">, place: string, side: Side, unit: Unit): Partner[] {
   const me = atlas.countries.findIndex((c) => c.id === place);
   const found = new Map<number, number[]>();
   const guessed = new Map<number, number[]>();
+  const unlisted = new Map<number, number[]>();
   flows.forEach((f, k) => {
     const mine = side === "buys" ? f.to : f.from;
     const theirs = side === "buys" ? f.from : f.to;
@@ -85,31 +89,41 @@ export function partners({ atlas, flows }: Pick<Trade, "atlas" | "flows">, place
     for (let n = 0; n < mine.length; n++) {
       if (place !== WORLD && mine[n] !== me) continue;
       let amounts = found.get(theirs[n]!);
-      if (!amounts) found.set(theirs[n]!, (amounts = flows.map(() => 0)));
+      if (!amounts) {
+        found.set(theirs[n]!, (amounts = flows.map(() => 0)));
+        unlisted.set(theirs[n]!, flows.map(() => 0));
+      }
       amounts[k]! += read(n);
-      if (f.estimated[n] && unit === "tonnes" && place !== WORLD) guessed.set(theirs[n]!, [...(guessed.get(theirs[n]!) ?? []), f.year]);
+      if (place === WORLD) continue; // a sum of many routes
+      unlisted.get(theirs[n]!)![k] = f.unlisted[n]!;
+      if (f.estimated[n] && unit === "tonnes") guessed.set(theirs[n]!, [...(guessed.get(theirs[n]!) ?? []), f.year]);
     }
   });
-  return [...found].map(([n, amounts]) => ({ country: atlas.countries[n]!, amounts, guessed: guessed.get(n) ?? [] })).sort(byTotal);
+  return [...found].map(([n, amounts]) => ({ country: atlas.countries[n]!, amounts, guessed: guessed.get(n) ?? [], unlisted: unlisted.get(n)! })).sort(byTotal);
 }
 
-export type WorldRoute = { from: Country; to: Country; amounts: number[]; guessed: number[] };
+export type WorldRoute = { from: Country; to: Country } & Omit<Partner, "country">;
 /** Every route in the world, largest first over all the years asked about. */
 export function routes({ atlas, flows }: Pick<Trade, "atlas" | "flows">, unit: Unit): WorldRoute[] {
   const found = new Map<number, number[]>();
   const guessed = new Map<number, number[]>();
+  const unlisted = new Map<number, number[]>();
   flows.forEach((f, k) => {
     const read = measured(f, unit);
     for (let n = 0; n < f.from.length; n++) {
       const key = f.from[n]! * 256 + f.to[n]!;
       let amounts = found.get(key);
-      if (!amounts) found.set(key, (amounts = flows.map(() => 0)));
+      if (!amounts) {
+        found.set(key, (amounts = flows.map(() => 0)));
+        unlisted.set(key, flows.map(() => 0));
+      }
       amounts[k]! += read(n);
+      unlisted.get(key)![k] = f.unlisted[n]!;
       if (f.estimated[n] && unit === "tonnes") guessed.set(key, [...(guessed.get(key) ?? []), f.year]);
     }
   });
   return [...found]
-    .map(([key, amounts]) => ({ from: atlas.countries[key >> 8]!, to: atlas.countries[key & 255]!, amounts, guessed: guessed.get(key) ?? [] }))
+    .map(([key, amounts]) => ({ from: atlas.countries[key >> 8]!, to: atlas.countries[key & 255]!, amounts, guessed: guessed.get(key) ?? [], unlisted: unlisted.get(key)! }))
     .sort(byTotal);
 }
 

@@ -6,6 +6,7 @@ import { yearInSentence, yearLabel } from "../doubts.ts";
 import { placeFacts, worldFacts, type PlaceFacts } from "../facts.ts";
 import { Globe } from "../globe/Globe.tsx";
 import { goTo, HOME, placeInLink, start, writeLink, type Side } from "../link.ts";
+import { besides } from "../lists.ts";
 import { amount, percent, type Unit } from "../numbers.ts";
 import { Either } from "../parts/Either.tsx";
 import { useTrade, useView } from "../parts/hooks.ts";
@@ -128,14 +129,15 @@ export default function GlobePage() {
     const ofAll = (part: number) => `${percent(part / totals[last]!)} of ${at ? "the total" : "the world’s"}`;
     if (at) {
       if (id === at.country.id) return `${startSentence(side === "buys" ? "bought" : "shipped")} ${amount(totals[last]!, unit)} ${inThatYear}`;
-      const { amounts = [], guessed = [] } = at.partners.find((p) => p.country.id === id) ?? {};
-      const partner = amounts[last] ?? 0;
-      if (!partner) return `Nothing ${side === "buys" ? "shipped to" : "bought from"} ${name} ${inThatYear}`;
+      const partner = at.partners.find((p) => p.country.id === id);
+      const traded = partner?.amounts[last];
+      if (!partner || !traded) return `Nothing ${side === "buys" ? "shipped to" : "bought from"} ${name} ${inThatYear}`;
       // An arrow's title has both ends of it, and a country's has only its own name.
-      return `${amount(partner, unit)} ${kind === "arrow" ? "" : `${side === "buys" ? "to" : "from"} ${name} `}${onRoute(guessed)}, ${ofAll(partner)}`;
+      const seller = nameInSentence(side === "buys" ? partner.country : at.country);
+      return `${amount(traded, unit)} ${kind === "arrow" ? "" : `${side === "buys" ? "to" : "from"} ${name} `}${onRoute(partner.guessed)}, ${ofAll(traded)}${besides(seller, partner.unlisted[last])}`;
     }
     const route = world!.routes.find((r) => `${r.from.id}-${r.to.id}` === id);
-    if (route?.amounts[last]) return `${amount(route.amounts[last], unit)} ${onRoute(route.guessed)}, ${ofAll(route.amounts[last])}`;
+    if (route?.amounts[last]) return `${amount(route.amounts[last], unit)} ${onRoute(route.guessed)}, ${ofAll(route.amounts[last])}${besides(nameInSentence(route.from), route.unlisted[last])}`;
     const { bought, shipped } = inYear(id);
     return `Bought ${amount(bought, "tonnes")} and shipped ${amount(shipped, "tonnes")} ${inThatYear}`;
   }
@@ -144,7 +146,7 @@ export default function GlobePage() {
   const pointed = world?.routes.find((r) => `${r.from.id}-${r.to.id}` === marked);
   const fold = !world || world.rows.some((r) => r.id === marked) ? marked : pointed && regionOf(pointed.from).color;
 
-  const notes = notesOn(atlas, place, years, at);
+  const notes = notesOn(atlas, place, years, facts);
   const rings = onGlobe.names.some((g) => g.ring);
   const switches = (
     <div className="controls switches">

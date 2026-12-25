@@ -40,6 +40,7 @@ export function world({ exporters, importers, value, price, duties = {} }: World
     value: Float32Array.from(routes, (r) => r.x),
     tonnes: Float32Array.from(routes, (r) => r.x / r.kilo),
     estimated: new Uint8Array(routes.length),
+    unlisted: new Uint8Array(routes.length),
   };
   return buildBase([flows], ids, duties, { union: new Set() });
 }

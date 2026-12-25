@@ -5,7 +5,7 @@ import { against, changeFrom, span } from "../../changes.ts";
 import { history, type Atlas } from "../../data.ts";
 import { oddYears } from "../../doubts.ts";
 import { bare, percent } from "../../numbers.ts";
-import { missingYears, nameInSentence } from "../../places.ts";
+import { LAST_FINAL_YEAR, missingYears, nameInSentence } from "../../places.ts";
 import { answer, isScored, list, two } from "../scorecard/words.ts";
 import { COMING_IN, YEARS } from "../unctad.ts";
 
@@ -57,6 +57,12 @@ export function largestOdd(atlas: Atlas): string {
   const { id, side, year, near } = found.reduce((a, b) => (b.near[0]! > a.near[0]! ? b : a));
   const [here, before, after] = near.map((tonnes) => bare(tonnes, "tonnes"));
   return `The largest is what ${nameInSentence(atlas.byId.get(id)!)} ${side === "buys" ? "bought" : "shipped"} in ${year}: ${here} tonnes, against ${before} the year before and ${after} the year after.`;
+}
+
+/** How much of the world's trade is not on the seller's own list, in the last final year and in all of them. */
+export function offTheList({ years, unlisted }: Yearly): string {
+  const final = unlisted.filter((_, n) => years[n]! <= LAST_FINAL_YEAR);
+  return `${percent(final.at(-1)!)} of the dollars in ${LAST_FINAL_YEAR}, and for ${percent(Math.min(...final))} to ${percent(Math.max(...final))} in every year since ${years[0]}`;
 }
 
 /** What the policy lab starts from, next to the map that every page links to. */

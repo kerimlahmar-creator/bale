@@ -5,10 +5,11 @@ import { LAB_YEARS } from "../../../model/base.ts";
 import { dutyOnRecord, noReport } from "../../../model/notes.ts";
 import type { Change, Outcome } from "../../../model/types.ts";
 import { against, span } from "../../changes.ts";
-import { estimatedShares, history, type Atlas } from "../../data.ts";
+import { estimatedShares, history, partners, type Atlas, type Trade } from "../../data.ts";
 import { oddYears } from "../../doubts.ts";
+import { SELLERS, shareUnlisted, suppliersLists } from "../../lists.ts";
 import { amount, bare, share, threeDigits } from "../../numbers.ts";
-import { alsoResells, missingYears, nameInSentence, sentOn, startSentence } from "../../places.ts";
+import { alsoResells, missingYears, nameInSentence, sentOn, startSentence, whose } from "../../places.ts";
 import { times } from "../../words.ts";
 import { isScored } from "../scorecard/words.ts";
 import { closedTo, type Line, type Subject } from "./answer.ts";
@@ -59,7 +60,6 @@ function shared(union: (typeof UNIONS)[number], who: string[], naming: Naming): 
   return [`${names} ${inside.length === 1 ? "shares" : "share"} one tariff with the rest of ${union.said}, which has to agree to an exception.`, ...(union.precedent ? [union.precedent] : [])].join(" ");
 }
 
-const whose = (name: string) => `${name}${name.endsWith("s") ? "’" : "’s"}`;
 const listed = (names: string[]) => (names.length > 3 ? `${names.length} of these countries` : inARow(names));
 
 /** Who sent no report of their own in the years that the model starts from. Rwanda's warning already says more than this. */
@@ -113,6 +113,15 @@ export function startNotes({ ids, side }: Pick<Subject, "ids" | "side">, atlas: 
   }
   // Only years with a quarter or more are in the file, so it can be a little more.
   return [...(guessed / all >= 0.25 ? [`For at least ${share(guessed / all)} of the tonnes that the model starts from here, the weight is an estimate from the price.`] : []), ...odd];
+}
+
+/** Which of the trade before the change only the buyers wrote down, although the sellers sent a report. `start` is the trade of the lab's years. */
+export function listsNote({ ids, side }: Pick<Subject, "ids" | "side">, start: Trade | undefined, naming: Naming): string | undefined {
+  if (!start) return undefined;
+  const lines = ids.flatMap((id) => partners(start, id, side, "tonnes"));
+  if (ids.length > 1) return shareUnlisted(SELLERS, lines, start.years);
+  const name = nameOf(naming, ids[0]!);
+  return side === "buys" ? suppliersLists(name, lines, start.years) : shareUnlisted(whose(name), lines, start.years);
 }
 
 /** Places that buy to sell. The model takes what they buy as worn there. */

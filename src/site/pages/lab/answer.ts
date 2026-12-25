@@ -47,7 +47,7 @@ export function partnersIn({ routes }: Outcome, { side, ids }: Subject, byId: Ma
     found.set(other, [amounts[0] + tonnes.before, amounts[1] + tonnes.after]);
   }
   return [...found]
-    .flatMap(([id, amounts]) => (byId.has(id) ? [{ country: byId.get(id)!, amounts, guessed: [] }] : []))
+    .flatMap(([id, amounts]) => (byId.has(id) ? [{ country: byId.get(id)!, amounts, guessed: [], unlisted: [0, 0] }] : []))
     .sort((a, b) => b.amounts[0]! - a.amounts[0]!);
 }
 

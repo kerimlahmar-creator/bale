@@ -28,9 +28,12 @@ export function exceptions(base: Base, { changes }: Scenario): string[] {
 export function dutyOnRecord(duty: (Partial<DutyRecord> & Pick<DutyRecord, "percent" | "perKg" | "rule">) | undefined, where = ""): string {
   if (!duty) return `Duty${where}: not known, so it counts as zero.`;
   const deals = Object.keys(duty.deals ?? {}).length;
+  const taxed = duty.percent > 0 || duty.perKg > 0;
+  const recorded = duty.year !== undefined; // and not one that somebody typed in
   return [
     `Duty${where}${duty.year ? ` in ${duty.year}` : ""}: ${describeDuty(duty).replace(/,$/, "")}.`,
     ...(deals ? [`${deals} ${deals === 1 ? "country has" : "countries have"} a trade deal and may pay less.`] : []),
+    ...(recorded && taxed && !deals ? ["No trade deal is on record, so everyone pays this in the model."] : []),
     ...(duty.ban ? [`On paper: ${duty.ban}`] : []),
   ].join(" ");
 }

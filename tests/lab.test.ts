@@ -1,7 +1,7 @@
 // The policy lab: its ready-made cases, its form and link, and what it says beside a result.
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RwandaRecords, Yearly } from "../src/data/format.ts";
+import { decodeFlows, type RwandaRecords, type Yearly } from "../src/data/format.ts";
 import type { Row, Scorecard } from "../src/data/scorecard.ts";
 import { countries, labDuties, loadBase } from "../src/model/node.ts";
 import { drawRanges, MIDDLE, NUMBERS } from "../src/model/draws.ts";
@@ -18,7 +18,7 @@ import { fileFor, toLines } from "../src/site/pages/lab/csv.ts";
 import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, oneTariff, partsOf, readNumber, reset, sameDuty, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
 import { groupOf, groupsOf, said, titled, UNIONS } from "../src/site/pages/lab/groups.ts";
 import { readLink, start, writeLink } from "../src/site/pages/lab/link.ts";
-import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, hubsNote, insideNote, newClothesNote, onPage, resellNote, rwandaNote, silentNote, startNotes, takenNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
+import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, hubsNote, insideNote, listsNote, newClothesNote, onPage, resellNote, rwandaNote, silentNote, startNotes, takenNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
 import { askedInShort, cutOffLine, headline, inShort, lostInWords, rangeInWords, ruleInWords } from "../src/site/pages/lab/say.ts";
 import type { Answer } from "../src/site/pages/lab/model.ts";
 import { moneyRow, movedWords, shifted, spreadInTable } from "../src/site/pages/lab/tables.ts";
@@ -191,6 +191,12 @@ describe("what is said beside a result", () => {
     expect(dutyOnRecord(labDuties.KEN)).toMatch(/^Duty in 2023: 35% or \$0\.20 per kg, whichever is higher\. \d+ countries have a trade deal/);
     const banned = Object.values(labDuties).find((d) => d.ban)!;
     expect(dutyOnRecord(banned)).toContain(`On paper: ${banned.ban}`);
+    // A tariff without any deal says so, because a missing record and a missing deal look the same.
+    expect(dutyOnRecord(labDuties.PAN)).toBe("Duty in 2023: 10%. No trade deal is on record, so everyone pays this in the model.");
+    for (const duty of Object.values(labDuties)) {
+      const taxed = duty.percent > 0 || duty.perKg > 0;
+      expect(dutyOnRecord(duty)).toMatch(duty.deals ? /ha(s|ve) a trade deal/ : taxed ? /No trade deal is on record/ : /^((?!deal).)*$/);
+    }
   });
 });
 
@@ -812,6 +818,22 @@ describe("notes appear only when they apply", () => {
     expect(silentNote(["KEN", "UGA"], naming)).toBeUndefined();
     // Its warning says that most of what it bought in 2023 is left out.
     expect(silentNote(["RWA"], naming)).toBeUndefined();
+  });
+
+  it("what only the buyers wrote down, in the years the model starts from", () => {
+    const yearly = JSON.parse(readFileSync("public/data/yearly.json", "utf8")) as Yearly;
+    const flows = LAB_YEARS.map((year) => {
+      const file = readFileSync(`public/data/flows/${year}.bin`);
+      return decodeFlows(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
+    });
+    const start = { atlas: { countries, yearly, byId }, years: LAB_YEARS, flows };
+    const note = (side: "buys" | "ships", ...who: string[]) => listsNote({ side, ids: who }, start, naming);
+    expect(note("buys", "UGA")).toBe("The lists of China and the United States for 2021 to 2023 have less than half of what came from them. The rest is only what Uganda wrote down.");
+    expect(note("buys", "PAK")).toBe("The United States’ own lists for 2021 to 2023 have less than half of what came from there. The rest is only what Pakistan wrote down.");
+    expect(note("ships", "CHN")).toBe("For 25% of this trade, China’s own lists for 2021 to 2023 have less than half, or nothing. The rest is only what the buyers wrote down.");
+    expect(note("buys", "KEN", "UGA", "TZA")).toBe("For 30% of this trade, the sellers’ own lists for 2021 to 2023 have less than half, or nothing. The rest is only what the buyers wrote down.");
+    expect(note("buys", "IND")).toBeUndefined();
+    expect(listsNote({ side: "buys", ids: ["UGA"] }, undefined, naming)).toBeUndefined(); // on its way, or it did not load
   });
 
   it("what the start rests on: weights from the price, and years that stand out", () => {
