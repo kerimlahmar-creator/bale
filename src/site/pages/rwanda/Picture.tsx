@@ -175,6 +175,7 @@ function Counted({ counted }: Pick<Of<"counts">, "counted">) {
         const bale = (when: string, years: number[], parts: Together): Bale => ({
           id: when,
           title: `${name}, ${span(years)}`,
+          apart: true,
           folds: parts.map((p) => ({ id: `${name} ${p.name}`, name: p.name, amount: p.tonnes, color: "offcut" })),
         });
         const less: Bale["below"] = ({ px }) => (
@@ -189,7 +190,7 @@ function Counted({ counted }: Pick<Of<"counts">, "counted">) {
             unit="tonnes"
             label=""
             longest={longest}
-            colors={!phone && n === counted.length - 1 ? [] : undefined}
+            colors={n === counted.length - 1 ? [] : undefined}
             marked={marked ?? ""}
             onMark={mark}
             high={high}

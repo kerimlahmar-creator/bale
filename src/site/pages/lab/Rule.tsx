@@ -9,7 +9,7 @@ import { Limit, NumberBox, Slide } from "./Slide.tsx";
 
 type Props = {
   duty: Duty;
-  /** What they charge today, if they all charge the same. */
+  /** What they charged before, if they all charged the same. */
   now?: Duty;
   /** What a kilo costs them at the border on average, in dollars. */
   price?: number;
@@ -28,10 +28,10 @@ const RULES: { value: Duty["rule"]; text: string }[] = [
   { value: "max", text: "The higher one" },
   { value: "sum", text: "Both added up" },
 ];
-/** `line` is as far as the slider goes, and `typed` as far as the box does. */
+/** `line` is as far as the slider goes, `further` by how much it grows for a higher tariff, and `typed` as far as the box does. */
 const SCALE = {
-  percent: { name: "% of the price", line: 100, typed: 1000, step: 1, large: 10, format: { maximumFractionDigits: 2 } },
-  perKg: { name: "dollars a kilo", line: 5, typed: 100, step: 0.05, large: 0.5, format: { minimumFractionDigits: 2, maximumFractionDigits: 3 } },
+  percent: { name: "% of the price", line: 100, further: 50, typed: 1000, step: 1, large: 10, format: { maximumFractionDigits: 2 } },
+  perKg: { name: "dollars a kilo", line: 5, further: 5, typed: 100, step: 0.05, large: 0.5, format: { minimumFractionDigits: 2, maximumFractionDigits: 3 } },
 } satisfies Record<Part, { format: Intl.NumberFormatOptions } & Record<string, unknown>>;
 const NONE: Duty = { percent: 0, perKg: 0, rule: "sum" };
 
@@ -54,6 +54,8 @@ export function Rule({ duty, now, price, notes, asked, onSet }: Props) {
   /** Why the number in use is not the one that was typed. It goes as soon as the tariff is another one. */
   const [limit, setLimit] = useState<{ duty: Duty; text: string }>();
   const beyond = limit && sameDuty(limit.duty, duty) ? limit.text : undefined;
+  /** How far a slider goes while its handle is moved. If it got shorter on the way down, the handle would run off. */
+  const [held, setHeld] = useState<{ duty: Duty; part: Part; most: number }>();
   const set = (next: Duty, shown = parts, text?: string) => {
     setMine({ duty: next, parts: shown });
     setLimit(text ? { duty: next, text } : undefined);
@@ -65,9 +67,11 @@ export function Rule({ duty, now, price, notes, asked, onSet }: Props) {
   const kept = mainPart(duty, price) ?? "percent";
 
   const partOf = (part: Part) => {
-    const { name, line, typed, step, large, format } = SCALE[part];
+    const { name, line, further, typed, step, large, format } = SCALE[part];
     const [value, today] = [read(duty, part), now && read(now, part)];
-    const most = Math.max(line, Math.ceil(today ?? 0));
+    const reach = (x: number) => (x > line ? Math.ceil(x / further) * further : line);
+    const moving = held?.part === part && sameDuty(held.duty, duty) ? held.most : 0;
+    const most = Math.max(reach(value), reach(today ?? 0), moving);
     const marked = today !== undefined && (only ? main === part || sameDuty(now!, NONE) : partsOf(now!).includes(part));
     const type = (x: number, asked?: number) => {
       const highest = ruleInWords(write(NONE, part, typed)).replaceAll(" ", "\u00A0");
@@ -92,7 +96,11 @@ export function Rule({ duty, now, price, notes, asked, onSet }: Props) {
           say={ruleInWords(write(NONE, part, value))}
           mark={marked ? { at: today, text: "Before" } : undefined}
           ends={part === "percent" ? ["0%", percent(most / 100)] : ["$0", `$${most}`]}
-          onSlide={(x) => set(write(duty, part, x))}
+          onSlide={(x) => {
+            const next = write(duty, part, x);
+            setHeld({ duty: next, part, most });
+            set(next);
+          }}
         />
       </div>
     );

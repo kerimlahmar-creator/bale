@@ -454,10 +454,15 @@ export default function MethodPage() {
           {atlas && ` That is so for ${atlas.countries.filter((c) => c.unreported?.length).length} of the ${atlas.countries.length} places in at least one year. ${cameLate(atlas)}`}
         </li>
         <li>
+          <b>“Lacks this part of its trade”</b> is said of a report that has only the other side of a country’s trade, or none of the goods that customs group with used clothes, such as
+          blankets and curtains. Iraq’s reports for 2010 to 2016 have what it shipped, and for most of those years nothing that it bought. Where a report has such goods and no used clothes,
+          the page says that customs counted none.
+        </li>
+        <li>
           <b>“The rest is only what the buyer wrote down”</b>, or the seller, is said when the other side sent a report too, and its list has less than half of BACI’s dollars for that
           route, or nothing. The globe and the policy lab say it of a partner with a tenth or more of what a country bought or shipped, and of a country’s own list, several countries
           or the world when a tenth or more of the trade is like that. For several countries and the world, trade that one side sent no report about counts too. It does not say which
-          of the two lists is right.
+          of the two lists is right. For a few routes neither list has half of it, and then the page says that.
         </li>
         <li>
           <b>What a country’s “own customs counted”</b> is said when that is less than half of the total here, or more than twice as much.{atlas && ` That is so for ${apart(atlas)}.`} A

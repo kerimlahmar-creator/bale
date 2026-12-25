@@ -12,7 +12,7 @@ export type Told = {
   side: Side;
   tonnes: Pair;
   changes: Change[];
-  /** The form still says today's rules. */
+  /** The form still has the rules that the model starts from. */
   unchanged?: boolean;
   /** Something is changed, but no route moves. */
   still?: boolean;
@@ -20,6 +20,12 @@ export type Told = {
 
 /** There is nothing to compare: one bale, no range, and nothing the model has to be trusted with. */
 export const isQuiet = ({ unchanged, still, tonnes }: Told): boolean => Boolean(unchanged || still || tonnes.before === 0);
+
+/**
+ * What the model starts from: the trade of 2021 to 2023 and the tariffs it happened under. Where the last one on record is from
+ * another year, the note under the tariff says which. They are not today's: Uganda has raised its own since.
+ */
+export const RULES = "the 2023 rules";
 
 const DOES = {
   buys: { will: "buy", does: "buys", did: "bought", none: "buy no used clothes" },
@@ -51,7 +57,7 @@ function opening(changes: Change[]): string {
       if (!first.duty.percent && !first.duty.perKg) return all > 1 ? "If none of them charged a tariff," : "Without a tariff,";
       return all > 1 ? `If ${all > 2 ? `all ${all}` : "both"} charged this tariff,` : "At this tariff,";
     case "today":
-      return "With today’s rules,";
+      return `With ${RULES},`;
     case "ban":
       return "With this ban,";
     case "exportBan":
@@ -105,7 +111,7 @@ export function inShort({ name, side, tonnes, unchanged, still }: Omit<Told, "ch
 export function askedInShort(changes: Change[], nameOf: (ids: string[]) => string, unchanged = false): string {
   const first = changes[0]!;
   const [who, partners] = [nameOf(whoOf(first)), partnersOf(first)];
-  const asItIs = `Today’s rules in ${who}`;
+  const asItIs = `${startSentence(RULES)} in ${who}`;
   if (unchanged) return asItIs;
   if (changes.length > 1) return `${changes.length} changes`;
   const only = (word: string) => (partners === "all" ? "" : ` ${word} ${nameOf(partners)}`);

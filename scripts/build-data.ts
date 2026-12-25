@@ -6,7 +6,7 @@ import { feature } from "topojson-client";
 import { repairWeights } from "../src/data/clean.ts";
 import { encodeFlows, type Country, type RwandaRecords, type Yearly } from "../src/data/format.ts";
 import { believable, gapOf } from "../src/data/own.ts";
-import { codes, readFlows, readLate, readOwn, readReported, readUnbacked } from "./flows.ts";
+import { codes, readFlows, readLate, readOwn, readReported, readSides, readUnbacked } from "./flows.ts";
 import { presentDuties } from "./present-duties.ts";
 import { groupBy } from "../src/model/group.ts";
 
@@ -44,13 +44,21 @@ const flows = readFlows();
 const byYear = groupBy(flows, (f) => f.year);
 const repaired = groupBy(repairWeights(flows, readUnbacked()), (f) => f.year);
 const years = [...byYear.keys()].sort();
+/** What each report has on either side of a country's trade, by "2013 IRQ". */
+const inReport = readSides();
+const lacksSide = (year: number | string, id: string, way: "usedIn" | "usedOut") => !["used", "none", undefined].includes(inReport.get(`${year} ${id}`)?.[way]);
 /** Whose own list falls short, by year, seller and buyer: `Flows.unlisted`. A route that is not here is on both. */
 const unlisted = new Map<string, number>();
+const NEITHER = 5;
 for (const [side, mark] of [["buyers", 3], ["sellers", 1]] as const) {
   for (const line of read(`${side}-lists.csv`)) {
-    const [year, who, ...short] = line.split(",");
-    short.forEach((others, n) => others.split(" ").filter(Boolean).forEach((other) =>
-      unlisted.set(side === "sellers" ? `${year}-${who}-${other}` : `${year}-${other}-${who}`, mark + n)));
+    const [year, who, ...short] = line.split(",") as [string, string, ...string[]];
+    // Without that side of its trade in the report, there is no list to look at.
+    if (lacksSide(year, who, side === "sellers" ? "usedOut" : "usedIn")) continue;
+    short.forEach((others, n) => others.split(" ").filter(Boolean).forEach((other) => {
+      const route = side === "sellers" ? `${year}-${who}-${other}` : `${year}-${other}-${who}`;
+      unlisted.set(route, unlisted.has(route) ? NEITHER : mark + n);
+    }));
   }
 }
 
@@ -100,6 +108,14 @@ const unreported = (c: string) => [...new Set(traded.get(c)!.map((x) => x.year))
 /** The years of these whose report has come since. */
 const late = readLate();
 const cameLate = (c: string) => unreported(c).filter((y) => late.get(c)?.has(y));
+/** The years of a report without one side of its trade, although the partners have something there. */
+const sideOf = { usedIn: groupBy(flows, (f) => f.to), usedOut: groupBy(flows, (f) => f.from) };
+const gapsOf = (c: string, way: "usedIn" | "usedOut") =>
+  [...new Set(sideOf[way].get(c)?.map((f) => f.year))].filter((y) => reported.get(c)?.has(y) && lacksSide(y, c, way)).sort();
+const gaps = new Map(ids.map((c) => {
+  const [buys, ships] = [gapsOf(c, "usedIn"), gapsOf(c, "usedOut")];
+  return [c, { ...(buys.length && { buys }), ...(ships.length && { ships }) }];
+}));
 const countries: Country[] = ids.map((c) => {
   const shape = c in SPECIAL ? SPECIAL[c]![1] : (iso.alpha3ToNumeric(c) ?? null);
   const at = POINTS[c] ? { lat: POINTS[c][0], lon: POINTS[c][1] } : shape ? centre.get(shape) : undefined;
@@ -113,6 +129,7 @@ const countries: Country[] = ids.map((c) => {
     shape: shape && centre.has(shape) ? shape : null,
     ...(unreported(c).length && { unreported: unreported(c) }),
     ...(cameLate(c).length && { late: cameLate(c) }),
+    ...(Object.keys(gaps.get(c)!).length && { gaps: gaps.get(c)! }),
     ...(bans.has(c) && { ban: bans.get(c)! }),
   };
 });
@@ -124,6 +141,9 @@ const yearly: Yearly = { years, usedInValue: {}, usedInTonnes: {}, usedOutValue:
 const at = new Map(years.map((y, n) => [y, n]));
 /** From this share of a country's tonnes on, the site says that they are partly an estimate. */
 const A_LOT = 1 / 4;
+
+/** The dollars that are on neither side's list, by "2017 TJK". */
+const neither = { usedIn: new Map<string, number>(), usedOut: new Map<string, number>() };
 
 mkdirSync("public/data/flows", { recursive: true });
 const report: string[] = ["year,flows,value_kusd,tonnes_in_baci,tonnes_after_cleaning,weights_replaced,share_of_value_replaced"];
@@ -140,16 +160,18 @@ for (const year of years) {
   const sum = (list: { value: number; tonnes: number }[], key: "value" | "tonnes") => list.reduce((a, f) => a + f[key], 0);
   const replaced = flows.filter((f) => f.replaced);
   const lacks = (f: { from: string; to: string }) => unlisted.get(`${year}-${f.from}-${f.to}`) ?? 0;
-  for (const [who, marks] of [["seller", [1, 2]], ["buyer", [3, 4]]] as const) {
+  for (const [who, marks] of [["seller", [1, 2, NEITHER]], ["buyer", [3, 4, NEITHER]]] as const) {
     const short = flows.filter((f) => marks.some((mark) => mark === lacks(f)));
     if (!short.length) throw new Error(`data/${who}s-lists.csv has nothing for ${year}. Run scripts/fetch-lists.mjs`);
     yearly.unlisted[who].push(+(sum(short, "value") / sum(flows, "value")).toFixed(3));
   }
-  const silent = flows.filter((f) => !lacks(f) && [f.from, f.to].some((c) => !reported.get(c)?.has(year)));
+  const noList = (id: string, side: "buys" | "ships") => !reported.get(id)?.has(year) || gaps.get(id)![side]?.includes(year);
+  const silent = flows.filter((f) => !lacks(f) && (noList(f.from, "ships") || noList(f.to, "buys")));
   yearly.unlisted.silent.push(+(sum(silent, "value") / sum(flows, "value")).toFixed(3));
   report.push([year, flows.length, sum(raw, "value").toFixed(0), sum(raw, "tonnes").toFixed(0), sum(flows, "tonnes").toFixed(0),
     replaced.length, (sum(replaced, "value") / sum(flows, "value")).toFixed(4)].join(","));
   for (const [way, side] of [["usedIn", "to"], ["usedOut", "from"]] as const) {
+    for (const [id, list] of groupBy(flows.filter((f) => lacks(f) === NEITHER), (f) => f[side])) neither[way].set(`${year} ${id}`, sum(list, "value"));
     const guessed = groupBy(replaced, (f) => f[side]);
     const all = way === "usedIn" ? yearly.usedInTonnes : yearly.usedOutTonnes;
     for (const [id, list] of guessed) {
@@ -172,6 +194,8 @@ for (const table of [yearly.usedInValue, yearly.usedInTonnes, yearly.usedOutValu
 }
 /** Below a thousand tonnes and a million dollars, two offices are often far apart, and nothing hangs on it. */
 const ENOUGH = 1000;
+/** From this part of a country's dollars on, the site says that they are on neither side's list. */
+const WORTH_SAYING = 1 / 10;
 for (const [way, totals] of Object.entries(readOwn()) as [keyof Yearly["own"], ReturnType<typeof readOwn>["usedIn"]][]) {
   const [values, weights] = way === "usedIn" ? [yearly.usedInValue, yearly.usedInTonnes] : [yearly.usedOutValue, yearly.usedOutTonnes];
   for (const id of Object.keys(values).sort()) {
@@ -181,7 +205,12 @@ for (const [way, totals] of Object.entries(readOwn()) as [keyof Yearly["own"], R
       const own = reported && believable(reported, here);
       const far = (mine: number | undefined, theirs: number) => mine !== undefined && theirs >= ENOUGH && gapOf(mine, theirs);
       if (own && (far(own.value, here.value) || far(own.tonnes, here.tonnes))) {
-        (yearly.own[way][id] ??= {})[year] = { value: Math.round(own.value), ...(own.tonnes !== undefined && { tonnes: Math.round(own.tonnes) }) };
+        const part = (neither[way].get(`${year} ${id}`) ?? 0) / here.value;
+        (yearly.own[way][id] ??= {})[year] = {
+          value: Math.round(own.value),
+          ...(own.tonnes !== undefined && { tonnes: Math.round(own.tonnes) }),
+          ...(part >= WORTH_SAYING && { neither: +part.toFixed(2) }),
+        };
       }
     }
   }

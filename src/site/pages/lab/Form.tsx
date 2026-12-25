@@ -8,11 +8,13 @@ import { useBack } from "../../parts/back.ts";
 import { Down } from "../../parts/icons.tsx";
 import { useSize } from "../../parts/measure.ts";
 import { PlacePicker } from "../../parts/PlacePicker.tsx";
+import { startSentence } from "../../places.ts";
 import { askOf, caseOf, CASES } from "./cases.ts";
 import { ChangeFields, type Known } from "./ChangeFields.tsx";
 import { addChange, BUYERS, isUnchanged, MOST_CHANGES, reset, type Ask } from "./form.ts";
 import { inAList, type Naming } from "./groups.ts";
 import { onPage } from "./notes.ts";
+import { RULES } from "./say.ts";
 import { Slide } from "./Slide.tsx";
 
 type Props = Known & { ask: Ask; onAsk: (next: Ask) => void };
@@ -59,7 +61,7 @@ export function Form({ ask, onAsk, ...known }: Props) {
       <CasePicker
         ask={ask}
         ids={ids}
-        otherwise={unchanged ? "Today’s rules" : "Your own change"}
+        otherwise={unchanged ? startSentence(RULES) : "Your own change"}
         onPick={(next) => {
           setOpen(0);
           onAsk(next);
@@ -130,7 +132,7 @@ export function Form({ ask, onAsk, ...known }: Props) {
           />
         )}
         <button type="button" className="textlink" onClick={() => onAsk(reset(ask, duties))} disabled={unchanged && ask.buyers === BUYERS.middle && !several}>
-          Reset to today’s rules
+          Reset to {RULES}
         </button>
       </div>
     </form>

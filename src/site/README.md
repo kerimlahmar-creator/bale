@@ -87,10 +87,16 @@ length is in the heading and in a link, and a test compares them with the file. 
 - Where a seller or a buyer did report, and its own list has less than half of a route, `unlisted` in the yearly files says
   so, and `lists.ts` puts it in words: for a partner with a tenth or more of what a country bought or shipped, and as a share
   for a country's own list, a group or the world. For a group and the world the share also has the trade that one side sent no
-  report about (`silent`). `scripts/fetch-lists.mjs` asks the UN for the lists. No sentence says which side is right.
+  report about (`silent`). `scripts/fetch-lists.mjs` asks the UN for the lists. No sentence says which side is right. Where
+  neither list has half of a route, the mark is 5, and nobody "wrote it down".
+- A report can lack one side of a country's trade, or the whole chapter that used clothes are in. Then its customs did not
+  "count none". Those years are in `gaps` in `countries.json`, that side counts as `silent`, and `halfReport` in
+  `src/model/notes.ts` says it. `scripts/fetch-sides.mjs` asks the UN what each report has.
 - Where a country's own customs counted less than half of a yearly total, or more than twice as much, `own` in `yearly.json`
   has what they counted, and `own.ts` puts it in words for the globe, the lab and the scorecard. Such a year is "disputed", or
   "weight disputed" if only the tonnes are that far apart. `scripts/fetch-own-totals.mjs` asks the UN for the totals.
+- Folds that are all of one color, like years, need `apart` on their bale: a wide gap between them, and each name in the
+  middle of its own piece. Otherwise the wires look like the ends of the pieces.
 - An answer for a group can hide that the tariff is a cut for some of it, or that some of it bans used clothes on paper.
   `mixedNote` and `onPaperNote` in the lab's `notes.ts` say so under the answer.
 - What counts as a scored test is said once, in `src/data/scorecard.ts`, for the site and for the script that scores.

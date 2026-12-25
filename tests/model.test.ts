@@ -587,7 +587,7 @@ describe("scenarios as text", () => {
     expect(say(exportBan(["USA"]), { kind: "supply", exporters: ["DEU"], factor: 0.8 })).toBe(
       "The United States stops selling used clothes to every country, and Germany gives away 20% fewer used clothes.",
     );
-    expect(say({ kind: "today", importers: ["KEN", "RWA"] })).toBe("Kenya and Rwanda keep today's rules on used clothes.");
+    expect(say({ kind: "today", importers: ["KEN", "RWA"] })).toBe("Kenya and Rwanda keep the rules on used clothes as they were.");
     expect(say(ban(["AUT", "BEL", "DEU", "FRA", "ITA", "ESP"]))).toBe(
       "Austria, Belgium, Germany and 3 more countries ban used clothes from every country.",
     );

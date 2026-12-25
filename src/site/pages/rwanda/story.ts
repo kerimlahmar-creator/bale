@@ -15,6 +15,8 @@ export const RWANDA = "RWA";
 /** The years the scorecard compares: section 10.2 of docs/MODEL.md. */
 export const BEFORE = [2013, 2014, 2015];
 export const AFTER = [2017, 2018, 2019];
+/** Two more years in which little stayed. */
+const THEN = [2020, 2021];
 /** The three after those. The word for the model would be another for them. */
 export const LATER = [2020, 2021, 2022];
 /** The years in which much of it stayed again. */
@@ -99,12 +101,12 @@ const stayedOver = (records: RwandaRecords, list: number[]) => average(list.map(
 /** In whole percent, as the text gives it: "99%". */
 const lost = (before: number, after: number) => change(changeFrom(before, after)).replace(/^[−+]/, "");
 
-/** The answer to the heading, for those who read no further. "Half" is checked in the tests. */
+/** The answer to the heading, for those who read no further. "Five years", "half" and the last year are checked in the tests. */
 export function shortAnswer(records: RwandaRecords): string {
   const before = stayedOver(records, BEFORE);
   return (
-    `On paper, yes, for three years. From ${span(AFTER)}, ${lost(before, stayedOver(records, AFTER))} less stayed in the country than before. ` +
-    `But most of what still came in was sent on to DR Congo, nobody knows how much was smuggled back, and in ${span(AGAIN)} about half as much as before was staying again.`
+    `On paper, yes, for five years. From ${span(AFTER)}, ${lost(before, stayedOver(records, AFTER))} less stayed in the country than before, and ${lost(before, stayedOver(records, THEN))} less in ${span(THEN)}. ` +
+    `But most of what still came in was sent on to DR Congo, and nobody knows how much was smuggled back. In ${span(AGAIN)} about half as much as before was staying again, and in ${records.years.at(-1)} nothing was.`
   );
 }
 /** Whose numbers these are, before the first of them. The section `#records` says more. */
@@ -215,7 +217,7 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
       text: `So on paper almost nothing stayed: ${amount(in2017.stayed, "tonnes")}, against ${bare(in2015.stayed, "tonnes")} in 2015. That is what the records say. Some bales were smuggled back from DR Congo, and nobody knows how many.`,
       so:
         `Customs’ own count of used clothes cleared into the country fell from ${cleared(2015)} tonnes to ${cleared(2017)}. ` +
-        `By that count the higher tariff brought in less money: about ${collected(2017)} in 2017, against about ${collected(2015)} in 2015. In 2021 it was about ${collected(2021)} again.`,
+        `By that count the higher tariff brought in less money: about ${collected(2017)} in 2017, against about ${collected(2015)} in 2015. In 2021, where the count ends, it was about ${collected(2021)}.`,
       note: "What stayed is what came in less what went out. The money is our own sum: the tonnes cleared times the tariff, with a tenth added to the price in 2015 for freight.",
       sources: [SOURCES.customs, SOURCES.seized],
       shown: { kind: "year", year: in2017 },
@@ -240,7 +242,7 @@ export function storyOf(records: RwandaRecords, yearly: Yearly, rows: Row[]): St
       id: "since",
       text: `The fall did not last. In ${span(AGAIN)}, ${amount(Math.round(stayedOver(records, AGAIN) / 100) * 100, "tonnes")} a year stayed, about half as much as before the tariff. In ${lastYear.year} more went out than came in.`,
       so: `Over all ${since.length} full years so far, ${span(since.map((y) => y.year))}, what stayed was ${lost(mean(BEFORE, "stayed"), stayedOver(records, since.map((y) => y.year)))} lower than before.`,
-      note: `We found nothing that explains these ups and downs.${kept ? ` The next two steps compare only ${span(AFTER)}, the first three full years after the tariff.` : ""}`,
+      note: `We found nothing that explains these ups and downs, and no count of the tariff collected after 2021.${kept ? ` The next two steps compare only ${span(AFTER)}, the first three full years after the tariff.` : ""}`,
       sources: [SOURCES.imports, SOURCES.exports, SOURCES.now],
       shown: { kind: "every", years, about: [...AGAIN, lastYear.year], named: [2015, 2017, AGAIN[0]!, lastYear.year] },
       picture: `Picture: what stayed in each year. ${[in2015, in2017, ...years.filter((y) => y.year >= AGAIN[0]!)].map((y) => `${y.year}: ${signed(y.stayed)} tonnes`).join(". ")}.`,
@@ -383,7 +385,7 @@ export const FOUND: Item[] = [
     sources: [SOURCES.makers, SOURCES.dispatch],
   },
   {
-    text: "Clothes made in Rwanda did not take the place of the imports to any real extent. New clothes from abroad didn’t at first either: Rwanda bought $27 million of them in 2015, $17 million in 2017 and $34 million in 2019.",
+    text: "Clothes made in Rwanda did not take the place of the imports to any real extent. New clothes from abroad did so only a little. About 3,600 tonnes of them came in in 2015, 6,400 in 2017 and 9,600 in 2019, by a count that the United Nations partly estimated. Of used clothes, about 35,000 fewer tonnes stayed in 2017 than in 2015. In dollars, new clothes first fell from $27 million to $17 million, and were at $34 million in 2019.",
     sources: [SOURCES.makers, SOURCES.new2015, SOURCES.new2017, SOURCES.new2019],
   },
   {

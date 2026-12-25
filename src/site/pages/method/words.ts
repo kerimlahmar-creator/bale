@@ -75,8 +75,10 @@ export function notCaught({ years, usedInTonnes, own }: Pick<Yearly, "years" | "
 export function apart({ yearly, countries }: Pick<Atlas, "yearly" | "countries">): string {
   const { years, usedInValue, usedInTonnes, usedOutValue, usedOutTonnes, own } = yearly;
   const large = (values?: number[], weights?: number[]) => (n: number) => (values?.[n] ?? 0) >= 1000 || (weights?.[n] ?? 0) >= 1000;
-  const all = countries.flatMap(({ id, unreported, late }) =>
-    [large(usedInValue[id], usedInTonnes[id]), large(usedOutValue[id], usedOutTonnes[id])].map((is) => years.filter((y, n) => is(n) && (!unreported?.includes(y) || late?.includes(y))).length),
+  const all = countries.flatMap(({ id, unreported, late, gaps }) =>
+    [{ is: large(usedInValue[id], usedInTonnes[id]), gone: gaps?.buys }, { is: large(usedOutValue[id], usedOutTonnes[id]), gone: gaps?.ships }].map(
+      ({ is, gone }) => years.filter((y, n) => is(n) && !gone?.includes(y) && (!unreported?.includes(y) || late?.includes(y))).length,
+    ),
   );
   const far = [own.usedIn, own.usedOut].flatMap((side) => Object.values(side).map((found) => Object.keys(found).length));
   return `${percent(sum(far) / sum(all))} of the yearly totals of 1,000 tonnes or $1 million and more`;

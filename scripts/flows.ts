@@ -41,8 +41,15 @@ export function readReported(): Map<string, Set<number>> {
   return new Map(read("trade-reports.csv").map((l) => l.split(",") as [string, string]).map(([place, runs]) => [place, new Set(runs.split(" ").flatMap(span))]));
 }
 
+/** What a report has on one side of a country's trade: see scripts/fetch-sides.mjs. Without "used" or "none" it has no count of used clothes. */
+type Has = "used" | "none" | "chapter" | "side";
+/** What each report has on either side, by "2013 IRQ": data/reported-sides.csv. */
+export const readSides = (): Map<string, Record<"usedIn" | "usedOut", Has>> =>
+  new Map(read("reported-sides.csv").map((l) => l.split(",") as [string, string, Has, Has]).map(([year, country, usedIn, usedOut]) => [`${year} ${country}`, { usedIn, usedOut }]));
+
 /**
- * What each country's own customs counted in all, by "2022 AGO": data/own-totals.csv. A report without used clothes in it counts none.
+ * What each country's own customs counted in all, by "2022 AGO": data/own-totals.csv. A report without used clothes in it counts
+ * none if it has other goods of their chapter on that side, and says nothing if it hasn't: Iraq's for 2013 has only what it shipped.
  * One that came too late for BACI (`readLate`) counts for what is in it, because BACI's figure is then the partners' alone. What
  * `judgeWeights` calls an impossible price is marked, in either direction: Mozambique's 2019 has 35 million tonnes.
  */
@@ -51,13 +58,16 @@ export function readOwn(): Record<"usedIn" | "usedOut", Map<string, Reported>> {
     .map(([year, list]) => [year, weightedMedian(list.map((f) => ({ x: f.value / f.tonnes, w: f.value })))]));
   const lines = new Map(read("own-totals.csv").map((l) => l.split(",")).map(([year, country, ...cells]) => [`${year} ${country}`, cells]));
   const own = { usedIn: new Map<string, Reported>(), usedOut: new Map<string, Reported>() };
-  const [inTime, late] = [readReported(), readLate()];
+  const [inTime, late, sides] = [readReported(), readLate(), readSides()];
   for (const country of new Set([...inTime.keys(), ...late.keys()])) {
     for (const year of [...(inTime.get(country) ?? []), ...(late.get(country) ?? [])]) {
       const cells = lines.get(`${year} ${country}`) ?? [];
+      const has = sides.get(`${year} ${country}`);
       for (const [way, value, tonnes] of [["usedIn", cells[0], cells[1]], ["usedOut", cells[2], cells[3]]] as const) {
+        // The two tables check each other, so that a line that gets lost can't turn into a country that bought nothing.
+        if (Boolean(Number(value)) !== (has?.[way] === "used")) throw new Error(`data/own-totals.csv and data/reported-sides.csv disagree about ${country} in ${year}. Run scripts/fetch-sides.mjs`);
         // A report that is this new may still be without a part of the trade, so nothing in it is no answer.
-        if (!Number(value) && late.get(country)?.has(year)) continue;
+        if (!Number(value) && (has?.[way] !== "none" || late.get(country)?.has(year))) continue;
         const times = Number(value) / Number(tonnes) / (normal.get(year) ?? 1);
         const impossible = Number(tonnes) > 0 && !(times > 1 / IMPOSSIBLE && times < IMPOSSIBLE);
         own[way].set(`${year} ${country}`, { value: Number(value || 0), ...((tonnes || !value) && { tonnes: Number(tonnes || 0) }), ...(impossible && { impossible }) });

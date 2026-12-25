@@ -149,7 +149,7 @@ function Giving({ factor, onSet }: { factor: number; onSet: (factor: number) => 
       </div>
       <Slide label="Percent more or less" value={percent} {...GIVING.line} step={1} large={10} say={words} mark={{ at: 0, text: "Now" }} ends={["Half", "Twice"]} onSlide={(x) => set(x)} />
       <Limit>{beyond}</Limit>
-      {!beyond && percent !== 0 && <p className="note">{`At today’s prices they would ship ${words}. Prices then move, so shipments change by less than that.`}</p>}
+      {!beyond && percent !== 0 && <p className="note">{`At the old prices they would ship ${words}. Prices then move, so shipments change by less than that.`}</p>}
     </div>
   );
 }

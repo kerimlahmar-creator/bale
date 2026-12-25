@@ -73,10 +73,12 @@ export const byTotal = (a: { amounts: number[] }, b: { amounts: number[] }) => t
 /**
  * A trading partner, with one amount for each year asked about. `guessed` are the years in which its weight is an estimate,
  * and `unlisted` has, for each year, whose own list falls short, and how far (`Flows.unlisted`). In a year that is `silent`,
- * one of the two sent no report, so there is no list to look at.
+ * one of the two sent no report, or one without this side of its trade, so there is no list to look at.
  */
 export type Partner = { country: Country; amounts: number[]; guessed: number[]; unlisted: number[]; silent?: boolean[] };
-const silentIn = (years: number[], ...sides: (Country | undefined)[]) => years.map((year) => sides.some((c) => c?.unreported?.includes(year)));
+/** Has this place no list of its own for what it bought or shipped in that year? */
+export const noList = (c: Pick<Country, "unreported" | "gaps"> | undefined, side: Side, year: number): boolean => Boolean(c?.unreported?.includes(year) || c?.gaps?.[side]?.includes(year));
+const silentIn = (years: number[], seller?: Country, buyer?: Country) => years.map((year) => noList(seller, "ships", year) || noList(buyer, "buys", year));
 
 /** Who a place buys from (or ships to), largest first over all the years asked about. */
 export function partners({ atlas, flows }: Pick<Trade, "atlas" | "flows">, place: string, side: Side, unit: Unit): Partner[] {
@@ -103,7 +105,10 @@ export function partners({ atlas, flows }: Pick<Trade, "atlas" | "flows">, place
   });
   const years = flows.map((f) => f.year);
   return [...found]
-    .map(([n, amounts]) => ({ country: atlas.countries[n]!, amounts, guessed: guessed.get(n) ?? [], unlisted: unlisted.get(n)!, silent: silentIn(years, atlas.countries[me], atlas.countries[n]) }))
+    .map(([n, amounts]) => {
+      const pair = [atlas.countries[n]!, atlas.countries[me]];
+      return { country: pair[0]!, amounts, guessed: guessed.get(n) ?? [], unlisted: unlisted.get(n)!, silent: silentIn(years, ...(side === "buys" ? pair : pair.toReversed())) };
+    })
     .sort(byTotal);
 }
 

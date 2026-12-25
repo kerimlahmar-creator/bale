@@ -147,7 +147,7 @@ export function describe({ changes }: Scenario, nameOf: (id: string) => string):
       case "duty":
         return `${does(c.importers, "charge")} ${describeDuty(c.duty)} on used clothes from ${countries(c.exporters)}`;
       case "today":
-        return `${does(c.importers, "keep")} today's rules on used clothes`;
+        return `${does(c.importers, "keep")} the rules on used clothes as they were`;
       case "ban":
         return `${does(c.importers, "ban")} used clothes from ${countries(c.exporters)}`;
       case "exportBan":

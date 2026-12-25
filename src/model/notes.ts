@@ -66,6 +66,15 @@ export function noReport(name: string, unreported: number[] = [], years: number[
     : `${start}, only what its partners reported, so some trade may be missing.${but}`;
 }
 
+/** Said when its report for some of `years` has nothing on this side of its trade: `Country.gaps`. */
+export function halfReport(name: string, gaps: number[] = [], years: number[]): string | undefined {
+  const asked = gaps.filter((year) => years.includes(year));
+  if (!asked.length) return undefined;
+  const [reports, lack] = asked.length > 1 ? ["reports", "lack"] : ["report", "lacks"];
+  const those = asked.length > 1 ? `${asked.slice(0, -1).join(", ")} and ${asked.at(-1)}` : asked[0];
+  return `The ${reports} that ${name} sent for ${those} ${lack} this part of its trade. World trade records have only what its partners wrote down, so some may be missing.`;
+}
+
 /** Said when more than half of what Rwanda brought in went on to DR Congo, by its own records. The model can't know that. */
 export function sentOnFromRwanda(records: RwandaRecords, years: number[]): string | undefined {
   const over = (list: number[]) => years.reduce((sum, year) => sum + (list[records.years.indexOf(year)] ?? 0), 0);

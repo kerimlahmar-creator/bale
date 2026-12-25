@@ -25,6 +25,8 @@ export type Bale = {
   total?: number;
   /** Hatched, with a dashed outline: what the model says, not what happened. Its amounts are written with three digits. */
   model?: boolean;
+  /** Its folds are all of one color, like years. So a wide gap parts them, and each has its name in its own middle. */
+  apart?: boolean;
   /** Dashed empty boxes after the cloth: trade that is gone. Policy lab only. */
   gone?: Gone[];
   /** Goes under the bale and is drawn to its scale, like the line for a range. */
@@ -57,6 +59,8 @@ type Props = {
 /** Below this width the phone's sizes apply. */
 const PHONE = 480;
 const GAP = 2;
+/** Wider than a wire, so that it is the gap and not the wire that ends a piece. */
+const WIDE_GAP = 9;
 /** Room above and below the cloth for its bulges. */
 const AIR = 6;
 const TAG_FONT = "600 14px Archivo";
@@ -156,7 +160,9 @@ function OneBale({ bale, says, amounts, total, unit, width, height, px, every, m
   const gone = endToEnd(bale.gone ?? [], (g) => now(g.name, g.amount), long);
   const { d, wires } = cloth(long, every * px, height);
 
-  const tags = folds.map((f) => (fonts ? placeTag(f, wires, tagsFor(f.name, f.short ?? f.name)) : undefined));
+  // The gap comes out of the fold, but a thin fold keeps at least half of itself.
+  const seen = folds.map((f, n) => (n === folds.length - 1 ? f : { x: f.x, width: Math.max(f.width - (bale.apart ? WIDE_GAP : GAP), f.width / 2) }));
+  const tags = folds.map((f, n) => (fonts ? placeTag(bale.apart ? seen[n]! : f, wires, tagsFor(f.name, f.short ?? f.name), bale.apart) : undefined));
   const point = (fold: string | undefined) => {
     setAt(fold);
     onMark?.(fold);
@@ -191,8 +197,7 @@ function OneBale({ bale, says, amounts, total, unit, width, height, px, every, m
                   className="fold"
                   x={f.x}
                   y={-AIR}
-                  // The gap comes out of the fold, but a thin fold keeps at least half of itself.
-                  width={n === folds.length - 1 ? f.width : Math.max(f.width - GAP, f.width / 2)}
+                  width={seen[n]!.width}
                   height={height + 2 * AIR}
                   fill={paint(f.color)}
                   data-faded={f.faded || (marked && marked !== f.id) || undefined}
@@ -201,6 +206,9 @@ function OneBale({ bale, says, amounts, total, unit, width, height, px, every, m
               {layers.map((l, n) => (
                 <path key={n} d={l.d} fill="none" stroke={l.light ? "#fff" : "#000"} strokeOpacity={0.2} strokeWidth={l.thick ? 1.6 : 0.8} />
               ))}
+              {/* No thread crosses a wide gap. */}
+              {bale.apart &&
+                seen.slice(0, -1).map((s, n) => <rect key={n} x={s.x + s.width} y={-AIR} width={folds[n]!.width - s.width} height={height + 2 * AIR} fill="var(--cotton)" />)}
               {bale.model && <rect y={-AIR} width={width} height={height + 2 * AIR} fill={`url(#${id}h)`} />}
             </g>
             {bale.model && <path d={d} fill="none" stroke="var(--ink)" strokeWidth="1.5" strokeDasharray="5 4" />}

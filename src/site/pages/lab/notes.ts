@@ -285,13 +285,15 @@ export function takenNote(money: Pick<Line, "id" | "before" | "after">[], rows: 
   const there = rwanda?.collected;
   const line = money.find((l) => l.id === "revenue");
   // Up to a tenth either way hangs on what is guessed for freight: docs/MODEL.md, section 11.
-  const brought = (x: number) => (Math.abs(Math.exp(x) - 1) < 0.1 ? "about as much as before" : against(x).much);
+  const brought = (x: number) => (Math.abs(Math.exp(x) - 1) < 0.1 ? "about as much" : against(x).much);
   if (!rwanda || !there || !line || !(line.after > (line.before ?? 0))) return undefined;
   return {
     bold: "Don’t count on the tariff collected.",
     text:
-      `The model taxes every bale that still comes in. For Rwanda it says that the tariff brings in ${against(there.model).much}. ` +
-      `By the tonnes that Rwanda’s customs cleared to stay there, it brought in ${brought(there.happened)} in ${span(rwanda.windowYears)}, and ${brought(there.later.happened)} in ${span(there.later.years)}.`,
+      `The model taxes every bale that still comes in. For Rwanda it says that the tariff brings in ${against(there.model).much} ${against(there.model).than} in ${span(rwanda.baseYears)}. ` +
+      `By the tonnes that Rwanda’s customs cleared to stay there, it brought in ${brought(there.happened)} in ${span(rwanda.windowYears)} than in ${rwanda.year - 1}, and ${brought(there.later.happened)} in ${span(there.later.years)}. ` +
+      // tests/lab.test.ts checks the years, and that it was more.
+      `That count ends in ${there.later.years.at(-1)}. Far more stayed in 2022 and 2023, and it isn’t known how much tariff was paid on that.`,
   };
 }
 

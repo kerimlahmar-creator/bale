@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import { LAB_YEARS } from "./base.ts";
 import { drawRanges, MIDDLE } from "./draws.ts";
 import { countries, labDuties, loadBase, rwanda } from "./node.ts";
-import { dutyOnRecord, exceptions, noReport, sentOnFromRwanda } from "./notes.ts";
+import { dutyOnRecord, exceptions, halfReport, noReport, sentOnFromRwanda } from "./notes.ts";
 import { outcomeOf } from "./outcome.ts";
 import { describe, encode, inSentence, validate } from "./scenario.ts";
 import { policyFor, solve } from "./solve.ts";
@@ -62,7 +62,7 @@ function table(rows: string[][]): string {
 function warnings(id: string, years: number[]): string[] {
   const dont = id === "RWA" ? sentOnFromRwanda(rwanda, years) : undefined;
   const place = countries.find((c) => c.id === id);
-  const silent = noReport(inSentence(nameOf(id)), place?.unreported, years, "buys", place?.late);
+  const silent = noReport(inSentence(nameOf(id)), place?.unreported, years, "buys", place?.late) ?? halfReport(inSentence(nameOf(id)), place?.gaps?.buys, years);
   return [...(dont ? [`Don't trust the answer for ${nameOf(id)}. ${dont}`] : []), ...(silent ? [silent] : [])];
 }
 

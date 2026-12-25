@@ -73,9 +73,10 @@ const TAG_GAP = 4;
 /**
  * Where a fold's name goes: halfway between two wires if it fits there, otherwise across one, otherwise nowhere. A wire
  * never runs along the edge of a tag, where it would look like part of it. Tags stay inside their own fold, so they can
- * never touch each other. `names` runs from the best to the narrowest.
+ * never touch each other. `names` runs from the best to the narrowest. `centered` puts it in the middle of the fold if it
+ * can, wire or not: between two wires it would name only that part of a fold that looks like the next one.
  */
-export function placeTag<T extends { width: number }>(fold: { x: number; width: number }, wires: number[], names: T[]): Tag<T> | undefined {
+export function placeTag<T extends { width: number }>(fold: { x: number; width: number }, wires: number[], names: T[], centered = false): Tag<T> | undefined {
   const middle = fold.x + fold.width / 2;
   const edges = [fold.x, ...wires.filter((w) => w > fold.x && w < fold.x + fold.width), fold.x + fold.width];
   for (const name of names) {
@@ -88,7 +89,7 @@ export function placeTag<T extends { width: number }>(fold: { x: number; width: 
         x + width <= fold.x + fold.width - TAG_GAP + 0.01 &&
         wires.every((w) => Math.min(Math.abs(w - x), Math.abs(w - x - width)) > TAG_PAD - 0.01),
     );
-    const x = nearest(halfway) ?? nearest(across);
+    const x = centered ? nearest([...across, ...halfway]) : (nearest(halfway) ?? nearest(across));
     if (x !== undefined) return { ...name, x, width };
   }
   return undefined;

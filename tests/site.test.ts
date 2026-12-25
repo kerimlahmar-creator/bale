@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeFlows, type Country, type RwandaRecords, type Yearly } from "../src/data/format.ts";
 import { cloth, endToEnd, placeTag, wireEvery, wrap } from "../src/site/bale/cloth.ts";
 import { dataAddress, history as historyOf, once, partners, routes, type Atlas, type Trade } from "../src/site/data.ts";
+import { halfReport } from "../src/model/notes.ts";
 import { placeFacts, worldFacts } from "../src/site/facts.ts";
 import { doubtsAbout, oddYears, reasons, yearInSentence, yearLabel } from "../src/site/doubts.ts";
 import { aside } from "../src/site/globe/aside.ts";
@@ -532,10 +533,54 @@ describe("answers from the real files", () => {
       "For 37% of this trade, one side’s own lists for 2021 to 2023 are missing or have less than half. The rest is only what the other side wrote down.",
     );
     expect(bothShares([chn, to("ARE", [40], [0])], [2021])).toMatch(/^For 60% of this trade, one side’s own list for 2021 is missing/);
-    expect([0, 1, 2, 3, 4, undefined].map((mark) => besides("the United States", "Kenya", mark))).toEqual([
+    expect([0, 1, 2, 3, 4, 5, undefined].map((mark) => besides("the United States", "Kenya", mark))).toEqual([
       "", ". The United States’ own list has less than half of it.", ". The United States’ own list has little or nothing of it.",
-      ". Kenya’s own list has less than half of it.", ". Kenya’s own list has little or nothing of it.", "",
+      ". Kenya’s own list has less than half of it.", ". Kenya’s own list has little or nothing of it.", ". Neither side’s own list has half of it.", "",
     ]);
+  });
+  it("does not give anybody's word for what neither list has", () => {
+    const from = (id: string, amounts: number[], unlisted: number[]) => ({ country: atlas.byId.get(id)!, amounts, guessed: [], unlisted });
+    const [rus, chn] = [from("RUS", [60, 60], [5, 5]), from("CHN", [40, 40], [0, 2])];
+    expect(partnersLists("Tajikistan", "buys", [rus], [2017, 2018])).toBe("Neither Tajikistan’s own lists for 2017 and 2018 nor Russia’s have half of what came from there.");
+    expect(partnersLists("Tajikistan", "buys", [rus, chn], [2017, 2018])).toBe(
+      "China’s own list for 2018 has little or nothing for Tajikistan. What came from there is only what Tajikistan wrote down. " +
+        "Neither Tajikistan’s own lists for 2017 and 2018 nor Russia’s have half of what came from there.",
+    );
+    expect(partnersLists("Russia", "ships", [from("TJK", [9], [5])], [2017])).toBe("Neither Russia’s own list for 2017 nor Tajikistan’s has half of what went there.");
+    expect(ownShare("Tajikistan", "buys", [rus, chn], [2017, 2018])).toBe(
+      "For 60% of this trade, Tajikistan’s own lists for 2017 and 2018 have less than half, or nothing. For 60%, the lists of the sellers have less than half too.",
+    );
+    expect(bothShares([rus, chn], [2017, 2018])).toBe("For 80% of this trade, one side’s own lists for 2017 and 2018 are missing or have less than half. For 60%, both sides’ lists have less than half.");
+    // The real ones. Russia sold Tajikistan 85% of that year's dollars.
+    const page = (id: string, year: number, side: Side = "buys") => {
+      const facts = placeFacts(trade(year), id, "tonnes", side);
+      return [facts.sentence, ...notesOn(atlas, id, [year], facts)].join(" ");
+    };
+    expect(page("TJK", 2017)).toMatch(/ Tajikistan’s own customs counted \$884,000, less than half of the \$3\.8 million here\. For 85% of this trade, the lists of the sellers have less than half too\. Neither Tajikistan’s own list for 2017 nor Russia’s has half of what came from there\./);
+    expect(page("TJK", 2017)).not.toMatch(/only what/);
+    expect(page("AGO", 2014)).toMatch(/For 5\d% of this trade, Angola’s own list for 2014 has less than half, or nothing\. For \d\d%, the lists of the sellers have less than half too\./);
+    expect(page("NGA", 2007, "ships")).toMatch(/ Nigeria’s own customs counted none\. For 96% of this trade, the lists of the buyers have less than half too\./);
+  });
+  it("tells a report without one side of the trade from customs that counted none", () => {
+    const page = (id: string, year: number, side: Side = "buys") => {
+      const facts = placeFacts(trade(year), id, "tonnes", side);
+      return [facts.sentence, ...notesOn(atlas, id, [year], facts)].join(" ");
+    };
+    for (const [id, year, side] of [["IRQ", 2013, "buys"], ["HTI", 1997, "buys"], ["CMR", 2005, "buys"], ["DNK", 1997, "ships"], ["CZE", 1997, "ships"]] as const) {
+      const name = nameInSentence(atlas.byId.get(id)!);
+      expect(page(id, year, side)).toContain(`The report that ${name} sent for ${year} lacks this part of its trade. World trade records have only what its partners wrote down, so some may be missing.`);
+      expect(page(id, year, side)).not.toMatch(/counted none|own list for/);
+    }
+    expect(page("CHN", 2022)).toMatch(/ China’s own customs counted none, so that is only what the sellers wrote down\./);
+    expect(halfReport("Iraq", [2010, 2011, 2013], [2011, 2013])).toBe("The reports that Iraq sent for 2011 and 2013 lack this part of its trade. World trade records have only what its partners wrote down, so some may be missing.");
+    expect(halfReport("Iraq", [2010], [2013])).toBeUndefined();
+    expect(halfReport("Iraq", undefined, [2013])).toBeUndefined();
+    // A seller without a list of its own counts as silent, and a buyer without one too.
+    expect(partners(trade(2013), "IRQ", "buys", "tonnes").every((p) => p.silent![0])).toBe(true);
+    expect(partners(trade(1997), "DNK", "ships", "tonnes").every((p) => p.silent![0])).toBe(true);
+    // Only the side that is missing: the Czech report for 1997 has what it bought.
+    expect((["ships", "buys"] as const).map((side) => partners(trade(1997), "CZE", side, "tonnes").every((p) => p.silent![0]))).toEqual([true, false]);
+    expect(page("SWE", 1997)).toContain("The report of Denmark for 1997 lacks what it shipped. What came from there is only what Sweden wrote down.");
   });
   it("says what a country's own customs counted, where that is far from the total", () => {
     const lead = (id: string, years: number[], unit: Unit = "tonnes", side: Side = "buys") => placeFacts(trade(...years), id, unit, side).sentence;
@@ -727,6 +772,15 @@ describe("the bale's shape", () => {
       const roomy = edges.slice(1).some((e, k) => e - edges[k]! >= tag.width + 8);
       if (roomy) for (const w of wires) expect(w < tag.x || w > tag.x + tag.width).toBe(true);
     }
+  });
+  it("puts a year's name in the middle of its own piece, a wire or not", () => {
+    const name = [{ width: 28 }]; // 40 px with its white edges
+    // The wire at 300 cuts the piece from 200 to 420 into 100 and 120 px, and either would hold the name.
+    expect(placeTag({ x: 200, width: 220 }, [100, 200, 300, 400], name)!.x).toBeGreaterThan(300);
+    const { x, width } = placeTag({ x: 200, width: 220 }, [100, 200, 300, 400], name, true)!;
+    expect(Math.abs(x + width / 2 - 310)).toBeLessThan(2);
+    // In a piece without a wire it is where it always was.
+    expect(placeTag({ x: 210, width: 80 }, [100, 200, 300], name, true)).toEqual(placeTag({ x: 210, width: 80 }, [100, 200, 300], name));
   });
   it("wraps words into a box, or says that they do not fit", () => {
     const widthOf = (t: string) => t.length * 10;

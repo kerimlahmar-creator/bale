@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeFlows, type RwandaRecords, type Yearly } from "../src/data/format.ts";
+import { clearedIn } from "../src/data/rwanda.ts";
 import type { Row, Scorecard } from "../src/data/scorecard.ts";
 import { countries, labDuties, loadBase } from "../src/model/node.ts";
 import { drawRanges, MIDDLE, NUMBERS } from "../src/model/draws.ts";
@@ -23,6 +24,7 @@ import { askedInShort, cutOffLine, headline, inShort, lostInWords, rangeInWords,
 import type { Answer } from "../src/site/pages/lab/model.ts";
 import { moneyRow, movedWords, shifted, spreadInTable } from "../src/site/pages/lab/tables.ts";
 import { LEFT_OUT, WHO } from "../src/site/pages/globe/beside.ts";
+import { stayedIn } from "../src/site/pages/scorecard/lines.ts";
 
 const base = loadBase(LAB_YEARS, labDuties);
 const ids = countries.map((c) => c.id);
@@ -444,7 +446,7 @@ describe("the sentence", () => {
     expect(short("KEN.duty.35p-0.2kg.max.general")).toBe("Tariff of 35% or $0.20 a kilo in Kenya");
     expect(short("KEN.duty.50p-0kg.sum.CHN")).toBe("Tariff of 50% in Kenya on clothes from China");
     expect(short("KEN.duty.0p-0kg.sum")).toBe("No tariff in Kenya");
-    expect(short("KEN.duty.35p-0.2kg.max.general", true)).toBe("Today’s rules in Kenya");
+    expect(short("KEN.duty.35p-0.2kg.max.general", true)).toBe("The 2023 rules in Kenya");
     expect(short("KEN.ban")).toBe("A ban in Kenya");
     expect(short("GBR.exportBan.GHA")).toBe("No exports from the United Kingdom to Ghana");
     expect(short("USA.supply.1.2x")).toBe("20% more from the United States");
@@ -816,9 +818,14 @@ describe("notes appear only when they apply", () => {
     expect(note(rise, rows)).toEqual({
       bold: "Don’t count on the tariff collected.",
       text:
-        `The model taxes every bale that still comes in. For Rwanda it says that the tariff brings in ${Math.exp(model).toFixed(1)} times as much. ` +
-        `By the tonnes that Rwanda’s customs cleared to stay there, it brought in ${less(happened)} in 2017 to 2019, and about as much as before in 2020 and 2021.`,
+        `The model taxes every bale that still comes in. For Rwanda it says that the tariff brings in ${Math.exp(model).toFixed(1)} times as much as in 2013 to 2015. ` +
+        `By the tonnes that Rwanda’s customs cleared to stay there, it brought in ${less(happened)} in 2017 to 2019 than in 2015, and about as much in 2020 and 2021. ` +
+        "That count ends in 2021. Far more stayed in 2022 and 2023, and it isn’t known how much tariff was paid on that.",
     });
+    const own = JSON.parse(readFileSync("public/data/rwanda.json", "utf8")) as RwandaRecords;
+    expect(own.years.filter((y) => clearedIn(own, y) > 0).at(-1)).toBe(2021);
+    const [least, most] = [Math.min(...[2022, 2023].map((y) => stayedIn(own, y))), Math.max(...[2017, 2018, 2019, 2020, 2021].map((y) => stayedIn(own, y)))];
+    expect(least / most).toBeGreaterThan(1.7); // "far more"
     // Six percent less with a tenth guessed for freight, and six percent more with the price that Rwanda's customs have.
     expect(less(later.happened)).toBe("6% less");
     expect(note(rise)).toBeUndefined(); // the scores did not load

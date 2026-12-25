@@ -428,7 +428,7 @@ describe("the Rwanda story", () => {
     ]);
     expect(steps.filter((s) => s.id !== "month").map((s) => s.so).filter(Boolean)).toEqual([
       "That is what Rwanda wrote down. DR Congo’s own reports have 579 tonnes coming from Rwanda that year.",
-      "Customs’ own count of used clothes cleared into the country fell from 28,900 tonnes to 700. By that count the higher tariff brought in less money: about $1.8 million in 2017, against about $9.3 million in 2015. In 2021 it was about $9.0 million again.",
+      "Customs’ own count of used clothes cleared into the country fell from 28,900 tonnes to 700. By that count the higher tariff brought in less money: about $1.8 million in 2017, against about $9.3 million in 2015. In 2021, where the count ends, it was about $9.0 million.",
       "In July 2018 the US suspended duty-free entry for clothes made in Rwanda, about $1.5 million of trade in 2017. Rwanda still has its tariff.",
       "Over all 8 full years so far, 2017 to 2024, what stayed was 84% lower than before.",
       "Trade also goes up and down by itself. Nine in ten of those countries ended within 2.5 times of the middle one, up or down. What happened in Rwanda is far more than that, which points to the tariff.",
@@ -473,8 +473,12 @@ describe("the Rwanda story", () => {
   });
   it("answers its own question first", () => {
     expect(shortAnswer(records)).toBe(
-      "On paper, yes, for three years. From 2017 to 2019, 99% less stayed in the country than before. But most of what still came in was sent on to DR Congo, nobody knows how much was smuggled back, and in 2022 and 2023 about half as much as before was staying again.",
+      "On paper, yes, for five years. From 2017 to 2019, 99% less stayed in the country than before, and 80% less in 2020 and 2021. But most of what still came in was sent on to DR Congo, and nobody knows how much was smuggled back. In 2022 and 2023 about half as much as before was staying again, and in 2024 nothing was.",
     );
+    const stayed = (y: number) => yearsOf(records).find((x) => x.year === y)!.stayed;
+    const part = (y: number) => stayed(y) / average(BEFORE.map(stayed));
+    expect([2017, 2018, 2019, 2020, 2021, 2024].filter((y) => part(y) > 0.3)).toEqual([]);
+    expect([2022, 2023].filter((y) => part(y) < 0.4)).toEqual([]);
   });
   it("says at once whose records these are, and what others have", () => {
     expect(whoseRecords(records)).toBe(
@@ -561,6 +565,16 @@ describe("the Rwanda story", () => {
       "Why about 14,000 tonnes stayed in 2022, under the same tariff. And in 2024 exports were 3,546 tonnes higher than imports. Bale found no source that explains either.",
     ]);
     for (const { sources } of FOUND) expect(sources!.length).toBeGreaterThan(0);
+    // What the one about new clothes says, from what Rwanda reported to the UN.
+    const found = FOUND.find((f) => f.text.includes("New clothes from abroad"))!.text;
+    const all = new Map(readFileSync("data/rwanda-all-new-clothes.csv", "utf8").trim().split("\n").slice(1).map((l) => l.split(",").map(Number)).map(([y, ...cells]) => [y, cells as [number, number, number]]));
+    const near = (x: number, to: number) => (Math.round(x / to) * to).toLocaleString("en-US");
+    const [tonnes, money] = [[2015, 2017, 2019].map((y) => near(all.get(y)![1], 100)), [2015, 2017, 2019].map((y) => `$${near(all.get(y)![0] / 1000, 1)} million`)];
+    expect(found).toContain(`About ${tonnes[0]} tonnes of them came in in 2015, ${tonnes[1]} in 2017 and ${tonnes[2]} in 2019, by a count that the United Nations partly estimated.`);
+    expect(found).toContain(`new clothes first fell from ${money[0]} to ${money[1]}, and were at ${money[2]} in 2019.`);
+    for (const y of [2015, 2017, 2019]) expect(all.get(y)![2] / all.get(y)![1], String(y)).toBeGreaterThan(0.25);
+    const stayed = (y: number) => yearsOf(records).find((x) => x.year === y)!.stayed;
+    expect(found).toContain(`about ${near(stayed(2015) - stayed(2017), 1000)} fewer tonnes stayed in 2017 than in 2015`);
     const [globe, theirs] = whyOwn(records, yearly);
     expect(globe!.text).toBe(
       "The numbers on this page are what Rwanda itself reported to the United Nations. The globe uses world trade records, which leave much of this out. " +

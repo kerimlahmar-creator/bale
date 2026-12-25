@@ -4,7 +4,7 @@ import { groupBy } from "../model/group.ts";
 import { spans } from "./changes.ts";
 import type { Atlas } from "./data.ts";
 import type { Side } from "./link.ts";
-import { amount, type Unit } from "./numbers.ts";
+import { amount, share, type Unit } from "./numbers.ts";
 import { inARow, startSentence, whose } from "./places.ts";
 
 export type Own = {
@@ -16,6 +16,8 @@ export type Own = {
   unit: Unit;
   /** The dollars are missing too, and not only the weight: then the rest is on the other side's lists alone. */
   alone: boolean;
+  /** Or on neither side's: the part of the dollars here for which that is so. */
+  neither?: number;
   /** The dollars agree, so it is the weight that the two sides see differently. */
   weightOnly: boolean;
 };
@@ -23,7 +25,7 @@ export type Own = {
 /** Every year in which a country's own total is less than half of the one here, or more than twice as much. */
 export function ownTotals({ yearly }: Pick<Atlas, "yearly">, id: string, side: Side, unit: Unit): Own[] {
   const [own, values, weights] = side === "buys" ? [yearly.own.usedIn, yearly.usedInValue, yearly.usedInTonnes] : [yearly.own.usedOut, yearly.usedOutValue, yearly.usedOutTonnes];
-  return Object.entries(own[id] ?? {}).flatMap(([key, { value, tonnes }]) => {
+  return Object.entries(own[id] ?? {}).flatMap(([key, { value, tonnes, neither }]) => {
     const year = Number(key);
     const at = yearly.years.indexOf(year);
     const money = { counted: value * 1000, here: values[id]![at]! * 1000 };
@@ -33,40 +35,45 @@ export function ownTotals({ yearly }: Pick<Atlas, "yearly">, id: string, side: S
     const gap = gapOf(said.counted, said.here);
     if (!gap) return [];
     const short = [money, ...(weight ? [weight] : [])].every(({ counted, here }) => counted < here / 2);
-    return [{ year, gap, ...said, unit: inTonnes ? "tonnes" : "dollars", alone: short, weightOnly: !!inTonnes && !gapOf(money.counted, money.here) } satisfies Own];
+    return [{ year, gap, ...said, unit: inTonnes ? "tonnes" : "dollars", alone: short, ...(short && neither && { neither }), weightOnly: !!inTonnes && !gapOf(money.counted, money.here) } satisfies Own];
   });
 }
 
 const PART: Record<Exclude<Gap, "none">, string> = { little: "almost none of", less: "less than half of", more: "more than twice" };
 const other = (side: Side) => (side === "buys" ? "sellers" : "buyers");
+/** Who has the rest: the other side alone, or for a part of it nobody. */
+const restOf = ({ alone, neither }: Own, side: Side, rest: string): string =>
+  !alone ? "" : neither ? ` For ${share(neither)} of this trade, the lists of the ${other(side)} have less than half too.` : ` ${rest} is only what the ${other(side)} wrote down.`;
 /** In groups that one sentence can cover, in the order of their first year. */
 const alike = (found: Own[], by: (o: Own) => unknown[]) => [...groupBy(found, (o) => by(o).join()).values()];
 
 /** For the sentence about a place: "Angola’s own customs counted 93,139 tonnes, less than half of that." `years` are all those it is about. */
 export function ownWords(name: string, side: Side, unit: Unit, found: Own[], years: number[]): string {
   const several = years.length > 1;
-  return alike(found, (o) => [o.gap, o.unit, o.alone])
+  return alike(found, (o) => [o.gap, o.unit, o.alone, o.neither])
     .map((list) => {
-      const [{ gap, alone, unit: said }] = list as [Own];
+      const [first] = list as [Own];
+      const { gap, unit: said } = first;
       const customs = `${startSentence(whose(name))} own customs counted`;
       const when = (o: Own) => (several ? ` in ${o.year}` : "");
+      if (gap === "none" && first.neither) return `${customs} none${when(first)}.${restOf(first, side, "")}`;
       if (gap === "none") {
         const [which, total] = several ? [` in ${spans(list.map((o) => o.year))}`, list.length > 1 ? "both totals are" : "that total is"] : ["", "that is"];
         return `${customs} none${which}, so ${total} only what the ${other(side)} wrote down.`;
       }
       const theirs = inARow(list.map((o) => `${amount(o.counted, o.unit)}${when(o)}`));
       const those = said !== unit ? `the ${inARow(list.map((o) => amount(o.here, o.unit)))} here` : several ? `the total${list.length > 1 ? "s" : ""} here` : "that";
-      return `${customs} ${theirs}, ${PART[gap]} ${those}.${alone ? ` The rest is only what the ${other(side)} wrote down.` : ""}`;
+      return `${customs} ${theirs}, ${PART[gap]} ${those}.${restOf(first, side, "The rest")}`;
     })
     .join(" ");
 }
 
 /** For the policy lab, which starts from the average of a few years: "Nigeria’s own customs have almost none of what the model starts from in 2021 to 2023. The rest …" */
 export const ownStart = (name: string, side: Side, found: Own[], what = "the model starts from"): string[] =>
-  alike(found, (o) => [o.gap, o.alone]).map((list) => {
-    const [{ gap, alone }] = list as [Own];
-    const [part, rest] = gap === "none" ? ["none of", "It"] : [PART[gap], "The rest"];
-    return `${startSentence(whose(name))} own customs have ${part} what ${what} in ${spans(list.map((o) => o.year))}.${alone ? ` ${rest} is only what the ${other(side)} wrote down.` : ""}`;
+  alike(found, (o) => [o.gap, o.alone, o.neither]).map((list) => {
+    const [first] = list as [Own];
+    const [part, rest] = first.gap === "none" ? ["none of", "It"] : [PART[first.gap], "The rest"];
+    return `${startSentence(whose(name))} own customs have ${part} what ${what} in ${spans(list.map((o) => o.year))}.${restOf(first, side, rest)}`;
   });
 
 /** Under a list of countries that the model has buying more, or less: how far to trust the ones that it starts too high or too low. */

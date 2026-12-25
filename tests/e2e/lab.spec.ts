@@ -167,6 +167,28 @@ test("a guess of the reader's own keeps every table on the narrowest phone", asy
   await noSideways(page);
 });
 
+test("the slider reaches a tariff beyond its usual end, and keeps its length while it moves", async ({ page }) => {
+  await lab(page, "?v=1&do=KEN.duty.0p-2.5kg.sum.general");
+  const [tariff, slider, ends] = [box(page, "New tariff, % of the price"), line(page, "New tariff, % of the price"), page.locator(".rule-part .slide-end")];
+  // $2.50 a kilo is far more than the clothes cost, and the same tariff in percent is beyond 100%.
+  await page.getByRole("button", { name: "%", exact: true }).click();
+  const value = Number(await tariff.inputValue());
+  expect(value).toBeGreaterThan(100);
+  const end = Math.ceil(value / 50) * 50;
+  await expect(slider).toHaveValue(String(value));
+  await expect(ends.last()).toHaveText(`${end}%`);
+  await slider.press("ArrowLeft");
+  await expect(tariff).toHaveValue(String(value - 1));
+  for (let n = 0; n < 20; n++) await slider.press("PageDown");
+  expect(Number(await tariff.inputValue())).toBeLessThan(100);
+  await expect(ends.last()).toHaveText(`${end}%`);
+  await tariff.fill("60");
+  await expect(ends.last()).toHaveText("100%");
+  await tariff.fill("400");
+  await expect(ends.last()).toHaveText("400%");
+  await expect(slider).toHaveValue("400");
+});
+
 test("the slider stays where it is when it passes a case's number", async ({ page }) => {
   await page.goto("lab/?v=1&do=KEN.duty.0p-2.4kg.sum.general");
   const slider = line(page, "New tariff, dollars a kilo");
@@ -309,11 +331,11 @@ test("a case fills in the form, and is named only while nothing differs from it"
   await page.goForward();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tanzania");
 
-  // A link to a case is the case, and today's rules are nobody's change.
+  // A link to a case is the case, and the rules that it starts from are nobody's change.
   await lab(page, "?v=1&do=KEN.ban");
   await expect(pick(page, "Start from")).toHaveText("Kenya bans used clothes");
-  await page.getByRole("button", { name: "Reset to today’s rules" }).click();
-  await expect(pick(page, "Start from")).toHaveText("Today’s rules");
+  await page.getByRole("button", { name: "Reset to the 2023 rules" }).click();
+  await expect(pick(page, "Start from")).toHaveText("The 2023 rules");
 });
 
 test("a link opens the same result", async ({ page, context }) => {
@@ -462,9 +484,9 @@ test("another change asks who makes it, and up to three stand under each other",
   await expect(lead(page)).toHaveText(/^At this tariff, the model says Kenya would buy/);
 });
 
-test("reset goes back to today's rules, and a rule can have two parts", async ({ page }) => {
+test("reset goes back to the 2023 rules, and a rule can have two parts", async ({ page }) => {
   await lab(page);
-  await page.getByRole("button", { name: "Reset to today’s rules" }).click();
+  await page.getByRole("button", { name: "Reset to the 2023 rules" }).click();
   await expect(lead(page)).toHaveText(`Kenya bought ${BOUGHT} tonnes a year. Nothing is changed yet.`);
   await expect(box(page, "New tariff, % of the price")).toHaveValue("35");
   await expect(box(page, "New tariff, dollars a kilo")).toHaveValue("0.20");
@@ -480,12 +502,12 @@ test("reset goes back to today's rules, and a rule can have two parts", async ({
 test("countries with different tariffs each go back to their own, until one is set for all of them", async ({ page }) => {
   await lab(page, "?v=1&do=KEN-RWA.duty.60p-0kg.sum.general&buyers=1.4");
   await expect(lead(page)).toHaveText(/^If both charged this tariff, the model says Kenya and Rwanda would buy/);
-  const reset = page.getByRole("button", { name: "Reset to today’s rules" });
+  const reset = page.getByRole("button", { name: "Reset to the 2023 rules" });
   await reset.click();
   const asNow = /^Kenya and Rwanda bought [\d,]+ tonnes a year\. Nothing is changed yet\.$/;
   await expect(lead(page)).toHaveText(asNow);
   await expect(page).toHaveURL(/\?v=1&do=KEN-RWA\.today$/);
-  await expect(pick(page, "Start from")).toHaveText("Today’s rules");
+  await expect(pick(page, "Start from")).toHaveText("The 2023 rules");
   await expect(page.getByText("They charge different tariffs: 35% or $0.20 a kilo in Kenya and $2.50 a kilo in Rwanda.")).toBeVisible();
   await expect(page.locator(".globe")).toHaveCount(0);
   await expect(reset).toBeDisabled();
@@ -581,7 +603,7 @@ test("everything works with the keyboard alone", async ({ page }) => {
   await to(/^How fast buyers walk away/);
   await page.keyboard.press("ArrowLeft");
   await expect(page).toHaveURL(/buyers=0\.9#page$/); // the skip link's
-  await to(/^Reset to today/);
+  await to(/^Reset to the 2023 rules/);
   await page.keyboard.press("Enter");
   await expect(lead(page)).toHaveText(/^Ghana bought .* Nothing is changed yet\.$/);
 });
@@ -637,7 +659,7 @@ for (const [width, height] of [[1280, 800], [1440, 789], [1920, 970], [820, 1180
     await lab(page);
     await ready(page);
     const [tariff, buyers] = [page.locator(".slide-control").first(), page.locator(".slide-control").last()];
-    const parts = [tariff, buyers, page.getByRole("button", { name: "Reset to today’s rules" }), lead(page), page.getByText("The model has not been shown to work.")];
+    const parts = [tariff, buyers, page.getByRole("button", { name: "Reset to the 2023 rules" }), lead(page), page.getByText("The model has not been shown to work.")];
     for (const part of parts) await expect(part).toBeInViewport({ ratio: 1 });
     // On a tablet held upright, the end of the second bale can be further down.
     await expect(page.locator(".bales-drawn")).toBeInViewport({ ratio: width < 1000 ? 0.7 : 1 });
@@ -656,7 +678,7 @@ test("in a window lower than the form, its lower end stays in view", async ({ pa
   await ready(page);
   await page.getByRole("heading", { name: "Money" }).evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
   await expect(page.locator(".slide-control").last()).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("button", { name: "Reset to today’s rules" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Reset to the 2023 rules" })).toBeInViewport({ ratio: 1 });
   // The keyboard brings its upper end back.
   await pick(page, "Start from").focus();
   await expect(pick(page, "Start from")).toBeInViewport({ ratio: 1 });

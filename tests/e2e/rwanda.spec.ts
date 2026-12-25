@@ -29,7 +29,7 @@ test.describe("with made-up scores", () => {
     await expect(steps(page)).toHaveCount(12);
     const heard = await page.locator("main").ariaSnapshot();
     const order = [
-      'heading "Did Rwanda’s tariff keep used clothes out?" [level=1]', "On paper, yes, for three years", "These are Rwanda’s own records", "In 2015 Rwanda brought in 37,384 tonnes", "in 2015, 37,384 tonnes came in, 1,583 went out again and 35,801 stayed",
+      'heading "Did Rwanda’s tariff keep used clothes out?" [level=1]', "On paper, yes, for five years", "These are Rwanda’s own records", "In 2015 Rwanda brought in 37,384 tonnes", "in 2015, 37,384 tonnes came in, 1,583 went out again and 35,801 stayed",
       "On July 1, 2016 it raised the tariff to $2.50 a kilo", "Imports fell that very month", "about half as much as in 2015", "Against 2014, imports in 2017 were 20% lower", "But 17,400 tonnes went out again", "So on paper almost nothing stayed: 625 tonnes", "about $1.8 million in 2017, against about $9.3 million",
       "Did the trade fall by 27% or by 99%?", "In 2019, 2,350 tonnes more went out than came in", "what came in over three years, −27%, and what stayed, −99%", "It was meant to be a plan for all of East Africa", "In July 2018 the US suspended", "The fall did not last", "2024: −3,546 tonnes", "Was it the tariff, or would it have happened anyway?", "Nine in ten of those countries ended within 2.5 times", "For a tariff like this, the model says that trade falls by 55%", "Take other years, and the answer changes. In 2020 to 2022, what stayed was 69% lower",
       'link "What if Kenya did the same?"', 'heading "What these records can’t say" [level=2]', "How much was smuggled back", 'heading "What others have found" [level=2]', 'heading "Why other records have other numbers" [level=2]', "what Rwanda itself reported",
@@ -81,6 +81,17 @@ test.describe("with made-up scores", () => {
     await expect(shown(page).locator(".between")).toHaveText(["27% less", "99% less"]);
     const gaps = await shown(page).locator(".between").evaluateAll((lines) => lines.map((line) => line.getBoundingClientRect().width));
     expect(gaps[1]! / gaps[0]!).toBeCloseTo((77_964 - 996) / (80_985 - 59_049), 0);
+    // Every year is a piece of its own, named in its middle, also where a wire crosses it.
+    await expect(shown(page).locator(".key")).toHaveText(isPhone(page) ? "One wire every 20,000 t" : "One wire every 20,000 tonnes");
+    const [first] = await shown(page).locator(".bale svg").evaluateAll((all) =>
+      all.map((svg) => {
+        const boxes = (what: string) => [...svg.querySelectorAll(what)].map((e) => e.getBoundingClientRect());
+        return { folds: boxes(".fold").map((b) => [b.left, b.right]), tags: boxes(".tag rect").map((b) => (b.left + b.right) / 2) };
+      }),
+    );
+    expect(first!.tags).toHaveLength(3);
+    first!.tags.forEach((middle, n) => expect(Math.abs(middle - (first!.folds[n]![0]! + first!.folds[n]![1]!) / 2)).toBeLessThan(14));
+    for (const n of [1, 2]) expect(first!.folds[n]![0]! - first!.folds[n - 1]![1]!).toBeCloseTo(9, 0);
     await expect(shown(page)).toHaveCount(1);
     await readStep(page, 7);
     await expect(heads).toHaveText(bales(2018, "19,688", "16,967"));

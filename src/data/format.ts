@@ -16,6 +16,11 @@ export type Country = {
   unreported?: number[];
   /** Those of them whose report has reached the United Nations since, too late for these records. */
   late?: number[];
+  /**
+   * The years whose report has nothing about what it bought, or shipped, or at least none of the goods that used clothes are
+   * grouped with, although its partners' reports have some. From data/reported-sides.csv.
+   */
+  gaps?: { buys?: number[]; ships?: number[] };
   /** What its rules say about buying used clothes, where they are banned or nearly so. From data/bans.csv. */
   ban?: string;
 };
@@ -34,7 +39,7 @@ export type Flows = {
   /**
    * Whose own list lacks it, although that side sent a report: 1 where the seller's has less than half of these dollars, 2
    * where it has less than a tenth or none, and 3 and 4 the same for the buyer's. The figure then rests on the other side's
-   * word. From data/sellers-lists.csv and data/buyers-lists.csv.
+   * word. 5 is where neither list has half of them. From data/sellers-lists.csv and data/buyers-lists.csv.
    */
   unlisted: Uint8Array;
 };
@@ -53,14 +58,16 @@ export type Yearly = {
   estimated: { usedIn: Record<string, Record<number, number>>; usedOut: Record<string, Record<number, number>> };
   /**
    * The share of each year's dollars, in all the world, for which the seller's own list has less than half, and the buyer's
-   * (`Flows.unlisted`), and for which one of the two sent no report at all.
+   * (`Flows.unlisted`), and for which one of the two sent no report at all, or one without that side of its trade. What neither
+   * list has counts for both.
    */
   unlisted: Record<"seller" | "buyer" | "silent", number[]>;
   /**
    * What a country's own customs counted, in the years in which that is less than half of the dollars or the tonnes here, or
    * more than twice as much: `{ AGO: { 2022: { value: 91203, tonnes: 93139 } } }`. No tonnes means no weight to go by.
+   * `neither` is the part of the dollars here of which neither side's list has half, from a tenth on.
    */
-  own: { usedIn: Record<string, Record<number, OwnTotal>>; usedOut: Record<string, Record<number, OwnTotal>> };
+  own: Record<"usedIn" | "usedOut", Record<string, Record<number, OwnTotal & { neither?: number }>>>;
 };
 
 /** What Rwanda itself reported, in tonnes, for the story. The columns line up with `years`. */

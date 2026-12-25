@@ -4,7 +4,7 @@ import { IMPOSSIBLE, judgeWeights, nameOf, repairWeights, UNUSUAL, weightedMedia
 import { decodeFlows, encodeFlows, type Country, type DutyRecord, type Yearly } from "../src/data/format.ts";
 import { believable, gapOf } from "../src/data/own.ts";
 import { members } from "../src/model/eu.ts";
-import { readFlows, readLate, readReported } from "../scripts/flows.ts";
+import { readFlows, readLate, readReported, readSides } from "../scripts/flows.ts";
 
 const countries: Country[] = JSON.parse(readFileSync("public/data/countries.json", "utf8"));
 const year = (y: number) => {
@@ -123,7 +123,7 @@ describe("repairing weights", () => {
 describe.each(["seller", "buyer"] as const)("the %ss' own lists", (who) => {
   const read = (side: string) => readFileSync(`data/${side}s-lists.csv`, "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
   const lines = read(who);
-  const reported = readReported();
+  const [reported, sides] = [readReported(), readSides()];
   const traded = new Set(readFlows().map((f) => `${f.year}-${f.from}-${f.to}`));
 
   it("name only places that sent a report, and only shipments that BACI has", () => {
@@ -136,18 +136,18 @@ describe.each(["seller", "buyer"] as const)("the %ss' own lists", (who) => {
     }
   });
 
-  /** Route by route, 1 for less than half and 2 for less than a tenth. */
+  /** Route by route, 1 for less than half and 2 for less than a tenth. A report without that side of the trade has no list. */
   const marked = (side: "seller" | "buyer", y: number) =>
-    new Map(read(side).filter(([at]) => at === String(y)).flatMap(([, by, ...short]) => short.flatMap((others, n) => others.split(" ").filter(Boolean).map((other) => [side === "seller" ? `${by}-${other}` : `${other}-${by}`, n + 1] as const))));
+    new Map(read(side).filter(([at, by]) => at === String(y) && ["used", "none"].includes(sides.get(`${y} ${by}`)![side === "seller" ? "usedOut" : "usedIn"])).flatMap(([, by, ...short]) => short.flatMap((others, n) => others.split(" ").filter(Boolean).map((other) => [side === "seller" ? `${by}-${other}` : `${other}-${by}`, n + 1] as const))));
 
-  it.each([2013, 2015, 2017, 2022])("are what the site marks for %i", (y) => {
+  it.each([2013, 2014, 2015, 2017, 2022])("are what the site marks for %i", (y) => {
     const f = year(y);
-    const [first, mine] = who === "seller" ? [1, marked("seller", y)] : [3, marked("buyer", y)];
+    const [first, mine, others] = who === "seller" ? [1, marked("seller", y), marked("buyer", y)] : [3, marked("buyer", y), marked("seller", y)];
     const marks = new Map([...f.from].map((from, n) => [`${countries[from]!.id}-${countries[f.to[n]!]!.id}`, f.unlisted[n]!]));
-    // Where both fall short, the mark is the seller's.
-    const others = who === "seller" ? new Map<string, number>() : marked("seller", y);
-    const expected = [...mine].filter(([route]) => !others.has(route)).map(([route, n]) => [route, first + n - 1]);
-    expect([...marks].filter(([, mark]) => (who === "seller" ? mark === 1 || mark === 2 : mark > 2)).sort()).toEqual(expected.sort());
+    const expected = [...mine].map(([route, n]) => [route, others.has(route) ? 5 : first + n - 1]);
+    expect([...marks].filter(([, mark]) => mark === 5 || (who === "seller" ? mark === 1 || mark === 2 : mark > 2)).sort()).toEqual(expected.sort());
+    // Russia to Tajikistan is on neither side's list for 2017, and the Emirates to Angola on neither for 2014.
+    expect([marks.get("RUS-TJK") === 5, marks.get("ARE-AGO") === 5]).toEqual([y === 2017, y === 2014]);
   });
 
   it("are missing the share of the dollars that the method page gives", () => {
@@ -161,6 +161,12 @@ describe.each(["seller", "buyer"] as const)("the %ss' own lists", (who) => {
   });
 });
 
+it("has as many routes on neither side's list as section 11 of docs/MODEL.md says", () => {
+  const marks = Array.from({ length: 30 }, (_, n) => [...year(1995 + n).unlisted]).flat();
+  const said = `Those are ${marks.filter((m) => m === 5).length} of the ${marks.length.toLocaleString("en-US")} yearly figures for a route.`;
+  expect(readFileSync("docs/MODEL.md", "utf8")).toContain(said);
+});
+
 it("marks China's sales to Rwanda the way Rwanda's page tells them", () => {
   const rwanda = readFileSync("data/rwanda-other-side.csv", "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
   const at = (id: string) => countries.findIndex((c) => c.id === id);
@@ -170,6 +176,35 @@ it("marks China's sales to Rwanda the way Rwanda's page tells them", () => {
     const china = Number(rwanda.find(([when]) => when === String(y))![5]);
     expect(f.unlisted[f.from.findIndex((from, n) => from === at("CHN") && f.to[n] === at("RWA"))], `China in ${y}`).toBe(china < 100 ? 2 : 1);
   }
+});
+
+describe("what each report has", () => {
+  const [sides, reported, flows] = [readSides(), readReported(), readFlows()];
+  const yearly = JSON.parse(readFileSync("public/data/yearly.json", "utf8")) as Yearly;
+  const WAYS = [["buys", "usedIn", new Set(flows.map((f) => `${f.year} ${f.to}`))], ["ships", "usedOut", new Set(flows.map((f) => `${f.year} ${f.from}`))]] as const;
+
+  it("is known for every report, on both sides", () => {
+    const without = [...reported].flatMap(([id, list]) => [...list].filter((y) => WAYS.some(([, , traded]) => traded.has(`${y} ${id}`)) && !sides.has(`${y} ${id}`)).map((y) => `${id} ${y}`));
+    expect(without).toEqual([]);
+    expect(sides.get("2013 IRQ")!.usedIn).toBe("side"); // The UN has one total for Iraq that year, for what it shipped.
+    expect(sides.get("2005 CMR")!.usedIn).toBe("chapter"); // It has other goods, and nothing of chapter 63, between two years with much of it.
+    expect([sides.get("2022 CHN")!.usedIn, sides.get("2022 MEX")!.usedIn]).toEqual(["none", "none"]);
+  });
+  it.each(WAYS)("says that customs counted none only where it has other goods like them: %s", (side, way) => {
+    const none = Object.entries(yearly.own[way]).flatMap(([id, list]) => Object.entries(list).filter(([, { value }]) => value === 0).map(([y]) => `${y} ${id}`));
+    expect(none.length).toBeGreaterThan(20);
+    expect(none.filter((key) => sides.get(key)![way] === "chapter" || sides.get(key)![way] === "side"), side).toEqual([]);
+  });
+  it.each(WAYS)("is without one side in the years that the pages know: %s", (side, way, traded) => {
+    for (const { id, gaps } of countries) {
+      const list = [...(reported.get(id) ?? [])].filter((y) => traded.has(`${y} ${id}`) && ["chapter", "side"].includes(sides.get(`${y} ${id}`)![way]));
+      expect(gaps?.[side] ?? [], id).toEqual(list.sort());
+    }
+    const of = (id: string) => countries.find((c) => c.id === id)!;
+    expect([of("IRQ").gaps!.buys, of("HTI").gaps!.buys, of("DNK").gaps!.ships]).toEqual([[2010, 2011, 2012, 2013, 2015, 2016], [1995, 1996, 1997], [1997]]);
+    // The policy lab has no words for this: no buyer lacks it in the years that the model starts from.
+    expect(countries.filter((c) => c.gaps?.buys?.some((y) => y >= 2021 && y <= 2023))).toEqual([]);
+  });
 });
 
 describe("what each country's own customs counted", () => {
