@@ -41,6 +41,8 @@ The film on the front page (`pages/globe/Film.tsx`) is in `public/film/`, with i
 length is in the heading and in a link, and a test compares them with the file. The link at the top of the page plays it.
 `#film` at the end of an address only leads to it.
 
+`silent.mp4` beside it is the film that the README links to. `scripts/video.ts` makes it.
+
 ## Pure functions, tested in `tests/site.test.ts`
 - `data.ts`: `partners`, `routes`, `history`, `largerSide` answer questions from the files. `once` keeps files and forgets failures.
 - `facts.ts`: everything the page says about a place (`placeFacts`) or the world (`worldFacts`).
