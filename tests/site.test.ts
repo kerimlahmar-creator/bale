@@ -474,6 +474,10 @@ describe("answers from the real files", () => {
     expect(both.some((n) => / and .* for 2023\. /.test(n))).toBe(true);
   });
   it("says whose word it is when a seller's own list lacks what a buyer wrote down", () => {
+    // The first view. Its largest arrow is China's.
+    expect(notesOn(atlas, "RWA", [2015, 2017], placeFacts(both, "RWA", "tonnes"))[0]).toBe(
+      "The lists of China, the United Arab Emirates and Canada for one or both of 2015 and 2017 have little or nothing for Rwanda. What came from them is only what Rwanda wrote down.",
+    );
     const from = (id: string, amounts: number[], unlisted: number[]) => ({ country: atlas.byId.get(id)!, amounts, guessed: [], unlisted });
     const [usa, deu, pak, are] = [from("USA", [91, 60], [0, 0]), from("DEU", [9, 40], [2, 1]), from("PAK", [30, 30], [2, 2]), from("ARE", [30, 5], [1, 1])];
     const kenya = (years: number[], ...list: ReturnType<typeof from>[]) => suppliersLists("Kenya", list, years);
