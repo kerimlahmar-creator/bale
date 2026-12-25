@@ -66,8 +66,8 @@ export function placeFacts(trade: Trade, id: string, unit: Unit, asked?: Side): 
   const estimated = unit === "tonnes" ? estimatedShares(atlas, id, side) : {}; // dollars are always as recorded
   const odd = oddYears(all, unit, missingYears(id, side));
   const own = ownTotals(atlas, id, side, unit).filter((o) => !missingYears(id, side).includes(o.year));
-  const disputed = own.filter((o) => o.weightOnly).map((o) => o.year);
-  const doubts = doubtsAbout(all.map((h) => h.year), id, side, { estimated: Object.keys(estimated).map(Number), odd, disputed });
+  const [weight, disputed] = [true, false].map((only) => own.filter((o) => o.weightOnly === only).map((o) => o.year));
+  const doubts = doubtsAbout(all.map((h) => h.year), id, side, { estimated: Object.keys(estimated).map(Number), odd, disputed, weight });
   const onPage = own.filter((o) => years.includes(o.year));
   return {
     country, side, years, unit, partners: list, totals, history: all, doubts, own: onPage, most: mostOf(all, doubts, odd),

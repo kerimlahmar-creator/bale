@@ -207,12 +207,15 @@ function collected(country: string, year: number, before: Record<string, Duty>, 
 }
 /** The model's side sum for new clothes, next to the ones that its customs counted coming in, over the same years. */
 function replaced(country: string, year: number, before: Record<string, Duty>, changes: Change[]): Row["newClothes"] {
-  const { years, newClothes }: RwandaRecords = read("public/data/rwanda.json");
-  const came = (list: number[]) => mean(list.map((y) => newClothes[years.indexOf(y)]!));
+  const { years, newClothes, allNewClothes }: RwandaRecords = read("public/data/rwanda.json");
+  const more = (counted: (number | null)[]) => {
+    const came = (list: number[]) => mean(list.map((y) => counted[years.indexOf(y)]!));
+    return came(span(year + 1, year + 3)) - came([year - 1]);
+  };
   const base = loadBase(span(year - 3, year - 1), before);
   const policy = policyFor(base, { changes });
   const { importers } = byCountry(base, policy, solve(base, policy, MIDDLE), MIDDLE);
-  return { model: importers.find((c) => c.id === country)!.newClothes, happened: came(span(year + 1, year + 3)) - came([year - 1]) };
+  return { model: importers.find((c) => c.id === country)!.newClothes, happened: more(newClothes), all: more(allNewClothes) };
 }
 const percent = (share: number): Duty => ({ percent: share, perKg: 0, rule: "sum" });
 /**

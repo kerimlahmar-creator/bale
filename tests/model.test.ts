@@ -463,6 +463,17 @@ describe("the range", () => {
     }
   });
 
+  it("has everything between 26% and 35% in it for the price in shops, whether the price at the border goes up or down", () => {
+    for (const [change, sign] of [[0.8, 1], [0, -1]] as const) {
+      const { importers } = drawRanges(lab, policyFor(lab, { changes: [duty(["KEN"], percent(change))] }), 100);
+      const { borderPrice, shopPrice } = importers.find((c) => c.id === "KEN")!;
+      expect([Math.sign(borderPrice.low - 1), Math.sign(borderPrice.high - 1)]).toEqual([sign, sign]);
+      const [less, more] = sign > 0 ? [0.26, 0.35] : [0.35, 0.26];
+      expect(shopPrice.low).toBeCloseTo(1 + less * (borderPrice.low - 1), 12);
+      expect(shopPrice.high).toBeCloseTo(1 + more * (borderPrice.high - 1), 12);
+    }
+  });
+
   it("adds all sellers up within each draw", () => {
     const { exporters, worldSellers } = drawRanges(lab, policy, 100);
     const middle = total(run(lab, [duty(["KEN"], percent(0.5))]).outcome.exporters.map((c) => c.sellers));
@@ -698,7 +709,7 @@ describe("the command line", () => {
   it("warns when an answer rests on records with holes", () => {
     const [rwanda, russia, kenya] = ["RWA", "RUS", "KEN"].map((id) => sim("--country", id, "--duty", "35%").stdout);
     expect(rwanda).toMatch(/^Don't trust the answer for Rwanda\. By Rwanda's own records, 66% of the used clothes it brought in from 2021 to 2023 went on to DR Congo/m);
-    expect(rwanda).toMatch(/no report from Rwanda itself for 2023 and 2024/);
+    expect(rwanda).toMatch(/^The report that Rwanda sent for 2023 came too late for these records, so they have only what its partners wrote down\.$/m);
     expect(russia).toMatch(/^World trade records have no report from Russia itself for 2022 to 2024, only what its partners reported, so some trade may be missing\.$/m);
     expect(kenya).not.toMatch(/Don't trust|no report/);
   }, 60_000);

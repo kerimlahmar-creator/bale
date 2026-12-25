@@ -4,7 +4,7 @@ import { IMPOSSIBLE, judgeWeights, nameOf, repairWeights, UNUSUAL, weightedMedia
 import { decodeFlows, encodeFlows, type Country, type DutyRecord, type Yearly } from "../src/data/format.ts";
 import { believable, gapOf } from "../src/data/own.ts";
 import { members } from "../src/model/eu.ts";
-import { readFlows, readReported } from "../scripts/flows.ts";
+import { readFlows, readLate, readReported } from "../scripts/flows.ts";
 
 const countries: Country[] = JSON.parse(readFileSync("public/data/countries.json", "utf8"));
 const year = (y: number) => {
@@ -177,7 +177,7 @@ describe("what each country's own customs counted", () => {
   const file = new Map(rows.map(([y, id, ...cells]) => [`${y} ${id}`, cells.map((x) => (x === "" ? undefined : Number(x)))]));
   const yearly = JSON.parse(readFileSync("public/data/yearly.json", "utf8")) as Yearly;
   const { years, own, usedInValue, usedInTonnes, usedOutValue, usedOutTonnes } = yearly;
-  const reported = readReported();
+  const [reported, late] = [readReported(), readLate()];
   const SIDES = [["bought", own.usedIn, usedInValue, usedInTonnes, 0], ["shipped", own.usedOut, usedOutValue, usedOutTonnes, 2]] as const;
 
   it.each(SIDES)("is on the site only where it is far from what was %s", (_, side, values, weights, first) => {
@@ -188,7 +188,8 @@ describe("what each country's own customs counted", () => {
         // As in the file. A weight with an impossible price is left out.
         expect(Math.abs(value - (said[0] ?? 0)), `${id} in ${y}`).toBeLessThanOrEqual(0.5);
         if (tonnes !== undefined) expect(Math.abs(tonnes - (said[1] ?? 0)), `${id} in ${y}`).toBeLessThanOrEqual(0.5);
-        expect(reported.get(id)?.has(Number(y)), `${id} in ${y}`).toBe(true);
+        // From a report that came too late for BACI only what is in it. One without used clothes may not be complete yet.
+        expect(reported.get(id)?.has(Number(y)) || (late.get(id)?.has(Number(y)) && value > 0), `${id} in ${y}`).toBe(true);
         const far = (mine = 0, here: number) => here >= 1000 && (mine < here / 2 || mine > here * 2);
         expect(far(said[0], values[id]![n]!) || (tonnes !== undefined && far(said[1], weights[id]![n]!)), `${id} in ${y}`).toBe(true);
       }
@@ -206,6 +207,15 @@ describe("what each country's own customs counted", () => {
       }).map((y) => `${id} ${y}`),
     );
     expect(missing).toEqual([]);
+  });
+  it("has the reports that came too late for BACI, and the pages know which years they are", () => {
+    for (const { id, unreported = [], late: since = [] } of countries) {
+      expect(since, id).toEqual(unreported.filter((y) => file.has(`${y} ${id}`)));
+    }
+    const of = (id: string) => countries.find((c) => c.id === id)!;
+    expect([of("IRQ").late, of("HTI").late, of("HND").late]).toEqual([[2021, 2022, 2023, 2024], [2013, 2014, 2015, 2016, 2017], [2022]]);
+    // What the UN's own page says that Iraq bought in 2022: $578,075 and 710,774 kilos.
+    expect(own.usedIn.IRQ![2022]).toEqual({ value: 578, tonnes: 711 });
   });
   it("has the countries that the pages name", () => {
     const tonnes = (id: string, y: number) => Math.round(own.usedIn[id]![y]!.tonnes!);

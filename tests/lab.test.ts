@@ -18,7 +18,7 @@ import { fileFor, toLines } from "../src/site/pages/lab/csv.ts";
 import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, oneTariff, partsOf, readNumber, reset, sameDuty, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
 import { groupOf, groupsOf, said, titled, UNIONS } from "../src/site/pages/lab/groups.ts";
 import { readLink, start, writeLink } from "../src/site/pages/lab/link.ts";
-import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, hubsNote, insideNote, listsNotes, newClothesNote, noRowNote, onPage, resellNote, rwandaNote, silentNote, startNotes, startsApart, takenNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
+import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, hubsNote, insideNote, listsNotes, mixedNote, newClothesNote, noRowNote, onPage, onPaperNote, resellNote, rwandaNote, silentNote, startNotes, startsApart, takenNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
 import { askedInShort, cutOffLine, headline, inShort, lostInWords, rangeInWords, ruleInWords } from "../src/site/pages/lab/say.ts";
 import type { Answer } from "../src/site/pages/lab/model.ts";
 import { moneyRow, movedWords, shifted, spreadInTable } from "../src/site/pages/lab/tables.ts";
@@ -764,9 +764,17 @@ describe("notes appear only when they apply", () => {
 
   it("what the guess about new clothes is worth, from Rwanda", () => {
     const { rows } = JSON.parse(readFileSync("public/data/scorecard.json", "utf8")) as Scorecard;
-    expect(newClothesNote(rows)).toBe(
-      "For Rwanda’s tariff of 2016 the same sum says 7,300 tonnes more a year. Its customs counted only about 1,000 more than in 2015, so this may be far too high.",
+    expect(newClothesNote(rows)!.join(" ")).toBe(
+      "For Rwanda’s tariff of 2016 the same sum says 7,300 tonnes more a year. Next to 2015, its trade ministry has about 1,000 more of four kinds of clothes. " +
+        "What Rwanda told the United Nations has about 3,900 more of all kinds, but much of that weight is an estimate. So this may be far too high.",
     );
+    // The same from the two files, and how much the UN had to estimate.
+    const csv = (file: string) => new Map(readFileSync(file, "utf8").trim().split("\n").slice(1).map((l) => l.split(",").map(Number)).map(([year, ...cells]) => [year!, cells]));
+    const [four, all] = [csv("data/rwanda-new-clothes.csv"), csv("data/rwanda-all-new-clothes.csv")];
+    const more = (tonnes: (year: number) => number) => sum([2017, 2018, 2019].map(tonnes)) / 3 - tonnes(2015);
+    expect(more((y) => sum(four.get(y)!))).toBeCloseTo(986, -1);
+    expect(more((y) => all.get(y)![1]!)).toBeCloseTo(3934, -1);
+    for (const year of [2015, 2016, 2017, 2018]) expect(all.get(year)![2]! / all.get(year)![1]!, `${year}`).toBeGreaterThan(0.4);
     expect(newClothesNote(undefined)).toBeUndefined();
   });
 
@@ -850,7 +858,7 @@ describe("notes appear only when they apply", () => {
     expect(note("buys", "UGA")).toBe("The lists of China and the United States for 2021 to 2023 have less than half of what came from them. The rest is only what Uganda wrote down.");
     expect(note("buys", "PAK")).toBe("The United States’ own lists for 2021 to 2023 have less than half of what came from there. The rest is only what Pakistan wrote down.");
     expect(note("ships", "CHN")).toBe("For 25% of this trade, China’s own lists for 2021 to 2023 have less than half, or nothing. The rest is only what the buyers wrote down.");
-    expect(note("buys", "KEN", "UGA", "TZA")).toBe("For 30% of this trade, the sellers’ own lists for 2021 to 2023 have less than half, or nothing. The rest is only what the buyers wrote down.");
+    expect(note("buys", "KEN", "UGA", "TZA")).toBe("For 31% of this trade, one side’s own lists for 2021 to 2023 are missing or have less than half. The rest is only what the other side wrote down.");
     expect(note("buys", "IND")).toBe("For 26% of this trade, India’s own lists for 2021 to 2023 have less than half, or nothing. The rest is only what the sellers wrote down.");
     // What its own customs counted. The years this has said it of are not in the share under it.
     expect(note("buys", "AGO")).toBe("Angola’s own customs have less than half of what the model starts from in 2022.");
@@ -876,6 +884,36 @@ describe("notes appear only when they apply", () => {
     ]);
     expect(under("KEN", "PAK")).toEqual([]);
     expect(startsApart(["AGO"], undefined, naming)).toEqual([]);
+    // Nobody reads thirty names.
+    expect(under(...ids)[0]).toMatch(/^The own customs of \d\d of these countries have less than half of what the model starts from in one or more of its years, so their numbers may be too large\.$/);
+  });
+
+  it("what one number for a group hides: a cut for some of them, and bans on paper", () => {
+    const under = (code: string) => {
+      const { changes, outcome: o } = outcome(code);
+      const subject = subjectOf(changes, o);
+      return { mine: o.importers.filter((c) => subject.ids.includes(c.id)), mixed: mixedNote(changes, subject, o), paper: onPaperNote(changes, subject, o, naming) };
+    };
+    const south = naming.groups.find((g) => g.name === "Sub-Saharan Africa")!.ids;
+    const { mine, mixed, paper } = under(`${south.join("-")}.duty.35p-0kg.sum`);
+    // The nine it is a cut for buy more, and nobody else does by much.
+    const change = (list: typeof mine) => sum(list.map((c) => c.tonnes.after - c.tonnes.before));
+    const more = [...mine].sort((a, b) => change([b]) - change([a])).slice(0, 9);
+    expect(mixed).toBe("For 9 of these countries this is a cut. The model has them buying 108,000 tonnes more a year, and the others buying 116,000 tonnes less.");
+    expect(change(more)).toBeGreaterThan(105_000);
+    expect(change(more)).toBeLessThan(112_000);
+    expect(paper).toBe(
+      "On paper, used clothes are banned or need a permit in Ethiopia, Namibia, Nigeria, South Africa, Sudan and Zimbabwe, so a tariff may decide little there. Without them, the model has the others buying 4% less than before.",
+    );
+    const others = mine.filter((c) => !["ETH", "NAM", "NGA", "ZAF", "SDN", "ZWE"].includes(c.id));
+    expect(change(others) / sum(others.map((c) => c.tonnes.before))).toBeCloseTo(-0.04, 2);
+    expect(under("NGA-GHA.duty.35p-0kg.sum")).toMatchObject({
+      mixed: undefined, paper: "On paper, used clothes are banned or need a permit in Nigeria, so a tariff may decide little there. Without it, the model has the other buying 11% less than before.",
+    });
+    expect(under("RWA-GHA.duty.35p-0kg.sum").mixed).toMatch(/^For one of these countries this is a cut\. The model has it buying [\d,]+ tonnes more a year, and the other buying [\d,]+ tonnes less\.$/);
+    expect(under(`${ids.join("-")}.duty.35p-0kg.sum`).paper).toMatch(/ banned or need a permit in \d\d of these countries, so /);
+    // One country has its own note, a ban needs none, and Kenya and Ghana both charge less than this now and ban nothing.
+    for (const code of ["NGA.duty.35p-0kg.sum", "NGA-GHA.ban", "KEN-GHA.duty.90p-0kg.sum"]) expect(under(code), code).toMatchObject({ mixed: undefined, paper: undefined });
   });
 
   it("what the start rests on: weights from the price, and years that stand out", () => {

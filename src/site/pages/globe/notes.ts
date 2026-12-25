@@ -15,7 +15,7 @@ export function notesOn(atlas: Atlas, place: string, years: number[], facts?: Pl
   return [
     // The sentence has said what is missing if one of the years on the page is without it.
     incomplete ? missing.more : undefined,
-    at && !incomplete ? noReport(name, at.country.unreported, years, at.side) : undefined,
+    at && !incomplete ? noReport(name, at.country.unreported, years, at.side, at.country.late) : undefined,
     at?.side === "buys" ? unconfirmed(name, at) : undefined,
     ...(facts ? byWhom(name, facts, years) : []),
     // What is about other years comes after what is about these.
@@ -42,5 +42,5 @@ function unconfirmed(name: string, { partners, years }: PlaceFacts): string | un
   if (!silent.length) return undefined;
   const one = silent.length === 1;
   const names = one ? silent[0]! : `${silent.slice(0, -1).join(", ")} and ${silent.at(-1)}`;
-  return `There is no report from ${names} for ${year}. What came from there is only what ${name} wrote down.`;
+  return `World trade records have no report from ${names} for ${year}. What came from there is only what ${name} wrote down.`;
 }

@@ -4,6 +4,7 @@
 import type { RwandaRecords, Yearly } from "../../../data/format.ts";
 import { clearedIn, collectedIn, NEW_TARIFF, oldTariff, priceIn } from "../../../data/rwanda.ts";
 import type { Row, Source } from "../../../data/scorecard.ts";
+import { MINISTRY } from "../studies.ts";
 import { against, change, changeFrom, moved, span, times } from "../../changes.ts";
 import { amount, bare } from "../../numbers.ts";
 import { average, congoShare, middleOfOthers, stayedIn } from "../scorecard/lines.ts";
@@ -34,8 +35,8 @@ const SOURCES = {
   oldLaw: { title: "Rwanda Revenue Authority, for the old tariff", url: "https://www.rra.gov.rw/fileadmin/user_upload/amendments.pdf" },
   transit: { title: "East African customs act, section 85", url: "https://www.rra.gov.rw/fileadmin/user_upload/eac_customs_management_act___2011.pdf" },
   dispatch: { title: "Rwanda Dispatch, April 14, 2025", url: "https://rwandadispatch.com/smuggled-to-sell-the-hidden-trade-behind-rwandas-used-clothes-market/" },
-  customs: { title: "Rwanda’s trade ministry, December 2022, PDF page 51", url: "https://www.minicom.gov.rw/fileadmin/user_upload/Minicom/Publications/Policies/Rwanda_Strategy_for_Textile_Apparel_and_Leather_Strategy__December_2022.pdf" },
-  cabinet: { title: "Rwanda’s trade ministry, December 2022, PDF page 14", url: "https://www.minicom.gov.rw/fileadmin/user_upload/Minicom/Publications/Policies/Rwanda_Strategy_for_Textile_Apparel_and_Leather_Strategy__December_2022.pdf#page=14" },
+  customs: { title: "Rwanda’s trade ministry, December 2022, PDF page 51", url: MINISTRY.url },
+  cabinet: { title: "Rwanda’s trade ministry, December 2022, PDF page 14", url: `${MINISTRY.url}#page=14` },
   congo: { title: "DR Congo’s own reports of imports, 2017", url: "https://wits.worldbank.org/trade/comtrade/en/country/ZAR/year/2017/tradeflow/Imports/partner/ALL/product/630900" },
   shipped: { title: "What other countries say they shipped to Rwanda in 2015 (JSON)", url: "https://comtradeapi.un.org/public/v1/preview/C/A/HS?cmdCode=6309&partnerCode=646&period=2015&flowCode=X&partner2Code=0&customsCode=C00&motCode=0" },
   china: { title: "Everywhere that China says it shipped used clothes in 2017 (JSON)", url: "https://comtradeapi.un.org/public/v1/preview/C/A/HS?cmdCode=6309&reporterCode=156&period=2017&flowCode=X&partner2Code=0&customsCode=C00&motCode=0" },

@@ -11,7 +11,7 @@ import { Doubling, DoublingAxis } from "../parts/Doubling.tsx";
 import { fileOnGitHub, REPOSITORY } from "../repository.ts";
 import { BUYERS } from "./lab/form.ts";
 import { Equation, Letter, Route, Sum } from "./method/maths.tsx";
-import { apart, estimated, knownBefore, largestOdd, nextToUnctad, notCaught, offTheList, repaired, tested } from "./method/words.ts";
+import { apart, cameLate, estimated, knownBefore, largestOdd, nextToUnctad, notCaught, offTheList, repaired, tested } from "./method/words.ts";
 import { loadCard, loadRwanda, useLoaded } from "./scorecard/files.ts";
 import { INTO_RWANDA, MAP, TONNES } from "./unctad.ts";
 import "./method/page.css";
@@ -371,7 +371,7 @@ export default function MethodPage() {
         also used shoes, blankets and household linen, with no way to split them.
       </p>
       <p>
-        <b>Two lists that differ.</b> Every shipment should be on the seller’s list and on the buyer’s. {atlas && `The seller’s own list has less than half of BACI’s figure, or nothing, for ${offTheList(atlas.yearly, "seller")}. The buyer’s has less than half for ${offTheList(atlas.yearly, "buyer")}.`}{" "}
+        <b>Two lists that differ.</b> Every shipment should be on the seller’s list and on the buyer’s. {atlas && `The seller’s own list has less than half of BACI’s figure, or nothing, for ${offTheList(atlas.yearly, "seller")}. The buyer’s has less than half for ${offTheList(atlas.yearly, "buyer")}. And one of the two sent no report at all for ${offTheList(atlas.yearly, "silent")}.`}{" "}
         Neither has to be wrong: <Source to="https://unstats.un.org/unsd/trade/eg-imts/IMTS%202010%20(English).pdf">the United Nations asks</Source> buyers for the country that goods
         first came from, and sellers for the last place they know of. So clothes “from China” may have come by way of another country. And what is brought in past a ban
         may never reach the buyer’s list: Nigeria’s has almost nothing.
@@ -449,18 +449,20 @@ export default function MethodPage() {
           reports, and what the United States shipped to Pakistan in 2024.
         </li>
         <li>
-          <b>“No report from a country itself”</b> is said for years in which it sent the United Nations no figures. BACI then has only what its partners reported, and some trade may be
-          missing.{atlas && ` That is so for ${atlas.countries.filter((c) => c.unreported?.length).length} of the ${atlas.countries.length} places in at least one year.`}
+          <b>“No report from a country itself”</b> is said for years in which the United Nations had no figures from it when BACI was put together. BACI then has only what its partners
+          reported, and some trade may be missing.
+          {atlas && ` That is so for ${atlas.countries.filter((c) => c.unreported?.length).length} of the ${atlas.countries.length} places in at least one year. ${cameLate(atlas)}`}
         </li>
         <li>
           <b>“The rest is only what the buyer wrote down”</b>, or the seller, is said when the other side sent a report too, and its list has less than half of BACI’s dollars for that
           route, or nothing. The globe and the policy lab say it of a partner with a tenth or more of what a country bought or shipped, and of a country’s own list, several countries
-          or the world when a tenth or more of the trade is like that. It does not say which of the two lists is right.
+          or the world when a tenth or more of the trade is like that. For several countries and the world, trade that one side sent no report about counts too. It does not say which
+          of the two lists is right.
         </li>
         <li>
           <b>What a country’s “own customs counted”</b> is said when that is less than half of the total here, or more than twice as much.{atlas && ` That is so for ${apart(atlas)}.`} A
-          report that came too late for BACI is left out, and so is one with an impossible price per kilo. “Weight disputed” marks the years in which only the tonnes are that far
-          apart, and the dollars are not.
+          report with an impossible price per kilo is left out. Those years are marked “disputed”, or “weight disputed” when only the tonnes are that far apart, and the dollars are
+          not.
         </li>
         <li>
           <b>“Partly estimated”</b> means that at least a quarter of a country’s weight that year is an estimate from the price, by the rule for weights above.
@@ -470,7 +472,8 @@ export default function MethodPage() {
           nobody has looked into each of them. {atlas && largestOdd(atlas)}
         </li>
         <li>
-          <b>Hollow columns</b> on the globe page are the years with any of these warnings.
+          <b>Hollow columns</b> on the globe page are the years marked “not final”, “incomplete”, “disputed”, “weight disputed”, “partly estimated” or “possibly a mistake”. Years without
+          a report from the country itself, or that rest on one side’s word, are not hollow for that alone.
         </li>
         <li>
           <b>“Also resells”</b> marks a place that buys and ships at least 1% of the world’s tonnes, and buys at least a third as much as it ships.

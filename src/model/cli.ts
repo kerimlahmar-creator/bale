@@ -61,7 +61,8 @@ function table(rows: string[][]): string {
 /** What a reader should know before trusting an answer about one country. */
 function warnings(id: string, years: number[]): string[] {
   const dont = id === "RWA" ? sentOnFromRwanda(rwanda, years) : undefined;
-  const silent = noReport(inSentence(nameOf(id)), countries.find((c) => c.id === id)?.unreported, years);
+  const place = countries.find((c) => c.id === id);
+  const silent = noReport(inSentence(nameOf(id)), place?.unreported, years, "buys", place?.late);
   return [...(dont ? [`Don't trust the answer for ${nameOf(id)}. ${dont}`] : []), ...(silent ? [silent] : [])];
 }
 

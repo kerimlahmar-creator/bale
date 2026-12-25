@@ -517,6 +517,16 @@ test("says so when there is nothing to compare, or no tariff to start from", asy
   await expect(page.locator(".rule-part").getByText("Before")).toHaveCount(0); // nobody knows where it would be
 });
 
+test("an answer for a group says what one number hides", async ({ page }) => {
+  await lab(page, "?v=1&do=NGA-ZAF-GHA.duty.35p-0kg.sum");
+  await expect(page.getByText(/^For one of these countries this is a cut\. The model has it buying [\d,]+ tonnes more a year, and the others buying [\d,]+ tonnes less\.$/)).toBeVisible();
+  await expect(page.getByText(/^On paper, used clothes are banned or need a permit in Nigeria and South Africa, so a tariff may decide little there\. /)).toBeVisible();
+  await expect(page.getByText("Nigeria’s own customs have less than half of what the model starts from in 2021 to 2023, so its number may be too large.")).toBeVisible();
+  await expect(page.getByText(/Tariff collected is worked out, before the change too: /)).toBeVisible();
+  await accessible(page);
+  await noSideways(page);
+});
+
 test("the new answer is read out once it has settled, and nothing on arrival", async ({ page }) => {
   await lab(page);
   await ready(page);

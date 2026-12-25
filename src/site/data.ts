@@ -72,9 +72,11 @@ export const byTotal = (a: { amounts: number[] }, b: { amounts: number[] }) => t
 
 /**
  * A trading partner, with one amount for each year asked about. `guessed` are the years in which its weight is an estimate,
- * and `unlisted` has, for each year, how far the seller's own list falls short (`Flows.unlisted`).
+ * and `unlisted` has, for each year, whose own list falls short, and how far (`Flows.unlisted`). In a year that is `silent`,
+ * one of the two sent no report, so there is no list to look at.
  */
-export type Partner = { country: Country; amounts: number[]; guessed: number[]; unlisted: number[] };
+export type Partner = { country: Country; amounts: number[]; guessed: number[]; unlisted: number[]; silent?: boolean[] };
+const silentIn = (years: number[], ...sides: (Country | undefined)[]) => years.map((year) => sides.some((c) => c?.unreported?.includes(year)));
 
 /** Who a place buys from (or ships to), largest first over all the years asked about. */
 export function partners({ atlas, flows }: Pick<Trade, "atlas" | "flows">, place: string, side: Side, unit: Unit): Partner[] {
@@ -99,7 +101,10 @@ export function partners({ atlas, flows }: Pick<Trade, "atlas" | "flows">, place
       if (f.estimated[n] && unit === "tonnes") guessed.set(theirs[n]!, [...(guessed.get(theirs[n]!) ?? []), f.year]);
     }
   });
-  return [...found].map(([n, amounts]) => ({ country: atlas.countries[n]!, amounts, guessed: guessed.get(n) ?? [], unlisted: unlisted.get(n)! })).sort(byTotal);
+  const years = flows.map((f) => f.year);
+  return [...found]
+    .map(([n, amounts]) => ({ country: atlas.countries[n]!, amounts, guessed: guessed.get(n) ?? [], unlisted: unlisted.get(n)!, silent: silentIn(years, atlas.countries[me], atlas.countries[n]) }))
+    .sort(byTotal);
 }
 
 export type WorldRoute = { from: Country; to: Country } & Omit<Partner, "country">;
@@ -122,8 +127,12 @@ export function routes({ atlas, flows }: Pick<Trade, "atlas" | "flows">, unit: U
       if (f.estimated[n] && unit === "tonnes") guessed.set(key, [...(guessed.get(key) ?? []), f.year]);
     }
   });
+  const years = flows.map((f) => f.year);
   return [...found]
-    .map(([key, amounts]) => ({ from: atlas.countries[key >> 8]!, to: atlas.countries[key & 255]!, amounts, guessed: guessed.get(key) ?? [], unlisted: unlisted.get(key)! }))
+    .map(([key, amounts]) => {
+      const [from, to] = [atlas.countries[key >> 8]!, atlas.countries[key & 255]!];
+      return { from, to, amounts, guessed: guessed.get(key) ?? [], unlisted: unlisted.get(key)!, silent: silentIn(years, from, to) };
+    })
     .sort(byTotal);
 }
 

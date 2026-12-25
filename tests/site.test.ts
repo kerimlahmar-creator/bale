@@ -463,13 +463,13 @@ describe("answers from the real files", () => {
   it("says under the bales what to know about the records", () => {
     const on = (id: string, year: number, side?: "buys" | "ships") => notesOn(atlas, id, [year], placeFacts(trade(year), id, "tonnes", side));
     // Of Chile's largest suppliers, one never confirmed what it shipped.
-    expect(on("CHL", 2023)).toEqual(["There is no report from Anguilla for 2023. What came from there is only what Chile wrote down."]);
+    expect(on("CHL", 2023)).toEqual(["World trade records have no report from Anguilla for 2023. What came from there is only what Chile wrote down."]);
     expect(on("AIA", 2023, "ships")[0]).toMatch(/^World trade records have no report from Anguilla itself for 2009 to 2024\. What it shipped is only what its buyers wrote down, so some may be missing, and some may have come from another place\.$/);
     expect(on("AIA", 2023, "buys")[0]).toMatch(/, only what its partners reported, so some trade may be missing\.$/);
     expect(on("KEN", 2023)).toEqual([]);
     expect(notesOn(atlas, WORLD, [2024])).toEqual([missingNote(WORLD, undefined)].filter(Boolean));
     // Two or more suppliers are one sentence.
-    const both = countries.map((c) => on(c.id, 2023, "buys").find((n) => n.startsWith("There is no report from"))).filter((n) => n !== undefined);
+    const both = countries.map((c) => on(c.id, 2023, "buys").find((n) => /^World trade records have no report from (?!.* itself )/.test(n))).filter((n) => n !== undefined);
     expect(both.length).toBeGreaterThan(8);
     expect(both.some((n) => / and .* for 2023\. /.test(n))).toBe(true);
   });
@@ -497,13 +497,17 @@ describe("answers from the real files", () => {
     );
     // For a country's own lists, for several countries and for the world, it is only how much of the trade.
     expect(bothShares([usa, deu, pak], [2015, 2017])).toBe(
-      "For 42% of this trade, the sellers’ own lists for 2015 and 2017 have less than half, or nothing. The rest is only what the buyers wrote down.",
+      "For 42% of this trade, one side’s own lists for 2015 and 2017 are missing or have less than half. The rest is only what the other side wrote down.",
     );
     const two = (mark: number) => [from("KEN", [8], [0]), from("UGA", [2], [mark])];
     expect(ownShare("the United States", "ships", two(1), [2022])).toBe(
       "For 20% of this trade, the United States’ own list for 2022 has less than half, or nothing. The rest is only what the buyers wrote down.",
     );
-    expect(bothShares(two(1), [2022])).toMatch(/, the sellers’ own lists for 2022 have less/);
+    expect(bothShares(two(1), [2022])).toBe("For 20% of this trade, one side’s own list for 2022 is missing or has less than half. The rest is only what the other side wrote down.");
+    // Where one of the two sent no report there is no list to look at. That counts too.
+    const unheard = { ...from("ARE", [15], [0]), silent: [true] };
+    expect(bothShares([from("KEN", [85], [0]), unheard], [2022])).toMatch(/^For 15% of this trade, /);
+    expect(bothShares([from("KEN", [65], [0]), from("UGA", [20], [3]), unheard], [2022])).toMatch(/^For 35% of this trade, /);
     expect(bothShares([from("KEN", [95], [0]), from("UGA", [5], [2])], [2022])).toBeUndefined();
     expect(bothShares([], [2022])).toBeUndefined();
   });
@@ -525,9 +529,9 @@ describe("answers from the real files", () => {
     expect(ownShare("India", "buys", [chn, are], [2021, 2022, 2023], [2023])).toBe("For 10% of this trade, India’s own list for 2023 has less than half, or nothing. The rest is only what the sellers wrote down.");
     expect(ownShare("India", "buys", [chn, are], [2021, 2022, 2023], [2022])).toBeUndefined();
     expect(bothShares([chn, are], [2021, 2022, 2023])).toBe(
-      "For 13% of this trade, the sellers’ own lists for 2021 to 2023 have less than half, or nothing, and for another 23% the buyers’ do. The rest is only what the other side wrote down.",
+      "For 37% of this trade, one side’s own lists for 2021 to 2023 are missing or have less than half. The rest is only what the other side wrote down.",
     );
-    expect(bothShares([chn, to("ARE", [40], [0])], [2021])).toBe("For 60% of this trade, the buyers’ own lists for 2021 have less than half, or nothing. The rest is only what the sellers wrote down.");
+    expect(bothShares([chn, to("ARE", [40], [0])], [2021])).toMatch(/^For 60% of this trade, one side’s own list for 2021 is missing/);
     expect([0, 1, 2, 3, 4, undefined].map((mark) => besides("the United States", "Kenya", mark))).toEqual([
       "", ". The United States’ own list has less than half of it.", ". The United States’ own list has little or nothing of it.",
       ". Kenya’s own list has less than half of it.", ". Kenya’s own list has little or nothing of it.", "",
@@ -637,7 +641,9 @@ describe("rows and files", () => {
     // Only where the tonnes are far apart and the dollars are not. In dollars there is nothing to dispute.
     const angola = (unit: Unit) => yearLabel(2022, placeFacts(trade(2022), "AGO", unit).doubts);
     expect([angola("tonnes"), angola("dollars")]).toEqual(["2022, weight disputed", "2022"]);
-    expect(yearLabel(2023, placeFacts(trade(2023), "NGA", "tonnes").doubts)).toBe("2023");
+    // Its own customs are far from both, so it is the trade that is in dispute.
+    const nigeria = (unit: Unit) => yearLabel(2023, placeFacts(trade(2023), "NGA", unit).doubts);
+    expect([nigeria("tonnes"), nigeria("dollars")]).toEqual(["2023, disputed", "2023, disputed"]);
     expect(yearLabel(2023, doubtsAbout([2023], "RWA", "buys", { disputed: [2023] }))).toBe("2023, incomplete");
     expect([yearLabel(2008, both), yearLabel(2008, both, 1)]).toEqual(["2008, possibly a mistake, partly estimated", "2008, possibly a mistake"]);
     expect([reasons([2014], doubts), reasons([2014, 2021], doubts), reasons([2014, 2021, 2024], doubts), reasons([], doubts)]).toEqual([

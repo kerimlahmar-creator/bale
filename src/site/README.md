@@ -82,14 +82,17 @@ length is in the heading and in a link, and a test compares them with the file. 
 - "Also resells" is one rule for every country (`alsoResells` in `places.ts`), and the method page states it.
 - World trade records leave out most of some trades: what Rwanda bought in 2023 and 2024 and shipped since 2015, and US
   shipments to Pakistan in 2024 (`missingFrom` in `places.ts`). No sentence rests on them. A country that sent no report
-  of its own has a note (`noReport` in `src/model/notes.ts`), because only its partners' reports are there.
+  of its own has a note (`noReport` in `src/model/notes.ts`), because only its partners' reports are there. If that report
+  has reached the UN since, too late for BACI, the year is in `late` in `countries.json`, and the note says so instead.
 - Where a seller or a buyer did report, and its own list has less than half of a route, `unlisted` in the yearly files says
   so, and `lists.ts` puts it in words: for a partner with a tenth or more of what a country bought or shipped, and as a share
-  for a country's own list, a group or the world. `scripts/fetch-lists.mjs` asks the UN for the lists. No sentence says which
-  side is right.
+  for a country's own list, a group or the world. For a group and the world the share also has the trade that one side sent no
+  report about (`silent`). `scripts/fetch-lists.mjs` asks the UN for the lists. No sentence says which side is right.
 - Where a country's own customs counted less than half of a yearly total, or more than twice as much, `own` in `yearly.json`
-  has what they counted, and `own.ts` puts it in words for the globe, the lab and the scorecard. "Weight disputed" is a year
-  in which only the tonnes are that far apart. `scripts/fetch-own-totals.mjs` asks the UN for the totals.
+  has what they counted, and `own.ts` puts it in words for the globe, the lab and the scorecard. Such a year is "disputed", or
+  "weight disputed" if only the tonnes are that far apart. `scripts/fetch-own-totals.mjs` asks the UN for the totals.
+- An answer for a group can hide that the tariff is a cut for some of it, or that some of it bans used clothes on paper.
+  `mixedNote` and `onPaperNote` in the lab's `notes.ts` say so under the answer.
 - What counts as a scored test is said once, in `src/data/scorecard.ts`, for the site and for the script that scores.
 
 ## Checks

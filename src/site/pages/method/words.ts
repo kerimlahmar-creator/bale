@@ -75,8 +75,8 @@ export function notCaught({ years, usedInTonnes, own }: Pick<Yearly, "years" | "
 export function apart({ yearly, countries }: Pick<Atlas, "yearly" | "countries">): string {
   const { years, usedInValue, usedInTonnes, usedOutValue, usedOutTonnes, own } = yearly;
   const large = (values?: number[], weights?: number[]) => (n: number) => (values?.[n] ?? 0) >= 1000 || (weights?.[n] ?? 0) >= 1000;
-  const all = countries.flatMap(({ id, unreported }) =>
-    [large(usedInValue[id], usedInTonnes[id]), large(usedOutValue[id], usedOutTonnes[id])].map((is) => years.filter((y, n) => is(n) && !unreported?.includes(y)).length),
+  const all = countries.flatMap(({ id, unreported, late }) =>
+    [large(usedInValue[id], usedInTonnes[id]), large(usedOutValue[id], usedOutTonnes[id])].map((is) => years.filter((y, n) => is(n) && (!unreported?.includes(y) || late?.includes(y))).length),
   );
   const far = [own.usedIn, own.usedOut].flatMap((side) => Object.values(side).map((found) => Object.keys(found).length));
   return `${percent(sum(far) / sum(all))} of the yearly totals of 1,000 tonnes or $1 million and more`;
@@ -92,4 +92,10 @@ export function nextToUnctad({ years, usedInTonnes }: Yearly): string {
     return n ? `${much} for ${name}` : `${much} tonnes than that map for ${name}`;
   });
   return `For ${span(YEARS)} Bale has ${list(parts)}.`;
+}
+
+/** Of the reports that BACI is without, those that the United Nations has by now. */
+export function cameLate({ countries }: Pick<Atlas, "countries">): string {
+  const many = sum(countries.map((c) => c.late?.length ?? 0));
+  return `${many} of those reports have come since. The page of that country then says so, and what its own customs counted where that is far from the total here.`;
 }

@@ -14,6 +14,8 @@ export type Country = {
   shape: string | null;
   /** The years for which there is no report of its own trade, so all that is known comes from its partners. */
   unreported?: number[];
+  /** Those of them whose report has reached the United Nations since, too late for these records. */
+  late?: number[];
   /** What its rules say about buying used clothes, where they are banned or nearly so. From data/bans.csv. */
   ban?: string;
 };
@@ -49,8 +51,11 @@ export type Yearly = {
    * a quarter: `{ PAK: { 2021: 0.479 } }`. Those are estimates, worked out from the dollars.
    */
   estimated: { usedIn: Record<string, Record<number, number>>; usedOut: Record<string, Record<number, number>> };
-  /** The share of each year's dollars, in all the world, for which the seller's own list has less than half, and the buyer's (`Flows.unlisted`). */
-  unlisted: Record<"seller" | "buyer", number[]>;
+  /**
+   * The share of each year's dollars, in all the world, for which the seller's own list has less than half, and the buyer's
+   * (`Flows.unlisted`), and for which one of the two sent no report at all.
+   */
+  unlisted: Record<"seller" | "buyer" | "silent", number[]>;
   /**
    * What a country's own customs counted, in the years in which that is less than half of the dollars or the tonnes here, or
    * more than twice as much: `{ AGO: { 2022: { value: 91203, tonnes: 93139 } } }`. No tonnes means no weight to go by.
@@ -75,6 +80,8 @@ export type RwandaRecords = {
   congoGot: (number | null)[];
   /** New clothes that Rwanda's customs counted coming in: for babies, men and women, and T-shirts. Null where the source stops. */
   newClothes: (number | null)[];
+  /** The same for all kinds of new clothes, by what it told the United Nations. Null for years we didn't ask about. */
+  allNewClothes: (number | null)[];
   /** How many people lived there, from the World Bank. */
   people: number[];
   /** The years around the tariff again, by month. The first is a January. */

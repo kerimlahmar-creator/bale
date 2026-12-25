@@ -42,8 +42,8 @@ export function readReported(): Map<string, Set<number>> {
 }
 
 /**
- * What each country's own customs counted in all, by "2022 AGO": data/own-totals.csv. Only from reports that were there in
- * time for BACI, so that a gap is never just a late report. A report without used clothes in it counts none. What
+ * What each country's own customs counted in all, by "2022 AGO": data/own-totals.csv. A report without used clothes in it counts none.
+ * One that came too late for BACI (`readLate`) counts for what is in it, because BACI's figure is then the partners' alone. What
  * `judgeWeights` calls an impossible price is marked, in either direction: Mozambique's 2019 has 35 million tonnes.
  */
 export function readOwn(): Record<"usedIn" | "usedOut", Map<string, Reported>> {
@@ -51,10 +51,13 @@ export function readOwn(): Record<"usedIn" | "usedOut", Map<string, Reported>> {
     .map(([year, list]) => [year, weightedMedian(list.map((f) => ({ x: f.value / f.tonnes, w: f.value })))]));
   const lines = new Map(read("own-totals.csv").map((l) => l.split(",")).map(([year, country, ...cells]) => [`${year} ${country}`, cells]));
   const own = { usedIn: new Map<string, Reported>(), usedOut: new Map<string, Reported>() };
-  for (const [country, years] of readReported()) {
-    for (const year of years) {
+  const [inTime, late] = [readReported(), readLate()];
+  for (const country of new Set([...inTime.keys(), ...late.keys()])) {
+    for (const year of [...(inTime.get(country) ?? []), ...(late.get(country) ?? [])]) {
       const cells = lines.get(`${year} ${country}`) ?? [];
       for (const [way, value, tonnes] of [["usedIn", cells[0], cells[1]], ["usedOut", cells[2], cells[3]]] as const) {
+        // A report that is this new may still be without a part of the trade, so nothing in it is no answer.
+        if (!Number(value) && late.get(country)?.has(year)) continue;
         const times = Number(value) / Number(tonnes) / (normal.get(year) ?? 1);
         const impossible = Number(tonnes) > 0 && !(times > 1 / IMPOSSIBLE && times < IMPOSSIBLE);
         own[way].set(`${year} ${country}`, { value: Number(value || 0), ...((tonnes || !value) && { tonnes: Number(tonnes || 0) }), ...(impossible && { impossible }) });
@@ -62,6 +65,13 @@ export function readOwn(): Record<"usedIn" | "usedOut", Map<string, Reported>> {
     }
   }
   return own;
+}
+
+/** The years whose report reached the UN too late for BACI 202601. It is in data/own-totals.csv, and data/trade-reports.csv is without it. */
+export function readLate(): Map<string, Set<number>> {
+  const inTime = readReported();
+  const lines = read("own-totals.csv").map((l) => l.split(",") as [string, string]).filter(([year, country]) => !inTime.get(country)?.has(Number(year)));
+  return new Map([...groupBy(lines, ([, country]) => country)].map(([country, list]) => [country, new Set(list.map(([year]) => Number(year)))]));
 }
 
 /** The odd weights that nobody weighed, or that a customs office's own weighing contradicts: data/weights-checked.csv. */

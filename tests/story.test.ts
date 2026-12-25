@@ -7,7 +7,7 @@ import { verdict, type Counted, type Fit, type Forecast, type Row, type Scorecar
 import { against, change, changeFrom, moved, REACH, span, spans, spot } from "../src/site/changes.ts";
 import type { Atlas } from "../src/site/data.ts";
 import { AFTER, AGAIN, BEFORE, FOUND, LATER, monthsOf, shortAnswer, storyOf, unknowns, whoseRecords, whyOwn, yearsOf } from "../src/site/pages/rwanda/story.ts";
-import { apart, estimated, largestOdd, nextToUnctad, notCaught, offTheList, repaired, tested } from "../src/site/pages/method/words.ts";
+import { apart, cameLate, estimated, largestOdd, nextToUnctad, notCaught, offTheList, repaired, tested } from "../src/site/pages/method/words.ts";
 import { average, linesOf, middleOfOthers, stayedIn } from "../src/site/pages/scorecard/lines.ts";
 import {
   answer, atFirst, byLuck, compared, corrections, curl, dependsOnWeights, drawn, enforced, forecast, inDollars, isScored, list, miss, missed, misses, MEANS, month, moreOut, others, overall, ownCustoms, perPolicy, policy, QUESTION, range, said, sameInDollars, since, sameModel, says, tooFew, two, UNCLEAR, untested, wasJudged, wasTested, WEAK,
@@ -605,16 +605,21 @@ describe("the method page's figures", () => {
       own: { usedIn: { AAA: { 2002: { value: 1 } } }, usedOut: { BBB: { 2001: { value: 1 } } } },
     };
     expect(apart({ countries: [a!, b!], yearly: madeUp as unknown as Yearly })).toBe("40% of the yearly totals of 1,000 tonnes or $1 million and more");
+    // A report that came too late is one to compare with.
+    expect(apart({ countries: [a!, { ...b!, late: [2002] }], yearly: madeUp as unknown as Yearly })).toBe("33% of the yearly totals of 1,000 tonnes or $1 million and more");
     expect(apart(atlas)).toMatch(/^\d\d% of the yearly totals/);
+    expect(cameLate({ countries: [{ ...a!, late: [2001, 2003] }, { ...b!, late: [2002] }] })).toMatch(/^3 of those reports have come since\. /);
+    expect(cameLate(atlas)).toMatch(/^31 of /);
   });
   it("give the largest total that may be a mistake", () => {
     expect(largestOdd(atlas)).toBe("The largest is what Angola bought in 2014: 481,044 tonnes, against 134,413 the year before and 122,998 the year after.");
   });
   it("say how much is not on the seller's own list, without the year that is not final", () => {
-    const madeUp = { years: [2021, 2022, 2023, 2024], unlisted: { seller: [0.21, 0.304, 0.24, 0.9], buyer: [0.1, 0.12, 0.09, 0.9] } };
+    const madeUp = { years: [2021, 2022, 2023, 2024], unlisted: { seller: [0.21, 0.304, 0.24, 0.9], buyer: [0.1, 0.12, 0.09, 0.9], silent: [0.02, 0.08, 0.06, 0.9] } };
     expect(offTheList(madeUp, "seller")).toBe("24% of the dollars in 2023, and for 21% to 30% in every year since 2021");
     expect(offTheList(madeUp, "buyer")).toBe("9% of the dollars in 2023, and for 9% to 12% in every year since 2021");
-    for (const who of ["seller", "buyer"] as const) expect(offTheList(yearly, who)).toMatch(/^\d\d?% of the dollars in 2023, and for \d\d?% to \d\d% in every year since 1995$/);
+    expect(offTheList(madeUp, "silent")).toBe("6% of the dollars in 2023, and for 2% to 8% in every year since 2021");
+    for (const who of ["seller", "buyer", "silent"] as const) expect(offTheList(yearly, who)).toMatch(/^\d\d?% of the dollars in 2023, and for \d\d?% to \d\d% in every year since 1995$/);
   });
   it("say how far UNCTAD's map is from this site, from both sets of tonnes", () => {
     const flat = (tonnes: number) => [2020, 2021, 2022, 2023, 2024].map((year) => (year > 2020 && year < 2024 ? tonnes : 9e9));

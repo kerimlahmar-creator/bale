@@ -1,9 +1,14 @@
 // Section 8 of docs/MODEL.md: what a solution means for each country, in tonnes and dollars.
 import type { Policy } from "./solve.ts";
-import type { Base, Outcome, Pair, Params, Solution } from "./types.ts";
+import type { Base, Outcome, Pair, Params, Range, Solution } from "./types.ts";
 
-/** Border cost is 26% to 35% of the shop price in Ghana, Kenya and Mozambique. */
-const BORDER_IN_SHOP = 0.3;
+/** Border cost is 26% to 35% of the shop price in Ghana, Kenya and Mozambique. An answer takes the middle, and its range all of them. */
+const BORDER_IN_SHOP = { low: 0.26, middle: 0.3, high: 0.35 };
+/** The range of the price in shops, from that of the price at the border. */
+export function inShops({ low, high }: Range): Range {
+  const ends = (price: number) => [BORDER_IN_SHOP.low, BORDER_IN_SHOP.high].map((part) => 1 + part * (price - 1));
+  return { low: Math.min(...ends(low)), high: Math.max(...ends(high)) };
+}
 
 /** The outcome without its long list of routes, which is all the random draws need. */
 export type Countries = Omit<Outcome, "routes" | "pricedOut">;
@@ -48,7 +53,7 @@ export function byCountry(base: Base, policy: Policy, solution: Solution, params
       id: base.ids[j]!,
       ...sums,
       borderPrice,
-      shopPrice: 1 + BORDER_IN_SHOP * (borderPrice - 1),
+      shopPrice: 1 + BORDER_IN_SHOP.middle * (borderPrice - 1),
       buyers: -spending * area(borderPrice, -params.epsilon),
       newClothes: params.newPerUsed * (sums.tonnes.before - sums.tonnes.after),
     };

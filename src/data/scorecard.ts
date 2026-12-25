@@ -36,8 +36,11 @@ export type Row = {
    * many, and what happened if theirs are right. Only for tests that count, to read them by: no score uses it.
    */
   own?: { years: { year: number; here: number; own: number }[]; happened: number; inRange: boolean };
-  /** New clothes bought instead, in tonnes a year: the side sum in section 8 of docs/MODEL.md, and how much more its customs counted. */
-  newClothes?: { model: number; happened: number };
+  /**
+   * New clothes bought instead, in tonnes a year: the side sum in section 8 of docs/MODEL.md, and how much more its customs
+   * counted, in the four kinds of clothes that Rwanda's trade ministry lists and in `all` kinds by what it told the UN.
+   */
+  newClothes?: { model: number; happened: number; all: number };
   model: number;
   low: number;
   high: number;

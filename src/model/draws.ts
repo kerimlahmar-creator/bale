@@ -1,5 +1,5 @@
 // Section 9 of docs/MODEL.md: the model's numbers, how unsure we are of each, and the range that follows.
-import { byCountry, type Countries } from "./outcome.ts";
+import { byCountry, inShops, type Countries } from "./outcome.ts";
 import { solve, type Policy } from "./solve.ts";
 import type { Actors, Base, ExporterOutcome, ImporterOutcome, Params, Range, Ranges } from "./types.ts";
 
@@ -113,7 +113,7 @@ export function* drawing(
       value: range((c) => c.value.after),
       revenue: range((c) => c.revenue.after),
       borderPrice: range((c) => c.borderPrice),
-      shopPrice: range((c) => c.shopPrice),
+      shopPrice: inShops(range((c) => c.borderPrice)),
       buyers: range((c) => c.buyers),
       newClothes: range((c) => c.newClothes),
     };

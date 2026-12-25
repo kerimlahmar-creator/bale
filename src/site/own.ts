@@ -79,8 +79,9 @@ export function ownBehind(list: { name: string; own: Own[] }[]): string[] {
     const [first] = found;
     if (!first) return [];
     const one = found.length === 1;
-    const who = one ? `${whose(first.name)} own customs have` : `The own customs of ${inARow(found.map(({ name, years }) => `${name} (${years})`))} have`;
-    const start = `${PART[way]} what the model starts from${one ? ` in ${first.years}` : ""}`;
+    const many = found.length > 8;
+    const who = one ? `${whose(first.name)} own customs have` : `The own customs of ${many ? `${found.length} of these countries` : inARow(found.map(({ name, years }) => `${name} (${years})`))} have`;
+    const start = `${PART[way]} what the model starts from${one ? ` in ${first.years}` : many ? " in one or more of its years" : ""}`;
     return [startSentence(`${who} ${start}, so ${one ? "its number" : "their numbers"} may be too ${way === "more" ? "small" : "large"}.`)];
   });
 }

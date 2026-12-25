@@ -6,7 +6,7 @@ import { feature } from "topojson-client";
 import { repairWeights } from "../src/data/clean.ts";
 import { encodeFlows, type Country, type RwandaRecords, type Yearly } from "../src/data/format.ts";
 import { believable, gapOf } from "../src/data/own.ts";
-import { codes, readUnbacked, readFlows, readOwn, readReported } from "./flows.ts";
+import { codes, readFlows, readLate, readOwn, readReported, readUnbacked } from "./flows.ts";
 import { presentDuties } from "./present-duties.ts";
 import { groupBy } from "../src/model/group.ts";
 
@@ -97,6 +97,9 @@ const traded = groupBy(flows.flatMap((f) => [{ id: f.from, year: f.year }, { id:
 /** Country, note, source. A note with a comma in it stands in quotes. */
 const bans = new Map(read("bans.csv").map((line) => line.match(/^([A-Z]{3}),(?:"([^"]+)"|([^,]*)),/)!).map(([, id = "", quoted, plain]) => [id, quoted ?? plain ?? ""]));
 const unreported = (c: string) => [...new Set(traded.get(c)!.map((x) => x.year))].filter((y) => !reported.get(c)?.has(y)).sort();
+/** The years of these whose report has come since. */
+const late = readLate();
+const cameLate = (c: string) => unreported(c).filter((y) => late.get(c)?.has(y));
 const countries: Country[] = ids.map((c) => {
   const shape = c in SPECIAL ? SPECIAL[c]![1] : (iso.alpha3ToNumeric(c) ?? null);
   const at = POINTS[c] ? { lat: POINTS[c][0], lon: POINTS[c][1] } : shape ? centre.get(shape) : undefined;
@@ -109,6 +112,7 @@ const countries: Country[] = ids.map((c) => {
     region: REGIONS[c] ?? REGIONS[ALONGSIDE[c] ?? ""] ?? "Other",
     shape: shape && centre.has(shape) ? shape : null,
     ...(unreported(c).length && { unreported: unreported(c) }),
+    ...(cameLate(c).length && { late: cameLate(c) }),
     ...(bans.has(c) && { ban: bans.get(c)! }),
   };
 });
@@ -116,7 +120,7 @@ const index = new Map(ids.map((c, n) => [c, n]));
 
 // ---- Yearly numbers -----------------------------------------------------------------------------
 const row = () => years.map(() => 0);
-const yearly: Yearly = { years, usedInValue: {}, usedInTonnes: {}, usedOutValue: {}, usedOutTonnes: {}, estimated: { usedIn: {}, usedOut: {} }, unlisted: { seller: [], buyer: [] }, own: { usedIn: {}, usedOut: {} } };
+const yearly: Yearly = { years, usedInValue: {}, usedInTonnes: {}, usedOutValue: {}, usedOutTonnes: {}, estimated: { usedIn: {}, usedOut: {} }, unlisted: { seller: [], buyer: [], silent: [] }, own: { usedIn: {}, usedOut: {} } };
 const at = new Map(years.map((y, n) => [y, n]));
 /** From this share of a country's tonnes on, the site says that they are partly an estimate. */
 const A_LOT = 1 / 4;
@@ -141,6 +145,8 @@ for (const year of years) {
     if (!short.length) throw new Error(`data/${who}s-lists.csv has nothing for ${year}. Run scripts/fetch-lists.mjs`);
     yearly.unlisted[who].push(+(sum(short, "value") / sum(flows, "value")).toFixed(3));
   }
+  const silent = flows.filter((f) => !lacks(f) && [f.from, f.to].some((c) => !reported.get(c)?.has(year)));
+  yearly.unlisted.silent.push(+(sum(silent, "value") / sum(flows, "value")).toFixed(3));
   report.push([year, flows.length, sum(raw, "value").toFixed(0), sum(raw, "tonnes").toFixed(0), sum(flows, "tonnes").toFixed(0),
     replaced.length, (sum(replaced, "value") / sum(flows, "value")).toFixed(4)].join(","));
   for (const [way, side] of [["usedIn", "to"], ["usedOut", "from"]] as const) {
@@ -188,10 +194,12 @@ const cleared = new Map(read("rwanda-customs-count.csv").map((line) => line.spli
 const inYears = (file: string, column: number) => new Map(read(file).map((line) => line.split(",")).filter((cells) => cells[column]).map((cells) => [Number(cells[0]), Number(cells[column])]));
 const [sellers, congoGot, chinaSent] = [inYears("rwanda-other-side.csv", 1), inYears("rwanda-other-side.csv", 4), inYears("rwanda-other-side.csv", 5)];
 const newClothes = new Map(read("rwanda-new-clothes.csv").map((line) => line.split(",").map(Number)).map(([year = 0, ...kinds]) => [year, kinds.reduce((sum, x) => sum + x, 0)]));
+/** All kinds of new clothes, by what Rwanda told the UN. */
+const allNewClothes = inYears("rwanda-all-new-clothes.csv", 2);
 const people = new Map(read("world-bank.csv").map((l) => l.split(",")).filter(([id]) => id === "RWA").map(([, year, n]) => [Number(year), Number(n)]));
 const months = read("rwanda-by-month.csv").map((line) => line.split(","));
 const rwanda: RwandaRecords = {
-  years: [], imports: [], exports: [], toCongo: [], cleared: [], sellers: [], chinaSent: [], congoGot: [], newClothes: [], people: [],
+  years: [], imports: [], exports: [], toCongo: [], cleared: [], sellers: [], chinaSent: [], congoGot: [], newClothes: [], allNewClothes: [], people: [],
   months: { from: parseInt(months[0]![0]!), imports: months.map((m) => Number(m[1])), exports: months.map((m) => Number(m[2])) },
 };
 for (const line of read("rwanda-own-records.csv")) {
@@ -205,6 +213,7 @@ for (const line of read("rwanda-own-records.csv")) {
   rwanda.chinaSent.push(chinaSent.get(year) ?? null);
   rwanda.congoGot.push(congoGot.get(year) ?? null);
   rwanda.newClothes.push(newClothes.has(year) ? Math.round(10 * newClothes.get(year)!) / 10 : null);
+  rwanda.allNewClothes.push(allNewClothes.get(year) ?? null);
   rwanda.people.push(people.get(year)!);
 }
 

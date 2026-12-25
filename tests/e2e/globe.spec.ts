@@ -456,6 +456,15 @@ test("two late years keep their labels apart, and a country that sent no report 
   await expect(page.getByText("have no report from")).toHaveCount(0);
 });
 
+test("a report that came too late for the records is compared with them, and the year is marked", async ({ page }) => {
+  await page.goto("?place=IRQ&years=2022");
+  await expect(page.locator(".lead")).toHaveText(/ Iraq’s own customs counted 711 tonnes, almost none of that\. The rest is only what the sellers wrote down\.$/);
+  await expect(page.locator(".bale-head")).toHaveText(/^2022, disputed 62,108 tonnes$/);
+  await expect(page.getByText("The report that Iraq sent for 2022 came too late for these records, so they have only what its partners wrote down.")).toBeVisible();
+  await accessible(page);
+  await noSideways(page);
+});
+
 test("the globe turns by dragging, and rests when nobody touches it", async ({ page, isMobile }) => {
   await open(page);
   await expect(globe(page)).toBeVisible();

@@ -4,7 +4,7 @@ import { verdict, type Row } from "../../../data/scorecard.ts";
 import { LAB_YEARS } from "../../../model/base.ts";
 import { dutyOnRecord, noReport } from "../../../model/notes.ts";
 import type { Change, Outcome } from "../../../model/types.ts";
-import { against, span } from "../../changes.ts";
+import { against, changeFrom, span } from "../../changes.ts";
 import { estimatedShares, history, partners, type Atlas, type Trade } from "../../data.ts";
 import { oddYears } from "../../doubts.ts";
 import { bothShares, ownShare, partnersLists } from "../../lists.ts";
@@ -67,7 +67,7 @@ const listed = (names: string[]) => (names.length > 3 ? `${names.length} of thes
 export function silentNote(ids: string[], naming: Naming): string | undefined {
   const gaps = (id: string) => naming.byId.get(id)?.unreported ?? [];
   const silent = ids.filter((id) => id !== "RWA" && gaps(id).some((year) => LAB_YEARS.includes(year)));
-  if (silent.length < 2) return silent[0] && noReport(nameOf(naming, silent[0]), gaps(silent[0]), LAB_YEARS);
+  if (silent.length < 2) return silent[0] && noReport(nameOf(naming, silent[0]), gaps(silent[0]), LAB_YEARS, "buys", naming.byId.get(silent[0])?.late);
   return (
     `World trade records have no report from ${listed(silent.map((id) => nameOf(naming, id)))} themselves for some or all of ${LAB_YEARS[0]} to ${LAB_YEARS.at(-1)}, ` +
     "only what their partners reported, so some of their trade may be missing."
@@ -192,6 +192,36 @@ export function insideNote({ ids, tonnes }: Subject, outcome: Outcome): string |
   return within > 0.01 ? `Before, ${share(within)} of this was trade between them.` : undefined;
 }
 
+/** One tariff for several countries can be a rise for some of them and a cut for others. Their answers then hide each other. */
+export function mixedNote(changes: Change[], { ids, side }: Pick<Subject, "ids" | "side">, { importers }: Pick<Outcome, "importers">): string | undefined {
+  if (side !== "buys" || ids.length < 2 || !changes.some((c) => c.kind === "duty")) return undefined;
+  const mine = importers.filter((c) => ids.includes(c.id));
+  const rate = ({ revenue, value }: Outcome["importers"][number], when: "before" | "after") => revenue[when] / value[when];
+  const less = mine.filter((c) => rate(c, "after") < rate(c, "before") - 0.005);
+  const rest = mine.filter((c) => !less.includes(c));
+  if (!less.length || !rest.some((c) => rate(c, "after") > rate(c, "before") + 0.005)) return undefined;
+  const buying = (list: typeof mine) => {
+    const change = list.reduce((sum, c) => sum + c.tonnes.after - c.tonnes.before, 0);
+    return `buying ${amount(threeDigits(Math.abs(change)), "tonnes")} ${change < 0 ? "less" : "more"}`;
+  };
+  const [some, they] = less.length === 1 ? ["one", "it"] : [less.length, "them"];
+  return `For ${some} of these countries this is a cut. The model has ${they} ${buying(less)} a year, and the ${rest.length === 1 ? "other" : "others"} ${buying(rest)}.`;
+}
+
+const mix = (x: number) => Object.values(against(x)).join(" "); // "5% less than", "about as much as"
+/** The page about one country says this under its tariff. In a group, the answer can rest on a few countries where the tariff may not decide. */
+export function onPaperNote(changes: Change[], { ids, side }: Pick<Subject, "ids" | "side">, { importers }: Pick<Outcome, "importers">, naming: Naming): string | undefined {
+  if (side !== "buys" || ids.length < 2 || !changes.some((c) => c.kind === "duty")) return undefined;
+  const barred = ids.filter((id) => naming.byId.get(id)?.ban);
+  if (!barred.length) return undefined;
+  const names = barred.map((id) => nameOf(naming, id)).sort((a, b) => a.replace("the ", "").localeCompare(b.replace("the ", "")));
+  const where = names.length > 6 ? `${names.length} of these countries` : inARow(names);
+  const rest = importers.filter((c) => ids.includes(c.id) && !barred.includes(c.id));
+  const [before, after] = (["before", "after"] as const).map((when) => rest.reduce((sum, c) => sum + c.tonnes[when], 0)) as [number, number];
+  const without = before > 0 ? ` Without ${barred.length > 1 ? "them" : "it"}, the model has the ${rest.length > 1 ? "others" : "other"} buying ${mix(changeFrom(before, after))} before.` : "";
+  return `On paper, used clothes are banned or need a permit in ${where}, so a tariff may decide little there.${without}`;
+}
+
 /** In the model a ban is perfect. In the records it isn't. */
 export const banNote = (changes: Change[]): string | undefined =>
   changes.some((c) => c.kind === "ban" || c.kind === "exportBan") ? "The model takes a ban at its word: nothing gets through. In countries that ban used clothes today, some still does." : undefined;
@@ -265,11 +295,15 @@ export function takenNote(money: Pick<Line, "id" | "before" | "after">[], rows: 
   };
 }
 
-/** What the guess about new clothes is worth: the same sum for Rwanda, next to what its customs counted. */
-export function newClothesNote(rows: Row[] | undefined): string | undefined {
+/** What the guess about new clothes is worth: the same sum for Rwanda, next to two counts of what came in. In three parts, around a link. */
+export function newClothesNote(rows: Row[] | undefined): [string, string, string] | undefined {
   const there = rows?.find((r) => r.newClothes)?.newClothes;
   const about = (x: number) => bare(Math.round(x / 100) * 100, "tonnes");
-  return there && `For Rwanda’s tariff of 2016 the same sum says ${about(there.model)} tonnes more a year. Its customs counted only about ${about(there.happened)} more than in 2015, so this may be far too high.`;
+  return there && [
+    `For Rwanda’s tariff of 2016 the same sum says ${about(there.model)} tonnes more a year. Next to 2015,`,
+    "its trade ministry",
+    `has about ${about(there.happened)} more of four kinds of clothes. What Rwanda told the United Nations has about ${about(there.all)} more of all kinds, but much of that weight is an estimate. So this may be far too high.`,
+  ];
 }
 
 /** Why an answer can't be trusted. It stands above the answer, and the line on top of a phone warns too. */
