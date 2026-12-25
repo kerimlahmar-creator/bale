@@ -19,7 +19,7 @@ import { fileFor, toLines } from "../src/site/pages/lab/csv.ts";
 import { addChange, BUYERS, endDeals, inOnePart, isUnchanged, mainPart, oneTariff, partsOf, readNumber, reset, sameDuty, setDuty, setKind, setPartners, setWho, today, whoOf, type Ask } from "../src/site/pages/lab/form.ts";
 import { groupOf, groupsOf, said, titled, UNIONS } from "../src/site/pages/lab/groups.ts";
 import { readLink, start, writeLink } from "../src/site/pages/lab/link.ts";
-import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, hubsNote, insideNote, listsNotes, mixedNote, newClothesNote, noRowNote, onPage, onPaperNote, resellNote, rwandaNote, silentNote, startNotes, startsApart, takenNote, weightNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
+import { agreeNotes, asInRwanda, banNote, closedNotes, heavierNote, hubsNote, insideNote, listsNotes, mixedNote, newClothesNote, noRowNote, onPage, onPaperNote, resellNotes, rwandaNote, silentNote, startNotes, startsApart, takenNote, weightNote, todayNotes, trackRecord, unionNote } from "../src/site/pages/lab/notes.ts";
 import { askedInShort, cutOffLine, headline, inShort, lostInWords, ofPrice, rangeInWords, ruleInWords } from "../src/site/pages/lab/say.ts";
 import type { Answer } from "../src/site/pages/lab/model.ts";
 import { moneyRow, movedWords, shifted, spreadInTable } from "../src/site/pages/lab/tables.ts";
@@ -1029,10 +1029,20 @@ describe("notes appear only when they apply", () => {
 
   it("places that also resell, and trade inside a group", () => {
     const { changes, outcome: o } = outcome("ARE.duty.50p-0kg.sum.general");
-    expect(resellNote(o, ["ARE"], naming)).toMatch(/^The United Arab Emirates also resells: it bought [\d,]+ tonnes a year and shipped [\d,]+ tonnes\. The model does not know/);
-    expect(resellNote(o, ["KEN"], naming)).toBeUndefined();
-    expect(insideNote(subjectOf(changes, o), o)).toBeUndefined();
     const eu = outcome(CASES.find((c) => c.code.includes("exportBan"))!.code);
+    const [alone, ...more] = resellNotes(o, ["ARE"], [], naming);
+    expect(alone).toMatch(/^The United Arab Emirates also resells: it bought [\d,]+ tonnes a year and shipped [\d,]+ tonnes\. The model does not know that a place can buy to sell\. It treats everything bought as worn there\.$/);
+    expect(more).toEqual([]);
+    expect(resellNotes(o, ["KEN"], [], naming)).toEqual([]);
+    // When sellers stop shipping to a place that sells on, a part of what it loses is its customers'.
+    const union = subjectOf(eu.changes, eu.outcome).ids;
+    expect(resellNotes(eu.outcome, union, cutOff(eu.changes), naming)).toEqual([
+      expect.stringMatching(/^The United Arab Emirates also resells: .+ worn there, so a part of its loss may fall on the countries that it sells to\.$/),
+      "Belgium, the Netherlands and Poland also resell.",
+    ]);
+    expect(resellNotes(o, ["USA"], ["PAK", "ARE", "KEN"], naming)).toEqual([expect.stringMatching(/^Pakistan and the United Arab Emirates also resell\. .+, so a part of their loss may fall on the countries that they sell to\.$/)]);
+    expect(resellNotes(o, ["USA"], ["KEN"], naming)).toEqual([]);
+    expect(insideNote(subjectOf(changes, o), o)).toBeUndefined();
     expect(insideNote(subjectOf(eu.changes, eu.outcome), eu.outcome)).toMatch(/^Before, \d+% of this was trade between them\.$/);
   });
 

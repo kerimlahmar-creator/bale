@@ -152,22 +152,26 @@ export function listsNotes({ ids, side }: Pick<Subject, "ids" | "side">, start: 
 export const startsApart = (ids: string[], atlas: Pick<Atlas, "yearly"> | undefined, naming: Naming): string[] =>
   atlas ? ownBehind(ids.map((id) => ({ name: nameOf(naming, id), own: ownInLab(atlas, id, "buys") }))) : [];
 
-/** Places that buy to sell. The model takes what they buy as worn there. */
-export function resellNote(outcome: Outcome, ids: string[], naming: Naming): string | undefined {
+/** Places that buy to sell. The model takes what they buy as worn there. `cut` are the buyers that someone stops shipping to. */
+export function resellNotes(outcome: Outcome, ids: string[], cut: string[], naming: Naming): string[] {
   const world = outcome.worldTonnes.before;
-  const found = ids.flatMap((id) => {
-    const bought = outcome.importers.find((c) => c.id === id)?.tonnes.before ?? 0;
-    const shipped = outcome.exporters.find((c) => c.id === id)?.tonnes.before ?? 0;
-    return alsoResells(bought, shipped, world) ? [{ id, bought, shipped }] : [];
-  });
-  const first = found[0];
-  if (!first) return undefined;
-  const rest = "The model does not know that a place can buy to sell. It treats everything bought as worn there.";
-  if (ids.length === 1) {
-    return `${startSentence(nameOf(naming, first.id))} also resells: it bought ${amount(first.bought, "tonnes")} a year and shipped ${amount(first.shipped, "tonnes")}. ${rest}`;
-  }
-  const names = found.length > 4 ? `${found.length} of these countries` : inARow(found.map((c) => nameOf(naming, c.id)));
-  return `${startSentence(names)} also ${found.length === 1 ? "resells" : "resell"}. ${rest}`;
+  const those = (who: string[]) => {
+    const found = who.flatMap((id) => {
+      const bought = outcome.importers.find((c) => c.id === id)?.tonnes.before ?? 0;
+      const shipped = outcome.exporters.find((c) => c.id === id)?.tonnes.before ?? 0;
+      return alsoResells(bought, shipped, world) ? [{ id, bought, shipped }] : [];
+    });
+    const first = found[0];
+    if (!first) return undefined;
+    if (who.length === 1) return { alone: true, note: `${startSentence(nameOf(naming, first.id))} also resells: it bought ${amount(first.bought, "tonnes")} a year and shipped ${amount(first.shipped, "tonnes")}.` };
+    const names = found.length > 4 ? `${found.length} of these countries` : inARow(found.map((c) => nameOf(naming, c.id)));
+    return { alone: found.length === 1, note: `${startSentence(names)} also ${found.length === 1 ? "resells" : "resell"}.` };
+  };
+  const [mine, theirs] = [those(ids), those(cut)];
+  const rest = "The model does not know that a place can buy to sell. It treats everything bought as worn there";
+  if (!theirs) return mine ? [`${mine.note} ${rest}.`] : [];
+  const [its, sells] = theirs.alone ? ["its", "it sells"] : ["their", "they sell"];
+  return [`${theirs.note} ${rest}, so a part of ${its} loss may fall on the countries that ${sells} to.`, ...(mine ? [mine.note] : [])];
 }
 
 /** Resellers among the countries that would buy more. The model doesn't see that those who sell less also need less. */
